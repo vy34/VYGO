@@ -1,0 +1,29 @@
+/* One authoritative page-title style, matching the storefront (Gian hàng).
+   The app root takes precedence over page-specific typography, including media queries. */
+:root {
+  --vygo-page-title-color: #204d3c;
+  --vygo-page-title-font: var(--vygo-font-serif);
+  --vygo-page-title-size: clamp(26px, 3vw, 32px);
+  --vygo-page-title-weight: 700;
+  --vygo-page-title-leading: 1.35;
+  --vygo-page-title-tracking: -1px;
+}
+
+#root h1 {
+  margin: 0;
+  color: var(--vygo-page-title-color);
+  font-family: var(--vygo-page-title-font);
+  font-size: var(--vygo-page-title-size);
+  font-style: normal;
+  font-weight: var(--vygo-page-title-weight);
+  line-height: var(--vygo-page-title-leading);
+  letter-spacing: var(--vygo-page-title-tracking);
+  text-transform: none;
+}
+
+#root h1 :where(span, em, strong) {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}

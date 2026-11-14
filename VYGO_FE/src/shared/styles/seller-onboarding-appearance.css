@@ -1,0 +1,553 @@
+/* Seller setup presentation. Label/control columns and underline borders stay in seller-forms.css. */
+.seller-onboarding {
+  --vygo-form-surface: color-mix(in srgb, var(--vygo-soft) 60%, var(--vygo-paper));
+  --vygo-form-heading: color-mix(in srgb, var(--vygo-tint) 70%, var(--vygo-paper));
+  --onboarding-form-surface: var(--vygo-form-surface);
+  --onboarding-form-band: var(--vygo-form-heading);
+  --seller-form-surface: var(--vygo-form-surface);
+  --seller-form-band: var(--vygo-form-heading);
+  --vygo-form-padding: 24px;
+  --vygo-required: var(--vygo-yellow-ink);
+  --vygo-required-soft: var(--vygo-yellow-soft);
+  --vygo-required-line: var(--vygo-yellow-line);
+  background: var(--vygo-canvas);
+  color: var(--vygo-ink);
+  font-size: var(--vygo-text-base);
+  line-height: 1.65;
+}
+
+.seller-onboarding .onboarding-header-inner {
+  min-height: 68px;
+  padding-block: 10px;
+}
+
+.seller-onboarding .seller-topbar {
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--vygo-ink) 3%, transparent);
+}
+
+.seller-onboarding .seller-progress {
+  background: var(--vygo-paper);
+  border-color: var(--vygo-form-line);
+}
+
+.seller-onboarding .seller-progress ol {
+  gap: 16px;
+  min-height: 68px;
+  padding-block: 10px;
+}
+
+.seller-onboarding .seller-progress li {
+  position: relative;
+}
+
+.seller-onboarding .seller-progress button {
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-md);
+  font-weight: var(--vygo-weight-medium);
+  line-height: 1.45;
+}
+
+.seller-onboarding .seller-progress button:disabled {
+  opacity: 1;
+}
+
+.seller-onboarding .seller-progress .is-current button {
+  background: var(--vygo-soft);
+  color: var(--vygo-brand);
+  font-weight: var(--vygo-weight-semibold);
+}
+
+.seller-onboarding .seller-progress .is-complete button:hover {
+  background: var(--vygo-soft);
+}
+
+.seller-onboarding .seller-progress button > span:last-child {
+  text-decoration: none;
+}
+
+.seller-onboarding .seller-step-number {
+  width: 32px;
+  height: 32px;
+  background: var(--vygo-paper);
+  border-color: var(--vygo-form-line);
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-md);
+}
+
+.seller-onboarding .seller-progress .is-current .seller-step-number {
+  background: var(--vygo-brand);
+  border-color: var(--vygo-brand);
+  color: var(--vygo-paper);
+}
+
+.seller-onboarding .seller-progress .is-complete .seller-step-number {
+  background: var(--vygo-soft);
+  border-color: var(--vygo-form-line);
+  color: var(--vygo-brand);
+}
+
+.seller-onboarding .seller-step-label-short {
+  display: none;
+}
+
+.seller-onboarding .seller-main {
+  grid-template-columns: 264px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  max-width: 1240px;
+  padding: 24px 32px 32px;
+}
+
+.seller-onboarding .onboarding-guide {
+  top: calc(var(--seller-topbar-height, 136px) + 24px);
+  padding: 24px 20px;
+  border-color: var(--vygo-form-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--vygo-soft) 55%, var(--vygo-paper));
+}
+
+.seller-onboarding .onboarding-guide-eyebrow {
+  margin: 0 0 16px;
+  color: var(--vygo-brand);
+  font-size: var(--vygo-text-xs);
+  line-height: 1.7;
+  letter-spacing: .5px;
+}
+
+.seller-onboarding .onboarding-guide h2 {
+  margin: 0 0 10px;
+  color: var(--vygo-ink);
+  font-size: var(--vygo-text-lg);
+  font-weight: var(--vygo-weight-semibold);
+  line-height: 1.45;
+  letter-spacing: -.4px;
+}
+
+.seller-onboarding .onboarding-guide > p:not(.onboarding-guide-eyebrow) {
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-md);
+  line-height: 1.75;
+}
+
+.seller-onboarding .onboarding-guide ul {
+  gap: 12px;
+  padding-block: 20px;
+}
+
+.seller-onboarding .onboarding-guide li {
+  gap: 10px;
+  color: var(--vygo-ink);
+  font-size: var(--vygo-text-sm);
+  line-height: 1.7;
+}
+
+.seller-onboarding .onboarding-guide-note {
+  gap: 10px;
+  padding-top: 16px;
+  border-color: var(--vygo-form-line);
+}
+
+.seller-onboarding .onboarding-guide-note p {
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-sm);
+  line-height: 1.75;
+}
+
+.seller-onboarding .seller-panel {
+  border-color: var(--vygo-form-line);
+  border-radius: 16px;
+  background: var(--vygo-form-surface);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--vygo-ink) 4%, transparent);
+}
+
+.seller-onboarding .seller-panel .seller-panel-heading {
+  align-items: center;
+  gap: 6px 16px;
+  padding: 14px var(--vygo-form-padding);
+  border-color: var(--vygo-form-line);
+  background: var(--vygo-form-heading);
+}
+
+.seller-onboarding .seller-panel .seller-panel-heading h1 {
+  gap: 10px;
+  padding-right: 0;
+  font-size: var(--vygo-text-lg);
+  font-weight: var(--vygo-weight-semibold);
+  line-height: 1.4;
+  letter-spacing: -.3px;
+}
+
+.seller-onboarding .seller-panel-heading > .seller-step-badge {
+  position: static;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 6px;
+  background: var(--vygo-paper);
+  color: var(--vygo-brand);
+  font-size: var(--vygo-text-xs);
+  font-weight: var(--vygo-weight-medium);
+  line-height: 1.5;
+}
+
+.seller-onboarding .seller-panel .seller-panel-heading > p {
+  margin: 0;
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-sm);
+  line-height: 1.7;
+}
+
+.seller-onboarding .seller-panel > form {
+  padding: 20px var(--vygo-form-padding) 0;
+}
+
+.seller-onboarding .seller-company-grid {
+  gap: 10px;
+}
+
+.seller-onboarding .seller-panel .seller-actions {
+  margin: 20px calc(-1 * var(--vygo-form-padding)) 0;
+  padding: 14px var(--vygo-form-padding);
+  border-color: var(--vygo-form-line);
+  background: var(--vygo-form-surface);
+}
+
+.seller-onboarding :is(.seller-primary, .seller-secondary, .seller-add-product) {
+  min-height: 44px;
+  font-size: var(--vygo-text-md);
+  font-weight: var(--vygo-weight-semibold);
+}
+
+.seller-onboarding .seller-empty {
+  border: 1px dashed var(--vygo-form-line);
+  background: var(--vygo-canvas);
+}
+
+.seller-onboarding .seller-product-card,
+.seller-onboarding .seller-review-section {
+  background: var(--vygo-paper);
+}
+
+.seller-onboarding .seller-section-heading > .seller-upgrade-badge {
+  padding: 3px 9px;
+  border-color: var(--vygo-match-line);
+  border-radius: 6px;
+  background: var(--vygo-match-soft);
+  color: var(--vygo-match);
+  font-size: var(--vygo-text-xs);
+  font-weight: var(--vygo-weight-semibold);
+  white-space: nowrap;
+}
+
+.seller-onboarding .seller-footer {
+  max-width: 1240px;
+  padding: 0 32px 24px;
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-xs);
+  line-height: 1.7;
+}
+
+.seller-onboarding .seller-codes-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.seller-onboarding .seller-codes-grid > .seller-field {
+  display: grid;
+  grid-template-columns: min(var(--seller-form-label-width), 45%) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.seller-onboarding .seller-codes-grid > .seller-field > label {
+  margin: 0;
+  font-weight: var(--vygo-weight-normal);
+}
+
+.seller-onboarding .seller-codes-grid > .seller-field > input {
+  width: min(100%, var(--vygo-form-control-width));
+}
+
+.seller-onboarding .seller-product-dialog {
+  width: min(960px, calc(100% - 40px));
+  background: var(--vygo-form-surface);
+}
+
+.seller-onboarding .seller-product-dialog .seller-dialog-heading {
+  padding-block: 8px;
+}
+
+.seller-onboarding .seller-product-dialog > form {
+  gap: 8px;
+  padding: 12px 22px 0;
+}
+
+.seller-onboarding .seller-product-dialog .seller-suggestions {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 10px;
+  padding-bottom: 8px;
+}
+
+.seller-onboarding .seller-product-dialog .seller-suggestions > strong {
+  padding: 8px 0;
+  font-size: var(--vygo-text-md);
+  font-weight: var(--vygo-weight-medium);
+  line-height: 1.5;
+}
+
+.seller-onboarding .seller-product-dialog .seller-suggestions > div {
+  min-width: 0;
+}
+
+.seller-onboarding .seller-product-dialog form > .seller-form-grid,
+.seller-onboarding .seller-product-dialog .seller-three-columns {
+  gap: 2px;
+}
+
+.seller-onboarding .seller-product-dialog .seller-market-options {
+  gap: 4px 8px;
+}
+
+.seller-onboarding .seller-product-dialog .seller-market-options label {
+  white-space: nowrap;
+}
+
+.seller-onboarding .seller-product-dialog .seller-product-evidence {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 12px;
+}
+
+.seller-onboarding .seller-product-dialog .seller-product-evidence h3 {
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font-size: var(--vygo-text-md);
+  font-weight: var(--vygo-weight-normal);
+  line-height: 1.5;
+}
+
+.seller-onboarding .seller-product-dialog .seller-product-evidence .seller-file-image {
+  flex-direction: row;
+  gap: 12px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--vygo-form-surface) 75%, var(--vygo-paper));
+}
+
+.seller-onboarding .seller-product-dialog .seller-file-image:not(.has-file) .seller-file-info > strong {
+  display: none;
+}
+
+.seller-onboarding .seller-product-dialog .seller-file-image > img,
+.seller-onboarding .seller-product-dialog .seller-image-placeholder {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+}
+
+.seller-onboarding .seller-product-dialog .seller-file-info p {
+  margin: 2px 0 0;
+  line-height: 1.5;
+}
+
+.seller-onboarding .seller-product-dialog form > .seller-actions {
+  margin: -8px -22px 0;
+  padding: 10px 22px;
+  background: var(--vygo-form-surface);
+}
+
+.seller-onboarding .seller-product-dialog .seller-actions > button {
+  min-width: 88px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: var(--vygo-text-md);
+  line-height: 1.5;
+}
+
+.seller-onboarding .seller-certificate-dialog {
+  --certificate-surface: var(--vygo-form-surface);
+  --certificate-padding: 20px;
+  --vygo-form-label-width: 210px;
+  --vygo-form-control-height: 36px;
+  width: min(900px, calc(100% - 32px));
+  max-width: calc(100% - 16px);
+  max-height: calc(100dvh - 32px);
+  border-color: var(--vygo-form-line);
+  border-radius: 12px;
+  background: var(--certificate-surface);
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-dialog-heading {
+  gap: 8px;
+  padding: 8px var(--certificate-padding);
+  border-color: var(--vygo-form-line);
+  background: var(--vygo-form-heading);
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-dialog-icon {
+  width: 20px;
+  height: 24px;
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-dialog-icon > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-dialog-heading h2 {
+  font-size: var(--vygo-text-input);
+  font-weight: var(--vygo-weight-semibold);
+  line-height: 1.5;
+}
+
+.seller-onboarding .seller-certificate-dialog > form {
+  gap: 6px;
+  padding: 12px var(--certificate-padding) 0;
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-form-grid {
+  gap: 2px;
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-field > label,
+.seller-onboarding .seller-certificate-dialog-file h3 {
+  padding-block: 6px;
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-field input {
+  padding-block: 6px;
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-certificate-view-file {
+  width: min(100%, var(--vygo-form-control-width));
+  min-height: var(--vygo-form-control-height);
+  padding: 6px 8px;
+  border-color: var(--vygo-form-line);
+  border-radius: 0 0 7px 7px;
+  font-size: var(--vygo-text-base);
+  line-height: 1.5;
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-file.seller-file-inline {
+  width: min(100%, var(--vygo-form-control-width));
+  min-height: var(--vygo-form-control-height);
+  padding: 6px 8px;
+}
+
+.seller-onboarding .seller-certificate-dialog .certificate-form-content > .seller-actions {
+  z-index: 2;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--certificate-padding));
+  padding: 10px var(--certificate-padding);
+  border-color: var(--vygo-form-line);
+  background: var(--certificate-surface);
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-actions > button,
+.sp-photo-dialog :is(.seller-primary, .seller-secondary) {
+  min-width: 88px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: var(--vygo-text-md);
+  font-weight: var(--vygo-weight-medium);
+  line-height: 1.5;
+}
+
+.seller-onboarding .seller-certificate-dialog .seller-actions > .seller-secondary,
+.sp-photo-dialog .seller-secondary {
+  border-color: var(--vygo-form-line);
+  background: var(--vygo-paper);
+  color: var(--vygo-muted);
+}
+
+.seller-onboarding .seller-certificate-dialog.is-viewing .seller-field input {
+  cursor: text;
+}
+
+@media (min-width: 761px) {
+  .seller-onboarding .seller-codes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .seller-onboarding .seller-codes-grid > .seller-field {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (min-width: 901px) {
+  .seller-onboarding .seller-product-dialog .seller-three-columns {
+    grid-template-columns: repeat(2, minmax(0, calc(190px + 10px + var(--vygo-field-width-short))));
+    justify-content: start;
+    column-gap: 24px;
+  }
+  .seller-onboarding .seller-product-dialog .seller-three-columns > .seller-field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 981px) {
+  .seller-onboarding .seller-main { grid-template-columns: 240px minmax(0, 1fr); gap: 24px; padding-inline: 24px; }
+}
+
+@media (max-width: 980px) {
+  .seller-onboarding .seller-main { grid-template-columns: minmax(0, 1fr); max-width: 800px; gap: 18px; padding: 24px; }
+  .seller-onboarding .onboarding-guide { position: static; padding: 18px 20px; }
+  .seller-onboarding .onboarding-guide-eyebrow { margin-bottom: 8px; }
+  .seller-onboarding .onboarding-guide h2 { margin-bottom: 6px; }
+  .seller-onboarding .seller-progress ol { gap: 8px; padding-inline: 24px; }
+  .seller-onboarding .seller-progress button { gap: 8px; padding-inline: 6px; font-size: var(--vygo-text-sm); }
+}
+
+@media (max-width: 600px) {
+  .seller-onboarding { --vygo-form-padding: 16px; }
+  .seller-onboarding .onboarding-header-inner { padding: 12px 16px; }
+  .seller-onboarding .seller-progress ol { min-height: 80px; gap: 6px; padding: 8px 12px; }
+  .seller-onboarding .seller-progress button { justify-content: center; align-self: stretch; gap: 6px; padding: 6px 2px; font-size: var(--vygo-text-xs); line-height: 1.4; }
+  .seller-onboarding .seller-step-number { width: 28px; height: 28px; font-size: var(--vygo-text-sm); }
+  .seller-onboarding .seller-step-label { display: none; }
+  .seller-onboarding .seller-step-label-short { display: block; }
+  .seller-onboarding .seller-main { gap: 16px; padding: 18px 12px 24px; }
+  .seller-onboarding .onboarding-guide { padding: 16px; }
+  .seller-onboarding .onboarding-guide-eyebrow { display: none; }
+  .seller-onboarding .onboarding-guide h2 { font-size: var(--vygo-text-lead); }
+  .seller-onboarding .onboarding-guide > p:not(.onboarding-guide-eyebrow) { font-size: var(--vygo-text-sm); }
+  .seller-onboarding .seller-panel { border-radius: 12px; }
+  .seller-onboarding .seller-panel .seller-panel-heading { gap: 6px 10px; padding-block: 12px; }
+  .seller-onboarding .seller-panel .seller-panel-heading h1 { gap: 8px; font-size: var(--vygo-text-input); }
+  .seller-onboarding .seller-panel .seller-panel-heading h1 > svg { width: 20px; height: 20px; }
+  .seller-onboarding .seller-panel > form { padding-top: 16px; }
+  .seller-onboarding .seller-company-grid { gap: 16px; }
+  .seller-onboarding .seller-panel .seller-actions { margin-top: 20px; padding-block: 12px; }
+  .seller-onboarding .seller-footer { padding: 0 16px 20px; text-align: left; }
+  .seller-onboarding .seller-product-dialog { width: calc(100% - 16px); }
+  .seller-onboarding .seller-product-dialog > form { padding: 16px 16px 0; }
+  .seller-onboarding .seller-product-dialog .seller-suggestions { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .seller-onboarding .seller-product-dialog .seller-suggestions > strong { padding: 0; }
+  .seller-onboarding .seller-product-dialog .seller-product-evidence { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-inline: 0; padding-inline: 0; }
+  .seller-onboarding .seller-product-dialog .seller-product-evidence h3 { margin-inline: 0; padding: 0; }
+  .seller-onboarding .seller-product-dialog form > .seller-actions { margin-inline: -16px; padding-inline: 16px; }
+  .seller-onboarding .seller-product-dialog .seller-actions > button { min-height: 40px; }
+  .seller-onboarding .seller-certificate-dialog { --certificate-padding: 16px; --vygo-form-control-height: 44px; width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
+  .seller-onboarding .seller-certificate-dialog .seller-form-grid { gap: 8px; }
+  .seller-onboarding .seller-certificate-dialog .seller-field > label,
+  .seller-onboarding .seller-certificate-dialog-file h3 { padding-block: 0; }
+  .seller-onboarding .seller-certificate-dialog .seller-certificate-view-file { width: 100%; }
+  .seller-onboarding .seller-certificate-dialog .seller-file.seller-file-inline { width: 100%; }
+  .seller-onboarding .seller-certificate-dialog .seller-actions > button,
+  .sp-photo-dialog :is(.seller-primary, .seller-secondary) { min-height: 40px; min-width: 76px; padding-inline: 12px; }
+}

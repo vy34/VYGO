@@ -1,0 +1,50 @@
+/* System-wide hierarchy. Descriptions stay regular; actions and selected states lead. */
+:root {
+  color: var(--vygo-ink);
+}
+h1, h2, h3 { font-weight: var(--vygo-weight-bold); }
+.status.ready, .status.unavailable { font-weight: var(--vygo-weight-semibold); }
+.app-main :is(h1, h2, h3) { color: var(--vygo-ink); font-weight: var(--vygo-weight-bold); }
+.app-shell .overview-heading, .app-shell .overview-hero h1 { font-weight: var(--vygo-weight-bold); }
+.app-shell :is(.overview-heading-accent, .overview-hero h1 > span, .connection-explorer h2 > span, .auth-story h2 > em, .auth-panel h1 > em) { color: var(--vygo-accent); font-weight: var(--vygo-weight-semibold); }
+.app-shell :is(.section-kicker, .auth-eyebrow, .eyebrow) { color: var(--vygo-accent); font-weight: var(--vygo-weight-bold); }
+.app-shell :is(.overview-navigation a, .nav-link, .nav-button) { font-weight: var(--vygo-weight-semibold); }
+.app-shell :is(.button, .overview-primary, .overview-secondary, .solution-action, .connection-explore-link, .form-submit, .text-link) { font-weight: var(--vygo-weight-bold); }
+.app-main :is(.introduction, .overview-hero-description, .solutions-intro, .journey-detail-description, .trust-description, .faq-description, .faq-slide > p, .solution-description, .supplier-description, .supplier-detail-section > p, .profile-editor-heading p:not(.eyebrow), .workspace-intro) { color: var(--vygo-muted); }
+.app-shell .form-field > label, .app-shell .role-picker legend, .app-shell .profile-option-group legend { color: var(--vygo-ink); font-weight: var(--vygo-weight-semibold); }
+.app-main :is(.form-field input, .profile-editor-form textarea, .profile-editor-form select) { color: var(--vygo-ink); border-color: var(--vygo-line); }
+.app-main .field-hint, .app-shell.auth-shell .session-hint { color: var(--vygo-subtle); }
+.app-main :is(.field-error, .error-banner, .profile-save-success) { font-weight: var(--vygo-weight-semibold); }
+.app-shell.auth-shell .auth-panel h1, .app-shell.auth-shell .auth-story h2 { color: var(--vygo-ink); font-weight: var(--vygo-weight-bold); }
+.app-shell.auth-shell .auth-story-description, .app-shell.auth-shell .auth-description, .app-shell.auth-shell .auth-role-copy > span { color: var(--vygo-muted); }
+.app-shell.auth-shell .auth-role-copy strong { color: var(--vygo-ink); font-weight: var(--vygo-weight-bold); }
+.app-shell.auth-shell .role-option.selected { border-color: var(--vygo-brand); box-shadow: inset 0 0 0 1px var(--vygo-brand); background: var(--vygo-tint); }
+.app-shell .solutions-filters button[aria-pressed="true"], .app-shell .journey-flow-switch button[aria-pressed="true"] { background: var(--vygo-brand); border-color: var(--vygo-brand); color: var(--vygo-paper); font-weight: var(--vygo-weight-bold); }
+.app-shell .solutions-filters button[aria-pressed="true"] > span { color: var(--vygo-paper); }
+.app-shell .solution-option[aria-pressed="true"] { border-color: var(--vygo-line-strong); background: var(--vygo-tint); }
+.app-shell .solution-option-copy strong, .app-shell .journey-step-copy strong { color: var(--vygo-ink); font-weight: var(--vygo-weight-bold); }
+.app-shell .journey-step[aria-pressed="true"] strong { color: var(--vygo-brand); }
+.app-shell .journey-step-number, .app-shell .faq-slide-number { font-weight: var(--vygo-weight-semibold); }
+.app-shell .faq-slide-number { color: var(--vygo-line-strong); }
+.app-shell .trust-level-buttons button { color: var(--vygo-accent); }
+.app-shell .trust-level-buttons button > span:nth-child(2) { font-weight: var(--vygo-weight-semibold); }
+.app-shell .trust-level-buttons button[aria-pressed="true"] { background: var(--vygo-brand); border-color: var(--vygo-brand); color: var(--vygo-paper); }
+.app-shell .trust-level-buttons button[aria-pressed="true"] .trust-level-indicator { background: var(--vygo-paper); color: var(--vygo-brand); border-color: var(--vygo-brand); }
+.app-shell .trust-detail-code, .app-shell .connection-selection { color: var(--vygo-brand); font-weight: var(--vygo-weight-bold); }
+.app-shell .trust-detail-label, .app-shell .trust-detail h4, .app-shell .trust-detail li, .app-shell .trust-disclaimer p { color: var(--vygo-muted); }
+.app-shell :is(.directory-introduction h1, .directory-mobile-intro h1, .supplier-detail-header h1, .profile-editor-heading h1, .workspace h1, .message-page h1) { color: var(--vygo-ink); font-weight: var(--vygo-weight-bold); }
+.app-shell :is(.supplier-card h2, .supplier-detail-section h2, .supplier-filter-heading h2, .account-card h2, .activity-card h2) { color: var(--vygo-ink); font-weight: var(--vygo-weight-bold); }
+.app-shell .supplier-card h2 a { color: var(--vygo-ink); }
+.app-shell :is(.supplier-filter-panel legend, .filter-province-label, .category-group-option, .directory-result-summary strong, .supplier-trust strong, .detail-capacity-value, .account-card dd, .profile-status) { font-weight: var(--vygo-weight-bold); }
+.app-shell :is(.directory-introduction > p, .directory-mobile-intro > p, .supplier-location, .supplier-capacity, .supplier-markets, .supplier-filter-option, .directory-empty > p, .activity-card > p) { color: var(--vygo-muted); }
+.app-shell .directory-quick-filters button[aria-pressed="true"] { background: var(--vygo-brand); border-color: var(--vygo-brand); color: var(--vygo-paper); font-weight: var(--vygo-weight-bold); }
+.app-shell .supplier-filter-option:has(input:checked), .app-shell .profile-option-group label:has(input:checked) { color: var(--vygo-brand); font-weight: var(--vygo-weight-semibold); }
+.app-shell .profile-option-group label:has(input:checked) { border-color: var(--vygo-line-strong); background: var(--vygo-tint); }
+.app-shell .supplier-profile-link { color: var(--vygo-brand); border-color: var(--vygo-line-strong); background: var(--vygo-soft); font-weight: var(--vygo-weight-bold); }
+.app-shell .supplier-trust.level-1 { color: var(--vygo-accent); border-color: var(--vygo-line); }
+.app-shell .supplier-trust.level-2 { color: var(--vygo-accent); border-color: var(--vygo-line-strong); }
+.app-shell .supplier-trust.level-3 { color: var(--vygo-warning); border-color: var(--vygo-warning-line); }
+.app-shell .profile-status.published { color: var(--vygo-accent); border-color: var(--vygo-line-strong); }
+.app-shell .login-required-dialog h2 { color: var(--vygo-ink); font-weight: var(--vygo-weight-bold); }
+.app-shell .login-required-dialog p { color: var(--vygo-muted); }
+.app-shell .login-required-register { font-weight: var(--vygo-weight-bold); border-color: var(--vygo-line-strong); }

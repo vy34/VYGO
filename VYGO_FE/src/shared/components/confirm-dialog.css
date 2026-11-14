@@ -1,0 +1,24 @@
+.sales-page.vygo-confirm-dialog {
+  --vygo-trade-paper: var(--rfq-form-surface, var(--vygo-form-surface));
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 18px 24px;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 14px;
+  background: var(--vygo-trade-paper);
+  color: var(--vygo-ink);
+  box-shadow: 0 8px 24px #163d2914;
+}
+.vygo-confirm-dialog::backdrop { background: #204d3c26; backdrop-filter: blur(4px); }
+.vygo-confirm-content h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
+.vygo-confirm-content p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--vygo-muted); }
+.vygo-confirm-dialog > footer { display: grid; grid-template-columns: 1fr 1.1fr; gap: 10px; margin-top: 16px; padding: 0; border: 0; }
+.sales-page.vygo-confirm-dialog > footer > button { min-height: 40px; padding: 8px 10px; border-radius: 7px; border-color: var(--vygo-form-line); font-size: 13px; }
+.sales-page.vygo-confirm-dialog > footer > button:first-child { background: var(--vygo-paper); }
+.sales-page.vygo-confirm-dialog > footer > button[data-tone='primary'] { border-color: var(--vygo-brand); }
+@media (width <= 360px) {
+  .sales-page.vygo-confirm-dialog { padding: 18px; }
+  .vygo-confirm-dialog > footer { grid-template-columns: 1fr; }
+}

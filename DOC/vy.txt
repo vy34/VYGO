@@ -1,0 +1,16 @@
+Website kết nối người bán nông sản (nông dân, hợp tác xã, doanh nghiệp) với người mua trong nước và nước ngoài. Website hoạt động giống như một sàn thương mại điện tử, nơi người bán có thể đăng sản phẩm của mình lên để giới thiệu và bán hàng, còn người mua có thể tìm kiếm, xem thông tin và đặt mua những sản phẩm mà họ cần.
+
+Hệ thống đánh giá mức độ uy tín của người bán gồm 3 cấp độ L0, L1, L2 và L3. Người bán sẽ được kiểm tra thông tin và giấy tờ để xác định cấp độ phù hợp( về số thuế , mã kinh doanh,....)  => người mua có thể biết người bán đã được xác minh đến mức nào trước khi đặt hàng.
+
+Gợi ý nông sản theo nhu cầu của từng quốc gia. Ví dụ, khách hàng ở Nhật Bản có thể được giới thiệu những loại nông sản Việt Nam phù hợp với thị trường Nhật Bản. 
+
+Hệ thống cũng lưu lại những loại nông sản mà khách hàng thường mua hoặc quan tâm. Khi có sản phẩm mới thuộc nhóm đó, website có thể gửi email giới thiệu đến khách hàng.
+
+Ngay cả khi chưa đăng nhập, người dùng vẫn có thể xem các sản phẩm nổi bật, những người bán uy tín và các sản phẩm được nhiều người mua. 
+
+Hỗ trợ hai ngôn ngữ Tiếng Việt và Tiếng Anh để phục vụ cả khách hàng trong nước và quốc tế.
+
+Nguồn thu của website đến từ phần trăm hoa hồng trên mỗi đơn hàng bán thành công ( tiền lấy từ người bán)
+
+Triển khai dự án chạy được cả điện thoại và máy tính
+

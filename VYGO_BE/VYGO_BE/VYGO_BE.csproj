@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>VYGO.Api</RootNamespace>
+    <AssemblyName>VYGO.Api</AssemblyName>
+    <UserSecretsId>vygo-api-local-development</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Update="Data\supplier-catalog.json" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.22">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <ProjectReference Include="..\VYGO.Application\VYGO.Application.csproj" />
+    <ProjectReference Include="..\VYGO.Infrastructure\VYGO.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

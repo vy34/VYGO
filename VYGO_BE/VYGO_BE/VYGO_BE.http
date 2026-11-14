@@ -1,0 +1,12 @@
+@VYGO_HostAddress = http://localhost:5278
+
+GET {{VYGO_HostAddress}}/api/v1/system/info
+Accept: application/json
+
+### API process liveness (does not query SQL Server)
+GET {{VYGO_HostAddress}}/health/live
+Accept: application/json
+
+### SQL Server connectivity (503 when unavailable)
+GET {{VYGO_HostAddress}}/health/ready
+Accept: application/json

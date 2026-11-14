@@ -1,0 +1,5 @@
+Generated with the built-in image_gen tool. Output: rice-watercolor.png, transparent background.
+
+Prompt:
+
+Use case: illustration-story. Asset type: production illustration for a compact Vietnamese agricultural business storefront website, displayed around 340x220px. Create an entirely NEW understated airy watercolor vignette, landscape 3:2 composition. Subject: just two slender gently curving rice stems on the lower left, a few pale sage green rice-field curves and a single very faint distant hill. Lots of open transparent space, minimal fine botanical brushwork, softly feathered watercolor edges. Muted pale sage green, warm straw beige, subtle forest-green line accents; delicate, restrained, tranquil and elegant on a cream background. The composition should feel light and simple even at thumbnail size, with only a handful of elements. Genuine transparent background. No text, labels, borders, logo or watermark. No fruit, no birds, no sun disk, no elaborate collage or curled leaf landscape. Save generated output for integration into local website.

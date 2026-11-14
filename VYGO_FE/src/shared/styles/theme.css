@@ -1,0 +1,165 @@
+/* VYGO design tokens. Edit typography and UI colors here for the whole app. */
+@font-face {
+  font-family: 'VYGO Lora';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/lora/Lora-Variable.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'VYGO Lora';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/lora/Lora-Italic-Variable.ttf') format('truetype');
+}
+
+:root {
+  /* Keep rem relative to the browser's preferred size; 100% is normally 16px. */
+  --vygo-root-size: 100%;
+  --vygo-font-sans: Inter, 'Segoe UI', Arial, sans-serif;
+  --vygo-font-serif: 'VYGO Lora', Georgia, serif;
+  --vygo-weight-normal: 400;
+  --vygo-weight-medium: 500;
+  --vygo-weight-semibold: 600;
+  --vygo-weight-bold: 700;
+  --vygo-leading-body: 1.7;
+  --vygo-leading-heading: 1.25;
+  --vygo-tracking-heading: -.8px;
+
+  /* Shared type scale: 12 / 13 / 14 / 15 / 16 / 18 / 20 / 22 / 24 / 28 / 32 / 40 / 48px. */
+  --vygo-text-xs: .75rem;
+  --vygo-text-sm: .8125rem;
+  --vygo-text-md: .875rem;
+  --vygo-text-base: .9375rem;
+  --vygo-text-input: 1rem;
+  --vygo-text-lead: 1.125rem;
+  --vygo-text-lg: 1.25rem;
+  --vygo-text-xl: 1.375rem;
+  --vygo-text-2xl: 1.5rem;
+  --vygo-text-3xl: 1.75rem;
+  --vygo-text-4xl: 2rem;
+  --vygo-text-5xl: 2.5rem;
+  --vygo-text-6xl: 3rem;
+  --vygo-title-hero: clamp(2.25rem, 3.5vw, 3rem);
+  --vygo-title-section: clamp(1.625rem, 2.7vw, 2.25rem);
+  --vygo-title-page: clamp(1.5rem, 2.5vw, 2rem);
+  --vygo-title-card: clamp(1.125rem, 1.8vw, 1.375rem);
+  --vygo-title-aside: clamp(1.5rem, 2.4vw, 1.75rem);
+  --vygo-type-accent-scale: 1.05em;
+
+  /* Brand, readable text, surfaces and control states. */
+  --vygo-ink: #123b2b;
+  --vygo-brand: #185b45;
+  --vygo-brand-hover: #104531;
+  --vygo-accent: #245d3c;
+  --vygo-muted: #4e6554;
+  --vygo-subtle: #60765c;
+  --vygo-canvas: #fbfcf8;
+  --vygo-paper: #ffffff;
+  --vygo-soft: #f1f5ec;
+  --vygo-tint: #e6eedf;
+  --vygo-line: #cbd9c1;
+  --vygo-line-strong: #789b60;
+  /* Shared palette for sourcing and workspace registers. */
+  --vygo-sourcing-ink: #204d3c;
+  --vygo-sourcing-muted: #748075;
+  --vygo-sourcing-line: #e2e8de;
+  --vygo-sourcing-line-strong: #cbdcbe;
+  --vygo-sourcing-surface: #ffffff;
+  --vygo-sourcing-warm: #f8f6ed;
+  --vygo-sourcing-soft: #f1f5eb;
+  --vygo-sourcing-hover: #f0f5eb;
+  --vygo-sourcing-selected: #e5edde;
+  --vygo-sourcing-accent: #6e8856;
+  /* Warm yellow accents; use dark ink on yellow surfaces. */
+  --vygo-yellow: #e8bf5b;
+  --vygo-yellow-hover: #ddb047;
+  --vygo-yellow-soft: #fbf3dc;
+  --vygo-yellow-line: #dcc078;
+  --vygo-yellow-ink: #74541d;
+  --vygo-logo-symbol-bg: var(--vygo-brand);
+  --vygo-logo-symbol-color: var(--vygo-yellow);
+  --vygo-success: #287341;
+  --vygo-match: #00866b;
+  --vygo-match-soft: #ecfdf5;
+  --vygo-match-line: #a7f3d0;
+  --vygo-error: #a53629;
+  --vygo-error-soft: #fff1ed;
+  --vygo-error-line: #eacbc2;
+  --vygo-required: #ff0050;
+  --vygo-required-soft: #fff1f4;
+  --vygo-required-line: #ffdce5;
+  --vygo-warning: #86601f;
+  --vygo-warning-soft: #fff8e5;
+  --vygo-warning-line: #e2ca85;
+
+  /* Trading workspaces: warm paper and gold, with the shared green brand. */
+  --vygo-trade-canvas: #fbf8f1;
+  --vygo-trade-paper: #fffefb;
+  --vygo-trade-soft: #f5f1e7;
+  --vygo-trade-line: #dcd8c9;
+  --vygo-trade-line-strong: #a5ad96;
+  --vygo-trade-heading: #f3eddd;
+  --vygo-trade-selected: #edf1e3;
+  --vygo-control-radius: 8px;
+
+  /* Record forms: shared by account, onboarding and document dialogs. */
+  --vygo-form-surface: #f4f9f6;
+  --vygo-form-heading: #e7f1eb;
+  --vygo-form-line: #cedbd3;
+  --vygo-form-label-width: 180px;
+  --vygo-form-control-width: 320px;
+  --vygo-field-width-text: 480px;
+  --vygo-field-width-standard: 320px;
+  --vygo-field-width-code: 240px;
+  --vygo-field-width-short: 160px;
+  --vygo-form-radius: 14px;
+  --vygo-form-control-height: 44px;
+  --vygo-form-padding: 24px;
+
+  /* Footer and illustration accents are part of the same palette. */
+  --vygo-footer-start: #103e30;
+  --vygo-footer-mid: #0d4b3b;
+  --vygo-footer-end: #17614a;
+  --vygo-footer-utility: #0a3027;
+  --vygo-footer-surface: #174636;
+  --vygo-footer-text: #fffdf1;
+  --vygo-footer-muted: #d4e5d8;
+  --vygo-gold: #e6cc88;
+  --vygo-gold-hover: #f4dfaa;
+  --vygo-gold-line: #d8bd74;
+  --vygo-route: #ffca28;
+  --vygo-route-halo: #ffd54f;
+  --vygo-black: #000000;
+
+  font-size: var(--vygo-root-size);
+  font-family: var(--vygo-font-sans);
+  line-height: var(--vygo-leading-body);
+  color: var(--vygo-ink);
+  background: var(--vygo-canvas);
+}
+
+body { font-size: var(--vygo-text-base); }
+button, input, select, textarea { font-family: inherit; }
+
+@media (max-width: 800px) {
+  :root {
+    --vygo-title-hero: clamp(2rem, 5vw, 2.5rem);
+    --vygo-title-section: 1.875rem;
+    --vygo-title-page: var(--vygo-text-3xl);
+    --vygo-title-card: var(--vygo-text-lg);
+    --vygo-title-aside: var(--vygo-text-2xl);
+  }
+}
+@media (max-width: 500px) {
+  :root {
+    --vygo-title-hero: 2rem;
+    --vygo-title-section: 1.625rem;
+    --vygo-title-page: var(--vygo-text-2xl);
+    --vygo-title-card: var(--vygo-text-lead);
+    --vygo-title-aside: var(--vygo-text-xl);
+  }
+  /* Keep text inputs at 16px on small screens to avoid browser auto-zoom. */
+  :is(.app-shell, .buyer-onboarding) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) { font-size: var(--vygo-text-input); }
+}

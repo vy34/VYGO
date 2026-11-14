@@ -1,0 +1,32 @@
+/* Shared field widths by data type. See DOC/design/form-guidelines.md.
+   Keep row placement separate from control width; never stretch a named size. */
+[data-field-size='text'] { --vygo-field-width: var(--vygo-field-width-text); }
+[data-field-size='standard'] { --vygo-field-width: var(--vygo-field-width-standard); }
+[data-field-size='code'] { --vygo-field-width: var(--vygo-field-width-code); }
+[data-field-size='short'] { --vygo-field-width: var(--vygo-field-width-short); }
+
+:is(.seller-onboarding .seller-field, .buyer-onboarding .buyer-field,
+  .seller-profile-editor .form-field, .auth-shell .form-field, .sp-photo-dialog .seller-field)[data-field-size]
+  > :is(input, select, textarea, .localized-date-input, .buyer-country-lookup,
+    .buyer-code-lookup, .buyer-quantity, .password-input),
+.seller-onboarding .seller-certificate-dialog .seller-field[data-field-size] > :is(input, .localized-date-input),
+.auth-shell .auth-layout-editorial .auth-panel .form-field[data-field-size] > :is(input, .password-input) {
+  width: min(100%, var(--vygo-field-width));
+  max-width: 100%;
+  min-width: 0;
+  justify-self: start;
+}
+
+.buyer-onboarding .buyer-quantity {
+  grid-template-columns: minmax(0, var(--vygo-field-width-short)) minmax(0, 1fr);
+}
+
+.buyer-onboarding .buyer-category-multi > .buyer-code-lookup {
+  width: min(100%, var(--vygo-field-width));
+  max-width: 100%;
+}
+
+.seller-onboarding .seller-certificate-dialog-file[data-field-size]
+  > :is(.seller-certificate-view-file, .seller-file.seller-file-inline) {
+  width: min(100%, var(--vygo-field-width));
+}

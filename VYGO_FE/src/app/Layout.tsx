@@ -1,0 +1,99 @@
+import SupplierChatProvider from '../features/trade/SupplierChatProvider'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import { useAuth } from '../features/auth/AuthProvider'
+import { workspacePath } from '../features/auth/authApi'
+import { useLocale } from '../shared/i18n/LocaleProvider'
+import OverviewIcon from '../shared/components/OverviewIcon'
+import LanguageFlag from '../shared/components/LanguageFlag'
+import NotificationBell from '../shared/components/NotificationBell'
+import OverviewFooter from '../shared/components/OverviewFooter'
+import { overviewMessages } from '../shared/i18n/overviewMessages'
+import { plansMessages } from '../shared/i18n/plansMessages'
+import { guideLabels } from '../shared/i18n/guideMessages'
+
+export default function Layout() {
+  const { locale, setLocale, t } = useLocale()
+  const { user, loading, logout } = useAuth()
+  const [signingOut, setSigningOut] = useState(false)
+  const [logoutError, setLogoutError] = useState(false)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const isOverview = location.pathname === '/'
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
+  const isPublicPage = isOverview || location.pathname === '/guide' || location.pathname === '/plans' || location.pathname === '/suppliers' || location.pathname.startsWith('/suppliers/') || location.pathname === '/products' || location.pathname.startsWith('/products/')
+  const isWorkspacePage = /^\/(seller|buyer|admin)(\/|$)/.test(location.pathname)
+  const sharedNavigation = isPublicPage || isWorkspacePage
+  const copy = overviewMessages[locale]
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => { setMenuOpen(false) }, [location.pathname])
+  useEffect(() => {
+    const previous = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    return () => { window.history.scrollRestoration = previous }
+  }, [])
+  useLayoutEffect(() => {
+    if (location.hash) return
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [location.pathname])
+  useEffect(() => {
+    if (!menuOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setMenuOpen(false); menuButton.current?.focus() }
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [menuOpen])
+  async function signOut() {
+    setSigningOut(true)
+    setLogoutError(false)
+    try { await logout(); void navigate('/login', { replace: true }) }
+    catch { setLogoutError(true) }
+    finally { setSigningOut(false) }
+  }
+  return <SupplierChatProvider><div className={`shell app-shell ${sharedNavigation || isAuthPage ? 'overview-shell' : ''}${isPublicPage ? ' public-shell' : ''}${isAuthPage ? ' auth-shell' : ''}${isWorkspacePage ? ' workspace-shell' : ''}`}>
+    <a className="skip-link" href="#main-content">{copy.skip}</a>
+    <header className="header app-header">
+      <Link className="brand" to="/" aria-label="VYGO">
+        <span className="brand-symbol" aria-hidden="true">V</span>
+        <span><strong>VYGO</strong></span>
+      </Link>
+      {sharedNavigation && <>
+        <button className="overview-menu-toggle" type="button" ref={menuButton}
+          aria-label={menuOpen ? copy.menuClose : copy.menuOpen} aria-expanded={menuOpen}
+          aria-controls="overview-navigation" onClick={() => setMenuOpen(current => !current)}>
+          <OverviewIcon name={menuOpen ? 'close' : 'menu'} />
+        </button>
+        <nav id="overview-navigation" className={`overview-navigation ${menuOpen ? 'is-open' : ''}`} aria-label={copy.nav.overview}>
+          <Link to={isOverview ? '#overview' : '/'} onClick={() => setMenuOpen(false)}>{copy.nav.overview}</Link>
+          <Link to="/suppliers" aria-current={location.pathname.startsWith('/suppliers') ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{copy.nav.suppliers}</Link>
+          <Link to="/plans" aria-current={location.pathname === '/plans' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{plansMessages[locale].nav}</Link>
+          <Link to="/guide" aria-current={location.pathname === '/guide' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{guideLabels[locale]}</Link>
+        </nav>
+      </>}
+      <div className="header-actions app-header-actions">
+        <div className="language-switch" role="group" aria-label={t.language}>
+          {(['vi', 'en'] as const).map(language => <button type="button" key={language}
+            aria-label={language === 'vi' ? 'Tiếng Việt' : 'English'} title={language === 'vi' ? 'Tiếng Việt' : 'English'}
+            aria-pressed={locale === language} onClick={() => setLocale(language)}><LanguageFlag locale={language} /><span>{language.toUpperCase()}</span></button>)}
+        </div>
+        <nav className="account-nav" aria-label={t.account}>
+          {!loading && (user ? <>
+            <NotificationBell key={user.id} />
+            <Link to={workspacePath(user)} className="nav-link">{t.account}</Link>
+            <button type="button" className="nav-button" onClick={() => { void signOut() }} disabled={signingOut}>
+              {signingOut ? t.signingOut : t.signOut}
+            </button>
+          </> : <>
+            <Link to="/login" className="nav-link">{t.signIn}</Link>
+            <Link to="/register" className="button button-small">{t.signUp}</Link>
+          </>)}
+        </nav>
+      </div>
+    </header>
+    {logoutError && <div className="error-banner" role="alert">{t.connectionError}</div>}
+    <main className="app-main" id="main-content"><Outlet /></main>
+    {isPublicPage ? <OverviewFooter /> : <footer><span>© {new Date().getFullYear()} VYGO</span><span>{t.publicFooter}</span></footer>}
+  </div></SupplierChatProvider>
+}

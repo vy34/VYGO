@@ -1,0 +1,297 @@
+[
+    {
+        "name":  "CÔNG TY CỔ PHẦN VINAMIT",
+        "brand":  "Vinamit",
+        "taxId":  "3700247713",
+        "province":  "TP. Hồ Chí Minh",
+        "address":  "Số 81/3 Khu phố 1, Phường Hòa Lợi, TP. Hồ Chí Minh",
+        "website":  "https://www.vinamit.com.vn/",
+        "contactEmail":  "contact@vinamit.com.vn",
+        "description":  "Vinamit chế biến nông sản sau thu hoạch, với danh mục trái cây sấy, hạt và thực phẩm từ nông sản.",
+        "sources":  [
+                        "https://www.vinamit.com.vn/",
+                        "https://www.sourceready.com/supplier/detail/vinamit-joint-stock-company",
+                        "https://sct.dongnai.gov.vn/vi/news/Quan-ly-thuong-mai/tiep-can-thi-truong-trung-quoc-ngay-cang-thuan-loi-h-7042.html",
+                        "https://www.vinamit.com.vn/giac-mo-my-cua-vinamit.html"
+                    ],
+        "products":  [
+                         {
+                             "name":  "Xoài sấy lạnh Vinamit 50g",
+                             "nameEn":  "Vinamit freeze-dried mango 50g",
+                             "category":  "fruit",
+                             "unit":  "gói",
+                             "packaging":  "50g"
+                         },
+                         {
+                             "name":  "Yến mạch Organic Vinamit 450g",
+                             "nameEn":  "Vinamit organic oats 450g",
+                             "category":  "other",
+                             "unit":  "lon",
+                             "packaging":  "Lon 450g"
+                         },
+                         {
+                             "name":  "Bưởi Organic Vinamit",
+                             "nameEn":  "Vinamit organic pomelo",
+                             "category":  "fruit",
+                             "unit":  "trái",
+                             "packaging":  "1–1,5 kg/trái"
+                         },
+                         {
+                             "name":  "Chuối sấy Vinamit 250g",
+                             "nameEn":  "Vinamit banana chips 250g",
+                             "category":  "fruit",
+                             "unit":  "gói",
+                             "packaging":  "250g"
+                         },
+                         {
+                             "name":  "Mít sấy Vinamit 500g",
+                             "nameEn":  "Vinamit jackfruit chips 500g",
+                             "category":  "fruit",
+                             "unit":  "gói",
+                             "packaging":  "500g"
+                         },
+                         {
+                             "name":  "Mít sấy Vinamit 100g",
+                             "nameEn":  "Vinamit jackfruit chips 100g",
+                             "category":  "fruit",
+                             "unit":  "gói",
+                             "packaging":  "100g"
+                         },
+                         {
+                             "name":  "Xoài cát sấy dẻo Vinamit 250g",
+                             "nameEn":  "Vinamit soft dried mango 250g",
+                             "category":  "fruit",
+                             "unit":  "gói",
+                             "packaging":  "250g"
+                         },
+                         {
+                             "name":  "Xoài cát sấy dẻo Vinamit 100g",
+                             "nameEn":  "Vinamit soft dried mango 100g",
+                             "category":  "fruit",
+                             "unit":  "gói",
+                             "packaging":  "100g"
+                         },
+                         {
+                             "name":  "Thơm sấy dẻo ớt cay Vinamit 100g",
+                             "nameEn":  "Vinamit spicy soft dried pineapple 100g",
+                             "category":  "fruit",
+                             "unit":  "gói",
+                             "packaging":  "100g"
+                         },
+                         {
+                             "name":  "Thanh hạt dinh dưỡng Vinamit 450g",
+                             "nameEn":  "Vinamit nut bars 450g",
+                             "category":  "other",
+                             "unit":  "gói",
+                             "packaging":  "450g"
+                         }
+                     ],
+        "monthlyCapacityTons":  600,
+        "markets":  [
+                        "VN",
+                        "CN",
+                        "US"
+                    ],
+        "exportMarkets":  "Việt Nam, Trung Quốc, Hoa Kỳ",
+        "capacityNote":  "Tham chiếu công suất 20 tấn thành phẩm/ngày từ nguồn công khai; quy đổi theo giả định 30 ngày/tháng: 600 tấn/tháng. Số liệu tham khảo, cần xác nhận lại khi đặt hàng.",
+        "facilities":  "Hệ thống chế biến nông sản, sấy trái cây và đóng gói. Công suất tham khảo từ thông tin công khai, không phải lượng hàng sẵn giao."
+    },
+    {
+        "name":  "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+        "brand":  "Nafoods",
+        "taxId":  "2900326375",
+        "province":  "Nghệ An",
+        "address":  "47 Nguyễn Cảnh Hoan, Phường Vinh Hưng, Nghệ An",
+        "website":  "https://www.nafoods.com/",
+        "contactEmail":  "sales@nafoods.com",
+        "description":  "Nafoods Group chế biến trái cây, cung cấp nguyên liệu nước quả và các dòng trái cây cấp đông IQF.",
+        "sources":  [
+                        "https://nafoodsconsumer.com/pages/chinh-sach-chung-nafoods",
+                        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+                        "https://www.nafoods.com/shop-2/page/4",
+                        "https://www.nafoods.com/value-chain/",
+                        "https://baonghean.vn/en/nafoods-group-nhung-dau-an-tren-hanh-trinh-doi-moi-10289858.html"
+                    ],
+        "products":  [
+                         {
+                             "name":  "Nha đam đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF aloe vera",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Chuối đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF banana",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Dừa đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF coconut",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Sầu riêng đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF durian",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Chanh đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF lime",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Vải đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF lychee",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Xoài đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF mango",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Đu đủ đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF papaya",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Dứa đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF pineapple",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Chanh dây đông lạnh IQF Nafoods",
+                             "nameEn":  "Nafoods IQF passion fruit",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         }
+                     ],
+        "monthlyCapacityTons":  5000,
+        "markets":  [
+                        "VN",
+                        "EU",
+                        "US",
+                        "JP",
+                        "KR",
+                        "AU"
+                    ],
+        "exportMarkets":  "Việt Nam, Liên minh châu Âu, Hoa Kỳ, Nhật Bản, Hàn Quốc, Úc",
+        "capacityNote":  "Tham chiếu tổng công suất trên 60.000 tấn thành phẩm/năm của hệ thống Nafoods; quy đổi mức cơ sở 60.000 / 12 = 5.000 tấn/tháng. Không phải cam kết công suất của từng sản phẩm.",
+        "facilities":  "Hệ thống 5 nhà máy chế biến; các công nghệ nước quả cô đặc, puree/NFC, cấp đông IQF và sấy trái cây."
+    },
+    {
+        "name":  "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+        "brand":  "DOVECO",
+        "taxId":  "2700224457",
+        "province":  "Ninh Bình",
+        "address":  "Đường Đồng Giao, Tổ dân phố Trại Vòng, Phường Tam Điệp, Ninh Bình",
+        "website":  "https://www.doveco.com.vn/",
+        "contactEmail":  "sales@doveco.com.vn",
+        "description":  "DOVECO chế biến rau quả, với các nhóm đồ hộp, nước quả, trái cây sấy và nông sản đông lạnh.",
+        "sources":  [
+                        "https://www.doveco.com.vn/",
+                        "https://dulieuphapluat.vn/cong-cu/ma-so-thue/2700224457-cong-ty-co-phan-thuc-pham-xuat-khau-dong-giao.html",
+                        "https://www.doveco.com.vn/blogs/su-kien/hanh-trinh-70-nam-doveco-hinh-mau-chuyen-doi-nong-truong-quoc-doanh-s"
+                    ],
+        "products":  [
+                         {
+                             "name":  "Ngô ngọt DOVECO trong bao bì Tetra Recart",
+                             "nameEn":  "DOVECO sweet corn in Tetra Recart",
+                             "category":  "vegetables",
+                             "unit":  "hộp",
+                             "packaging":  "Bao bì Tetra Recart"
+                         },
+                         {
+                             "name":  "Nước dứa nguyên chất DOVECO Tetra Prisma",
+                             "nameEn":  "DOVECO pineapple juice in Tetra Prisma",
+                             "category":  "fruit",
+                             "unit":  "hộp",
+                             "packaging":  "Bao bì Tetra Prisma"
+                         },
+                         {
+                             "name":  "Dưa chuột dầm giấm DOVECO",
+                             "nameEn":  "DOVECO pickled cucumber",
+                             "category":  "vegetables",
+                             "unit":  "hộp",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Dứa khoanh ngâm nước dứa DOVECO",
+                             "nameEn":  "DOVECO pineapple rings in pineapple juice",
+                             "category":  "fruit",
+                             "unit":  "hộp",
+                             "packaging":  "Đóng hộp"
+                         },
+                         {
+                             "name":  "Ngô bao tử đóng hộp DOVECO",
+                             "nameEn":  "DOVECO canned baby corn",
+                             "category":  "vegetables",
+                             "unit":  "hộp",
+                             "packaging":  "Đóng hộp"
+                         },
+                         {
+                             "name":  "Chanh leo sấy DOVECO",
+                             "nameEn":  "DOVECO dried passion fruit",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Chuối sấy DOVECO",
+                             "nameEn":  "DOVECO dried banana",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Nước lạc tiên cô đặc DOVECO",
+                             "nameEn":  "DOVECO passion fruit concentrate",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Nước dứa cô đặc DOVECO",
+                             "nameEn":  "DOVECO pineapple concentrate",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         },
+                         {
+                             "name":  "Dứa đông lạnh IQF DOVECO",
+                             "nameEn":  "DOVECO IQF pineapple",
+                             "category":  "fruit",
+                             "unit":  "kg",
+                             "packaging":  ""
+                         }
+                     ],
+        "monthlyCapacityTons":  11333.333,
+        "markets":  [
+                        "VN",
+                        "EU",
+                        "US",
+                        "JP"
+                    ],
+        "exportMarkets":  "Việt Nam, Liên minh châu Âu, Hoa Kỳ, Nhật Bản",
+        "capacityNote":  "Tham chiếu tổng công suất hệ thống 136.000 tấn sản phẩm/năm theo công bố DOVECO năm 2026; quy đổi 136.000 / 12, làm tròn 3 chữ số thập phân. Không phải công suất riêng của 10 sản phẩm đang hiển thị.",
+        "facilities":  "Ba trung tâm chế biến rau quả tại Ninh Bình, Sơn La và Gia Lai; công nghệ cấp đông IQF, cô đặc, puree, đồ hộp và bao bì Tetra Pak."
+    }
+]

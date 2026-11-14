@@ -1,0 +1,155 @@
+using System.Diagnostics;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using VYGO.Infrastructure;
+using VYGO.Infrastructure.Auth;
+using Microsoft.AspNetCore.Mvc;
+using System.Threading.RateLimiting;
+using Microsoft.OpenApi.Models;
+using Microsoft.AspNetCore.SignalR;
+using VYGO.Api.Realtime;
+using VYGO.Application.Trade;
+
+var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
+var importSuppliers = args.Contains("--import-suppliers", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(argument => argument is not ("--bootstrap-admin" or "--import-suppliers")).ToArray());
+
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT"
+    });
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } }] = []
+    });
+});
+builder.Services.AddProblemDetails(options =>
+    options.CustomizeProblemDetails = context =>
+        context.ProblemDetails.Extensions["traceId"] =
+            Activity.Current?.Id ?? context.HttpContext.TraceIdentifier);
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSessionAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddSignalR(options => {
+    options.MaximumReceiveMessageSize = 8192;
+    options.AddFilter<ChatSessionFilter>();
+});
+builder.Services.AddSingleton<IUserIdProvider, ChatUserIdProvider>();
+builder.Services.AddSingleton<ChatConnections>();
+builder.Services.AddScoped<ISupplierChatRealtime, SupplierChatRealtime>();
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.Name = "vygo.csrf";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+});
+builder.Services.Configure<ApiBehaviorOptions>(options => options.InvalidModelStateResponseFactory = context =>
+{
+    var problem = new ValidationProblemDetails(context.ModelState) { Status = 400, Title = "VALIDATION_FAILED" };
+    problem.Extensions["errorCode"] = "VALIDATION_FAILED";
+    problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+    return new BadRequestObjectResult(problem);
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("translation", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
+        }));
+    options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = Math.Clamp(builder.Configuration.GetValue("Auth:RateLimitPermitLimit", 60), 1, 1000),
+            Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
+        }));
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Status = 429, Title = "RATE_LIMITED", Extensions =
+            {
+                ["errorCode"] = "RATE_LIMITED", ["traceId"] = context.HttpContext.TraceIdentifier
+            }
+        }, cancellationToken);
+    };
+});
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
+{
+    if (allowedOrigins.Length > 0)
+        policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+}));
+
+var app = builder.Build();
+if (importSuppliers)
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Supplier catalogue import is available only in Development.");
+    if (bootstrapAdmin) throw new InvalidOperationException("Run provisioning commands separately.");
+    var result = await VYGO.Infrastructure.Suppliers.SupplierCatalogImporter.ImportAsync(app.Services,
+        Path.Combine(app.Environment.ContentRootPath, "Data", "supplier-catalog.json"));
+    app.Logger.LogInformation("Supplier import: {Suppliers} suppliers, {Products} products added. No server started.", result.Suppliers, result.Products);
+    return;
+}
+if (bootstrapAdmin)
+{
+    await AdminProvisioner.ProvisionAsync(app.Services, app.Configuration);
+    app.Logger.LogInformation("Admin account created. No server started.");
+    return;
+}
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+else
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+app.UseCors("Frontend");
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.MapHub<SupplierChatHub>("/api/v1/chat/hub", options => options.CloseOnAuthenticationExpiration = true);
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{   
+    Predicate = _ => false,
+    ResponseWriter = WriteHealthResponse
+});
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("ready"),
+    ResponseWriter = WriteHealthResponse
+});
+app.Run();
+
+static Task WriteHealthResponse(HttpContext context,
+    Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report)
+{
+    return context.Response.WriteAsJsonAsync(new
+    {
+        status = report.Status.ToString().ToLowerInvariant(),
+        service = "VYGO.Api",
+        checkedAt = DateTimeOffset.UtcNow,
+        traceId = Activity.Current?.Id ?? context.TraceIdentifier,
+        checks = report.Entries.ToDictionary(
+            entry => entry.Key,
+            entry => entry.Value.Status.ToString().ToLowerInvariant())
+    }, cancellationToken: context.RequestAborted);
+}
+
+public partial class Program { }

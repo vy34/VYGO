@@ -1,0 +1,44 @@
+name: Build VYGO
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: 'Vygo_CI_TestOnly!2026'
+        ports:
+          - 1433:1433
+    env:
+      VYGO_TEST_CONNECTION: 'Server=localhost,1433;Database=master;User Id=sa;Password=Vygo_CI_TestOnly!2026;Encrypt=False;TrustServerCertificate=True;Connect Timeout=3'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet restore VYGO_BE/VYGO_BE.sln
+      - run: dotnet build VYGO_BE/VYGO_BE.sln --configuration Release --no-restore
+      - run: dotnet test VYGO_BE/VYGO_BE.sln --configuration Release --no-build --logger trx
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: VYGO_FE
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20.0'
+          cache: npm
+          cache-dependency-path: VYGO_FE/package-lock.json
+      - run: npm ci
+      - run: npm run build

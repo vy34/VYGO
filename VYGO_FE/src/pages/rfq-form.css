@@ -1,0 +1,176 @@
+/* The same form is used for creating, reading and editing RFQs. */
+.sales-page.rfq-form-dialog {
+  --rfq-form-surface: color-mix(in srgb, var(--vygo-soft) 60%, var(--vygo-paper));
+  --rfq-form-heading: color-mix(in srgb, var(--vygo-tint) 70%, var(--vygo-paper));
+  --sales-border: var(--vygo-form-line);
+  --sales-head: var(--rfq-form-heading);
+  --vygo-trade-paper: var(--rfq-form-surface);
+  --vygo-trade-soft: var(--rfq-form-heading);
+  --vygo-trade-line: var(--vygo-form-line);
+  --vygo-trade-line-strong: var(--vygo-form-line);
+  box-sizing: border-box;
+  width: min(1080px, calc(100vw - 48px));
+  max-width: none;
+  height: min(640px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 16px;
+  background: var(--rfq-form-surface);
+  color: var(--vygo-ink);
+}
+.rfq-form-dialog[open] { display: flex; flex-direction: column; }
+.rfq-form-dialog::backdrop { background: #204d3c66; }
+.rfq-form-dialog-heading {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--vygo-form-line);
+  background: var(--rfq-form-heading);
+  color: var(--vygo-brand);
+}
+.rfq-form-dialog-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.rfq-form-dialog .rfq-form-dialog-heading > button { margin-left: auto; min-height: 32px; padding: 5px; border: 0; background: transparent; }
+.rfq-form-dialog-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.rfq-form-dialog-content::-webkit-scrollbar { display: none; }
+.rfq-form-dialog .sales-document { max-width: none; margin: 0; }
+.rfq-form-dialog-content:has(> .rfq-document-editor) { display: flex; flex-direction: column; overflow: hidden; }
+.rfq-form-dialog-content > .rfq-document-editor { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.rfq-form-dialog-content > .rfq-document-editor > form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.rfq-form-dialog-content > .rfq-document-editor > form > :not(.rfq-tab-panel) { flex-shrink: 0; }
+.rfq-form-dialog-content > .rfq-document-editor > .sales-error { flex-shrink: 0; max-height: 80px; overflow: auto; }
+.rfq-form-dialog .rfq-tab-panel { height: 220px; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.rfq-form-dialog .rfq-tab-panel::-webkit-scrollbar { display: none; }
+.rfq-form-dialog-content > .rfq-document-editor > form > .rfq-tab-panel { flex: 1; }
+.rfq-form-dialog .sales-toolbar { flex-wrap: wrap; background: var(--rfq-form-heading); }
+.rfq-form-dialog .rfq-document-editor > h2 { margin: 0; padding: 14px 24px; border-bottom: 1px solid var(--vygo-form-line); font-size: 16px; }
+.rfq-form-dialog .sales-header-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 28px; padding: 14px 24px 16px; background: var(--rfq-form-surface); }
+/* Compact widths requested for this document form. */
+.rfq-form-dialog [data-field-size='text'] { --vygo-field-width: 320px; }
+.rfq-form-dialog [data-field-size='standard'] { --vygo-field-width: 240px; }
+.rfq-form-dialog [data-field-size='short'] { --vygo-field-width: 128px; }
+.rfq-form-dialog .sales-header-fields > [data-field-size] { --vygo-field-width: 320px; }
+.rfq-form-dialog .sales-header-fields > :is(label, div),
+.rfq-form-dialog .rfq-terms-fields > label,
+.rfq-form-dialog .rfq-item-card > label {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+.rfq-form-dialog label[data-field-size] { position: relative; --rfq-label-width: 130px; }
+.rfq-form-dialog .rfq-document-editor label > .rfq-required { position: absolute; left: var(--rfq-label-width); top: 18px; width: auto; height: auto; overflow: visible; clip-path: none; transform: translateY(-50%); color: var(--vygo-error); font-size: 14px; font-weight: 600; pointer-events: none; }
+.rfq-form-dialog .rfq-document-editor .rfq-confirm-required { color: var(--vygo-error); font-weight: 600; }
+.rfq-form-dialog .rfq-document-editor :is(input, select, textarea)[aria-invalid='true'], .rfq-form-dialog .buyer-code-lookup.is-invalid { border-bottom-color: var(--vygo-error); }
+.rfq-form-dialog .rfq-document-editor label > span { color: var(--vygo-ink); font-weight: 400; }
+.rfq-form-dialog .rfq-document-editor [data-field-size] > :is(input, select, textarea, .buyer-code-lookup) {
+  box-sizing: border-box;
+  width: min(100%, var(--vygo-field-width));
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--vygo-form-line);
+  border-radius: 0 0 5px 5px;
+  background: transparent;
+  color: var(--vygo-ink);
+}
+.rfq-form-dialog .rfq-document-editor [data-field-size] > .buyer-code-lookup { padding: 0; }
+.rfq-form-dialog .buyer-code-control { min-width: 0; height: 35px; border: 0; background: transparent; }
+.rfq-form-dialog .buyer-code-control > input { width: 100%; min-width: 0; border: 0; background: transparent; }
+.rfq-form-dialog .sales-header-fields [data-field-size] > .localized-datetime-input { position: relative; width: min(100%, var(--vygo-field-width)); min-width: 0; height: 36px; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; }
+.rfq-form-dialog .localized-datetime-input > input[type='text'] { width: 100%; max-width: none; height: 35px; min-height: 0; padding: 6px 36px 6px 4px; border: 0; background: transparent; }
+.rfq-form-dialog .localized-datetime-input > .localized-datetime-picker { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
+.rfq-form-dialog .localized-datetime-input > button { position: absolute; top: 3px; right: 0; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; background: transparent; }
+.rfq-form-dialog .rfq-terms-fields [data-field-size] > .localized-date-input { position: relative; width: min(100%, var(--vygo-field-width)); min-width: 0; height: 36px; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; }
+.rfq-form-dialog .rfq-terms-fields .localized-date-input > input[type='text'] { width: 100%; max-width: none; height: 35px; min-height: 0; padding: 6px 32px 6px 4px; border: 0; background: transparent; }
+.rfq-form-dialog .rfq-terms-fields .localized-date-input > .localized-date-picker { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
+.rfq-form-dialog .rfq-terms-fields .localized-date-input > button { position: absolute; top: 3px; right: 0; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; background: transparent; transform: none; }
+.rfq-form-dialog .sales-tabs { padding-inline: 24px; background: var(--rfq-form-heading); }
+.rfq-form-dialog .sales-line-tools { padding: 8px 24px; background: var(--rfq-form-surface); }
+.rfq-form-dialog .sales-line-tools > button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 4px 8px; border-radius: 5px; font-size: 12px; line-height: 18px; }
+.rfq-form-dialog .sales-line-tools > button > svg { flex-shrink: 0; }
+.rfq-form-dialog .rfq-item-fields { display: grid; margin: 8px 24px 16px; padding: 0; min-height: 110px; align-content: start; border: 1px solid var(--vygo-form-line); border-radius: 6px; }
+.rfq-item-columns, .rfq-item-card { display: grid; grid-template-columns: 48px minmax(0, 2fr) minmax(0, .7fr) minmax(0, .8fr) minmax(0, 2fr); gap: 12px; align-items: start; padding: 10px; min-width: 0; }
+.rfq-item-columns { background: var(--rfq-form-heading); border-bottom: 1px solid var(--vygo-form-line); border-radius: 6px 6px 0 0; font-size: 13px; }
+.rfq-item-card.is-selected { background: color-mix(in srgb, var(--rfq-form-heading) 35%, transparent); }
+.rfq-form-dialog .rfq-item-card > label { display: block; }
+.rfq-form-dialog .rfq-item-card > label > span:not(.rfq-required) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rfq-form-dialog .rfq-item-card > label { --rfq-label-width: -9px; }
+.rfq-form-dialog .rfq-item-card [data-field-size] > :is(input, select, textarea, .buyer-code-lookup) { min-height: 36px; }
+.rfq-form-dialog .rfq-item-card textarea { height: 36px; min-height: 36px; resize: vertical; }
+.rfq-item-card + .rfq-item-card { border-top: 1px solid var(--vygo-form-line); }
+.rfq-item-card h3 { display: flex; align-items: center; gap: 5px; margin: 8px 0 0; font-size: 13px; font-weight: 400; }
+.rfq-form-dialog .rfq-item-card h3 input { width: 14px; min-height: 14px; margin: 0; }
+.rfq-form-dialog .rfq-terms-fields { display: grid; gap: 8px; align-content: start; padding: 20px 24px; }
+.rfq-form-dialog .rfq-terms-fields > label { grid-template-columns: 260px minmax(0, 1fr); --rfq-label-width: 260px; }
+.rfq-form-dialog .rfq-terms-fields > label > span { white-space: nowrap; }
+.rfq-form-dialog .rfq-document-editor textarea { min-height: 72px; }
+.rfq-form-dialog :is(input, select, textarea):disabled { opacity: 1; background: transparent; color: var(--vygo-ink); -webkit-text-fill-color: var(--vygo-ink); }
+.rfq-form-dialog .is-readonly select { appearance: none; }
+.rfq-form-dialog .is-readonly textarea { resize: none; }
+.rfq-form-dialog .rfq-review-confirm { background: var(--rfq-form-surface); padding: 10px 24px; font-size: 13px; }
+.rfq-form-dialog .sales-totals { position: sticky; bottom: 0; z-index: 1; margin: 0; padding: 12px 24px; border-radius: 0; background: var(--rfq-form-heading); }
+.rfq-form-dialog .sales-totals > span { margin-right: auto; }
+.rfq-form-dialog .rfq-view-actions { gap: 10px; background: var(--rfq-form-surface); }
+.rfq-form-dialog .rfq-view-actions > button { min-width: 88px; min-height: 32px; padding: 6px 16px; border-color: var(--vygo-form-line); background: var(--vygo-paper); font-size: 13px; font-weight: 500; }
+.rfq-form-dialog-content > .sales-notice { flex-shrink: 0; }
+.rfq-form-dialog .rfq-attachments { padding: 16px 24px; }
+.rfq-attachment-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.rfq-attachment-toolbar > span { color: var(--vygo-muted); font-size: 12px; }
+.rfq-form-dialog .rfq-attachment-toolbar > button { min-height: 28px; padding: 4px 8px; border-radius: 5px; font-size: 12px; }
+.rfq-attachment-list { border: 1px solid var(--vygo-form-line); border-radius: 6px; overflow: hidden; }
+.rfq-attachment-list table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.rfq-attachment-size-column { width: 110px; }
+.rfq-attachment-action-column { width: 48px; }
+.rfq-attachment-list :is(th, td) { padding: 6px 10px; text-align: left; vertical-align: middle; line-height: 20px; border-bottom: 1px solid var(--vygo-form-line); }
+.rfq-attachment-list th { background: var(--rfq-form-heading); font-weight: 500; }
+.rfq-attachment-list :is(th, td):nth-child(2) { text-align: right; white-space: nowrap; color: var(--vygo-muted); }
+.rfq-attachment-list :is(th, td):last-child { text-align: center; }
+.rfq-attachment-list tbody tr:last-child td { border-bottom: 0; }
+.rfq-attachment-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rfq-attachment-name > svg { flex-shrink: 0; }
+.rfq-attachment-name > span, .rfq-form-dialog .rfq-attachment-name > button { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rfq-form-dialog .rfq-attachment-name > button { padding: 0; min-height: 0; border: 0; border-radius: 0; background: transparent; font-size: inherit; text-align: left; font-weight: 400; }
+.rfq-form-dialog .rfq-attachment-name > button:hover { text-decoration: underline; }
+.rfq-form-dialog .rfq-attachment-list button.rfq-attachment-remove { display: inline-flex; align-items: center; justify-content: center; width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; vertical-align: middle; }
+.rfq-form-dialog .rfq-attachment-list button.rfq-attachment-remove > svg { flex-shrink: 0; }
+.rfq-attachment-list .rfq-attachment-empty { padding: 18px 10px; text-align: center; color: var(--vygo-muted); }
+.rfq-attachment-note { margin: 8px 0 0; font-size: 12px; color: var(--vygo-muted); }
+.rfq-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (width <= 900px) {
+  .rfq-form-dialog-content:has(> .rfq-document-editor) { overflow-y: auto; }
+  .rfq-form-dialog-content > .rfq-document-editor { flex: none; }
+  .rfq-form-dialog-content > .rfq-document-editor > form > .rfq-tab-panel { flex: none; }
+  .rfq-form-dialog .sales-header-fields { grid-template-columns: minmax(0, 1fr); }
+  .rfq-form-dialog .sales-header-fields > :is(label, div) { grid-template-columns: 150px minmax(0, 1fr); }
+  .rfq-form-dialog .sales-header-fields > label { --rfq-label-width: 150px; }
+}
+@media (width <= 600px) {
+  .sales-page.rfq-form-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .rfq-form-dialog-heading { padding: 10px 14px; }
+  .rfq-form-dialog-heading h2 { font-size: 16px; }
+  .rfq-form-dialog .sales-header-fields > :is(label, div), .rfq-form-dialog .rfq-terms-fields > label, .rfq-form-dialog .rfq-item-card > label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .rfq-form-dialog .rfq-terms-fields > label > span { white-space: normal; }
+  .rfq-form-dialog .sales-header-fields, .rfq-form-dialog .rfq-terms-fields { padding: 16px; }
+  .rfq-form-dialog .rfq-item-fields { margin-inline: 16px; }
+  .rfq-item-columns { display: none; }
+  .rfq-item-card { grid-template-columns: minmax(0, 1fr); }
+  .rfq-form-dialog .rfq-item-card > label { display: grid; }
+  .rfq-form-dialog .rfq-item-card > label > span:not(.rfq-required) { position: static; width: auto; height: auto; clip-path: none; }
+  .rfq-form-dialog .rfq-document-editor label > .rfq-required { left: -10px; top: 0; transform: none; }
+  .rfq-form-dialog .sales-totals { padding: 12px 16px; }
+}
+.dap-place-choice { padding-left: 200px; }
+.rfq-terms-fields > .dap-place-choice { padding-left: 270px; }
+.dap-place-choice .sales-check { display: flex; align-items: center; gap: 8px; }
+.dap-place-choice input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; accent-color: var(--vygo-green, #195c46); }
+@media (max-width: 700px) {
+  .dap-place-choice, .rfq-terms-fields > .dap-place-choice { padding-left: 0; }
+}

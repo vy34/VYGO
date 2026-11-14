@@ -1,0 +1,24 @@
+.quotation-chat { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.quotation-document.is-chatting .sales-header-fields { display: none; }
+.quotation-chat-compose { scroll-margin-bottom: 240px; }
+.quotation-chat-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.quotation-chat-heading > div { display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.quotation-chat-heading strong { font-size: 14px; font-weight: 600; }
+.quotation-chat-heading span { color: var(--vygo-muted); font-size: 12px; }
+.quotation-chat-heading button { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.quotation-chat-messages { display: flex; flex-direction: column; gap: 12px; height: 240px; min-height: 140px; overflow-y: auto; padding: 12px; border: 1px solid var(--vygo-form-line); border-radius: 6px; overscroll-behavior: contain; }
+.quotation-chat-message { align-self: flex-start; max-width: 85%; padding: 10px 12px; border: 1px solid var(--vygo-form-line); border-radius: 8px; background: var(--vygo-paper); overflow-wrap: anywhere; }
+.quotation-chat-message.is-own { align-self: flex-end; background: var(--rfq-form-heading); }
+.quotation-chat-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; }
+.quotation-chat-meta strong { font-weight: 500; }
+.quotation-chat-meta time, .quotation-chat-empty { color: var(--vygo-muted); }
+.quotation-chat-message p { margin: 6px 0 0; white-space: pre-wrap; font-size: 13px; }
+.quotation-chat-empty { margin: auto; text-align: center; font-size: 13px; }
+.quotation-chat-compose { display: grid; gap: 6px; font-size: 13px; }
+.quotation-form-dialog .quotation-chat-compose textarea { width: min(100%, var(--vygo-field-width-text)); min-height: 72px; resize: vertical; }
+.quotation-chat-compose > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: min(100%, var(--vygo-field-width-text)); }
+.quotation-chat-compose > div > span { color: var(--vygo-muted); font-size: 11px; }
+@media (max-width: 600px) {
+  .quotation-chat-message { max-width: 95%; }
+  .quotation-chat-messages { height: 140px; min-height: 100px; }
+}

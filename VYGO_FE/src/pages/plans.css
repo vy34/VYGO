@@ -1,0 +1,98 @@
+.plans-page{color:var(--vygo-ink);background:var(--vygo-canvas);padding:26px 0 48px}
+.plans-page>.overview-container{width:min(880px,calc(100% - 48px))}
+.plans-audience{background:var(--vygo-tint);border-radius:999px;gap:3px;width:fit-content;max-width:100%;margin:0 auto 24px;padding:4px;display:flex}
+.plans-audience button{min-width:134px;min-height:42px;color:var(--vygo-muted);font-size:var(--vygo-text-md);font-weight:var(--vygo-weight-semibold);background:0 0;border:0;border-radius:999px;padding:10px 22px}
+.plans-audience button[aria-pressed=true]{background:var(--vygo-paper);color:var(--vygo-ink);box-shadow:0 1px 4px color-mix(in srgb, var(--vygo-ink) 8%, transparent)}
+.plans-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:20px;display:grid}
+.plan-card{border:1px solid var(--vygo-line);background:var(--vygo-paper);border-radius:22px;flex-direction:column;min-width:0;padding:24px;display:flex}
+.plan-member{border-color:var(--vygo-brand);background:linear-gradient(155deg, var(--vygo-form-surface) 14%, var(--vygo-soft) 56%, var(--vygo-tint) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--vygo-brand) 18%, transparent)}
+.plan-card-top{justify-content:space-between;align-items:center;gap:14px;min-height:31px;margin-bottom:18px;display:flex}
+.plan-card-top h2{font-size:var(--vygo-text-lg);line-height:1.4;font-weight:var(--vygo-weight-semibold);margin:0}
+.plan-status{color:var(--vygo-brand);background:var(--vygo-tint);font-size:var(--vygo-text-xs);white-space:nowrap;border-radius:999px;align-items:center;padding:6px 11px;display:inline-flex}
+.plan-status.is-available{color:var(--vygo-muted);background:var(--vygo-soft)}
+.plan-headline{font-size:var(--vygo-text-xl);font-weight:var(--vygo-weight-semibold);letter-spacing:-.5px;margin:0 0 8px;line-height:1.4}
+.plan-description{font-size:var(--vygo-text-md);color:var(--vygo-muted);margin:0 0 16px;line-height:1.7}
+.plan-cta{border:1px solid var(--vygo-line-strong);width:100%;min-height:48px;font:inherit;font-size:var(--vygo-text-md);font-weight:var(--vygo-weight-semibold);color:var(--vygo-brand);background:0 0;border-radius:999px;justify-content:center;align-items:center;gap:8px;padding:12px 18px;text-decoration:none;display:flex}
+.plan-cta:hover{background:var(--vygo-soft);border-color:var(--vygo-brand)}
+.plan-cta[aria-disabled=true]{opacity:.55;cursor:wait}
+.plan-member .plan-cta{background:var(--vygo-brand);color:var(--vygo-paper);border-color:var(--vygo-brand)}
+.plan-member .plan-cta:hover{background:var(--vygo-brand-hover)}
+.plan-price{flex-direction:column;gap:4px;margin:18px 0 20px;display:flex}
+.plan-price strong{font-size:var(--vygo-text-2xl);line-height:1.4;font-weight:var(--vygo-weight-medium);letter-spacing:-.4px}
+.plan-price>span{color:var(--vygo-muted);font-size:var(--vygo-text-xs)}
+.plan-price-line{flex-wrap:wrap;align-items:baseline;gap:7px;min-height:42px;display:flex}
+.plan-price-amount{white-space:nowrap;align-items:flex-start;gap:1px;display:inline-flex}
+.plan-price-amount sup{font-size:var(--vygo-text-input);color:var(--vygo-muted);margin-top:5px;line-height:1.3}
+.plan-price-amount strong{font-size:var(--vygo-text-4xl);line-height:1.3;font-weight:var(--vygo-weight-medium);letter-spacing:-.6px}
+.plan-price-period{color:var(--vygo-muted);font-size:var(--vygo-text-input);line-height:1.6}
+.plan-benefits ul{gap:12px;margin:0;padding:0;list-style:none;display:grid}
+.plan-benefits li{font-size:var(--vygo-text-md);color:var(--vygo-ink);align-items:flex-start;gap:14px;line-height:1.8;display:flex}
+.plan-benefits li svg{color:var(--vygo-muted);flex-shrink:0;margin-top:3px}
+.plan-member .plan-benefits li svg{color:var(--vygo-brand)}
+.plan-footnote{color:var(--vygo-muted);font-size:var(--vygo-text-xs);margin:auto 0 0;padding-top:18px;line-height:1.8}
+.plans-pricing-note{max-width:850px;font-size:var(--vygo-text-xs);color:var(--vygo-muted);text-align:center;justify-content:center;align-items:flex-start;gap:8px;margin:21px auto 0;line-height:1.9;display:flex}
+.plans-pricing-note svg{flex-shrink:0;margin-top:3px}
+.plans-section-heading .eyebrow{font-size:var(--vygo-text-xs);color:var(--vygo-brand);letter-spacing:1.2px;margin:0 0 9px}
+.plans-section-heading h2{font-size:var(--vygo-title-card);margin:0;line-height:1.5}
+.plans-section-heading>p:last-child:not(.eyebrow){font-size:var(--vygo-text-sm);color:var(--vygo-muted);margin:10px 0 0;line-height:1.9}
+.plan-service-detail{flex:1;min-width:0}
+.plan-service-detail summary{cursor:pointer;justify-content:space-between;align-items:center;gap:8px;list-style:none;display:flex}
+.plan-service-detail summary::-webkit-details-marker{display:none}
+.plan-service-detail summary svg{margin:0}
+.plan-service-detail[open] summary svg{transform:rotate(180deg)}
+.plan-service-detail p{color:var(--vygo-muted);font-size:var(--vygo-text-sm);margin:10px 0 8px;line-height:1.8}
+.plan-service-detail small{color:var(--vygo-brand);font-size:var(--vygo-text-xs)}
+#plans-services-faq{scroll-margin-top:130px}
+.plans-trust-note{border:1px solid var(--vygo-form-line);background:var(--vygo-form-heading);border-radius:14px;align-items:flex-start;gap:15px;margin-top:26px;padding:20px 22px;display:flex}
+.plans-trust-note>svg{color:var(--vygo-brand);flex-shrink:0;margin-top:3px}
+.plans-trust-note h2{font-size:var(--vygo-text-md);margin:0 0 5px;line-height:1.7}
+.plans-trust-note p{font-size:var(--vygo-text-sm);color:var(--vygo-muted);margin:0;line-height:1.9}
+.plans-comparison{margin-top:42px;scroll-margin-top:120px}
+.plans-comparison:focus{outline:none}
+.plans-table-scroll{border:1px solid var(--vygo-line);background:var(--vygo-paper);border-radius:16px;min-width:0;max-width:100%;margin-top:22px;position:relative;overflow-x:auto}
+.plans-table-scroll table{border-collapse:collapse;width:100%;min-width:500px;font-size:var(--vygo-text-sm)}
+.plans-table-scroll th,.plans-table-scroll td{border-bottom:1px solid var(--vygo-line);padding:16px 20px}
+.plans-table-scroll thead th{background:var(--vygo-soft);text-align:center;width:25%;font-size:var(--vygo-text-md);font-weight:var(--vygo-weight-semibold)}
+.plans-table-scroll thead th:first-child{text-align:left;width:50%}
+.plans-table-scroll th small{color:var(--vygo-muted);font-size:var(--vygo-text-xs);font-weight:var(--vygo-weight-normal);margin-top:4px;display:block}
+.plans-table-scroll tbody th{font-weight:var(--vygo-weight-medium);text-align:left;color:var(--vygo-muted)}
+.plans-table-scroll td{text-align:center}
+.plans-table-scroll tr:last-child>*{border-bottom:0}
+.plans-table-scroll .is-highlighted{background:var(--vygo-form-surface)}
+.plans-table-scroll thead .is-highlighted{background:var(--vygo-form-heading);color:var(--vygo-brand)}
+.plan-table-value{color:var(--vygo-brand);align-items:center;display:inline-flex;position:relative}
+.plan-table-label{color:var(--vygo-muted);font-size:var(--vygo-text-xs)}
+.plan-table-missing{color:var(--vygo-line-strong)}
+.plans-faq{grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:48px;margin-top:44px;display:grid}
+.plans-faq-items{border-top:1px solid var(--vygo-line)}
+.plans-faq-items details{border-bottom:1px solid var(--vygo-line)}
+.plans-faq-items summary{cursor:pointer;font-size:var(--vygo-text-md);line-height:1.8;font-weight:var(--vygo-weight-semibold);justify-content:space-between;align-items:center;gap:16px;padding:19px 0;list-style:none;display:flex}
+.plans-faq-items summary::-webkit-details-marker{display:none}
+.plans-faq-items summary svg{color:var(--vygo-brand);flex-shrink:0}
+.plans-faq-items details[open] summary svg{transform:rotate(45deg)}
+.plans-faq-items details p{font-size:var(--vygo-text-sm);color:var(--vygo-muted);margin:0 0 20px;line-height:1.9}
+@supports (grid-template-rows:subgrid){@media (width>=701px){.plans-grid{row-gap:0}
+.plan-card{grid-template-rows:subgrid;grid-row:span 7;row-gap:0;display:grid}
+}
+}
+@media (width<=1000px){.plans-grid{column-gap:20px}
+.plan-card{padding:24px}
+.plan-headline{font-size:var(--vygo-text-xl)}
+}
+@media (width<=700px){.plans-page{padding-top:25px}
+.plans-page>.overview-container{width:calc(100% - 36px)}
+.plans-grid{grid-template-columns:minmax(0,1fr);gap:18px;max-width:430px;margin-inline:auto}
+.plans-audience{margin-bottom:25px}
+.plans-audience button{min-width:120px;padding-inline:19px}
+.plan-card{border-radius:22px;padding:24px}
+.plan-card-top{margin-bottom:18px}
+.plan-headline{font-size:var(--vygo-text-xl)}
+.plan-description{min-height:0;font-size:var(--vygo-text-md)}
+.plan-benefits ul{gap:12px}
+.plan-price{margin-block:18px}
+.plans-pricing-note{text-align:left}
+.plans-trust-note{gap:11px;padding:17px}
+.plans-comparison{margin-top:32px;scroll-margin-top:160px}
+.plans-faq{grid-template-columns:minmax(0,1fr);gap:22px;margin-top:32px}
+}
+.plan-status-recommended { color: var(--vygo-paper); background: var(--vygo-brand); font-weight: var(--vygo-weight-semibold); }

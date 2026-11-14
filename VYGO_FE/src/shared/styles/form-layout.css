@@ -1,0 +1,192 @@
+/* Shared record form format. Keep search bars and filter controls independent. */
+:is(.buyer-onboarding .buyer-panel, .seller-onboarding .seller-panel,
+  .seller-onboarding .seller-product-dialog, .seller-onboarding .seller-certificate-dialog,
+  .auth-shell .auth-panel, .profile-editor-form) {
+  border: 1px solid var(--vygo-form-line);
+  border-radius: var(--vygo-form-radius);
+  background: var(--vygo-form-surface);
+  color: var(--vygo-ink);
+}
+
+:is(.buyer-onboarding .buyer-panel-heading, .seller-onboarding .seller-panel-heading,
+  .seller-onboarding .seller-dialog-heading, .auth-form-heading) {
+  padding: 12px var(--vygo-form-padding);
+  border-bottom: 1px solid var(--vygo-form-line);
+  background: var(--vygo-form-heading);
+}
+
+:is(.buyer-onboarding .buyer-panel-heading, .seller-onboarding .seller-panel-heading) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+:is(.buyer-onboarding .buyer-panel-heading, .seller-onboarding .seller-panel-heading) h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  grid-column: 1;
+  grid-row: 1;
+  padding: 0;
+  font-size: var(--vygo-text-lead);
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+:is(.buyer-panel-heading, .seller-panel-heading, .auth-form-heading) h1 > svg { flex-shrink: 0; color: var(--vygo-brand); }
+.buyer-onboarding .buyer-panel-heading > .buyer-eyebrow,
+.seller-onboarding .seller-panel-heading > .seller-step-badge {
+  position: static;
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--vygo-text-xs);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.buyer-onboarding .buyer-panel-heading > p:not(.buyer-eyebrow),
+.seller-onboarding .seller-panel-heading > p { grid-column: 1 / -1; margin: 0; font-size: var(--vygo-text-sm); }
+
+.seller-onboarding .seller-certificate-dialog { width: min(900px, calc(100% - 40px)); }
+.seller-onboarding .seller-certificate-dialog .seller-field,
+.seller-onboarding .seller-certificate-dialog-file { grid-template-columns: var(--vygo-form-label-width) minmax(0, 1fr); gap: 0 16px; }
+.seller-onboarding .seller-certificate-dialog .seller-field > label,
+.seller-onboarding .seller-certificate-dialog-file h3 { white-space: normal; padding: 10px 0; }
+.seller-onboarding .seller-certificate-dialog .seller-field input { height: var(--vygo-form-control-height); min-height: var(--vygo-form-control-height); }
+.seller-onboarding .seller-certificate-dialog .seller-full > input { width: 100%; }
+.seller-onboarding .seller-certificate-dialog .seller-field:not(.seller-full) > input,
+.seller-onboarding .seller-certificate-dialog .localized-date-input { width: min(100%, var(--vygo-form-control-width)); }
+.seller-onboarding .seller-certificate-dialog .seller-certificate-view-file { min-width: 0; overflow-wrap: anywhere; }
+:is(.buyer-onboarding .buyer-field, .seller-onboarding .seller-field) > label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.form-required { flex-shrink: 0; color: var(--vygo-error); font-weight: var(--vygo-weight-normal); }
+
+:is(.seller-product-dialog, .seller-certificate-dialog)::backdrop {
+  background: color-mix(in srgb, var(--vygo-ink) 48%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+/* Public profiles use label/control columns; account pages own their field layout. */
+.auth-shell .auth-panel { padding: 0; overflow: clip; }
+.auth-shell .auth-form-heading { border-radius: var(--vygo-form-radius) var(--vygo-form-radius) 0 0; }
+.auth-shell .auth-panel-top { margin-bottom: 8px; }
+.auth-shell .auth-panel h1 { display: flex; align-items: center; gap: 10px; font-size: var(--vygo-text-lead); line-height: 1.5; letter-spacing: 0; }
+.auth-shell .auth-panel h1 em { display: inline; margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
+.auth-shell .auth-description { margin: 6px 0 0; font-size: var(--vygo-text-sm); line-height: 1.6; }
+.auth-shell .auth-panel > form { padding: 20px var(--vygo-form-padding) 0; }
+.auth-shell .auth-panel > :is(.error-banner, .form-notice, .login-required-banner) { margin: 16px var(--vygo-form-padding) 0; }
+.auth-shell .auth-panel > :is(.session-hint, .auth-switch) { margin: 16px var(--vygo-form-padding); }
+.auth-shell .auth-panel .form-fields { display: grid; grid-template-columns: minmax(0, 1fr); }
+.seller-profile-editor .profile-editor-form .form-field {
+  display: grid;
+  grid-template-columns: var(--vygo-form-label-width) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 16px;
+  margin: 0 0 8px;
+}
+.auth-shell .auth-panel { --vygo-form-label-width: 140px; }
+.seller-profile-editor .profile-editor-form .form-field > label { margin: 0; padding: 10px 0; font-size: var(--vygo-text-md); font-weight: var(--vygo-weight-normal); line-height: 1.5; }
+:is(.auth-shell .auth-panel, .seller-profile-editor .profile-editor-form) :is(.field-error, .field-hint) { grid-column: 2; }
+.auth-shell .auth-panel .password-input { min-width: 0; }
+.seller-profile-editor .profile-form-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.seller-profile-editor { padding: 0; margin: 36px auto 64px; border: 1px solid var(--vygo-form-line); border-radius: var(--vygo-form-radius); background: var(--vygo-form-surface); overflow: clip; }
+.seller-profile-editor .profile-editor-heading { padding: 12px var(--vygo-form-padding); border-bottom: 1px solid var(--vygo-form-line); background: var(--vygo-form-heading); }
+.seller-profile-editor .profile-editor-heading .eyebrow { margin: 0 0 6px; font-size: var(--vygo-text-xs); letter-spacing: 0; }
+.seller-profile-editor .profile-editor-heading h1 { display: flex; align-items: center; gap: 10px; font-size: var(--vygo-text-lead); letter-spacing: 0; }
+.seller-profile-editor .profile-editor-heading h1 > svg { flex-shrink: 0; }
+.seller-profile-editor .profile-editor-heading p:not(.eyebrow) { margin: 6px 0 0; font-size: var(--vygo-text-sm); line-height: 1.6; }
+.seller-profile-editor .profile-editor-links { margin: 0; padding: 12px var(--vygo-form-padding); }
+.seller-profile-editor > :is(.error-banner, .profile-save-success) { margin: 12px var(--vygo-form-padding); }
+.seller-profile-editor .profile-editor-form { padding: 24px var(--vygo-form-padding) 0; border: 0; border-radius: 0; }
+.seller-profile-editor .profile-editor-form .form-field > :is(input, select) { width: min(100%, var(--vygo-form-control-width)); }
+
+:is(.buyer-onboarding .buyer-field, .seller-onboarding .seller-field,
+  .seller-profile-editor .profile-editor-form .form-field,
+  .verification-review) :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not(.localized-date-picker), select, textarea) {
+  min-height: var(--vygo-form-control-height);
+  padding: 10px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--vygo-form-line);
+  border-radius: 0 0 7px 7px;
+  background: transparent;
+  color: var(--vygo-ink);
+  font: inherit;
+  line-height: 1.5;
+}
+:is(.buyer-onboarding .buyer-field, .seller-onboarding .seller-field,
+  .seller-profile-editor .profile-editor-form .form-field,
+  .verification-review) :is(input, select, textarea):focus {
+  outline: 2px solid color-mix(in srgb, var(--vygo-brand) 55%, var(--vygo-paper));
+  outline-offset: -1px;
+  border-color: var(--vygo-brand);
+  background: color-mix(in srgb, var(--vygo-paper) 50%, transparent);
+  box-shadow: none;
+}
+:is(.buyer-onboarding .buyer-field, .seller-onboarding .seller-field,
+  .seller-profile-editor .profile-editor-form .form-field)
+  :is(input, select, textarea)[aria-invalid='true'] { border-bottom-color: var(--vygo-error); }
+.auth-shell .auth-panel .password-input input { padding-right: 48px; }
+/* Composite lookups own their focus ring and trailing controls. */
+.buyer-onboarding .buyer-code-lookup .buyer-code-control > input { height: 100%; min-height: 0; padding: 0 44px 0 8px; border: 0; }
+.buyer-onboarding .buyer-code-lookup .buyer-code-control > input:focus { outline: none; background: transparent; }
+.buyer-onboarding .buyer-country-control input { padding-right: 42px; }
+.seller-onboarding .seller-certificate-dialog .localized-date-input > input[type='text'] { padding-right: 38px; }
+.buyer-onboarding .buyer-field > :is(input, select, .buyer-country-lookup, .buyer-code-lookup, .buyer-quantity) { width: min(100%, var(--vygo-form-control-width)); }
+
+:is(.buyer-onboarding .buyer-form-actions, .seller-onboarding .seller-actions,
+  .auth-shell .auth-form-actions, .seller-profile-editor .profile-form-actions) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  border-top: 1px solid var(--vygo-form-line);
+  background: var(--vygo-form-surface);
+}
+.seller-onboarding .seller-actions > :last-child { margin-left: 0; }
+:is(.auth-shell .auth-form-actions, .seller-profile-editor .profile-form-actions) { grid-column: 1 / -1; margin: 20px calc(-1 * var(--vygo-form-padding)) 0; padding: 16px var(--vygo-form-padding); }
+:is(.buyer-onboarding .buyer-form-actions, .seller-onboarding .seller-actions,
+  .auth-shell .auth-form-actions, .seller-profile-editor .profile-form-actions) > :is(button, .button) {
+  width: auto;
+  min-width: 110px;
+  min-height: 42px;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: var(--vygo-text-md);
+}
+.buyer-onboarding .buyer-back { border: 1px solid var(--vygo-form-line); background: var(--vygo-paper); }
+.verification-review > fieldset > label { grid-template-columns: var(--vygo-form-label-width) minmax(0, 1fr); gap: 16px; align-items: start; }
+.verification-review .verification-decision-button { display: block; margin-left: auto; }
+
+@media (max-width: 600px) {
+  :root { --vygo-form-padding: 16px; }
+  .seller-onboarding .seller-certificate-dialog { width: calc(100% - 16px); }
+  :is(.buyer-onboarding .buyer-panel-heading, .seller-onboarding .seller-panel-heading) { gap: 8px; }
+  :is(.buyer-onboarding .buyer-panel-heading, .seller-onboarding .seller-panel-heading) h1 { font-size: var(--vygo-text-input); }
+  .seller-onboarding .seller-certificate-dialog .seller-field,
+  .seller-onboarding .seller-certificate-dialog-file,
+  .seller-profile-editor .profile-editor-form .form-field,
+  .verification-review > fieldset > label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .seller-onboarding .seller-certificate-dialog .seller-field > label,
+  .seller-onboarding .seller-certificate-dialog-file h3,
+  .seller-profile-editor .profile-editor-form .form-field > label { padding: 0; }
+  :is(.auth-shell .auth-panel, .seller-profile-editor .profile-editor-form) :is(.field-error, .field-hint) { grid-column: 1; }
+  .seller-onboarding .seller-certificate-dialog .seller-field:not(.seller-full) > input,
+  .seller-onboarding .seller-certificate-dialog .localized-date-input,
+  .buyer-onboarding .buyer-field > :is(input, select, .buyer-country-lookup, .buyer-code-lookup, .buyer-quantity),
+  .seller-profile-editor .profile-editor-form .form-field > :is(input, select) { width: 100%; }
+  :is(.buyer-onboarding .buyer-field, .seller-onboarding .seller-field,
+    .seller-profile-editor .profile-editor-form .form-field,
+    .verification-review) :is(input, select, textarea) { font-size: var(--vygo-text-input); }
+  :is(.buyer-onboarding .buyer-form-actions, .seller-onboarding .seller-actions,
+    .auth-shell .auth-form-actions, .seller-profile-editor .profile-form-actions) > :is(button, .button) { min-width: 0; padding: 10px 12px; }
+}
