@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 const paths = {
+  expand: <><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5M3 3l6 6M21 3l-6 6M21 21l-6-6M3 21l6-6" /></>,
   send: <><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" /></>,
   chat: <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H7l-5 3V11.5a9.5 9.5 0 0 1 19 0Z" /><path d="M7 9h9M7 13h6" /></>,
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,

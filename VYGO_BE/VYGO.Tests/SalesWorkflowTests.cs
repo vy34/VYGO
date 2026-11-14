@@ -139,7 +139,8 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
         var request = new SaveSalesRequest { RfqId = f.Rfq, RequestKey = Guid.NewGuid(), Currency = "VND", DocumentDiscount = 100000,
             Lines = [new() { Name = "A", Quantity = 100, UnitPrice = 10000, DiscountRate = 10, TaxRate = 10 }, new() { Name = "B", Quantity = 50, UnitPrice = 10000, TaxRate = 10 }] };
         var q = await Create(f.Seller, request); Assert.Equal(1430000, q.Total); Assert.Equal(835714, q.Lines[0].Net); Assert.Equal(464286, q.Lines[1].Net);
-        await Error("DISCOUNT_EXCEEDS_AMOUNT", () => Create(f.Seller, new SaveSalesRequest { RfqId = f.Rfq, RequestKey = Guid.NewGuid(), DocumentDiscount = 1001, Lines = [new() { Name = "A", Quantity = 1, UnitPrice = 1000 }] }));
+        var otherRfq = await AdditionalRfq(f.Rfq);
+        await Error("DISCOUNT_EXCEEDS_AMOUNT", () => Create(f.Seller, new SaveSalesRequest { RfqId = otherRfq, RequestKey = Guid.NewGuid(), DocumentDiscount = 1001, Lines = [new() { Name = "A", Quantity = 1, UnitPrice = 1000 }] }));
     }
     [Fact]
     public async Task TeamInvitation_MustBeAccepted_AndOperatorCannotApprove()
@@ -155,7 +156,7 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
         using (var staffScope = factory.Services.CreateScope())
         {
             var request = await staffScope.ServiceProvider.GetRequiredService<ITradeService>().GetAsync(person, f.Rfq, default);
-            Assert.False(request.IsBuyer); Assert.Contains("CreateQuotation", request.AllowedActions);
+            Assert.False(request.IsBuyer); Assert.DoesNotContain("CreateQuotation", request.AllowedActions); Assert.Equal(q.Id, request.QuotationId);
         }
         await Error("SALES_ACTION_FORBIDDEN", () => Act(person, q, "Approve"));
         q = await Act(f.Seller, q, "Approve"); Assert.Equal("Approved", q.State);

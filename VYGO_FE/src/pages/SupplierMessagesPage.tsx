@@ -15,7 +15,7 @@ const avatarTone = (name: string) => [...name].reduce((sum, letter) => sum + let
 const mergeMessages = (previous: SupplierChatMessage[], incoming: SupplierChatMessage[]) => [...new Map([...previous, ...incoming].map(message => [message.id, message])).values()].sort((a, b) => a.id - b.id)
 export type SupplierChatSession = { drafts: Record<string, string>; setDrafts: Dispatch<SetStateAction<Record<string, string>>>; commands: Map<string, { text: string; key: string }> }
 
-export default function SupplierMessagesPage({ embedded = false, activeView = true, target, session }: { embedded?: boolean; activeView?: boolean; target?: SupplierChatTarget; session?: SupplierChatSession }) {
+export default function SupplierMessagesPage({ embedded = false, activeView = true, target, session, onFullPagePathChange }: { embedded?: boolean; activeView?: boolean; target?: SupplierChatTarget; session?: SupplierChatSession; onFullPagePathChange?: (path: string | null) => void }) {
   const { id: routeId } = useParams()
   const { user } = useAuth()
   const [params] = useSearchParams()
@@ -26,6 +26,9 @@ export default function SupplierMessagesPage({ embedded = false, activeView = tr
   const rfq = embedded ? target?.rfqId : null
   const { pathname } = useLocation()
   const base = (embedded ? !rfq && user?.roles.includes('Buyer') : pathname.startsWith('/buyer')) ? '/buyer/messages' : '/seller/messages'
+  useEffect(() => {
+    onFullPagePathChange?.(id ? `${base}/${id}` : rfq ? null : seller ? `${base}?seller=${encodeURIComponent(seller)}` : base)
+  }, [id, base, rfq, seller, targetKey, onFullPagePathChange])
   const navigate = useNavigate()
   const { locale } = useLocale(); const vi = locale === 'vi'
   const realtime = useChatRealtime()
@@ -173,7 +176,7 @@ export default function SupplierMessagesPage({ embedded = false, activeView = tr
     } catch (reason) { if (active.current === threadId) setError(supplierChatError(reason, vi)) }
     finally { setSending(false) }
   }
-  return <div className={`supplier-messages-page${embedded ? ' is-embedded' : ''}${id || seller || rfq ? ' has-conversation' : ''}`}><header className="supplier-messages-title"><OverviewIcon name="chat" size={24} /><h1>{vi ? 'Trao đổi' : 'Messages'}</h1><button type="button" onClick={() => setAttempt(current => current + 1)} disabled={sending}>{vi ? 'Tải lại' : 'Refresh'}</button></header>
+  return <div className={`supplier-messages-page${embedded ? ' is-embedded' : ''}${id || seller || rfq ? ' has-conversation' : ''}`}><header className="supplier-messages-title"><h1><OverviewIcon name="chat" size={22} />{vi ? 'Trao đổi' : 'Messages'}</h1><button type="button" onClick={() => setAttempt(current => current + 1)} disabled={sending}>{vi ? 'Tải lại' : 'Refresh'}</button></header>
     <div className="supplier-messages-layout">{(!embedded || !id && !seller && !rfq) && <aside className="supplier-message-inbox" aria-label={vi ? 'Cuộc trao đổi' : 'Conversations'}>
       <header className="supplier-inbox-heading"><h2>{vi ? 'Tin nhắn' : 'Messages'}</h2><span>{inbox?.totalCount ?? 0}</span></header>
       <label className="supplier-inbox-search"><OverviewIcon name="search" size={18} /><input type="search" aria-label={vi ? 'Tìm hội thoại' : 'Search conversations'} placeholder={vi ? 'Tìm hội thoại' : 'Search conversations'} maxLength={200} value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} /></label>
@@ -189,9 +192,23 @@ export default function SupplierMessagesPage({ embedded = false, activeView = tr
             const own = message.isBuyer === thread.isBuyer
             const date = new Date(message.createdAt)
             const showDay = index === 0 || new Date(thread.messages[index - 1].createdAt).toDateString() !== date.toDateString()
+            const previous = thread.messages[index - 1]
+            const sameSender = !showDay && previous?.senderId === message.senderId && previous.isAutomatic === message.isAutomatic
+            const grouped = sameSender && date.getTime() - new Date(previous.createdAt).getTime() < 5 * 60 * 1000
             const enquiry = readProductMessage(message.text)
             const receipt = own ? message.id <= (thread.partnerReceipt?.readThrough ?? 0) ? (vi ? 'Đã đọc' : 'Read') : message.id <= (thread.partnerReceipt?.deliveredThrough ?? 0) ? (vi ? 'Đã nhận' : 'Delivered') : (vi ? 'Đã gửi' : 'Sent') : ''
-            return <Fragment key={message.id}>{showDay && <div className="supplier-message-day"><time dateTime={message.createdAt}>{date.toLocaleDateString(vi ? 'vi-VN' : 'en-GB')}</time></div>}<article className={own ? 'is-own' : ''}>{!own && <strong className="supplier-message-author">{message.senderName}</strong>}{message.isAutomatic && <span className="supplier-message-automatic">{vi ? 'Tin nhắn tự động' : 'Automatic message'}</span>}{enquiry ? <><SupplierChatProduct product={enquiry.product} vi={vi} />{enquiry.caption && <p>{enquiry.caption}</p>}</> : <p>{message.text}</p>}<time className="supplier-message-time" dateTime={message.createdAt}>{date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}{own && !message.isAutomatic && <span className="supplier-message-receipt"> · {receipt}</span>}</time></article></Fragment>
+            return <Fragment key={message.id}>
+              {showDay && <div className="supplier-message-day"><time dateTime={message.createdAt}>{date.toLocaleDateString(vi ? 'vi-VN' : 'en-GB')}</time></div>}
+              <article className={`${own ? 'is-own' : ''}${grouped ? ' is-grouped' : ''}`}>
+                {!own && !sameSender && <strong className="supplier-message-author">{message.senderName}</strong>}
+                {message.isAutomatic && <span className="supplier-message-automatic">{vi ? 'Tin nhắn tự động' : 'Automatic message'}</span>}
+                {enquiry ? <><SupplierChatProduct product={enquiry.product} vi={vi} />{enquiry.caption && <p>{enquiry.caption}</p>}</> : <p>{message.text}</p>}
+                <time className="supplier-message-time" dateTime={message.createdAt}>
+                  {date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                  {own && !message.isAutomatic && <span className="supplier-message-receipt"> · {receipt}</span>}
+                </time>
+              </article>
+            </Fragment>
           })}
           {partnerTyping && <div className="supplier-message-typing" role="status"><i /><i /><i /><span>{vi ? 'Đang nhập…' : 'Typing…'}</span></div>}
           {!thread.messages.length && <p className="supplier-message-empty">{vi ? 'Chào hỏi và trao đổi nhu cầu với đối tác tại đây.' : 'Say hello and discuss your needs with your counterparty here.'}</p>}

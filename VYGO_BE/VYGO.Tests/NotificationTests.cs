@@ -70,10 +70,10 @@ public sealed partial class SalesWorkflowTests
     {
         var f = await Seed();
         var quote = await Create(f.Seller, Input(f.Rfq));
-        await Act(f.Seller, quote, "Cancel");
+        quote = await Act(f.Seller, quote, "Cancel");
         Assert.Empty(await Ops(s => s.NoticesAsync(f.Buyer, null, default)));
-        var published = await Published(f);
-        var order = await Create(f.Buyer, Input(f.Rfq, published, "Order"));
+        var published = await Published((f.Seller, f.Buyer, await AdditionalRfq(f.Rfq)));
+        var order = await Create(f.Buyer, Input(published.RfqId, published, "Order"));
         await Act(f.Buyer, order, "Cancel");
         Assert.Empty(await Ops(s => s.NoticesAsync(f.Seller, null, default)));
     }

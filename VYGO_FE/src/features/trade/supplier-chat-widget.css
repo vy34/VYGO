@@ -3,8 +3,11 @@
 .supplier-chat-widget::backdrop { background: transparent; pointer-events: none; }
 .supplier-chat-widget-heading { display: flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 10px 12px; background: var(--vygo-brand); color: var(--vygo-paper); }
 .supplier-chat-widget-heading strong { flex: 1; font-size: 14px; }
-.supplier-chat-widget .supplier-chat-widget-heading > button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 3px; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
-.supplier-chat-widget .supplier-chat-widget-heading > button:hover { background: color-mix(in srgb, var(--vygo-paper) 14%, transparent); }
+#supplier-chat-widget .supplier-chat-widget-heading > button { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 3px; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
+#supplier-chat-widget .supplier-chat-widget-heading > button:hover { background: color-mix(in srgb, var(--vygo-paper) 14%, transparent); }
+#supplier-chat-widget .supplier-chat-widget-heading > button:disabled { opacity: .45; cursor: not-allowed; }
+/* The widget can be hosted inside a quotation dialog; keep its input styles. */
+#supplier-chat-widget .supplier-inbox-search input { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; height: 36px; min-height: 36px; padding: 8px 12px 8px 38px; border: 0; border-radius: 6px; background: var(--vygo-soft); color: var(--vygo-ink); font: inherit; font-size: 13px; }
 .supplier-chat-widget .supplier-messages-page.is-embedded { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; margin: 0; }
 .supplier-messages-page.is-embedded > .supplier-messages-title { display: none; }
 .is-embedded .supplier-messages-layout { display: flex; flex: 1; flex-direction: column; height: auto; min-height: 0; border: 0; border-radius: 0; }
@@ -19,9 +22,9 @@
 .is-embedded .supplier-message-compose { padding: 8px 12px; }
 .is-embedded .supplier-message-compose > label { display: none; }
 .is-embedded .supplier-message-compose textarea { height: 56px; min-height: 40px; max-height: 100px; }
-.supplier-chat-widget .supplier-message-compose textarea { padding: 8px 10px; border: 1px solid var(--vygo-form-line); border-radius: 6px; background: var(--vygo-soft); color: var(--vygo-ink); font-size: 13px; }
-.supplier-chat-widget .supplier-message-compose textarea:focus { border-color: var(--vygo-brand); }
-.supplier-chat-widget .supplier-message-compose button[data-tone='primary'] { background: var(--vygo-brand); color: var(--vygo-paper); }
+#supplier-chat-widget .supplier-message-compose textarea { padding: 8px 10px; border: 1px solid var(--vygo-form-line); border-radius: 6px; background: var(--vygo-soft); color: var(--vygo-ink); font-size: 13px; }
+#supplier-chat-widget .supplier-message-compose textarea:focus { border-color: var(--vygo-brand); }
+#supplier-chat-widget .supplier-message-compose button[data-tone='primary'] { background: var(--vygo-brand); color: var(--vygo-paper); }
 .is-embedded .supplier-message-compose > div > span { font-size: 10px; }
 .is-embedded .supplier-message-compose button { min-height: 30px; font-size: 12px; }
 .is-embedded .supplier-message-thread > header { min-height: 64px; gap: 10px; }

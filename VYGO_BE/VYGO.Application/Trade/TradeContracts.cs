@@ -41,6 +41,8 @@ public sealed record RfqResponse(Guid Id, Guid SellerId, string BuyerName, strin
     public string Kind { get; init; } = "Quotation";
     public RfqTerms? Terms { get; init; }
     public bool HasCommercialDocuments { get; init; }
+    public bool HasSentQuotation { get; init; }
+    public Guid? QuotationId { get; init; }
     public string Number { get; init; } = "";
     public int Revision { get; init; } = 1;
     public DateTimeOffset? SubmittedAt { get; init; }

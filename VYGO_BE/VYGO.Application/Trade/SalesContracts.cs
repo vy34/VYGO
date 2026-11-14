@@ -49,6 +49,7 @@ public sealed class SaveSalesRequest
     [StringLength(1000)] public string Packaging { get; init; } = "";
     [StringLength(3000)] public string Notes { get; init; } = "";
     [StringLength(3000)] public string InternalNotes { get; init; } = "";
+    [StringLength(3000)] public string ActionMessage { get; init; } = "";
     [StringLength(200)] public string ExternalReference { get; init; } = "";
     [StringLength(200)] public string Issuer { get; init; } = "";
     [Range(typeof(decimal), "0", "1000000000000000")] public decimal DocumentDiscount { get; init; }
@@ -77,6 +78,9 @@ public sealed record SalesLineResponse(Guid Id, Guid? SourceLineId, Guid? Produc
     public string TaxCode { get; init; } = "";
 }
 public sealed record SalesEventResponse(Guid ActorId, string Action, string Message, DateTimeOffset CreatedAt);
+public sealed record SalesRevisionResponse(Guid Id, string Number, int Revision, string State, string Currency,
+    decimal Amount, string Destination, DateTimeOffset? ValidUntil, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
+    IReadOnlyList<SalesEventResponse> Events);
 public sealed record SalesApprovalResponse(Guid UserId, int Position, int Round, bool Approved, bool Active);
 public sealed record SalesHoldResponse(Guid Id, string Reason, bool Active);
 public sealed record SalesFileResponse(Guid Id, string Name, bool Shared)
@@ -158,6 +162,7 @@ public interface ISalesService
     Task<SalesNumberResponse> ReserveQuotationNumberAsync(Guid actor, ReserveQuotationNumberRequest request, CancellationToken ct);
     Task<SalesPage> ListAsync(Guid actor, string? kind, string? state, string? search, int page, CancellationToken ct, Guid? rfqId = null, DateTimeOffset? validUntilFrom = null, DateTimeOffset? validUntilBefore = null);
     Task<SalesDocumentResponse> GetAsync(Guid actor, Guid id, CancellationToken ct);
+    Task<IReadOnlyList<SalesRevisionResponse>> HistoryAsync(Guid actor, Guid id, CancellationToken ct);
     Task<SalesDocumentResponse> SaveAsync(Guid actor, Guid? id, SaveSalesRequest request, CancellationToken ct);
     Task<SalesDocumentResponse> ActAsync(Guid actor, Guid id, SalesActionRequest request, CancellationToken ct);
     Task<SalesDocumentResponse> AllocateAsync(Guid actor, Guid id, AllocateSalesRequest request, CancellationToken ct);

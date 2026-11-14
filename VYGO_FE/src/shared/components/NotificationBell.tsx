@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../features/auth/AuthProvider'
 import { useSupplierChat } from '../../features/trade/SupplierChatProvider'
 import { useChatRealtime } from '../../features/trade/SupplierChatRealtime'
-import { notificationText } from '../../features/trade/notificationText'
+import { notificationDetails, notificationText } from '../../features/trade/notificationText'
 import type { MarketplaceNotice } from '../../features/trade/notificationText'
 import { request } from '../api/client'
 import { useLocale } from '../i18n/LocaleProvider'
@@ -109,12 +109,17 @@ export default function NotificationBell() {
       <div className="notification-items" aria-busy={busy}>
         {!loaded && !error ? <p className="notification-empty" role="status">{vi ? 'Đang tải thông báo…' : 'Loading notifications…'}</p>
           : visible.length === 0 && !error ? <div className="notification-empty"><OverviewIcon name="bell" size={30} /><p>{unreadOnly ? (vi ? 'Bạn đã đọc hết thông báo.' : 'You’re all caught up.') : (vi ? 'Chưa có thông báo.' : 'No notifications yet.')}</p></div> : null}
-        {visible.map(n => <article key={n.id} className={`notification-item${n.readAt ? '' : ' is-unread'}`}>
+        {visible.map(n => {
+          const { heading, description } = notificationDetails(n.title, vi)
+          return <article key={n.id} className={`notification-item${n.readAt ? '' : ' is-unread'}`}>
           <span className="notification-dot" aria-label={n.readAt ? (vi ? 'Đã đọc' : 'Read') : (vi ? 'Chưa đọc' : 'Unread')} />
-          <div className="notification-content"><button type="button" className="notification-message" disabled={busy} onClick={() => void openNotice(n)}>{notificationText(n.title, vi)}</button>
+          <div className="notification-content"><button type="button" className="notification-message" disabled={busy} onClick={() => void openNotice(n)}>
+            <span className="notification-title">{heading}</span>
+            <span className="notification-description">{description}</span>
+          </button>
             <time dateTime={n.createdAt}>{new Date(n.createdAt).toLocaleString(vi ? 'vi-VN' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</time>
           </div><button type="button" className="notification-icon" disabled={busy} aria-label={`${vi ? 'Xóa thông báo' : 'Delete notification'}: ${notificationText(n.title, vi)}`} onClick={() => void update(`${endpoint}/${n.id}`, 'DELETE')}><OverviewIcon name="trash" size={17} /></button>
-        </article>)}
+        </article>})}
       </div>
       <div className="notification-footer">{vi ? 'Thông báo được tự động xóa sau 30 ngày.' : 'Notifications are automatically deleted after 30 days.'}</div>
     </div>

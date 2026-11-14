@@ -182,13 +182,14 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
         var rows = await query.Include(x => x.Events).OrderByDescending(x => x.UpdatedAt).ThenBy(x => x.Id).Skip((page - 1) * 12).Take(12).ToListAsync(ct);
         var ids = rows.Select(x => x.Id).ToArray();
         var commercial = await db.Set<SalesDocument>().Where(x => ids.Contains(x.RfqId) && x.State != "Cancelled").Select(x => x.RfqId).Distinct().ToArrayAsync(ct);
-        return new(rows.Select(x => Map(x, owner, commercial.Contains(x.Id))).ToArray(), page, (int)Math.Ceiling(count / 12d), count);
+        return new(await WithQuotationProgress(rows.Select(x => Map(x, owner, commercial.Contains(x.Id))).ToArray(), ct), page, (int)Math.Ceiling(count / 12d), count);
     }
     public async Task<RfqResponse> GetAsync(Guid owner, Guid id, CancellationToken ct)
     {
         var rfq = await Owned(owner).AsNoTracking().Include(x => x.Events).SingleOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new TradeException("RFQ_NOT_FOUND", 404);
-        return await EnrichRfq(Map(rfq, owner, await db.Set<SalesDocument>().AnyAsync(x => x.RfqId == id && x.State != "Cancelled", ct)), ct);
+        var mapped = Map(rfq, owner, await db.Set<SalesDocument>().AnyAsync(x => x.RfqId == id && x.State != "Cancelled", ct));
+        return await EnrichRfq((await WithQuotationProgress([mapped], ct))[0], ct);
     }
     public async Task<RfqResponse> ActAsync(Guid owner, Guid id, RfqActionRequest request, CancellationToken ct)
     {

@@ -13,7 +13,7 @@ export default function SalesAttachments({ vi, files, pending, busy, uploading, 
   const size = (bytes?: number) => bytes ? `${new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { maximumFractionDigits: 1 }).format(bytes / (bytes >= 1_000_000 ? 1_000_000 : 1000))} ${bytes >= 1_000_000 ? 'MB' : 'KB'}` : '—'
   return <div className="sales-tab-content rfq-attachments sales-attachments">
     <div className="rfq-attachment-toolbar"><span>{vi ? 'PDF, PNG, JPEG · Tối đa 5 MB/tệp · 10 tệp' : 'PDF, PNG, JPEG · Up to 5 MB/file · 10 files'}</span>
-      {canAdd && <><input ref={picker} hidden type="file" multiple accept="application/pdf,image/png,image/jpeg" aria-label={vi ? 'Chọn tệp đính kèm báo giá' : 'Choose sales attachments'} disabled={busy || files.length + pending.length >= 10} onChange={event => { onSelect(Array.from(event.target.files || [])); event.target.value = '' }} />
+      {canAdd && <><input ref={picker} hidden type="file" multiple accept="application/pdf,image/png,image/jpeg" aria-label={vi ? 'Chọn tệp đính kèm' : 'Choose sales attachments'} disabled={busy || files.length + pending.length >= 10} onChange={event => { onSelect(Array.from(event.target.files || [])); event.target.value = '' }} />
         <button type="button" disabled={busy || files.length + pending.length >= 10} onClick={() => picker.current?.click()}><OverviewIcon name="plus" size={15} />{vi ? 'Thêm tệp' : 'Add files'}</button></>}
     </div>
     {canAdd && <label className="sales-check sales-attachment-sharing"><input type="checkbox" checked={shared} disabled={busy || sharedDisabled} onChange={event => onSharedChange(event.target.checked)} />{vi ? 'Chia sẻ với đối tác khi chứng từ được công bố' : 'Share with the counterparty when the document is visible'}</label>}

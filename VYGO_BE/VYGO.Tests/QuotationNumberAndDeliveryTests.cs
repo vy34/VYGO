@@ -21,11 +21,12 @@ public sealed partial class SalesWorkflowTests
         await Error("SALES_FORBIDDEN", () => Call(s => s.ReserveQuotationNumberAsync(f.Buyer, new(f.Rfq, Guid.NewGuid()), default)));
         var next = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Call(s => s.ReserveQuotationNumberAsync(f.Seller, new(f.Rfq, Guid.NewGuid()), default))));
         Assert.Equal(3, next.Select(x => x.Number).Distinct().Count()); Assert.DoesNotContain(next, x => x.Number == number.Number);
-        var ordinary = await Create(f.Seller, Input(f.Rfq)); Assert.Equal("QUO-0000005", ordinary.Number);
+        var fifth = await Call(s => s.ReserveQuotationNumberAsync(f.Seller, new(f.Rfq, Guid.NewGuid()), default)); Assert.Equal("QUO-0000005", fifth.Number);
         var request = NumberedQuotation(f.Rfq, key);
         var saved = await Create(f.Seller, request); Assert.Equal(number.Number, saved.Number);
         Assert.Equal(saved.Id, (await Create(f.Seller, request)).Id);
-        await Error("NUMBER_RESERVATION_INVALID", () => Create(f.Seller, NumberedQuotation(f.Rfq, key)));
+        await Error("RFQ_QUOTATION_EXISTS", () => Create(f.Seller, NumberedQuotation(f.Rfq, key)));
+        await Error("RFQ_QUOTATION_EXISTS", () => Create(f.Seller, Input(f.Rfq)));
         var other = await Seed();
         await Error("REQUEST_KEY_REUSED", () => Call(s => s.ReserveQuotationNumberAsync(f.Seller, new(other.Rfq, key), default)));
         await Error("NUMBER_RESERVATION_INVALID", () => Create(other.Seller, NumberedQuotation(other.Rfq, key)));

@@ -23,6 +23,15 @@
 .sales-history-events strong { font-weight: 500; }
 .sales-history-events time { display: flex; flex-wrap: wrap; gap: 4px 10px; font-variant-numeric: tabular-nums; }
 .sales-history-time { color: var(--vygo-muted); font-size: 12px; }
+.sales-history-table td > .sales-history-time, .sales-history-revisions time > .sales-history-time { display: block; margin-top: 4px; }
+.sales-history-help { margin-bottom: 12px; line-height: 1.6; }
+.sales-history-revisions { min-width: 760px; table-layout: auto; }
+.sales-history-revisions th:first-child { width: 120px; }
+.sales-history-revisions th:last-child { width: 140px; }
+.sales-history-revisions tr[aria-current='true'] { background: var(--vygo-surface); }
+.sales-history-amount { font-variant-numeric: tabular-nums; }
+.sales-history-events th:nth-child(3) { width: 150px; }
+.sales-history-events { min-width: 680px; }
 .sales-history-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sales-history-holds { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .sales-history-holds li { display: flex; flex-wrap: wrap; gap: 8px 16px; }

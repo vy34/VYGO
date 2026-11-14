@@ -17,7 +17,7 @@ public sealed partial class SalesWorkflowTests
         Assert.Single(current.Files); Assert.Single(current.Events, e => e.Action == "Attachment");
         Assert.Equal(bytes.Length, current.Files[0].Size);
         await Error("REQUEST_KEY_REUSED", () => Call(s => s.UploadAsync(f.Seller, quote.Id, "changed.pdf", "application/pdf", true, bytes, default, key)));
-        var another = await Create(f.Seller, Input(f.Rfq));
+        var another = await Create(f.Seller, Input(await AdditionalRfq(f.Rfq)));
         await Error("REQUEST_KEY_REUSED", () => Call(s => s.UploadAsync(f.Seller, another.Id, "terms.pdf", "application/pdf", true, bytes, default, key)));
         await Error("SALES_NOT_FOUND", () => Call(s => s.DeleteFileAsync(f.Buyer, quote.Id, file.Id, default)));
         var deleted = await Call(s => s.DeleteFileAsync(f.Seller, quote.Id, file.Id, default));

@@ -35,6 +35,23 @@ public sealed partial class TradeService
         return r.BuyerId == actor ? ["Copy"] : [];
     }
     private static string RfqHash(object payload) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload))));
+    private async Task<RfqResponse[]> WithQuotationProgress(RfqResponse[] rows, CancellationToken ct)
+    {
+        var ids = rows.Select(x => x.Id).ToArray();
+        var quotes = await db.Set<SalesDocument>().AsNoTracking()
+            .Where(x => ids.Contains(x.RfqId) && x.Kind == "Quotation")
+            .Select(x => new { x.Id, x.RfqId, x.Revision, x.CreatedAt, x.State, x.PublicationJson }).ToArrayAsync(ct);
+        return rows.Select(row => {
+            var related = quotes.Where(x => x.RfqId == row.Id).ToArray();
+            var visible = related.Where(x => !row.IsBuyer || x.State is "Published" or "Accepted" or "Declined" ||
+                x.PublicationJson.Length > 0 && x.State is "Superseded" or "Closed");
+            return row with {
+                HasSentQuotation = related.Any(x => x.PublicationJson.Length > 0 || x.State is "Published" or "Accepted" or "Declined"),
+                QuotationId = visible.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Revision).Select(x => (Guid?)x.Id).FirstOrDefault(),
+                AllowedActions = related.Length > 0 ? row.AllowedActions.Where(x => x != "CreateQuotation").ToArray() : row.AllowedActions
+            };
+        }).ToArray();
+    }
     private async Task<Guid?> ReplayRfq(Guid actor, Guid key, object payload, CancellationToken ct)
     {
         Require(key != Guid.Empty, "REQUEST_KEY_REQUIRED");

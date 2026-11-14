@@ -4,7 +4,7 @@ export type Membership = { plan: 'Free' | 'MemberDemo'; demo: boolean; validUnti
 export type RfqItem = { productId?: string | null; name: string; quantity: number; unit: string; specifications: string }
 export type RfqTerms = { deliveryMethod?: string; market: string; currency: string; destination: string; neededOn: string | null; responseDeadline: string | null; paymentTerms: string; packaging: string; sampleRequirements: string; incoterm?: string; incotermPlace?: string; contactName?: string; contactEmail?: string }
 export type RfqSnapshot = { revision: number; subject: string; message: string; items: RfqItem[]; terms: RfqTerms | null; publishedAt: string }
-export type Rfq = { id: string; number?: string; revision?: number; submittedAt?: string | null; allowedActions?: string[]; versions?: RfqSnapshot[]; files?: { id: string; name: string }[]; sellerId: string; buyerName: string; sellerName: string; subject: string; message: string; items: RfqItem[]; status: string; version: string; createdAt: string; updatedAt: string; isBuyer: boolean; terms?: RfqTerms | null; hasCommercialDocuments?: boolean; kind: 'Quotation' | 'Sample'; events: { actorRole: string; action: string; message: string; createdAt: string }[] }
+export type Rfq = { id: string; number?: string; revision?: number; submittedAt?: string | null; allowedActions?: string[]; versions?: RfqSnapshot[]; files?: { id: string; name: string }[]; sellerId: string; buyerName: string; sellerName: string; subject: string; message: string; items: RfqItem[]; status: string; version: string; createdAt: string; updatedAt: string; isBuyer: boolean; terms?: RfqTerms | null; hasCommercialDocuments?: boolean; hasSentQuotation?: boolean; quotationId?: string | null; kind: 'Quotation' | 'Sample'; events: { actorRole: string; action: string; message: string; createdAt: string }[] }
 export type RfqDraft = { requestKey: string; expectedVersion: string; sellerId: string; subject: string; message: string; items: RfqItem[]; terms: RfqTerms; kind: 'Quotation' | 'Sample'; publishRevision: boolean }
 export type RfqPage = { items: Rfq[]; page: number; totalPages: number; totalCount: number }
 export type Matching = { items: { sellerId: string; name: string; avatarDataUrl?: string | null; province: string; trustLevel: number; score: number; reviewedScope: string | null; validUntil: string | null; reasons: { code: string; value: string; reviewed: boolean }[]; warnings: string[] }[]; totalCount: number; limit: number; advanced: boolean; policyVersion: string; category: string; categories?: string[]; minimumLevel: number }
@@ -28,6 +28,11 @@ export const tradeApi = {
   saveDraft: (id: string | null, body: RfqDraft) => request<Rfq>(id ? `/api/v1/rfqs/${id}/draft` : '/api/v1/rfqs/drafts', { method: id ? 'PUT' : 'POST', body }),
   upload: (id: string, file: File) => { const body = new FormData(); body.append('file', file); return request(`/api/v1/rfqs/${id}/files`, { method: 'POST', body }) },
   download: (id: string, file: string) => request<Blob>(`/api/v1/rfqs/${id}/files/${file}`, { responseType: 'blob' }),
+}
+export function quotationProgress(rfq: Rfq, vi: boolean) {
+  if (rfq.hasSentQuotation) return vi ? (rfq.isBuyer ? 'Đã nhận báo giá' : 'Đã gửi báo giá') : (rfq.isBuyer ? 'Quotation received' : 'Quotation sent')
+  if (!rfq.isBuyer && rfq.quotationId) return vi ? 'Đang lập báo giá' : 'Preparing quotation'
+  return vi ? (rfq.isBuyer ? 'Chưa nhận báo giá' : 'Chưa gửi báo giá') : (rfq.isBuyer ? 'No quotation received' : 'No quotation sent')
 }
 export function tradeError(error: unknown, vi: boolean) {
   const code = error instanceof ApiError ? error.code : ''

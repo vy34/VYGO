@@ -7,6 +7,8 @@ namespace VYGO.Infrastructure.Trade;
 
 public sealed partial class SalesService
 {
+    private async Task RequireNewQuotationChain(Guid rfqId, CancellationToken ct) =>
+        Need(!await db.Set<SalesDocument>().AnyAsync(x => x.RfqId == rfqId && x.Kind == "Quotation", ct), "RFQ_QUOTATION_EXISTS");
     // Both reservations and ordinary creation hold the sales workflow transaction lock.
     private async Task<string> NextSalesNumber(Guid organization, string kind, CancellationToken ct)
     {
@@ -37,6 +39,7 @@ public sealed partial class SalesService
         Need(await Role(actor, organization, ct) != null, "SALES_FORBIDDEN", 403);
         Need(rfq.Seller.Status != SellerProfileStatus.Suspended, "SELLER_SUSPENDED", 403);
         Need(rfq.Status is "Open" or "Submitted" or "Responded", "SOURCE_UNAVAILABLE");
+        await RequireNewQuotationChain(rfq.Id, ct);
         var row = new SalesNumberReservation { ActorId = actor, Key = request.RequestKey, OrganizationId = organization, RfqId = rfq.Id,
             Number = await NextSalesNumber(organization, "Quotation", ct), CreatedAt = Now };
         db.Add(row); await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);

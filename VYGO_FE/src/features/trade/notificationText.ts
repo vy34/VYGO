@@ -42,3 +42,37 @@ export function notificationText(title: string, vi: boolean): string {
   if (bilingual.length === 2) return bilingual[index] + suffix
   return title
 }
+
+export function notificationDetails(title: string, vi: boolean): { heading: string; description: string } {
+  const [event, ...rest] = title.split(' · ')
+  const reference = rest.join(' · ')
+  const [kind, action] = event.split(' ')
+  const index = vi ? 0 : 1
+  const viewDetails = vi ? 'Mở để xem chi tiết.' : 'Open to view details.'
+
+  if (event === 'Có tin nhắn mới / New message' || event === 'Message') {
+    return {
+      heading: reference ? (vi ? `Tin nhắn từ ${reference}` : `Message from ${reference}`) : (vi ? 'Tin nhắn mới' : 'New message'),
+      description: vi ? 'Bạn có tin nhắn mới. Mở cuộc trò chuyện để xem và trả lời.' : 'You have a new message. Open the conversation to read and reply.',
+    }
+  }
+
+  if (kinds[kind] && actions[action]) {
+    let description = `${actions[action][index]}. ${viewDetails}`
+    if (kind === 'RFQ' && action === 'Submit') {
+      description = vi ? 'Bạn nhận được yêu cầu báo giá mới. Mở để xem nội dung và gửi báo giá.' : 'You received a new quotation request. Open to review it and send a quotation.'
+    } else if (kind === 'RFQ' && action === 'Revise') {
+      description = vi ? 'Yêu cầu báo giá đã được cập nhật. Mở để xem nội dung điều chỉnh.' : 'The quotation request was updated. Open to review the changes.'
+    } else if (kind === 'Quotation' && (action === 'ChangeRequested' || action === 'RequestChange')) {
+      description = vi ? 'Đối tác yêu cầu điều chỉnh báo giá. Mở để xem nội dung cần sửa.' : 'Your partner requested changes to this quotation. Open to review the requested changes.'
+    } else if (kind === 'Quotation' && (action === 'SendQuote' || action === 'Publish')) {
+      description = vi ? 'Bạn nhận được báo giá từ người bán. Mở để xem giá và điều kiện giao dịch.' : 'You received a quotation from the seller. Open to review prices and trade terms.'
+    }
+    return {
+      heading: `${kinds[kind][index]}${reference ? ` ${vi && /^\d+$/.test(reference) ? 'số ' : ''}${reference}` : ''}`,
+      description,
+    }
+  }
+
+  return { heading: notificationText(title, vi), description: viewDetails }
+}

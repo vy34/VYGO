@@ -10,8 +10,8 @@
 .notification-popover button:focus-visible, .notification-bell:focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: 2px; }
 .notification-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 14px; }
 .notification-heading > div { display: flex; align-items: flex-start; flex-direction: column; gap: 6px; }
-.notification-heading strong { color: var(--vygo-brand); font-size: 20px; }
-.notification-heading span { color: var(--vygo-muted); font-size: 13px; }
+.notification-heading strong { color: var(--vygo-brand); font-size: 18px; }
+.notification-heading span { color: var(--vygo-muted); font-size: 12px; }
 .notification-icon { flex-shrink: 0; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; padding: 0; background: transparent; color: var(--vygo-muted); }
 .notification-icon:hover { color: var(--vygo-brand); background: #e4eddf; }
 .notification-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 0 20px 14px; border-bottom: 1px solid var(--vygo-line); }
@@ -21,14 +21,16 @@
 .notification-filter-count { margin-left: 6px; padding: 2px 6px; border-radius: 12px; background: #dfede2; color: var(--vygo-brand); font-size: 11px; }
 .notification-tools > button:hover { background: var(--vygo-soft, #eef3e8); }
 .notification-items { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.notification-item { display: flex; align-items: flex-start; gap: 10px; padding: 16px; border-bottom: 1px solid var(--vygo-line); }
+.notification-item { display: flex; align-items: flex-start; gap: 9px; padding: 12px 16px; border-bottom: 1px solid var(--vygo-line); }
 .notification-item.is-unread { background: #f0f7f1; }
-.notification-dot { flex-shrink: 0; width: 7px; height: 7px; margin-top: 9px; border-radius: 50%; background: transparent; }
+.notification-dot { flex-shrink: 0; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: transparent; }
 .notification-item.is-unread .notification-dot { background: var(--vygo-brand); }
-.notification-content { flex: 1; min-width: 0; display: flex; align-items: flex-start; flex-direction: column; gap: 7px; }
-.notification-message { width: 100%; border: 0; padding: 0; background: transparent; color: var(--vygo-ink); text-align: left; line-height: 1.55; overflow-wrap: anywhere; }
-.notification-message:hover { color: var(--vygo-brand); text-decoration: underline; }
-.notification-item.is-unread .notification-message { font-weight: 600; }
+.notification-content { flex: 1; min-width: 0; display: flex; align-items: flex-start; flex-direction: column; gap: 5px; }
+.notification-popover .notification-message { display: flex; flex-direction: column; gap: 3px; width: 100%; border: 0; padding: 0; background: transparent; color: var(--vygo-ink); font-size: 12px; text-align: left; line-height: 1.5; overflow-wrap: anywhere; }
+.notification-title { font-weight: 500; }
+.notification-description { color: var(--vygo-muted); font-size: 12px; font-weight: 400; }
+.notification-message:hover .notification-title { color: var(--vygo-brand); text-decoration: underline; }
+.notification-item.is-unread .notification-title { font-weight: 600; }
 .notification-content time { font-size: 11px; color: var(--vygo-muted); }
 .notification-empty { padding: 36px 20px; text-align: center; color: var(--vygo-muted); }
 .notification-empty svg { color: var(--vygo-brand); }

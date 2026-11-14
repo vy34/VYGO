@@ -8,7 +8,7 @@ import type { Supplier } from '../features/suppliers/suppliersApi'
 import { catalogApi, productName } from '../features/catalog/catalogApi'
 import type { Product } from '../features/catalog/catalogApi'
 import CodeLookup from '../shared/components/CodeLookup'
-import { tradeApi, tradeError, rfqStatus } from '../features/trade/tradeApi'
+import { tradeApi, tradeError, rfqStatus, quotationProgress } from '../features/trade/tradeApi'
 import { printRfq } from '../features/trade/printRfq'
 import { useSupplierChat } from '../features/trade/SupplierChatProvider'
 import { validateRfq, rfqErrorTab } from '../features/trade/rfqValidation'
@@ -355,8 +355,25 @@ function RfqDocument({ value, onChanged, base }: { value: Rfq; onChanged: (r: Rf
   const canAmend = value.kind !== 'Sample' && actions.includes('Amend')
   const [editor, setEditor] = useState<'edit' | 'amend' | null>(params.get('edit') === '1' && canEdit ? 'edit' : null)
   const [openedAt] = useState(() => Date.now())
+  const [confirmClose, setConfirmClose] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const [closeError, setCloseError] = useState('')
+  const closeKey = useRef(crypto.randomUUID())
+  async function stopReceiving() {
+    if (closing) return
+    setConfirmClose(false); setClosing(true); setCloseError('')
+    try {
+      onChanged(await tradeApi.act(value.id, value.version, 'Close', vi ? 'Bên mua ngừng nhận báo giá.' : 'Buyer stopped receiving quotations.', closeKey.current))
+    } catch (error) { setCloseError(tradeError(error, vi)) }
+    finally { setClosing(false) }
+  }
   if (editor) return <RfqEditor initial={value} amend={editor === 'amend'} onSaved={r => { setEditor(null); void navigate(`${base}/${r.id}`, { replace: true }); onChanged(r) }} onCancel={() => { setEditor(null); void navigate(`${base}/${value.id}`, { replace: true }) }} />
   return <>
+    {closeError && <p className="sales-error" role="alert">{closeError}</p>}
+    {value.kind !== 'Sample' && <p className="sales-notice">{quotationProgress(value, vi)}{value.quotationId && <> · <Link to={`/${value.isBuyer ? 'buyer' : 'seller'}/sales/${value.quotationId}`}>{vi ? 'Xem báo giá' : 'View quotation'}</Link></>}</p>}
+    {confirmClose && <ConfirmDialog title={vi ? 'Ngừng nhận báo giá?' : 'Stop receiving quotations?'}
+      message={vi ? 'Nhà cung cấp sẽ không thể gửi báo giá mới hoặc bản điều chỉnh. Báo giá đã gửi còn hiệu lực vẫn có thể được lựa chọn.' : 'The supplier will no longer be able to send quotations or revisions. Existing valid quotations can still be selected.'}
+      confirmLabel={vi ? 'Ngừng nhận báo giá' : 'Stop receiving quotations'} cancelLabel={vi ? 'Quay lại' : 'Go back'} onCancel={() => setConfirmClose(false)} onConfirm={() => { void stopReceiving() }} />}
     {value.terms?.responseDeadline && Date.parse(value.terms.responseDeadline) <= openedAt && <p className="sales-notice">{vi ? 'Đã hết hạn nhận báo giá mới. Báo giá đã gửi vẫn giữ hiệu lực riêng; Buyer có thể điều chỉnh/gia hạn RFQ nếu chưa có cam kết.' : 'The response window has closed. Existing quotations retain their own validity; the buyer may amend/extend an uncommitted RFQ.'}</p>}
     {!value.terms && <p className="sales-notice">{vi ? 'Phiếu lịch sử: điều kiện nằm trong nội dung gốc. Hệ thống không tự suy diễn thành điều khoản đã chốt.' : 'Legacy record: requested terms remain in the original text and are not inferred as agreed terms.'}</p>}
     <RfqEditor key={`${value.id}-${value.version}`} initial={value} readOnly onSaved={onChanged} onCancel={() => { void navigate(base) }} viewActions={<>
@@ -364,7 +381,8 @@ function RfqDocument({ value, onChanged, base }: { value: Rfq; onChanged: (r: Rf
       {!value.isBuyer && value.kind !== 'Sample' && actions.includes('CreateQuotation') && <button type="button" onClick={() => { void navigate(`/seller/sales?rfq=${encodeURIComponent(value.id)}`) }}><OverviewIcon name="document" size={16} />{vi ? 'Lập báo giá' : 'Create quotation'}</button>}
       <button type="button" disabled={!value.isBuyer || value.kind === 'Sample'} onClick={() => { void navigate('/buyer/rfqs/new') }}>{vi ? 'Mới' : 'New'}</button>
       <button type="button" disabled={!canEdit && !canAmend} onClick={() => setEditor(canEdit ? 'edit' : 'amend')}>{vi ? 'Sửa' : 'Edit'}</button>
-      <button type="button" onClick={() => { void navigate(base) }}>{vi ? 'Đóng' : 'Close'}</button>
+      {value.isBuyer && value.kind !== 'Sample' && actions.includes('Close') && <button type="button" disabled={closing} onClick={() => setConfirmClose(true)}>{closing ? '…' : vi ? 'Ngừng nhận báo giá' : 'Stop receiving quotations'}</button>}
+      <button type="button" onClick={() => { void navigate(base) }}>{vi ? 'Đóng cửa sổ' : 'Close window'}</button>
     </>} />
   </>
 }
@@ -472,6 +490,7 @@ export default function RfqsPage({ workspace = false, samples = false, creating 
                 <th scope="col">{vi ? 'Tiêu đề / Diễn giải' : 'Subject / Description'}</th>
                 <th scope="col">{vi ? 'Ngoại tệ' : 'Currency'}</th>
                 <th scope="col">{vi ? 'Trạng thái' : 'Status'}</th>
+                {!samples && <th scope="col">{vi ? 'Báo giá' : 'Quotation'}</th>}
                 <th scope="col">{vi ? 'Hạn phản hồi' : 'Response deadline'}</th>
               </tr>
               <tr className="list-column-filters">
@@ -482,6 +501,7 @@ export default function RfqsPage({ workspace = false, samples = false, creating 
                 <td>{columnInput('subject', vi ? 'Tìm tiêu đề / diễn giải' : 'Search subject / description')}</td>
                 <td />
                 <td />
+                {!samples && <td />}
                 <td />
               </tr>
             </thead>
@@ -493,6 +513,7 @@ export default function RfqsPage({ workspace = false, samples = false, creating 
               <td>{r.subject}</td>
               <td>{r.terms?.currency || ''}</td>
               <td>{rfqStatus(r.status, vi)}</td>
+              {!samples && <td>{r.quotationId ? <Link to={`/${r.isBuyer ? 'buyer' : 'seller'}/sales/${r.quotationId}`}>{quotationProgress(r, vi)}</Link> : quotationProgress(r, vi)}</td>}
               <td>{r.terms?.responseDeadline ? new Date(r.terms.responseDeadline).toLocaleString(locale) : ''}</td>
             </tr>)}</tbody>
           </table>

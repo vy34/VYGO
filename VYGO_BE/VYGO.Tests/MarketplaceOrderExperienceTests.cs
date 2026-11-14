@@ -92,7 +92,7 @@ public sealed partial class SalesWorkflowTests
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             var rfq = await db.Rfqs.SingleAsync(x => x.Id == f.Rfq); rfq.TermsJson = System.Text.Json.JsonSerializer.Serialize(new RfqTerms { ResponseDeadline = DateTimeOffset.UtcNow.AddMinutes(-1) }); await db.SaveChangesAsync();
         }
-        var late = await Create(f.Seller, Input(f.Rfq)); await Error("RFQ_RESPONSE_DEADLINE_PASSED", () => Act(f.Seller, late, "SendQuote"));
+        var late = await Act(f.Seller, quote, "Revise"); await Error("RFQ_RESPONSE_DEADLINE_PASSED", () => Act(f.Seller, late, "SendQuote"));
         var order = await Create(f.Buyer, Input(f.Rfq, quote, "Order")); Assert.Equal("AwaitingSeller", (await Act(f.Buyer, order, "PlaceOrder")).State);
         var notices = await Ops(s => s.NoticesAsync(f.Buyer, null, default)); Assert.Contains(notices, n => n.DocumentId == quote.Id);
         await Error("SALES_FORBIDDEN", () => Ops(s => s.SettingsAsync(f.Buyer, f.Seller, true, default)));
