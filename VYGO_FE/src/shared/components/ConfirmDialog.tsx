@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useLayoutEffect, useId, useRef } from 'react'
 import { useLocale } from '../i18n/LocaleProvider'
 import './confirm-dialog.css'
 
@@ -8,7 +8,7 @@ export default function ConfirmDialog({ title, message, confirmLabel, cancelLabe
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId(); const messageId = useId()
   const { locale } = useLocale(); const vi = locale === 'vi'
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
     return () => element.close()

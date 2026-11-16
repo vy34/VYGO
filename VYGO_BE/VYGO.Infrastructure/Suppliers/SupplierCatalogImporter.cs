@@ -87,7 +87,7 @@ public static class SupplierCatalogImporter
                 DescriptionVi = $"{item.Name} thuộc danh mục sản phẩm {entry.Brand}. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
                 Unit = item.Unit, Packaging = item.Packaging, MinQuantity = 1,
                 // Prices/capacity/certificates remain unset without current commercial evidence.
-                Status = ProductStatus.Published, CreatedAt = now, UpdatedAt = now,
+                Status = ProductStatus.Published, CreatedAt = now, UpdatedAt = now, FirstPublishedAt = now,
                 SearchText = SupplierService.Normalize($"{item.Name} {item.NameEn} {entry.Brand} {entry.Description}"),
                 ContentJson = JsonSerializer.Serialize(new ProductContent {
                     Specifications = [new ProductSpecification { NameVi = "Thương hiệu", ValueVi = entry.Brand,

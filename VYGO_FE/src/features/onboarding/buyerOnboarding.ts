@@ -13,6 +13,7 @@ export type BuyerProfile = {
   currency: string; paymentTerms: string; packaging: string; sampleRequirements: string
   category: string; categories: string[]; specifications: string; quantity: string; unit: string; frequency: string
   destination: string; incoterm: string; budget: string
+  productEmailOptIn: boolean
   verificationLevel: string; certificates: string[]; factoryAudit: boolean; traceability: boolean; otherCriteria: string
 }
 export type BuyerOnboarding = { profile: BuyerProfile; step: number; completed: boolean }
@@ -31,6 +32,7 @@ export function emptyBuyerProfile(user: AuthUser): BuyerProfile {
     currency: '', paymentTerms: '', packaging: '', sampleRequirements: '',
     category: '', categories: [], specifications: '', quantity: '', unit: 'tons', frequency: '', destination: '', incoterm: 'negotiated', budget: '',
     verificationLevel: '0', certificates: [], factoryAudit: false, traceability: false, otherCriteria: '',
+    productEmailOptIn: false,
   }
 }
 
@@ -51,7 +53,7 @@ export function readBuyerOnboarding(user: AuthUser): BuyerOnboarding {
       const value = fields[key]
       if (key === 'certificates') clean.certificates = Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && certificates.includes(item)) : []
       else if (key === 'categories') clean.categories = buyerCategories({ category: typeof fields.category === 'string' ? fields.category : '', categories: Array.isArray(value) ? value : undefined })
-      else if (key === 'factoryAudit' || key === 'traceability') clean[key] = value === true
+      else if (key === 'factoryAudit' || key === 'traceability' || key === 'productEmailOptIn') clean[key] = value === true
       else if (typeof value === 'string') clean[key] = value
     }
     clean.country = findCountry(clean.country)?.code ?? clean.country

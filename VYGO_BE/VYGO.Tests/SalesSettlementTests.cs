@@ -19,10 +19,9 @@ public sealed partial class SalesWorkflowTests
     {
         var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
-        var receipt = await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, delivery, "Receipt")), "Confirm");
-        var issue = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, delivery, "Issue")), "Confirm");
-        var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, issue, "Invoice")), "Confirm");
-        if (pay) await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, invoice, "Payment", invoice.Total)), "Confirm");
+        var receipt = await LegacyReceipt(f.Buyer, Input(f.Rfq, delivery, "Receipt"));
+        var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, delivery, "Invoice")), "Confirm");
+        if (pay) await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, invoice, "Payment", invoice.Total)), "Confirm");
         return (await Call(s => s.GetAsync(f.Seller, order.Id, default)), receipt, invoice);
     }
 
@@ -32,12 +31,17 @@ public sealed partial class SalesWorkflowTests
         var f = await Seed(); var x = await Executed(f);
         Assert.Contains("OUTSTANDING_BALANCE", (await Flow(f.Seller, x.Order.Id)).CompletionBlockers);
         var e = await Assert.ThrowsAsync<TradeException>(() => Act(f.Seller, x.Order, "Finalize")); Assert.StartsWith("ORDER_NOT_READY:", e.Code);
-        var payment = await Create(f.Buyer, CashInput(f.Rfq, x.Invoice, "Payment", x.Invoice.Total));
+        var payment = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, x.Invoice, "Payment", x.Invoice.Total));
         Assert.Equal(x.Invoice.Total, (await Flow(f.Seller, x.Order.Id)).Outstanding);
+        var unconfirmed = await Assert.ThrowsAsync<TradeException>(() => Act(f.Seller, x.Order, "Finalize"));
+        Assert.Contains("OUTSTANDING_BALANCE", unconfirmed.Code);
         await Act(f.Seller, payment, "Confirm");
         var flow = await Flow(f.Buyer, x.Order.Id); Assert.Empty(flow.CompletionBlockers); Assert.Equal(10, flow.Lines[0].Accepted);
         var order = await Act(f.Seller, x.Order, "Finalize"); Assert.Null(order.CompletedAt);
+        Assert.True((await Flow(f.Seller, order.Id)).CompletionConfirmedByMe);
+        Assert.False((await Flow(f.Buyer, order.Id)).CompletionConfirmedByMe);
         order = await Act(f.Seller, order, "Finalize"); Assert.Null(order.CompletedAt);
+        Assert.Single((await Call(s => s.GetAsync(f.Seller, order.Id, default))).Events, item => item.Action == "FinalizeConsent");
         order = await Act(f.Buyer, await Call(s => s.GetAsync(f.Buyer, order.Id, default)), "Finalize");
         Assert.NotNull(order.CompletedAt); Assert.Equal("Closed", order.State); Assert.DoesNotContain("Reopen", order.AllowedActions);
         await Error("SALES_NOT_FOUND", () => Flow(Guid.NewGuid(), order.Id));
@@ -58,7 +62,7 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal(4000, (await Call(s => s.GetAsync(f.Buyer, i1.Id, default))).Paid);
         Assert.Equal(6000, (await Call(s => s.GetAsync(f.Buyer, i2.Id, default))).Paid);
         await Error("ALLOCATION_EXCEEDS_PAYMENT", () => Allocate(f.Seller, advance, new SalesAllocationInput { InvoiceId = i1.Id, Amount = 1 }));
-        await Error("PAYMENT_EXCEEDS_BALANCE", () => Create(f.Buyer, CashInput(f.Rfq, i1, "Payment", 1)));
+        await Error("PAYMENT_EXCEEDS_BALANCE", () => DeclaredPayment(f.Buyer, CashInput(f.Rfq, i1, "Payment", 1)));
     }
 
     [Fact]
@@ -67,13 +71,13 @@ public sealed partial class SalesWorkflowTests
         var f = await Seed(); var order = await Order(f);
         var a = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice", 4)), "Confirm");
         var b = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice", 6)), "Confirm");
-        var payment = await Create(f.Buyer, CashInput(f.Rfq, a, "Payment", 10000, [new() { InvoiceId = a.Id, Amount = 4000 }, new() { InvoiceId = b.Id, Amount = 6000 }]));
+        var payment = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, a, "Payment", 10000, [new() { InvoiceId = a.Id, Amount = 4000 }, new() { InvoiceId = b.Id, Amount = 6000 }]));
         Assert.Equal(0, (await Call(s => s.GetAsync(f.Buyer, a.Id, default))).Paid);
-        await Error("PAYMENT_EXCEEDS_BALANCE", () => Create(f.Seller, CashInput(f.Rfq, b, "Payment", 1)));
+        await Error("PAYMENT_EXCEEDS_BALANCE", () => DeclaredPayment(f.Buyer, CashInput(f.Rfq, b, "Payment", 1)));
         payment = await Act(f.Seller, payment, "Confirm"); Assert.Equal(2, payment.Allocations.Count);
         var other = await Seed(); var otherOrder = await Order(other);
         var foreign = await Act(other.Seller, await Create(other.Seller, Input(other.Rfq, otherOrder, "Invoice")), "Confirm");
-        await Error("ALLOCATION_INVOICE_INVALID", () => Create(f.Buyer, CashInput(f.Rfq, a, "Payment", 10, [new() { InvoiceId = foreign.Id, Amount = 10 }])));
+        await Error("ALLOCATION_INVOICE_INVALID", () => DeclaredPayment(f.Buyer, CashInput(f.Rfq, a, "Payment", 10, [new() { InvoiceId = foreign.Id, Amount = 10 }])));
     }
 
     [Fact]
@@ -125,13 +129,12 @@ public sealed partial class SalesWorkflowTests
     {
         var f = await Seed(); var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery", 4)), "Confirm");
-        var issue = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, delivery, "Issue", 4)), "Confirm");
         order = await Act(f.Seller, order, "Close"); order = await Act(f.Buyer, order, "Close");
         Assert.Equal(6, order.Lines[0].ClosedQuantity); Assert.Null(order.CompletedAt);
-        var pending = (await Flow(f.Buyer, order.Id)).CompletionBlockers; Assert.Contains("RECEIPT_OR_INSPECTION_PENDING", pending); Assert.DoesNotContain("INVOICE_QUANTITY_PENDING", pending);
-        await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, delivery, "Receipt", 4)), "Confirm");
-        var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, issue, "Invoice", 4)), "Confirm");
-        await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, invoice, "Payment", invoice.Total)), "Confirm");
+        var pending = (await Flow(f.Buyer, order.Id)).CompletionBlockers; Assert.DoesNotContain("RECEIPT_OR_INSPECTION_PENDING", pending); Assert.DoesNotContain("INVOICE_QUANTITY_PENDING", pending);
+        await LegacyReceipt(f.Buyer, Input(f.Rfq, delivery, "Receipt", 4));
+        var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, delivery, "Invoice", 4)), "Confirm");
+        await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, invoice, "Payment", invoice.Total)), "Confirm");
         Assert.Empty((await Flow(f.Buyer, order.Id)).CompletionBlockers);
     }
 
@@ -140,8 +143,8 @@ public sealed partial class SalesWorkflowTests
     {
         var f = await Seed(); var order = await Order(f);
         var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice")), "Confirm");
-        var receipt = await Act(f.Buyer, await Create(f.Buyer, new() { RfqId = f.Rfq, RequestKey = Guid.NewGuid(), Kind = "Receipt", SourceId = invoice.Id,
-            Lines = [new() { SourceLineId = invoice.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = 10, UnitPrice = 1000, TaxTreatment = "NotDeclared", AcceptedQuantity = 9 }] }), "Confirm");
+        var receipt = await LegacyReceipt(f.Buyer, new() { RfqId = f.Rfq, RequestKey = Guid.NewGuid(), Kind = "Receipt", SourceId = invoice.Id,
+            Lines = [new() { SourceLineId = invoice.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = 10, UnitPrice = 1000, TaxTreatment = "NotDeclared", AcceptedQuantity = 9 }] });
         var inspect = await Create(f.Buyer, new() { RfqId = f.Rfq, RequestKey = Guid.NewGuid(), Kind = "Inspection", SourceId = receipt.Id,
             Lines = [new() { SourceLineId = receipt.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = 1, AcceptedQuantity = 1, UnitPrice = 1000, TaxTreatment = "NotDeclared" }] });
         inspect = await Act(f.Buyer, inspect, "Confirm"); Assert.Equal(10, (await Flow(f.Buyer, order.Id)).Lines[0].Accepted);
@@ -169,8 +172,8 @@ public sealed partial class SalesWorkflowTests
     public async Task SameBankReference_CannotBeConfirmedTwiceWithDifferentCommandKeys()
     {
         var f = await Seed(); var x = await Executed(f);
-        var one = await Create(f.Seller, CashInput(f.Rfq, x.Invoice, "Payment", 100));
-        var two = await Create(f.Seller, CashInput(f.Rfq, x.Invoice, "Payment", 100));
+        var one = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, x.Invoice, "Payment", 100));
+        var two = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, x.Invoice, "Payment", 100));
         await Act(f.Seller, one, "Confirm"); await Error("EXTERNAL_REFERENCE_ALREADY_RECORDED", () => Act(f.Seller, two, "Confirm"));
         Assert.Equal(100, (await Call(s => s.GetAsync(f.Buyer, x.Invoice.Id, default))).Paid);
     }
@@ -197,7 +200,7 @@ public sealed partial class SalesWorkflowTests
             ExchangeRateDate = rate == null ? null : DateOnly.FromDateTime(DateTime.UtcNow), ExchangeRateSource = rate == null ? "" : "Contract agreed bank reference",
             Lines = [new() { Name = "Coffee", Unit = "tons", Quantity = 10, UnitPrice = 1000, TaxTreatment = "NotDeclared" }] };
         var quote = await Create(f.Seller, Foreign()); Assert.Null(quote.ExchangeRate);
-        quote = await Act(f.Seller, quote, "Submit"); Assert.Equal("PendingApproval", quote.State); quote = await Act(f.Seller, quote, "Return");
+        Assert.Equal("Draft", quote.State);
         quote = await Call(s => s.SaveAsync(f.Seller, quote.Id, Foreign(quote, 25000), default));
         quote = await Approved(f.Seller, quote); quote = await Act(f.Seller, quote, "Publish"); quote = await Act(f.Seller, quote, "Revise");
         Assert.Equal(25000, quote.ExchangeRate); Assert.NotNull(quote.ExchangeRateDate);
@@ -211,10 +214,9 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal(0, (await Flow(f.Buyer, order.Id)).Lines[0].Shipped);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
         await Error("SOURCE_UNAVAILABLE", () => Create(f.Buyer, Input(f.Rfq, invoice, "Receipt")));
-        await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, delivery, "Receipt")), "Confirm");
-        var issue = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, delivery, "Issue")), "Confirm");
-        await Error("INVOICE_EXCEEDS_BALANCE", () => Create(f.Seller, Input(f.Rfq, issue, "Invoice")));
-        await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, invoice, "Payment", invoice.Total)), "Confirm");
+        await LegacyReceipt(f.Buyer, Input(f.Rfq, delivery, "Receipt"));
+        await Error("INVOICE_EXCEEDS_BALANCE", () => Create(f.Seller, Input(f.Rfq, delivery, "Invoice")));
+        await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, invoice, "Payment", invoice.Total)), "Confirm");
         var flow = await Flow(f.Buyer, order.Id); Assert.Equal(10, flow.Lines[0].Shipped); Assert.Equal(10, flow.Lines[0].Invoiced); Assert.Empty(flow.CompletionBlockers);
     }
 
@@ -224,14 +226,14 @@ public sealed partial class SalesWorkflowTests
         var f = await Seed(); var order = await Order(f);
         var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice")), "Confirm");
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery", 3)), "Confirm");
-        await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, delivery, "Receipt", 3)), "Confirm");
+        await LegacyReceipt(f.Buyer, Input(f.Rfq, delivery, "Receipt", 3));
         order = await Act(f.Seller, order, "Close"); order = await Act(f.Buyer, order, "Close"); Assert.Equal(7, order.Lines[0].ClosedQuantity);
         var credit = await Create(f.Seller, new() { RfqId = f.Rfq, RequestKey = Guid.NewGuid(), Kind = "Credit", SourceId = invoice.Id,
             ExternalReference = "CANCEL-UNSHIPPED-001", Issuer = "Original issuer", Notes = "Agreed cancellation of seven unshipped tons",
             Lines = [new() { SourceLineId = invoice.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = 7, UnitPrice = 1000, TaxTreatment = "NotDeclared" }] });
         credit = await Act(f.Seller, credit, "Confirm"); Assert.Equal(7000, credit.Total);
         await Error("CLOSED_QUANTITY_ALREADY_CREDITED", () => Act(f.Seller, order, "Reopen"));
-        await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, invoice, "Payment", 3000)), "Confirm");
+        await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, invoice, "Payment", 3000)), "Confirm");
         var flow = await Flow(f.Buyer, order.Id); Assert.Empty(flow.CompletionBlockers); Assert.Equal(3, flow.Lines[0].Invoiced); Assert.Equal(7000, flow.Credited);
     }
 

@@ -14,7 +14,7 @@ using VYGO.Infrastructure.Suppliers;
 namespace VYGO.Infrastructure.Catalog;
 
 public sealed class CatalogService(VygoDbContext db, IConfiguration configuration, TimeProvider clock,
-    IOnboardingService onboarding, ICatalogImageProcessor images, IProductExperienceService experience) : ICatalogService
+    IOnboardingService onboarding, ICatalogImageProcessor images, IProductExperienceService experience, ProductDigestService digests) : ICatalogService
 {
     private DateTimeOffset Now => clock.GetUtcNow();
     private string EvidenceRoot => Path.GetFullPath(configuration["Documents:StoragePath"] ?? Path.Combine(Directory.GetCurrentDirectory(), "private-documents"));
@@ -152,6 +152,7 @@ public sealed class CatalogService(VygoDbContext db, IConfiguration configuratio
             ?? throw new CatalogException("PRODUCT_NOT_FOUND", 404);
         Version(p, r.ExpectedVersion);
         if (r.Published) { Require(seller.Status == SellerProfileStatus.Published, "STOREFRONT_NOT_PUBLISHED", 409); Ready(p); }
+        if (r.Published) await digests.EnqueueFirstPublicationAsync(p, ct);
         p.Status = r.Published ? ProductStatus.Published : ProductStatus.Draft; p.UpdatedAt = Now;
         await Persist(ct); return Own(p);
     }

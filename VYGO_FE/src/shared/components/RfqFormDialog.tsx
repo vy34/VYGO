@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import OverviewIcon from './OverviewIcon'
 import { useLocale } from '../i18n/LocaleProvider'
@@ -6,7 +6,7 @@ import { useLocale } from '../i18n/LocaleProvider'
 export default function RfqFormDialog({ title, children, onClose, className = '' }: { title: string; children: ReactNode; onClose: () => void; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { locale } = useLocale()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current!
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'

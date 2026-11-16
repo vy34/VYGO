@@ -96,7 +96,16 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
         }
         VerificationCase? submitted = null;
         var trust = 0;
-        if (role == "Buyer") ValidateBuyer(draft);
+        if (role == "Buyer")
+        {
+            ValidateBuyer(draft);
+            if (request.ProductEmailEnabled is { } enabled)
+            {
+                Require(request.ProductEmailLocale is "vi" or "en", "PRODUCT_EMAIL_LOCALE_INVALID");
+                await VYGO.Infrastructure.Catalog.ProductDigestService.ApplyConsentAsync(db, Now, owner,
+                    new(enabled, request.ProductEmailLocale!), ct);
+            }
+        }
         else
         {
             var company = Obj(draft, "company");

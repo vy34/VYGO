@@ -55,7 +55,10 @@ public sealed record SupplierResponse(Guid Id, string DisplayName, string Seller
 }
 public sealed record SupplierActivityResponse(int RecentInquiryCount, int CompletedCount,
     IReadOnlyList<DateTimeOffset> RecentCompletions, IReadOnlyList<SupplierCustomerResponse> Customers);
-public sealed record SupplierCustomerResponse(string Name, int CompletedCount, DateTimeOffset LastCompletedAt);
+public sealed record SupplierCustomerResponse(string Name, int CompletedCount, DateTimeOffset LastCompletedAt)
+{
+    public string? AvatarDataUrl { get; init; }
+}
 public sealed record SellerProfileResponse(SupplierResponse Profile, string Status, string Version);
 public sealed record SupplierPage(IReadOnlyList<SupplierResponse> Items, int TotalCount, int Page, int PageSize, int TotalPages);
 public sealed record FilterOption(string Code, string NameVi, string NameEn, int Count);

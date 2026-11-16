@@ -1,0 +1,54 @@
+import '../shared/styles/page-titles.css'
+import { useEffect, useState } from 'react'
+import { Navigate, Outlet, useLocation } from 'react-router'
+import { useAuth } from '../features/auth/AuthProvider'
+import { ApiError, getJson } from '../shared/api/client'
+import { useLocale } from '../shared/i18n/LocaleProvider'
+import OverviewIcon from '../shared/components/OverviewIcon'
+import WorkspaceNavigation from '../shared/components/WorkspaceNavigation'
+import VerificationWorkspace from '../features/onboarding/VerificationWorkspace'
+import AdminOverviewDashboard from './AdminOverviewDashboard'
+import './seller-workspace.css'
+import './seller-verification-page.css'
+import './admin-workspace.css'
+
+export default function AdminWorkspace() {
+  const { user } = useAuth()
+  const { t } = useLocale()
+  const location = useLocation()
+  const [access, setAccess] = useState<'loading' | 'ready' | 'error' | 'forbidden'>('loading')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setAccess('loading')
+    void getJson('/api/v1/workspaces/admin', controller.signal)
+      .then(() => { if (!controller.signal.aborted) setAccess('ready') })
+      .catch(error => { if (!controller.signal.aborted) setAccess(error instanceof ApiError && error.status === 403 ? 'forbidden' : 'error') })
+    return () => controller.abort()
+  }, [attempt, user?.id])
+  if (access === 'loading') return <div className="page-message" role="status">{t.checking}</div>
+  if (access !== 'ready') return <div className="page-message" role="alert"><p>{access === 'forbidden' ? t.forbiddenText : t.connectionError}</p><button className="button" onClick={() => setAttempt(value => value + 1)}>{t.retry}</button></div>
+  if (location.pathname === '/admin' && location.hash === '#workspace-verification') return <Navigate to="/admin/verification" replace />
+  return <section className="seller-studio admin-studio" aria-label={t.adminWorkspace}>
+    <WorkspaceNavigation role="Admin" />
+    <div className="ss-layout"><div className="ss-body"><Outlet /></div></div>
+  </section>
+}
+
+export function AdminOverview() {
+  return <AdminOverviewDashboard />
+}
+
+export function AdminVerification() {
+  const { locale } = useLocale()
+  return <div className="ss-verification admin-verification"><h1 className="sr-only">{locale === 'vi' ? 'Thẩm định hồ sơ người bán' : 'Seller verification reviews'}</h1><VerificationWorkspace admin /></div>
+}
+
+export function AdminAccount() {
+  const { user } = useAuth()
+  const { locale, t } = useLocale()
+  const vi = locale === 'vi'
+  return <div className="ss-account admin-account"><header className="ss-page-heading"><div><h1 className="workspace-page-title"><OverviewIcon name="briefcase" size={22} />{vi ? 'Tài khoản quản trị' : 'Admin account'}</h1></div></header>
+    <section className="ss-account-card ss-account-details"><dl>{[[t.displayName, user?.displayName], [t.accountEmail, user?.email], [t.accountRoles, user?.roles.map(role => t[role]).join(', ')]].map(([label, value]) => <div key={label} data-field-size="standard"><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl></section>
+  </div>
+}

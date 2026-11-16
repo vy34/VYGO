@@ -23,6 +23,7 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
     public DbSet<VYGO.Domain.Onboarding.PrivateAttachment> PrivateAttachments => Set<VYGO.Domain.Onboarding.PrivateAttachment>();
     public DbSet<VYGO.Domain.Onboarding.VerificationCase> VerificationCases => Set<VYGO.Domain.Onboarding.VerificationCase>();
     public DbSet<VYGO.Domain.Onboarding.VerificationDecision> VerificationDecisions => Set<VYGO.Domain.Onboarding.VerificationDecision>();
+    public DbSet<VYGO.Domain.Onboarding.VerificationSource> VerificationSources => Set<VYGO.Domain.Onboarding.VerificationSource>();
     public DbSet<SupplierCategory> SupplierCategories => Set<SupplierCategory>();
     public DbSet<SupplierMarket> SupplierMarkets => Set<SupplierMarket>();
     public DbSet<VYGO.Domain.Trade.MemberAccount> MemberAccounts => Set<VYGO.Domain.Trade.MemberAccount>();
@@ -36,6 +37,7 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
         builder.ConfigureSuppliers();
         builder.ConfigureOnboarding();
         builder.ConfigureCatalog();
+        builder.ConfigureProductDigests();
         builder.ConfigureTrade();
         builder.ConfigureSales();
         builder.ConfigureSupplierChat();

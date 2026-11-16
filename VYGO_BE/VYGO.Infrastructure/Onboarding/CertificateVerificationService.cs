@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using VYGO.Application.Onboarding;
@@ -10,7 +11,7 @@ using VYGO.Infrastructure.Persistence;
 namespace VYGO.Infrastructure.Onboarding;
 
 public sealed class CertificateVerificationService(VygoDbContext db, IConfiguration configuration,
-    IDocumentOcr ocr, TimeProvider clock) : ICertificateVerificationService
+    IDocumentOcr ocr, TimeProvider clock, IVerificationSourceService sources) : ICertificateVerificationService
 {
     private static readonly SemaphoreSlim Workers = new(2, 2);
     private string StorageRoot => Path.GetFullPath(configuration["Documents:StoragePath"] ?? Path.Combine(Directory.GetCurrentDirectory(), "private-documents"));
@@ -33,8 +34,9 @@ public sealed class CertificateVerificationService(VygoDbContext db, IConfigurat
                 try
                 {
                     var cached = JsonSerializer.Deserialize<CertificateOcrReport>(await File.ReadAllTextAsync(reportPath, ct));
-                    if (cached is not null && cached.FileSha256 == file.Sha256 &&
-                        (cached.Status != "OcrUnavailable" || clock.GetUtcNow() - cached.CheckedAt < TimeSpan.FromMinutes(1))) return cached;
+                    if (cached is not null && cached.FileSha256 == file.Sha256 && cached.Text.Length < 30000 &&
+                        (cached.Status != "OcrUnavailable" || clock.GetUtcNow() - cached.CheckedAt < TimeSpan.FromMinutes(1)))
+                        return cached with { Fields = Extract(cached.Text) };
                 }
                 catch (JsonException) { /* Rebuild from the private original. */ }
             }
@@ -58,27 +60,97 @@ public sealed class CertificateVerificationService(VygoDbContext db, IConfigurat
         {
             ["number"] = ["certificate number", "certificate no", "certificate id", "registration number", "so chung nhan", "so giay chung nhan", "ma chung nhan", "ggn"],
             ["issuer"] = ["certification body", "issued by", "issuer", "to chuc chung nhan", "don vi cap"],
-            ["companyName"] = ["company name", "organization", "organisation", "operator", "certified entity", "ten doanh nghiep", "ten co so", "ten to chuc"],
+            ["companyName"] = ["company name", "company site", "organization", "organisation", "name of organization", "certified organization", "certified organisation", "certified company", "operator", "certified entity", "ten doanh nghiep", "ten cong ty", "ten co so", "ten to chuc", "doanh nghiep co so", "ten doanh nghiep co so", "ten co so duoc chung nhan"],
             ["address"] = ["site address", "registered address", "address", "dia chi co so", "dia chi"],
             ["scope"] = ["scope of certification", "certification scope", "scope", "pham vi chung nhan", "pham vi"],
             ["expiry"] = ["valid until", "expiry date", "expiration date", "date of expiry", "hieu luc den", "ngay het han"]
         };
         var fields = new Dictionary<string, string>();
+        var lines = Regex.Split(text, @"\r\n|\r|\n");
+        var knownLabels = aliases.Values.SelectMany(labels => labels).ToHashSet(StringComparer.Ordinal);
         // Only labelled values are suggestions. Ambiguous values remain absent for manual review.
         foreach (var (key, labels) in aliases)
         {
+            if (key == "expiry") continue;
             var values = new List<string>();
-            foreach (var line in text.Split(['\r', '\n', '\f'], StringSplitOptions.RemoveEmptyEntries))
+            for (var index = 0; index < lines.Length; index++)
             {
-                var match = Regex.Match(line, @"^\s*(.+?)\s*[:：]\s*(.+?)\s*$");
-                if (!match.Success) continue;
-                var label = BusinessDocumentVerifier.Normalize(match.Groups[1].Value);
-                if (labels.Contains(label)) values.Add(match.Groups[2].Value[..Math.Min(1000, match.Groups[2].Value.Length)]);
+                var line = lines[index];
+                var match = Regex.Match(line, @"^\s*(.+?)\s*[:：]\s*(.*?)\s*$");
+                var label = BusinessDocumentVerifier.Normalize(match.Success ? match.Groups[1].Value : line);
+                if (!labels.Contains(label)) continue;
+                var value = match.Success ? match.Groups[2].Value.Trim() : "";
+                if (value.Length == 0 && key == "companyName")
+                {
+                    // PDF/OCR layouts often put the labelled company name on the next line.
+                    // Never cross a page or consume another field/section as the company name.
+                    for (var next = index + 1; next < Math.Min(lines.Length, index + 5); next++)
+                    {
+                        var candidate = lines[next].Trim();
+                        if (lines[next].Contains('\f')) break;
+                        if (candidate.Length == 0) continue;
+                        if (candidate.Contains(':') || candidate.Contains('：') || knownLabels.Contains(BusinessDocumentVerifier.Normalize(candidate))
+                            || Regex.IsMatch(candidate, @"^\d+\s*[/.)-]")) break;
+                        value = candidate;
+                        break;
+                    }
+                }
+                if (value.Length > 0) values.Add(value[..Math.Min(1000, value.Length)]);
             }
             var distinct = values.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             if (distinct.Length == 1) fields[key] = distinct[0];
         }
+        var expiry = ExtractExpiry(lines);
+        if (expiry is not null) fields["expiry"] = expiry;
         return fields;
+    }
+
+    private static string? ExtractExpiry(string[] lines)
+    {
+        const string datePattern = @"(?<!\d)(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4})(?!\d)";
+        const string expiryLabel = @"valid until|expiry date|expiration date|date of expiry|hieu luc den|ngay het han";
+        const string issueLabel = @"date of issue|issue date|issued on|ngay cap";
+        var candidates = new List<string>();
+        for (var index = 0; index < lines.Length; index++)
+        {
+            var line = BusinessDocumentVerifier.Normalize(lines[index], preservePunctuation: true);
+            var labels = Regex.Matches(line, $@"\b(?:{expiryLabel}|{issueLabel})\b");
+            if (!labels.Any(label => Regex.IsMatch(label.Value, $@"^(?:{expiryLabel})$"))) continue;
+            var dates = Regex.Matches(line, datePattern);
+            if (dates.Count == 0)
+            {
+                // A two-column date block may put both values below their labels.
+                // Only accept the next nonblank row when it contains dates alone.
+                for (var next = index + 1; next < Math.Min(lines.Length, index + 5); next++)
+                {
+                    if (lines[next].Contains('\f')) break;
+                    var row = lines[next].Trim();
+                    if (row.Length == 0) continue;
+                    if (Regex.IsMatch(Regex.Replace(row, datePattern, ""), @"^[\s|;,]*$"))
+                        dates = Regex.Matches(row, datePattern);
+                    break;
+                }
+            }
+            if (dates.Count != labels.Count) continue;
+            // Same-line values must follow their own labels, not an issue label.
+            var inline = Regex.IsMatch(line, datePattern);
+            for (var column = 0; column < labels.Count; column++)
+            {
+                if (!Regex.IsMatch(labels[column].Value, $@"^(?:{expiryLabel})$")) continue;
+                if (inline && (dates[column].Index < labels[column].Index + labels[column].Length
+                    || (column + 1 < labels.Count && dates[column].Index > labels[column + 1].Index))) continue;
+                candidates.Add(dates[column].Value);
+            }
+        }
+        var values = new List<string>();
+        foreach (var candidate in candidates)
+        {
+            if (!DateOnly.TryParseExact(candidate, ["yyyy-MM-dd", "yyyy-M-d", "d/M/yyyy", "d-M-yyyy", "d.M.yyyy"],
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) return null;
+            values.Add(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+        var distinct = values.Distinct(StringComparer.Ordinal).ToArray();
+        return distinct.Length == 1 ? distinct[0] : null;
     }
 
     public async Task<VerificationResponse> ReviewAsync(Guid admin, Guid caseId, CertificateReviewRequest request, CancellationToken ct)
@@ -91,8 +163,7 @@ public sealed class CertificateVerificationService(VygoDbContext db, IConfigurat
         var certificate = snapshot.GetProperty("certificates").EnumerateArray().SingleOrDefault(cert => Text(cert, "id") == request.CertificateId);
         Require(certificate.ValueKind == JsonValueKind.Object, "CERTIFICATE_NOT_FOUND");
         var name = Text(certificate, "name");
-        var hosts = configuration.GetSection("Documents:Certificates:IssuerHosts").Get<string[]>() ?? [];
-        Require(CertificateVerificationPolicy.AllowedSource(name, request.SourceUrl, hosts), "CERTIFICATE_SOURCE_INVALID");
+        Require(await sources.AllowedAsync(name, request.SourceUrl, ct), "CERTIFICATE_SOURCE_INVALID");
         Require(request.Outcome is "Verified" or "Mismatch" or "NotFound" or "LookupUnavailable", "CERTIFICATE_REVIEW_INVALID");
         Require(request.RegistryStatus is "Active" or "Suspended" or "Revoked" or "Expired" or "Unknown", "CERTIFICATE_REVIEW_INVALID");
         Require(request.Notes.Trim().Length >= 10, "CERTIFICATE_REVIEW_INVALID");
@@ -105,7 +176,7 @@ public sealed class CertificateVerificationService(VygoDbContext db, IConfigurat
             Require(!CertificateVerificationPolicy.Source(name).RegistrationOnly, "REGISTRATION_NOT_CERTIFICATION");
             Require(request.RegistryStatus == "Active" && (request.SourceHasNoExpiry && request.ValidUntil is null
                 || !request.SourceHasNoExpiry && request.ValidUntil >= clock.GetUtcNow()), "CERTIFICATE_NOT_ACTIVE");
-            Require(request.SourceChecked && request.IdentityChecked && request.ScopeChecked && request.RecordId.Trim().Length > 0
+            Require(request.SourceChecked && request.IdentityChecked && request.ScopeChecked
                 && request.Number.Trim().Length > 0 && request.Issuer.Trim().Length >= 2 && request.CompanyName.Trim().Length >= 2
                 && request.Address.Trim().Length >= 2 && request.Scope.Trim().Length >= 2, "CERTIFICATE_CHECKLIST_REQUIRED");
             Require(CertificateVerificationPolicy.ComparableNumber(request.Number).Length > 0
@@ -116,7 +187,7 @@ public sealed class CertificateVerificationService(VygoDbContext db, IConfigurat
         var history = CertificateVerificationPolicy.History(c);
         Require(history.Count < 300, "CERTIFICATE_REVIEW_LIMIT");
         history.Add(new(Guid.NewGuid(), request.CertificateId, originalId, original.Sha256, request.Outcome, "ManualOfficialSource",
-            request.SourceUrl.Trim(), request.RecordId.Trim(), request.Number.Trim(), request.Issuer.Trim(), request.CompanyName.Trim(),
+            request.SourceUrl.Trim(), request.RecordId?.Trim() ?? "", request.Number.Trim(), request.Issuer.Trim(), request.CompanyName.Trim(),
             request.Address.Trim(), request.Scope.Trim(), request.RegistryStatus, request.ValidUntil, request.SourceHasNoExpiry,
             new($"{evidence.OwnerId}/{evidence.Id}", evidence.Name, evidence.Size, evidence.ContentType), evidence.Sha256,
             request.Notes.Trim(), request.SourceChecked, request.IdentityChecked, request.ScopeChecked, admin, clock.GetUtcNow(), read with { Text = "" }));

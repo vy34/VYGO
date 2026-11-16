@@ -1,3 +1,4 @@
+import FilterableTable from '../shared/components/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -171,7 +172,8 @@ function RfqEditor({ initial, copy = false, amend = false, sellerId = '', produc
     return !first
   }
 
-  async function save(send: boolean) {
+  async function save() {
+    const send = true
     if (readOnly || busy || !validate(send)) return; setBusy(true); setError('')
     try {
       if (send && !pendingFiles.length && pendingSubmit.current?.form === JSON.stringify(form)) {
@@ -230,9 +232,9 @@ function RfqEditor({ initial, copy = false, amend = false, sellerId = '', produc
   return <article ref={root} className={`sales-document rfq-document-editor${readOnly ? ' is-readonly' : ''}`}>
     {error && <div className="sales-error" role="alert">{error}</div>}
     {loadError && <div className="sales-error" role="alert">{loadError}<button type="button" onClick={() => setLoadAttempt(a => a + 1)}>{vi ? 'Thử lại dữ liệu nguồn' : 'Retry source data'}</button></div>}
-    <form noValidate onSubmit={e => { e.preventDefault(); if (!readOnly) void save(amend) }}><fieldset disabled={busy || readOnly} className="sales-fieldset">
+    <form noValidate onSubmit={e => { e.preventDefault(); if (!readOnly) void save() }}><fieldset disabled={busy || readOnly} className="sales-fieldset">
       <div className="sales-header-fields">
-        <Field title={vi ? 'Bên mua' : 'Buyer'} size="text"><input value={initial?.buyerName || user?.companyName || user?.displayName || ''} readOnly /></Field>
+        <Field title={vi ? 'Bên mua' : 'Buyer'} size="text"><input value={(!readOnly && user ? readBuyerOnboarding(user).profile.companyName.trim() : '') || initial?.buyerName || user?.companyName || user?.displayName || ''} readOnly /></Field>
         <Field title={vi ? 'Ngày lập' : 'Document date'} size="short"><input value={new Date(saved?.createdAt || draftCreatedAt).toLocaleDateString(locale)} readOnly /></Field>
         <Field title={vi ? 'Nhà cung cấp' : 'Supplier'} size="text" required={!readOnly && !saved} errorKey="seller">{readOnly || saved ? <input value={supplierName} readOnly /> : <CodeLookup id="rfq-supplier" name="supplier" value={form.sellerId || supplierName} labelOnly floatingPopup required invalid={!!errors.seller}
           label={vi ? 'Nhà cung cấp' : 'Supplier'} placeholder={vi ? 'Chọn nhà cung cấp' : 'Select a supplier'} emptyLabel={vi ? 'Chưa chọn nhà cung cấp' : 'No supplier selected'} lookupLabel={vi ? 'Tra cứu nhà cung cấp' : 'Look up supplier'} noResults={vi ? 'Không tìm thấy nhà cung cấp.' : 'No suppliers found.'}
@@ -297,7 +299,7 @@ function RfqEditor({ initial, copy = false, amend = false, sellerId = '', produc
             <button type="button" disabled={busy || (saved?.files?.length || 0) + pendingFiles.length >= 10} onClick={() => attachmentInput.current?.click()}><OverviewIcon name="plus" size={15} />{vi ? 'Thêm tệp' : 'Add files'}</button>
           </>}
         </div>
-        <div className="rfq-attachment-list"><table>
+        <div className="rfq-attachment-list"><FilterableTable vi={vi} searchableColumns={[0]}>
           <caption className="rfq-visually-hidden">{vi ? 'Tệp đính kèm' : 'Attachments'}</caption>
           <colgroup><col /><col className="rfq-attachment-size-column" /><col className="rfq-attachment-action-column" /></colgroup>
           <thead><tr><th scope="col">{vi ? 'Tên tệp' : 'File name'}</th><th scope="col">{vi ? 'Dung lượng' : 'Size'}</th><th scope="col"><span className="rfq-visually-hidden">{vi ? 'Thao tác' : 'Actions'}</span></th></tr></thead>
@@ -312,14 +314,14 @@ function RfqEditor({ initial, copy = false, amend = false, sellerId = '', produc
             </tr>)}
             {!saved?.files?.length && !pendingFiles.length && <tr><td className="rfq-attachment-empty" colSpan={3}>{vi ? 'Chưa có tệp đính kèm' : 'No attachments yet'}</td></tr>}
           </tbody>
-        </table></div>
-        {pendingFiles.length > 0 && <p className="rfq-attachment-note" role="status">{busy ? (vi ? 'Đang tải tệp…' : 'Uploading files…') : (vi ? 'Tệp sẽ được tải lên khi lưu và chia sẻ với nhà cung cấp khi gửi phiếu.' : 'Files upload on save and are shared with the supplier on submission.')}</p>}
+        </FilterableTable></div>
+        {pendingFiles.length > 0 && <p className="rfq-attachment-note" role="status">{busy ? (vi ? 'Đang tải tệp…' : 'Uploading files…') : (vi ? 'Tệp sẽ được tải lên và gửi cùng yêu cầu.' : 'Files will upload and be shared with the supplier when you send the request.')}</p>}
         {!readOnly && amend && <p>{vi ? 'Tệp đã gửi được giữ nguyên trong bản điều chỉnh.' : 'Published attachments are retained in the amendment.'}</p>}
       </div>}
     </div>
     {!readOnly && <fieldset disabled={busy} className="sales-fieldset">
       <div className="rfq-review-confirm"><label className="sales-check" data-error-field="confirm"><input type="checkbox" required aria-invalid={!!errors.confirm} checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /><span className="rfq-confirm-required" aria-hidden="true">*</span>{amend ? (vi ? 'Tôi đã kiểm tra bản điều chỉnh; nhà cung cấp phải xác nhận lại báo giá theo nội dung mới.' : 'I reviewed the amendment; supplier quotations must be reconfirmed.') : (vi ? 'Tôi đã kiểm tra hàng hóa, số lượng, nơi nhận và điều kiện đề nghị trước khi gửi.' : 'I reviewed items, quantities, destination and requested terms before submission.')}</label></div>
-      <footer className="sales-totals"><span>{form.items.length} {vi ? 'dòng hàng' : 'lines'} · {vi ? 'Yêu cầu chưa có giá bán' : 'Request without sales prices'}</span><div className="sales-footer-actions">{!amend && <button type="submit">{busy ? '…' : (vi ? 'Lưu nháp' : 'Save draft')}</button>}<button type="button" data-tone="primary" disabled={loading} onClick={() => { void save(true) }}>{busy ? '…' : amend ? (vi ? 'Phát hành điều chỉnh' : 'Publish amendment') : (vi ? 'Lưu và gửi yêu cầu' : 'Save and submit')}</button><button type="button" onClick={() => setLeaveRequest({ proceed: onCancel })}>{vi ? 'Hủy' : 'Cancel'}</button></div></footer>
+      <footer className="sales-totals"><span>{form.items.length} {vi ? 'dòng hàng' : 'lines'} · {vi ? 'Yêu cầu chưa có giá bán' : 'Request without sales prices'}</span><div className="sales-footer-actions"><button type="submit" data-tone="primary" disabled={loading || busy}>{busy ? '…' : amend ? (vi ? 'Phát hành điều chỉnh' : 'Publish amendment') : (vi ? 'Gửi yêu cầu' : 'Send request')}</button><button type="button" onClick={() => setLeaveRequest({ proceed: onCancel })}>{vi ? 'Hủy' : 'Cancel'}</button></div></footer>
     </fieldset>}
     {readOnly && viewActions && <footer className="sales-totals rfq-view-actions">{viewActions}</footer>}
     </form>
@@ -391,7 +393,7 @@ export default function RfqsPage({ workspace = false, samples = false, creating 
   const { id } = useParams(); const { user } = useAuth(); const { locale } = useLocale(); const vi = locale === 'vi'; const navigate = useNavigate()
   const seller = workspace === true || !workspace && !!user?.roles.includes('Seller'); const base = paths(seller, samples)
   const [page, setPage] = useState(1); const [attempt, setAttempt] = useState(0)
-  const [columns, setColumns] = useState({ number: '', partner: '', subject: '', item: '' })
+  const [columns, setColumns] = useState({ number: '', partner: '', subject: '', item: '', currency: '' })
   const [dates, setDates] = useState(() => {
     const today = new Date()
     const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
@@ -494,13 +496,13 @@ export default function RfqsPage({ workspace = false, samples = false, creating 
                 <th scope="col">{vi ? 'Hạn phản hồi' : 'Response deadline'}</th>
               </tr>
               <tr className="list-column-filters">
-                <td>{hasFilters ? <button type="button" className="list-clear-filters" aria-label={vi ? 'Xóa bộ lọc' : 'Clear filters'} onClick={() => { setColumns({ number: '', partner: '', subject: '', item: '' }); setDates({ from: '', to: '' }); setStatus(''); setPage(1); setSelected('') }}><OverviewIcon name="close" size={15} /></button> : <span aria-hidden="true">*</span>}</td>
+                <td>{hasFilters ? <button type="button" className="list-clear-filters" aria-label={vi ? 'Xóa bộ lọc' : 'Clear filters'} onClick={() => { setColumns({ number: '', partner: '', subject: '', item: '', currency: '' }); setDates({ from: '', to: '' }); setStatus(''); setPage(1); setSelected('') }}><OverviewIcon name="close" size={15} /></button> : <span aria-hidden="true">*</span>}</td>
                 <td />
                 <td className="rfq-number-filter">{columnInput('number', vi ? 'Tìm số phiếu' : 'Search number')}</td>
                 <td>{columnInput('partner', vi ? 'Tìm đối tác' : 'Search counterparty')}</td>
                 <td>{columnInput('subject', vi ? 'Tìm tiêu đề / diễn giải' : 'Search subject / description')}</td>
-                <td />
-                <td />
+                <td><select aria-label={vi ? 'Lọc ngoại tệ' : 'Filter currency'} value={columns.currency} onChange={event => { setColumns(current => ({ ...current, currency: event.target.value })); setPage(1); setSelected('') }}><option value="">{vi ? 'Tất cả' : 'All'}</option>{['VND', 'USD', 'EUR'].map(value => <option key={value}>{value}</option>)}</select></td>
+                <td><select aria-label={vi ? 'Lọc trạng thái' : 'Filter status'} value={status} onChange={event => { setStatus(event.target.value); setPage(1); setSelected('') }}><option value="">{vi ? 'Tất cả' : 'All'}</option>{['Draft', 'Open', 'Submitted', 'Responded', 'Closed', 'Declined', 'Cancelled', 'Completed'].map(value => <option key={value} value={value}>{rfqStatus(value, vi)}</option>)}</select></td>
                 {!samples && <td />}
                 <td />
               </tr>
@@ -524,7 +526,7 @@ export default function RfqsPage({ workspace = false, samples = false, creating 
     </section>
     {(creating || id) && <RfqFormDialog title={creating ? (vi ? 'Thêm yêu cầu báo giá' : 'New quotation request') : (vi ? 'Yêu cầu báo giá' : 'Quotation request')} onClose={() => { void navigate(base) }}>
       {creating ? <RfqCreateForm onSaved={value => { setDetail(value); setAttempt(current => current + 1); void navigate(`${base}/${value.id}`, { replace: true }) }} onCancel={() => { void navigate(base) }} />
-        : detail ? <RfqDocument key={`${detail.id}-${detail.version}`} value={detail} onChanged={value => { setDetail(value); setAttempt(current => current + 1) }} base={paths(seller, detail.kind === 'Sample')} />
+        : detail && detail.id === id ? <RfqDocument key={`${detail.id}-${detail.version}`} value={detail} onChanged={value => { setDetail(value); setAttempt(current => current + 1) }} base={paths(seller, detail.kind === 'Sample')} />
           : detailError ? <div className="sales-error" role="alert">{detailError}<button type="button" onClick={() => setAttempt(current => current + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></div>
             : <p className="rfq-loading" role="status">{vi ? 'Đang tải phiếu…' : 'Loading request…'}</p>}
     </RfqFormDialog>}

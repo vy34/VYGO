@@ -58,6 +58,24 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
         await Save(ct); await tx.CommitAsync(ct);
         return await MembershipAsync(owner, ct);
     }
+    private async Task<string> BuyerCompanyName(Guid owner, CancellationToken ct)
+    {
+        var json = await db.OnboardingRecords.AsNoTracking().Where(x => x.OwnerId == owner && x.Role == "Buyer")
+            .Select(x => x.DraftJson).SingleOrDefaultAsync(ct);
+        var companyName = CompanyNameFromBuyerProfile(json);
+        if (companyName is not null) return companyName;
+        var user = await db.Users.AsNoTracking().SingleAsync(x => x.Id == owner, ct);
+        return string.IsNullOrWhiteSpace(user.CompanyName) ? user.DisplayName : user.CompanyName.Trim();
+    }
+    private static string? CompanyNameFromBuyerProfile(string? json)
+    {
+        if (json is null) return null;
+        using var draft = JsonDocument.Parse(json);
+        return draft.RootElement.ValueKind == JsonValueKind.Object &&
+            draft.RootElement.TryGetProperty("profile", out var profile) && profile.ValueKind == JsonValueKind.Object &&
+            profile.TryGetProperty("companyName", out var company) && company.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(company.GetString()) ? company.GetString()!.Trim() : null;
+    }
     private RfqResponse Map(Rfq r, Guid owner, bool hasCommercialDocuments = false) => new(r.Id, r.SellerProfileId, r.BuyerName, r.SellerName,
         r.Subject, r.Message, JsonSerializer.Deserialize<RfqItemRequest[]>(r.ItemsJson) ?? [], r.Status,
         Convert.ToBase64String(r.RowVersion), r.CreatedAt, r.UpdatedAt,
@@ -118,8 +136,7 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
             Require(product is not null, "PRODUCT_UNAVAILABLE", 404);
             if (request.Kind == "Sample") Require(JsonSerializer.Deserialize<VYGO.Application.Catalog.ProductContent>(product!.ContentJson)?.SamplesAvailable == true, "SAMPLES_UNAVAILABLE", 409);
         }
-        var user = await db.Users.SingleAsync(x => x.Id == buyer, ct);
-        var rfq = new Rfq { BuyerId = buyer, SellerProfileId = seller.Id, Seller = seller, BuyerName = user.CompanyName ?? user.DisplayName,
+        var rfq = new Rfq { BuyerId = buyer, SellerProfileId = seller.Id, Seller = seller, BuyerName = await BuyerCompanyName(buyer, ct),
             SellerName = seller.DisplayName, RequestKey = request.RequestKey, RequestFingerprint = fingerprint,
             Kind = request.Kind, Status = "Open", Subject = request.Subject.Trim(), Message = request.Message.Trim(), ItemsJson = JsonSerializer.Serialize(items), TermsJson = request.Terms is null ? "" : JsonSerializer.Serialize(request.Terms), CreatedAt = Now, UpdatedAt = Now, SubmittedAt = Now, Number = await NextRfqNumber(buyer, ct) };
         await ValidateRfqSubmission(rfq, ct);
@@ -148,7 +165,17 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
             Require(columns.CreatedFrom is null || columns.CreatedBefore is null || columns.CreatedFrom < columns.CreatedBefore, "FILTER_INVALID");
             if (columns.CreatedFrom is DateTimeOffset from) query = query.Where(x => x.CreatedAt >= from);
             if (columns.CreatedBefore is DateTimeOffset before) query = query.Where(x => x.CreatedAt < before);
-            Require(new[] { columns.Number, columns.Partner, columns.Subject, columns.Item }.All(x => x is null || x.Length <= 200), "FILTER_INVALID");
+            Require(new[] { columns.Number, columns.Partner, columns.Subject, columns.Item, columns.Currency }.All(x => x is null || x.Length <= 200), "FILTER_INVALID");
+            if (!string.IsNullOrWhiteSpace(columns.Currency))
+            {
+                var currency = columns.Currency.Trim().ToUpperInvariant();
+                Require(currency is "VND" or "USD" or "EUR", "FILTER_INVALID");
+                var matchingIds = db.Database.SqlQuery<Guid>($"""
+                    SELECT r.[Id] AS [Value] FROM [Rfqs] r
+                    WHERE JSON_VALUE(CASE WHEN ISJSON(r.[TermsJson]) = 1 THEN r.[TermsJson] ELSE NULL END, '$.Currency') = {currency}
+                    """);
+                query = query.Where(x => matchingIds.Contains(x.Id));
+            }
             if (!string.IsNullOrWhiteSpace(columns.Item))
             {
                 var term = columns.Item.Trim();
@@ -208,6 +235,7 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
         {
             Require(rfq.Kind != "Sample", "SAMPLE_WORKFLOW_RETIRED", 410);
             Require(buyer && rfq.Status == "Draft", "RFQ_ACTION_FORBIDDEN", 403);
+            rfq.BuyerName = await BuyerCompanyName(owner, ct);
             await ValidateRfqSubmission(rfq, ct); await RequireRfqQuota(owner, ct);
             db.Add(new MarketplaceNotice { UserId = rfq.Seller.OwnerUserId, RfqId = rfq.Id, Title = "RFQ Submit · " + rfq.Number, CreatedAt = Now });
             rfq.Status = "Open"; rfq.SubmittedAt = Now; rfq.UpdatedAt = Now;

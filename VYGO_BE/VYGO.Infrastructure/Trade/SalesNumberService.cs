@@ -30,7 +30,7 @@ public sealed partial class SalesService
         await using var tx = await db.Database.BeginTransactionAsync(ct); await Lock(ct);
         var previous = await db.Set<SalesNumberReservation>().SingleOrDefaultAsync(x => x.ActorId == actor && x.Key == request.RequestKey, ct);
         if (previous != null) {
-            Need(previous.RfqId == request.RfqId, "REQUEST_KEY_REUSED");
+            Need(previous.Kind == "Quotation" && previous.RfqId == request.RfqId, "REQUEST_KEY_REUSED");
             return new(previous.Key, previous.Number);
         }
         var rfq = await db.Rfqs.Include(x => x.Seller).SingleOrDefaultAsync(x => x.Id == request.RfqId, ct);
@@ -42,6 +42,25 @@ public sealed partial class SalesService
         await RequireNewQuotationChain(rfq.Id, ct);
         var row = new SalesNumberReservation { ActorId = actor, Key = request.RequestKey, OrganizationId = organization, RfqId = rfq.Id,
             Number = await NextSalesNumber(organization, "Quotation", ct), CreatedAt = Now };
+        db.Add(row); await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+        return new(row.Key, row.Number);
+    }
+
+    public async Task<SalesNumberResponse> ReserveContractNumberAsync(Guid actor, ReserveContractNumberRequest request, CancellationToken ct)
+    {
+        Need(request.RequestKey != Guid.Empty, "REQUEST_KEY_REQUIRED", 400);
+        await using var tx = await db.Database.BeginTransactionAsync(ct); await Lock(ct);
+        var source = await Owned(actor, request.SourceId, ct);
+        Need(await Role(actor, source.OrganizationId, ct) != null, "SALES_FORBIDDEN", 403);
+        var previous = await db.Set<SalesNumberReservation>().SingleOrDefaultAsync(x => x.ActorId == actor && x.Key == request.RequestKey, ct);
+        if (previous != null)
+        {
+            Need(previous.Kind == "Contract" && previous.RfqId == source.RfqId && previous.OrganizationId == source.OrganizationId, "REQUEST_KEY_REUSED");
+            return new(previous.Key, previous.Number);
+        }
+        Need((await Actions(source, actor, ct)).Contains("Create:Contract"), "SOURCE_UNAVAILABLE");
+        var row = new SalesNumberReservation { ActorId = actor, Key = request.RequestKey, OrganizationId = source.OrganizationId,
+            RfqId = source.RfqId, Kind = "Contract", Number = await NextSalesNumber(source.OrganizationId, "Contract", ct), CreatedAt = Now };
         db.Add(row); await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         return new(row.Key, row.Number);
     }

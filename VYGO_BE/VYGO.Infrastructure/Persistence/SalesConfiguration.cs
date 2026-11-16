@@ -34,7 +34,7 @@ internal static class SalesConfiguration
             e.HasIndex(x => new { x.OrganizationId, x.Kind, x.Number, x.Revision }).IsUnique();
             e.HasIndex(x => new { x.BuyerId, x.UpdatedAt }); e.HasIndex(x => new { x.OrganizationId, x.UpdatedAt });
             e.HasIndex(x => x.SourceId); e.HasIndex(x => x.RootId);
-            e.HasIndex(x => x.DirectQuotationRootId).IsUnique().HasFilter("[DirectQuotationRootId] IS NOT NULL AND [State] <> N'Cancelled'");
+            e.HasIndex(x => x.DirectQuotationRootId);
             e.HasOne<SalesDocument>().WithMany().HasForeignKey(x => x.SourceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<SalesDocument>().WithMany().HasForeignKey(x => x.RelatedReturnId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Rfq>().WithMany().HasForeignKey(x => x.RfqId).OnDelete(DeleteBehavior.Restrict);
@@ -94,7 +94,7 @@ internal static class SalesConfiguration
         b.Entity<SalesSourceLink>(e =>
         {
             e.HasIndex(x => new { x.DocumentId, x.SourceId }).IsUnique();
-            e.HasIndex(x => x.DirectQuotationRootId).IsUnique().HasFilter("[DirectQuotationRootId] IS NOT NULL AND [Active] = 1");
+            e.HasIndex(x => x.DirectQuotationRootId);
             e.HasOne<SalesDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<SalesDocument>().WithMany().HasForeignKey(x => x.SourceId).OnDelete(DeleteBehavior.Restrict);
         });

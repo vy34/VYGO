@@ -41,15 +41,21 @@ public sealed partial class SalesWorkflowTests
     {
         var f = await Seed(); var admin = await Admin(); await Policy(admin, f.Seller, 5);
         var q = await Published(f); var order = await Create(f.Buyer, Input(f.Rfq, q, "Order")); order = await Act(f.Buyer, order, "PlaceOrder"); order = await Act(f.Seller, order, "ConfirmOrder");
-        var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm"); await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, delivery, "Receipt")), "Confirm");
-        var pending = await Create(f.Buyer, CashInput(f.Rfq, order, "Payment", 10000));
+        await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
+        var pending = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", 10000));
         Assert.Equal(0, (await Market(s => s.OrderAsync(admin, order.Id, default))).ConfirmedPaid);
         await Act(f.Seller, pending, "Confirm");
         var view = await Call(s => s.GetAsync(f.Buyer, order.Id, default)); Assert.Equal(10000, view.Money!.NetReceived); Assert.Equal(0, view.Money.Outstanding);
         Assert.Equal(10000, (await Market(s => s.OrderAsync(admin, order.Id, default))).ConfirmedPaid);
         Assert.Equal(500, (await Market(s => s.CommissionAsync(admin, order.Id, default))).Charge);
         var progress = await Flow(f.Buyer, order.Id); Assert.Empty(progress.CompletionBlockers); Assert.DoesNotContain(progress.Documents, x => x.Kind == "Invoice");
-        order = await Act(f.Buyer, view, "Finalize"); order = await Act(f.Seller, order, "Finalize"); Assert.NotNull(order.CompletedAt);
+        order = await Act(f.Buyer, view, "Finalize");
+        await Error("COMMISSION_PAYMENT_REQUIRED", () => Act(f.Seller, order, "Finalize"));
+        Assert.Null(order.CompletedAt);
+        Assert.Equal("AwaitingCommissionPayment", order.WorkflowStatus);
+        await Market(s => s.CollectCommissionAsync(admin, order.Id, new() { RequestKey = Guid.NewGuid(), Amount = 500, Reference = "FEE-" + Guid.NewGuid(), Issuer = "VYGO bank" }, default));
+        order = await Act(f.Seller, await Call(s => s.GetAsync(f.Seller, order.Id, default)), "Finalize");
+        Assert.NotNull(order.CompletedAt);
     }
 
     [Fact]
@@ -57,9 +63,8 @@ public sealed partial class SalesWorkflowTests
     {
         var f = await Seed(); var admin = await Admin(); await Policy(admin, f.Seller, 5); var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
-        var receipt = await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, delivery, "Receipt")), "Confirm");
-        var cash = await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, order, "Payment", 10000)), "Confirm");
-        await Act(f.Seller, await Create(f.Buyer, Input(f.Rfq, receipt, "Return", 2)), "Confirm");
+        var cash = await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", 10000)), "Confirm");
+        await Act(f.Seller, await Create(f.Buyer, Input(f.Rfq, delivery, "Return", 2)), "Confirm");
         Assert.Contains("OVERPAYMENT_REQUIRES_REFUND", (await Flow(f.Buyer, order.Id)).CompletionBlockers);
         var refund = await Create(f.Seller, CashInput(f.Rfq, cash, "Refund", 2000));
         Assert.Equal(500, (await Market(s => s.CommissionAsync(admin, order.Id, default))).Charge);
@@ -123,8 +128,8 @@ public sealed partial class SalesWorkflowTests
     {
         var f = await Seed(); var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
-        await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, delivery, "Receipt")), "Confirm");
-        await Act(f.Seller, await Create(f.Buyer, CashInput(f.Rfq, order, "Payment", order.Total)), "Confirm");
+        await LegacyReceipt(f.Buyer, Input(f.Rfq, delivery, "Receipt"));
+        await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", order.Total)), "Confirm");
         var invoiceDraft = await Create(f.Seller, Input(f.Rfq, order, "Invoice", 1));
         await Error("SALES_NOT_FOUND", () => Call(s => s.GetAsync(f.Buyer, invoiceDraft.Id, default)));
         Assert.Empty((await Flow(f.Buyer, order.Id)).CompletionBlockers);
@@ -133,13 +138,15 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Fact]
-    public async Task BuyerDrafts_DoNotReserveQuotes_ButConcurrentPlacementReservesExactlyOnce()
+    public async Task BuyerDraftsAndConcurrentPlacement_AllowRepeatedQuotationOrders()
     {
         var f = await Seed(); var quote = await Published(f);
         var first = await Create(f.Buyer, Input(f.Rfq, quote, "Order")); var second = await Create(f.Buyer, Input(f.Rfq, quote, "Order"));
         Assert.Equal(10, (await Call(s => s.SourceLinesAsync(f.Buyer, quote.Id, "Order", default)))[0].Available);
-        async Task<bool> Place(SalesDocumentResponse d) { try { await Act(f.Buyer, d, "PlaceOrder"); return true; } catch (TradeException e) { Assert.Equal("QUOTATION_ALREADY_CONVERTED", e.Code); return false; } }
-        Assert.Single(await Task.WhenAll(Place(first), Place(second)), x => x);
+        var placed = await Task.WhenAll(Act(f.Buyer, first, "PlaceOrder"), Act(f.Buyer, second, "PlaceOrder"));
+        Assert.All(placed, order => Assert.Equal("AwaitingSeller", order.State));
+        Assert.NotEqual(placed[0].Id, placed[1].Id);
+        Assert.Equal(10, (await Call(s => s.SourceLinesAsync(f.Buyer, quote.Id, "Order", default)))[0].Available);
     }
 
     [Fact]
@@ -170,7 +177,7 @@ public sealed partial class SalesWorkflowTests
             Lines = [new() { SourceLineId = quote.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = 5, UnitPrice = 1000, DiscountRate = 100, TaxTreatment = "NotDeclared" }] });
         Assert.Equal(50, order.Total); Assert.Equal(50, order.Money!.Expected);
         order = await Act(f.Buyer, order, "PlaceOrder"); order = await Act(f.Seller, order, "ConfirmOrder");
-        await Act(f.Seller, await Create(f.Buyer, CashInput(f.Rfq, order, "Payment", 50)), "Confirm");
+        await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", 50)), "Confirm");
         Assert.Equal(0, (await Call(s => s.GetAsync(f.Buyer, order.Id, default))).Money!.Outstanding);
     }
 }

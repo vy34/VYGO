@@ -59,8 +59,8 @@ public sealed partial class SalesWorkflowTests
         Assert.Contains("PlaceOrder", placed.Title); Assert.False(placed.IsBuyer);
         order = await Act(f.Seller, order, "ConfirmOrder");
         Assert.Contains(await Ops(s => s.NoticesAsync(f.Buyer, null, default)), n => n.DocumentId == order.Id && n.Title.Contains("ConfirmOrder"));
-        var cash = await Create(f.Buyer, CashInput(f.Rfq, order, "Payment", 100));
-        Assert.Contains(await Ops(s => s.NoticesAsync(f.Seller, null, default)), n => n.DocumentId == cash.Id && n.Title.Contains("Created"));
+        var cash = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", 100));
+        Assert.Contains(await Ops(s => s.NoticesAsync(f.Seller, null, default)), n => n.DocumentId == cash.Id && n.Title.Contains("SubmitPayment"));
         await Act(f.Seller, cash, "Confirm");
         Assert.Contains(await Ops(s => s.NoticesAsync(f.Buyer, null, default)), n => n.DocumentId == cash.Id && n.Title.Contains("Confirm"));
     }

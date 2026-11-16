@@ -12,12 +12,12 @@ export const tradeApi = {
   membership: (signal?: AbortSignal) => request<Membership>('/api/v1/membership', { signal }),
   activate: () => request<Membership>('/api/v1/membership/demo', { method: 'POST', body: { confirmDemo: true } }),
   matching: (signal?: AbortSignal) => request<Matching>('/api/v1/matching', { signal }),
-  list: (page = 1, signal?: AbortSignal, filters: { kind?: string; status?: string; search?: string; number?: string; partner?: string; subject?: string; item?: string; createdFrom?: string; createdBefore?: string } = {}) => {
+  list: (page = 1, signal?: AbortSignal, filters: { kind?: string; status?: string; search?: string; number?: string; partner?: string; subject?: string; item?: string; currency?: string; createdFrom?: string; createdBefore?: string } = {}) => {
     const query = new URLSearchParams({ page: String(page) })
     if (filters.kind) query.set('kind', filters.kind)
     if (filters.status) query.set('status', filters.status)
     if (filters.search) query.set('search', filters.search)
-    for (const key of ['number', 'partner', 'subject', 'item', 'createdFrom', 'createdBefore'] as const) {
+    for (const key of ['number', 'partner', 'subject', 'item', 'currency', 'createdFrom', 'createdBefore'] as const) {
       if (filters[key]?.trim()) query.set(key, filters[key].trim())
     }
     return request<RfqPage>(`/api/v1/rfqs?${query}`, { signal })

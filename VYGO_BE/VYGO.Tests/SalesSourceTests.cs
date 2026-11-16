@@ -12,26 +12,24 @@ public sealed partial class SalesWorkflowTests
         Lines = new[] { a, b }.Select(q => new SalesLineInput { SourceLineId = q.Lines[0].Id, Name = q.Lines[0].Name, Unit = q.Lines[0].Unit, Quantity = 3, UnitPrice = 1000, TaxTreatment = "NotDeclared" }).ToArray()
     };
     [Fact]
-    public async Task MergedOrder_ReservesEveryQuoteRoot_AndCancellationReleasesAllSources()
+    public async Task MergedOrder_TracksEveryQuoteRoot_WithoutPreventingReuse()
     {
         var f = await Seed(); var a = await Quote(f); var b = await Quote((f.Seller, f.Buyer, await AdditionalRfq(f.Rfq)));
         Assert.Contains(await Call(s => s.CompatibleQuotesAsync(f.Seller, a.Id, default)), x => x.Id == b.Id);
         var order = await Create(f.Seller, Merged(f.Rfq, a, b)); Assert.Equal(2, order.Sources.Count); Assert.Equal(6000, order.Total);
         await Error("DOCUMENT_HAS_PENDING_CHILDREN", () => Act(f.Seller, b, "Close"));
-        await Error("QUOTATION_ALREADY_CONVERTED", () => Create(f.Seller, Input(b.RfqId, b, "Order")));
-        await Error("QUOTATION_ALREADY_CONVERTED", () => Create(f.Seller, Input(b.RfqId, b, "Contract")));
+        Assert.Single((await Create(f.Seller, Input(b.RfqId, b, "Order"))).Sources);
+        Assert.Single((await Create(f.Seller, Input(b.RfqId, b, "Contract"))).Sources);
         order = await Act(f.Seller, order, "Cancel"); Assert.Equal(2, order.Sources.Count);
         var replacement = await Create(f.Seller, Input(b.RfqId, b, "Order")); Assert.Single(replacement.Sources);
         var available = await Call(s => s.SourceLinesAsync(f.Seller, a.Id, "Order", default)); Assert.Equal(10, available[0].Available);
     }
     [Fact]
-    public async Task ConcurrentMergeAndSingleConversion_CannotConsumeSecondQuoteTwice()
+    public async Task ConcurrentMergeAndSingleOrder_CanReuseTheSameQuotation()
     {
         var f = await Seed(); var a = await Quote(f); var b = await Quote((f.Seller, f.Buyer, await AdditionalRfq(f.Rfq)));
-        async Task<bool> Run(SaveSalesRequest request)
-        { try { await Create(f.Seller, request); return true; } catch (TradeException e) { Assert.Equal("QUOTATION_ALREADY_CONVERTED", e.Code); return false; } }
-        var results = await Task.WhenAll(Run(Merged(f.Rfq, a, b)), Run(Input(b.RfqId, b, "Order")));
-        Assert.Single(results, x => x);
+        var results = await Task.WhenAll(Create(f.Seller, Merged(f.Rfq, a, b)), Create(f.Seller, Input(b.RfqId, b, "Order")));
+        Assert.NotEqual(results[0].Id, results[1].Id);
     }
     [Fact]
     public async Task IncompatibleQuotation_IsRejectedBeforeAnySourceIsReserved()

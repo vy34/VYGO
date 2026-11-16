@@ -30,9 +30,8 @@ public sealed partial class SalesService
         var source = await Owned(actor, sourceId, ct);
         Need(source.Kind == "Quotation" && (await Actions(source, actor, ct)).Contains("Create:Order"), "SOURCE_UNAVAILABLE");
         var candidates = await Full.Where(x => x.Kind == "Quotation" && x.Id != source.Id && x.OrganizationId == source.OrganizationId && x.BuyerId == source.BuyerId &&
-            x.State == "Accepted" && x.Currency == source.Currency && x.ValidUntil > Now && !x.Holds.Any(h => h.Active) &&
-            !db.Set<SalesSourceLink>().Any(l => l.DirectQuotationRootId == x.RootId && l.Active) &&
-            !ReservedDocuments.Any(d => d.SourceId == x.Id && (d.Kind == "Order" || d.Kind == "Contract") && d.State != "Cancelled")).OrderByDescending(x => x.CreatedAt).ToArrayAsync(ct);
+            x.State == "Accepted" && x.Currency == source.Currency && x.ValidUntil > Now && !x.Holds.Any(h => h.Active))
+            .OrderByDescending(x => x.CreatedAt).ToArrayAsync(ct);
         var result = new List<SalesDocumentResponse>();
         foreach (var d in candidates.Where(x => Compatible(source, x))) result.Add(await GetAsync(actor, d.Id, ct));
         return result;

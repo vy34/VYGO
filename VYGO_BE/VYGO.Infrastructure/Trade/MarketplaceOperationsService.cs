@@ -24,7 +24,7 @@ public sealed partial class SalesService : IMarketplaceOperations
             await using var tx = await db.Database.BeginTransactionAsync(ct); await Lock(ct);
             var row = await db.Set<MarketplaceSalesSettings>().SingleOrDefaultAsync(x => x.OrganizationId == org, ct);
             if (row == null) { row = new() { OrganizationId = org }; db.Add(row); }
-            row.RequireApproval = requireApproval.Value; await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+            row.RequireApproval = false; await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         }
         return new(org, await RequiresApproval(org, ct));
     }

@@ -7,6 +7,25 @@ internal static class MarketplaceConfiguration
 {
     internal static void ConfigureMarketplace(this ModelBuilder b)
     {
+        b.Entity<CommissionBankAccount>(e => {
+            e.HasKey(x => x.Currency); e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.BankName).HasMaxLength(200); e.Property(x => x.AccountNumber).HasMaxLength(50); e.Property(x => x.AccountHolder).HasMaxLength(200);
+            e.Property(x => x.RowVersion).IsRowVersion();
+        });
+        b.Entity<CommissionPayment>(e => {
+            e.HasOne<MarketplaceCommissionAccount>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.SellerId, x.RequestKey }).IsUnique();
+            e.HasIndex(x => new { x.OrderId, x.State });
+            e.Property(x => x.Amount).HasPrecision(28, 6); e.Property(x => x.Currency).HasMaxLength(3);
+            e.Property(x => x.Fingerprint).HasMaxLength(64); e.Property(x => x.State).HasMaxLength(20);
+            e.Property(x => x.Reference).HasMaxLength(200); e.Property(x => x.BankName).HasMaxLength(200);
+            e.Property(x => x.AccountNumber).HasMaxLength(50); e.Property(x => x.AccountHolder).HasMaxLength(200);
+            e.Property(x => x.TransferMemo).HasMaxLength(200); e.Property(x => x.ReviewNote).HasMaxLength(1000);
+        });
+        b.Entity<CommissionPaymentFile>(e => {
+            e.HasOne<CommissionPayment>().WithMany(x => x.Files).HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Name).HasMaxLength(200); e.Property(x => x.ContentType).HasMaxLength(100);
+        });
         b.Entity<MarketplaceSalesSettings>().HasKey(x => x.OrganizationId);
         b.Entity<MarketplaceNotice>(e =>
         {

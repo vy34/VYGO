@@ -9,6 +9,13 @@ internal static class OnboardingConfiguration
 {
     internal static void ConfigureOnboarding(this ModelBuilder builder)
     {
+        builder.Entity<VerificationSource>(e =>
+        {
+            e.HasKey(x => x.Host);
+            e.Property(x => x.Host).HasMaxLength(253).IsUnicode(false);
+            e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.RowVersion).IsRowVersion();
+        });
         builder.Entity<OnboardingRecord>(e =>
         {
             e.HasIndex(x => new { x.OwnerId, x.Role }).IsUnique();

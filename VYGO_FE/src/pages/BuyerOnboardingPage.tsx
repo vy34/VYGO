@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
 import type { AuthUser } from '../features/auth/authApi'
+import { getJson } from '../shared/api/client'
 import {
   buyerCategories, buyerReturnPath, certificates, readBuyerOnboarding, saveBuyerOnboarding,
 } from '../features/onboarding/buyerOnboarding'
@@ -21,10 +22,10 @@ import OnboardingGuide from '../features/onboarding/OnboardingGuide'
 import { completeOnboarding, onboardingError, saveRemoteDraft, useOnboardingSave } from '../features/onboarding/onboardingApi'
 
 const companyFields = ['companyName', 'country', 'region', 'companySize', 'businessType', 'website', 'contactName', 'contactEmail', 'phone', 'taxId', 'registrationNumber', 'businessAddress'] as const
-const sourcingFields = ['category', 'specifications', 'quantity', 'frequency', 'destination', 'incoterm', 'budget', 'currency', 'paymentTerms', 'packaging', 'sampleRequirements', 'recipientName', 'recipientPhone', 'deliveryAddress', 'postalCode'] as const
+const sourcingFields = ['category', 'productEmailOptIn', 'specifications', 'quantity', 'frequency', 'destination', 'incoterm', 'budget', 'currency', 'paymentTerms', 'packaging', 'sampleRequirements', 'recipientName', 'recipientPhone', 'deliveryAddress', 'postalCode'] as const
 const criteriaFields = ['verificationLevel', 'certificates', 'factoryAudit', 'traceability', 'otherCriteria'] as const
 const requiredFields = ['companyName', 'country', 'contactName', 'contactEmail', 'category', 'quantity', 'frequency', 'verificationLevel']
-type StringField = Exclude<keyof BuyerProfile, 'categories' | 'certificates' | 'factoryAudit' | 'traceability'>
+type StringField = Exclude<keyof BuyerProfile, 'categories' | 'certificates' | 'factoryAudit' | 'traceability' | 'productEmailOptIn'>
 type ChoiceField = keyof typeof onboardingMessages.vi.choices
 
 export default function BuyerOnboardingPage() {
@@ -42,6 +43,10 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
   const [submitError, setSubmitError] = useState('')
   const [saved] = useState(() => readBuyerOnboarding(user))
   const [profile, setProfile] = useState(saved.profile)
+  const [emailReady, setEmailReady] = useState(!saved.completed)
+  const [emailLoadError, setEmailLoadError] = useState(false)
+  const [emailAttempt, setEmailAttempt] = useState(0)
+  const emailChanged = useRef(false)
   const [step, setStep] = useState(saved.step)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmed, setConfirmed] = useState(false)
@@ -51,6 +56,18 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
   const next = buyerReturnPath(new URLSearchParams(location.search).get('next')) ?? '/buyer'
   const remoteSave = useOnboardingSave(user.id, 'Buyer', { profile, step, completed: false }, !busy && (!saved.completed || editing))
   const selectedLevel = copy.levels[Number(profile.verificationLevel) - 1]
+
+  useEffect(() => {
+    if (!saved.completed || !editing) return
+    const controller = new AbortController()
+    void getJson<{ enabled: boolean }>('/api/v1/product-emails', controller.signal).then(settings => {
+      if (controller.signal.aborted) return
+      // The active subscription overrides old draft values, including a later unsubscribe by email.
+      if (!emailChanged.current) setProfile(current => ({ ...current, productEmailOptIn: settings.enabled }))
+      setEmailReady(true)
+    }).catch(() => { if (!controller.signal.aborted) setEmailLoadError(true) })
+    return () => controller.abort()
+  }, [saved.completed, editing, emailAttempt])
 
   useEffect(() => {
     setStorageError(!saveBuyerOnboarding(user, { profile, step, completed: saved.completed }))
@@ -140,9 +157,15 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
       if (Object.keys(invalid).length) { setStep(index); setErrors(invalid); focusError(invalid); return }
     }
     if (!confirmed) { setErrors({ confirm: 'confirmRequired' }); focusError({ confirm: '' }); return }
+    if (!emailReady) {
+      setStep(1)
+      setSubmitError(locale === 'vi' ? 'Vui lòng tải lại lựa chọn nhận email trước khi hoàn tất.' : 'Please reload your email preference before completing your profile.')
+      return
+    }
     setBusy(true)
     try {
-      await completeOnboarding(user.id, 'Buyer', { profile, step: 3, completed: false })
+      await completeOnboarding(user.id, 'Buyer', { profile, step: 3, completed: false }, undefined,
+        !saved.completed || emailChanged.current ? { enabled: profile.productEmailOptIn, locale } : undefined)
       saveBuyerOnboarding(user, { profile, step: 3, completed: true })
       void navigate(next, { replace: true, state: { onboardingComplete: 'Buyer' } })
     } catch (error) { setSubmitError(onboardingError(error, locale === 'vi')) }
@@ -229,6 +252,14 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
               }}
                 invalid={Boolean(errors.category)} describedBy={errors.category ? 'buyer-category-error' : undefined} />
               {fieldError('category')}
+            </div>
+            <div className="buyer-email-opt-in buyer-full">
+              <label htmlFor="buyer-product-email"><input id="buyer-product-email" name="productEmailOptIn" type="checkbox" checked={profile.productEmailOptIn} disabled={!emailReady}
+                aria-describedby="buyer-product-email-hint" onChange={event => { emailChanged.current = true; update('productEmailOptIn', event.target.checked) }} />
+                <span>{locale === 'vi' ? 'Tôi đồng ý nhận email giới thiệu nông sản mới phù hợp với nhu cầu.' : 'I agree to receive emails about new products matching my sourcing needs.'}</span>
+              </label>
+              <p id="buyer-product-email-hint">{locale === 'vi' ? 'Gửi đến email tài khoản, tối đa một bản tổng hợp mỗi ngày. Bạn có thể bỏ chọn tại đây hoặc hủy đăng ký trong email.' : 'Sent to your account email, at most one digest per day. You can uncheck this option here or unsubscribe in any email.'}</p>
+              {emailLoadError && <p role="alert">{locale === 'vi' ? 'Chưa tải được lựa chọn nhận email.' : 'Could not load your email preference.'} <button type="button" onClick={() => { setEmailLoadError(false); setEmailAttempt(value => value + 1) }}>{locale === 'vi' ? 'Thử lại' : 'Retry'}</button></p>}
             </div>
             {textarea('specifications')}
             <div className="buyer-field" data-field-size="standard">{label('quantity')}<div className="buyer-quantity">

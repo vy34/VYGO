@@ -4,9 +4,11 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using VYGO.Application.Auth;
 using VYGO.Application.Onboarding;
 using VYGO.Application.Suppliers;
@@ -60,6 +62,113 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         var response = await client.PostAsJsonAsync($"/api/v1/onboarding/{role}/complete", new { draft, confirmed = true, expectedVersion = version });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<CompletionResponse>())!;
+    }
+
+    [Fact]
+    public async Task VerificationSources_AdminCanManageDomains_ChangesApplyImmediately()
+    {
+        var (seller, _) = await Account(); using var sellerDispose = seller;
+        var (admin, adminId) = await Account("Admin"); using var adminDispose = admin;
+        const string endpoint = "/api/v1/admin/verification-sources";
+        Assert.Equal(HttpStatusCode.Forbidden, (await seller.GetAsync(endpoint)).StatusCode);
+        var host = $"issuer-{Guid.NewGuid():N}.example";
+        var payload = new { name = "Issuer test", enabled = true, expectedVersion = (string?)null };
+        Assert.Equal(HttpStatusCode.Forbidden, (await seller.PutAsJsonAsync($"{endpoint}/{host}", payload)).StatusCode);
+        var response = await admin.PutAsJsonAsync($"{endpoint}/{host.ToUpperInvariant()}", payload);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var source = (await response.Content.ReadFromJsonAsync<VerificationSourceResponse>())!;
+        Assert.Equal(host, source.Host); Assert.True(source.Enabled); Assert.NotNull(source.Version);
+        using var scope = factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IVerificationSourceService>();
+        Assert.True(await service.AllowedAsync("VietGAP", $"https://{host}/record/1", default));
+        Assert.False(await service.AllowedAsync("VietGAP", $"https://{host}.attacker.example/record/1", default));
+        Assert.False(await service.AllowedAsync("VietGAP", $"http://{host}/record/1", default));
+        var listing = (await admin.GetFromJsonAsync<VerificationSourceResponse[]>(endpoint))!;
+        Assert.Contains(listing, entry => entry.Host == host && entry.Enabled);
+        var disabled = await admin.PutAsJsonAsync($"{endpoint}/{host}", new { name = "Issuer renamed", enabled = false, expectedVersion = source.Version });
+        Assert.Equal(HttpStatusCode.OK, disabled.StatusCode);
+        Assert.False(await service.AllowedAsync("VietGAP", $"https://{host}/record/1", default));
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync($"{endpoint}/{host}", new { name = "Stale update", enabled = true, expectedVersion = source.Version })).StatusCode);
+        var current = (await disabled.Content.ReadFromJsonAsync<VerificationSourceResponse>())!;
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{endpoint}/{host}", new { name = current.Name, enabled = true, expectedVersion = current.Version })).StatusCode);
+        Assert.True(await service.AllowedAsync("VietGAP", $"https://{host}/other-record", default));
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        Assert.Equal(adminId, (await db.VerificationSources.AsNoTracking().SingleAsync(entry => entry.Host == host)).UpdatedBy);
+    }
+
+    [Theory]
+    [InlineData("https://issuer.example")]
+    [InlineData("issuer.example/path")]
+    [InlineData("127.0.0.1")]
+    [InlineData("issuer.example@attacker.example")]
+    public async Task VerificationSources_RejectInvalidDomains(string host)
+    {
+        var (admin, _) = await Account("Admin"); using var dispose = admin;
+        var response = await admin.PutAsJsonAsync("/api/v1/admin/verification-sources/" + Uri.EscapeDataString(host), new { name = "Invalid domain", enabled = true });
+        Assert.False(response.IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task VerificationSources_DisablingBuiltInOverridesDefaults_WithoutExpandingCertificateTypes()
+    {
+        var (admin, _) = await Account("Admin"); using var dispose = admin;
+        const string host = "prod.osapiens.cloud";
+        const string endpoint = "/api/v1/admin/verification-sources/" + host;
+        using var scope = factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IVerificationSourceService>();
+        Assert.True(await service.AllowedAsync("GLOBALG.A.P.", $"https://{host}/record", default));
+        var response = await admin.PutAsJsonAsync(endpoint, new { name = "GLOBALG.A.P.", enabled = false });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var disabled = (await response.Content.ReadFromJsonAsync<VerificationSourceResponse>())!;
+        Assert.False(await service.AllowedAsync("GLOBALG.A.P.", $"https://{host}/record", default));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(endpoint, new { name = disabled.Name, enabled = true, expectedVersion = disabled.Version })).StatusCode);
+        Assert.True(await service.AllowedAsync("GLOBALG.A.P.", $"https://{host}/record", default));
+        Assert.False(await service.AllowedAsync("VietGAP", $"https://{host}/record", default));
+    }
+
+    [Fact]
+    public async Task VerificationSources_CertificateReviewUsesManagedDomainAndRejectsDisabledSource()
+    {
+        var (seller, _) = await Account(); using var sellerDispose = seller;
+        var (admin, _) = await Account("Admin"); using var adminDispose = admin;
+        var original = await Upload(seller);
+        var done = await Complete(seller, Seller(original, "2", Certificate(original)));
+        var evidence = await Upload(admin, "managed issuer source evidence");
+        var host = $"certificate-issuer-{Guid.NewGuid():N}.example";
+        var endpoint = "/api/v1/admin/verification-sources/" + host;
+        var created = await admin.PutAsJsonAsync(endpoint, new { name = "Managed certification body", enabled = true });
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        var source = (await created.Content.ReadFromJsonAsync<VerificationSourceResponse>())!;
+        var reviewed = await VerifyCertificate(admin, done.Verification!, SourceReview(done.Verification!, evidence, source: $"https://{host}/certificate/1"));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(endpoint, new { name = source.Name, enabled = false, expectedVersion = source.Version })).StatusCode);
+        var rejected = await admin.PostAsJsonAsync($"/api/v1/onboarding/admin/verification/{reviewed.Id}/certificates",
+            SourceReview(reviewed, evidence, source: $"https://{host}/certificate/1"));
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        Assert.Equal("CERTIFICATE_SOURCE_INVALID", (await rejected.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString());
+    }
+
+    [Fact]
+    public async Task CertificateOcr_ReextractsCompanyFromPreviouslyCachedText()
+    {
+        var (client, _) = await Account(); using var dispose = client;
+        var file = await Upload(client, "cached certificate company regression");
+        var storage = factory.Services.GetRequiredService<IConfiguration>()["Documents:StoragePath"]!;
+        var attachmentId = Guid.Parse(file.Id.Split('/').Last());
+        var path = Path.Combine(storage, attachmentId.ToString("N"));
+        var hash = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(path)));
+        var checkedAt = DateTimeOffset.UtcNow.AddDays(-1);
+        var cached = new CertificateOcrReport("Read", hash, checkedAt,
+            new Dictionary<string, string> { ["number"] = "LV-VTG-2026-00841" },
+            "Số chứng nhận: LV-VTG-2026-00841\nTén doanh nghiép:\n\nCONG TY CP TAP DOAN LOC TROI\nĐịa chỉ: An Giang\nNgày cấp: Ngày hết hạn:\n\n15/10/2026 14/10/2028");
+        await File.WriteAllTextAsync(path + ".certificate-ocr.v1.json", JsonSerializer.Serialize(cached));
+        var response = await client.PostAsync($"/api/v1/onboarding/files/{attachmentId}/certificate-ocr", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var report = (await response.Content.ReadFromJsonAsync<CertificateOcrReport>())!;
+        Assert.Equal("CONG TY CP TAP DOAN LOC TROI", report.Fields["companyName"]);
+        Assert.Equal("LV-VTG-2026-00841", report.Fields["number"]);
+        Assert.Equal("2028-10-14", report.Fields["expiry"]);
+        Assert.Equal(checkedAt, report.CheckedAt);
+        Assert.Equal(hash, report.FileSha256);
     }
 
     [Fact]
@@ -499,10 +608,10 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         return (await response.Content.ReadFromJsonAsync<VerificationResponse>())!;
     }
 
-    private static CertificateReviewRequest SourceReview(VerificationResponse c, AttachmentResponse evidence, string outcome = "Verified", string number = "TEST-001", string source = "https://www.iafcertsearch.org/certification/test-001", string certificateId = "certificate-1") => new()
+    private static CertificateReviewRequest SourceReview(VerificationResponse c, AttachmentResponse evidence, string outcome = "Verified", string number = "TEST-001", string source = "https://www.iafcertsearch.org/certification/test-001", string certificateId = "certificate-1", string recordId = "SOURCE-001") => new()
     {
         ExpectedVersion = c.Version, CertificateId = certificateId, Outcome = outcome, SourceUrl = source,
-        RecordId = "SOURCE-001", Number = number, Issuer = "Test certification body", CompanyName = "Onboarding Test Company",
+        RecordId = recordId, Number = number, Issuer = "Test certification body", CompanyName = "Onboarding Test Company",
         Address = "Test address, Vietnam", Scope = "Rice packing facility", RegistryStatus = "Active", ValidUntil = DateTimeOffset.UtcNow.AddMonths(6),
         EvidenceFileId = evidence.Id, Notes = "INTERNAL REVIEW: company and packing facility confirmed in issuer register",
         SourceChecked = true, IdentityChecked = true, ScopeChecked = true
@@ -513,6 +622,31 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         var response = await admin.PostAsJsonAsync($"/api/v1/onboarding/admin/verification/{c.Id}/certificates", request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<VerificationResponse>())!;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task L2_SourceReview_AcceptsAbsentRecordId_WithOfficialWebsiteAndEvidence(bool omitRecordId)
+    {
+        var (seller, _) = await Account(); using var sellerDispose = seller;
+        var (admin, _) = await Account("Admin"); using var adminDispose = admin;
+        var original = await Upload(seller);
+        var done = await Complete(seller, Seller(original, "2", Certificate(original)));
+        await ApproveBasic(admin, seller);
+        var evidence = await Upload(admin, "issuer confirmation without a separate record ID");
+        var payload = JsonSerializer.SerializeToNode(SourceReview(done.Verification!, evidence,
+            source: "https://www.iafcertsearch.org/", recordId: ""), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        if (omitRecordId) payload.AsObject().Remove("recordId");
+        var response = await admin.PostAsJsonAsync($"/api/v1/onboarding/admin/verification/{done.Verification!.Id}/certificates", payload);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var reviewed = (await response.Content.ReadFromJsonAsync<VerificationResponse>())!;
+        var review = Assert.Single(reviewed.CertificateReviews!);
+        Assert.Equal("", review.RecordId);
+        Assert.Equal("Verified", review.Outcome);
+        Assert.Equal(evidence.Id, review.EvidenceFile.Id);
+        var approval = await admin.PostAsJsonAsync($"/api/v1/onboarding/admin/verification/{reviewed.Id}/decisions", Review(reviewed, "Approve"));
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
     }
 
     [Fact]

@@ -12,6 +12,7 @@ public sealed partial class SalesService
     private async Task CheckExternalReference(SalesDocument d, CancellationToken ct)
     {
         if (d.Kind is "Receipt" or "Inspection" or "Delivery") return;
+        if (d.Kind == "Payment" && (string.IsNullOrWhiteSpace(d.ExternalReference) || string.IsNullOrWhiteSpace(d.Issuer))) return;
         var cashIn = d.Kind is "Payment" or "Advance"; var issuer = d.Issuer.ToUpperInvariant(); var reference = d.ExternalReference.ToUpperInvariant();
         Need(!await db.Set<SalesDocument>().AnyAsync(x => x.Id != d.Id && x.OrganizationId == d.OrganizationId &&
             (cashIn ? x.Kind == "Payment" || x.Kind == "Advance" : x.Kind == d.Kind) &&
@@ -22,6 +23,8 @@ public sealed partial class SalesService
     {
         var source = await Owned(actor, sourceId, ct);
         Need(Kinds.Contains(target) && (await Actions(source, actor, ct)).Contains("Create:" + target), "SOURCE_UNAVAILABLE");
+        if (source.Kind == "Quotation" && target == "Order")
+            return source.Lines.OrderBy(x => x.Position).Select(l => new SalesSourceLineOption(l.Id, l.Quantity)).ToArray();
         var used = await (from l in db.Set<SalesLine>() join d in db.Set<SalesDocument>() on l.DocumentId equals d.Id
             where d.SourceId == sourceId && d.Kind == target && d.State != "Cancelled" && d.State != "Declined" && (!d.BuyerPlacedOrder || d.State == "AwaitingSeller" || d.Events.Any(e => e.Action == "PlaceOrder")) select new { l.SourceLineId, l.Quantity }).ToArrayAsync(ct);
         return source.Lines.OrderBy(x => x.Position).Select(l => new SalesSourceLineOption(l.Id,
@@ -33,7 +36,7 @@ public sealed partial class SalesService
         if (Commercial(d) && !force || Cash(d)) return;
         d.Market = source.Market;
         decimal Round(decimal n) => Math.Round(n, d.Currency == "VND" ? 0 : 2, MidpointRounding.AwayFromZero);
-        var prior = await Full.Where(x => x.SourceId == source.Id && x.Kind == d.Kind && x.Id != d.Id && x.State != "Cancelled" && x.State != "Declined" && (!x.BuyerPlacedOrder || x.State == "AwaitingSeller" || x.Events.Any(e => e.Action == "PlaceOrder"))).ToArrayAsync(ct);
+        var prior = source.Kind == "Quotation" && d.Kind == "Order" ? [] : await Full.Where(x => x.SourceId == source.Id && x.Kind == d.Kind && x.Id != d.Id && x.State != "Cancelled" && x.State != "Declined" && (!x.BuyerPlacedOrder || x.State == "AwaitingSeller" || x.Events.Any(e => e.Action == "PlaceOrder"))).ToArrayAsync(ct);
         foreach (var line in d.Lines)
         {
             var original = source.Lines.SingleOrDefault(x => x.Id == line.SourceLineId);

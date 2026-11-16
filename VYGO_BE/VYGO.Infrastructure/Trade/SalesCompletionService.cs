@@ -52,7 +52,7 @@ public sealed partial class SalesService
     private async Task ShortClose(SalesDocument order, CancellationToken ct)
     {
         var docs = await OrderDocuments(order, ct);
-        Need(!docs.Any(x => x.Id != order.Id && x.Kind is not ("Invoice" or "Issue" or "Credit") && x.State is "Draft" or "PendingApproval" or "Approved"), "DOCUMENT_HAS_PENDING_CHILDREN");
+        Need(!docs.Any(x => x.Id != order.Id && x.Kind is not ("Invoice" or "Issue" or "Credit" or "Receipt" or "Inspection") && x.State is "Draft" or "PendingApproval" or "Approved"), "DOCUMENT_HAS_PENDING_CHILDREN");
         foreach (var p in Progress(order, docs)) order.Lines.Single(x => x.Id == p.LineId).ClosedQuantity = Math.Max(0, p.Ordered - p.Shipped);
     }
     private async Task<bool> ClosureConsent(SalesDocument d, Guid actor, CancellationToken ct)
@@ -85,39 +85,89 @@ public sealed partial class SalesService
         var blockers = new List<string>();
         if (order!.State is not ("Accepted" or "Closed")) blockers.Add("ORDER_NOT_ACCEPTED");
         if (order.Holds.Any(x => x.Active) || cases.Any(x => x.State != "Resolved")) blockers.Add("OPEN_HOLD_OR_CASE");
-        if (docs.Any(x => x.Id != order.Id && x.Kind is not ("Invoice" or "Issue" or "Credit") && x.State is "Draft" or "PendingApproval" or "Approved")) blockers.Add("PENDING_DOCUMENTS");
+        if (docs.Any(x => x.Id != order.Id && x.Kind is not ("Invoice" or "Issue" or "Credit" or "Receipt" or "Inspection") && x.State is "Draft" or "PendingApproval" or "Approved")) blockers.Add("PENDING_DOCUMENTS");
         if (lines.Any(x => x.Shipped + x.Closed != x.Ordered)) blockers.Add("UNFULFILLED_QUANTITY");
-        if (lines.Any(x => x.Received != x.Shipped || x.Accepted + x.Returned != x.Shipped)) blockers.Add("RECEIPT_OR_INSPECTION_PENDING");
         var orderMoney = await OrderMoney(order, ct);
         if (orderMoney.Outstanding > 0) blockers.Add("OUTSTANDING_BALANCE");
         if (orderMoney.Overpaid > 0) blockers.Add("OVERPAYMENT_REQUIRES_REFUND");
 
         var visible = new List<SalesDocumentResponse>();
         foreach (var d in docs.Concat(cash).DistinctBy(x => x.Id).OrderBy(x => x.CreatedAt))
-            if (Visible(d, actor, await Role(actor, d.OrganizationId, ct))) visible.Add(await GetAsync(actor, d.Id, ct));
-        return new(order.Id, order.CompletedAt, visible, lines, blockers,
+            if (Visible(d, actor, await Role(actor, d.OrganizationId, ct))) visible.Add(await GetDocumentAsync(actor, d.Id, ct, false));
+        var response = new SalesFlowResponse(order.Id, order.CompletedAt, visible, lines, blockers,
             cases.Select(c => new SalesCaseResponse(c.Id, c.State, c.Reason, c.Resolution, c.ProposedByBuyer, c.CreatedAt,
                 c.State == "Resolved" ? [] : c.State == "Proposed" && c.ProposedByBuyer != (actor == order.BuyerId) ? ["Accept", "Reject"] : ["Propose"])).ToArray(),
             invoices.Sum(x => x.Total), balances.Sum(x => x.Credited), orderMoney.NetReceived, orderMoney.Outstanding, Math.Max(0, orderMoney.NetReceived - orderMoney.InvoiceApplied))
             { CanManageCases = order.State is "Accepted" or "Closed" && (actor == order.BuyerId || await Role(actor, order.OrganizationId, ct) is "Owner" or "Approver") };
+        var commission = await CompletionCommission(order, ct);
+        var bothConfirmed = order.CompletedAt != null || blockers.Count == 0 && HasCompletionConsent(order, response, true) && HasCompletionConsent(order, response, false);
+        return response with {
+            CompletedAt = commission.MissingPolicy || commission.Outstanding > 0 ? null : order.CompletedAt,
+            CompletionConfirmedByMe = (order.CompletedAt == null || commission.MissingPolicy || commission.Outstanding > 0) && blockers.Count == 0 && (order.CompletedAt != null || HasCompletionConsent(order, response, actor == order.BuyerId)),
+            BothCompletionConfirmed = bothConfirmed, CommissionOutstanding = commission.Outstanding, CommissionPaymentPending = commission.Pending, CommissionPolicyMissing = commission.MissingPolicy
+        };
+    }
+
+    private async Task<(decimal Outstanding, bool Pending, bool MissingPolicy)> CompletionCommission(SalesDocument order, CancellationToken ct)
+    {
+        var account = await db.Set<MarketplaceCommissionAccount>().SingleOrDefaultAsync(x => x.OrderId == order.Id, ct);
+        var paid = await db.Set<MarketplaceCommissionReceipt>().Where(x => x.OrderId == order.Id).SumAsync(x => x.Amount, ct);
+        var pending = await db.Set<CommissionPayment>().AnyAsync(x => x.OrderId == order.Id && x.State == "Pending", ct);
+        return (Math.Max(0, (account?.Charge ?? 0) - paid), pending, account == null);
+    }
+
+    private static string CompletionEvidence(SalesFlowResponse flow) => Fingerprint(new { flow.Lines, flow.Invoiced, flow.Credited, flow.Paid, flow.Outstanding, flow.Unallocated,
+        Documents = flow.Documents.Where(x => x.Id != flow.OrderId && x.State is "Confirmed" or "Closed").Select(x => new { x.Id, x.Version }).OrderBy(x => x.Id), Cases = flow.Cases.Select(x => new { x.Id, x.State, x.Resolution }).OrderBy(x => x.Id) });
+
+    private static bool HasCompletionConsent(SalesDocument order, SalesFlowResponse flow, bool buyer)
+    {
+        var evidence = CompletionEvidence(flow);
+        var resetAt = order.Events.Where(x => x.Action is "CompletionReopened" or "Reopen" or "CaseOpened").Select(x => x.CreatedAt).DefaultIfEmpty(DateTimeOffset.MinValue).Max();
+        return order.Events.Any(x => x.Action == "FinalizeConsent" && x.CreatedAt > resetAt && x.Message == evidence && (x.ActorId == order.BuyerId) == buyer);
     }
 
     private async Task FinalizeOrder(SalesDocument order, Guid actor, string reason, CancellationToken ct)
     {
         var flow = await FlowAsync(actor, order.Id, ct);
         Need(flow.CompletionBlockers.Count == 0, "ORDER_NOT_READY:" + string.Join(",", flow.CompletionBlockers));
+        if (actor != order.BuyerId)
+        {
+            Need(!flow.CommissionPolicyMissing, "COMMISSION_POLICY_REQUIRED", 400);
+            Need(flow.CommissionOutstanding == 0, "COMMISSION_PAYMENT_REQUIRED", 409);
+        }
         // A prior consent is valid only for the exact current evidence set, including cash and case history.
         // Exclude the order version itself: recording the first consent necessarily updates it.
-        var evidence = Fingerprint(new { flow.Lines, flow.Invoiced, flow.Credited, flow.Paid, flow.Outstanding, flow.Unallocated,
-            Documents = flow.Documents.Where(x => x.Id != order.Id && x.State is "Confirmed" or "Closed").Select(x => new { x.Id, x.Version }).OrderBy(x => x.Id), Cases = flow.Cases.Select(x => new { x.Id, x.State, x.Resolution }).OrderBy(x => x.Id) });
-        var resetAt = order.Events.Where(x => x.Action is "CompletionReopened" or "Reopen" or "CaseOpened").Select(x => x.CreatedAt).DefaultIfEmpty(DateTimeOffset.MinValue).Max();
-        var prior = order.Events.Any(x => x.Action == "FinalizeConsent" && x.CreatedAt > resetAt && x.Message == evidence && (x.ActorId == order.BuyerId) != (actor == order.BuyerId));
+        var evidence = CompletionEvidence(flow);
+        var prior = HasCompletionConsent(order, flow, actor != order.BuyerId);
+        if (flow.CompletionConfirmedByMe) return;
         Event(order, actor, "FinalizeConsent", evidence, true);
         if (!prior) { Event(order, actor, "FinalizeRequested", reason); return; }
+        if (flow.CommissionOutstanding > 0 || flow.CommissionPolicyMissing) { Event(order, actor, "AwaitingCommission", reason); return; }
+        CompleteOrder(order, flow, actor, reason);
+    }
+
+    private void CompleteOrder(SalesDocument order, SalesFlowResponse flow, Guid actor, string reason)
+    {
         if (order.State != "Closed") Event(order, actor, "ClosedFrom", order.State, true);
         order.State = "Closed"; order.CompletedAt = Now;
-        foreach (var line in order.Lines) line.CompletedAcceptedQuantity = flow.Lines.Single(x => x.LineId == line.Id).Accepted;
+        var productIds = order.Lines.Where(x => x.ProductId.HasValue).Select(x => x.ProductId!.Value).Distinct().ToArray();
+        var purchasedCategories = db.Products.Where(x => productIds.Contains(x.Id)).ToDictionary(x => x.Id, x => x.CategoryCode);
+        // Bilateral completion confirms the net shipment without requiring a receipt document.
+        foreach (var line in order.Lines) {
+            if (line.ProductId is { } productId && purchasedCategories.TryGetValue(productId, out var category))
+                line.PurchasedCategoryCode = category;
+            var progress = flow.Lines.Single(x => x.LineId == line.Id);
+            line.CompletedAcceptedQuantity = Math.Max(0, progress.Shipped - progress.Returned);
+        }
         Event(order, actor, "Completed", reason);
+    }
+
+    private async Task CompleteAfterCommission(SalesDocument order, Guid actor, CancellationToken ct)
+    {
+        if (order.CompletedAt != null) return;
+        var flow = await FlowAsync(order.OrganizationId, order.Id, ct);
+        if (flow.CompletionBlockers.Count == 0 && flow.BothCompletionConfirmed && flow.CommissionOutstanding == 0 && !flow.CommissionPolicyMissing)
+            CompleteOrder(order, flow, actor, "VYGO đã đối soát đủ hoa hồng / Commission fully reconciled");
     }
 
     public async Task<SalesDocumentResponse> CaseAsync(Guid actor, Guid id, SalesCaseRequest r, CancellationToken ct)

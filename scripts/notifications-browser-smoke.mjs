@@ -58,6 +58,7 @@ try {
     await writeFile(`${root}/.local/${name}.png`, Buffer.from(shot.data, 'base64'))
   }
   await send('Page.enable'); await send('Runtime.enable')
+  await send('Storage.clearDataForOrigin', { origin, storageTypes: 'local_storage' })
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
     const original=fetch.bind(window), json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});
     const role=localStorage.getItem('notification.role')||'Seller';
@@ -82,9 +83,11 @@ try {
         save(r);return json(r);
       }
       if(p.startsWith('/api/v1/rfqs/'))return json({},404);
+      if(p.startsWith('/api/v1/admin/marketplace/orders/'))return json({},404);
       if(p==='/api/v1/rfqs')return json({items:[],totalCount:0,totalPages:1});
       if(p.includes('/operations/settings/'))return json({requireApproval:false});
       if(p.includes('/commission-policies')||p.includes('/statements/'))return json([]);
+      if(p==='/api/v1/marketplace/commission-payments')return json([]);
       return json({});
     };
   })()` })
@@ -135,5 +138,11 @@ try {
   await waitFor(`document.querySelectorAll('.notification-item').length === 2`)
   await screenshot(360, 'notifications-buyer-mobile')
   assert.deepEqual(exceptions, [])
-  console.log('PASS: seller/buyer header, read, read all, delete, persistence, navigation, errors, Escape and desktop/mobile layout')
+  await evaluate(`localStorage.setItem('notification.role','Admin');localStorage.setItem('notification.rows.Admin',JSON.stringify([{id:'commission-notice',documentId:'commission-order',title:'Yêu cầu xác nhận thanh toán hoa hồng / Commission payment awaiting confirmation · ORD-001',isBuyer:false,createdAt:new Date().toISOString(),readAt:null}]))`)
+  await navigate('/admin/account')
+  await click('.notification-bell')
+  await waitFor(`document.querySelector('.notification-message')?.textContent.includes('hoa hồng')`)
+  await click('.notification-message')
+  await waitFor(`location.pathname === '/admin/orders/commission-order'`)
+  console.log('PASS: seller/buyer/admin header, commission review notification route, read, read all, delete, persistence, navigation, errors, Escape and desktop/mobile layout')
 } finally { socket?.close(); browser.kill() }

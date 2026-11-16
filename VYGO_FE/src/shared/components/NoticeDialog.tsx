@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useLayoutEffect, useId, useRef } from 'react'
 import OverviewIcon from './OverviewIcon'
 import { useLocale } from '../i18n/LocaleProvider'
 import './notice-dialog.css'
@@ -7,7 +7,7 @@ export default function NoticeDialog({ message, onAcknowledge }: { message: stri
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId(); const messageId = useId()
   const { locale } = useLocale()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
     return () => element.close()

@@ -176,6 +176,70 @@ public sealed class SupplierTests(AuthApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync($"/api/v1/suppliers/{saved.Profile.Id}")).StatusCode);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Activity_CountsCompletedOrdersWithoutDoubleCountingLegacyRfqs(bool publicBuyerProfile)
+    {
+        var seller = await Account(); using var client = seller.Client;
+        var response = await client.PostAsJsonAsync("/api/v1/seller/profile", Profile(Unique()));
+        var saved = (await response.Content.ReadFromJsonAsync<SellerProfileResponse>())!;
+        var buyer = await Account("Buyer"); using var buyerClient = buyer.Client;
+        var now = DateTimeOffset.UtcNow;
+        const string logo = "data:image/jpeg;base64,/9j/2Q==";
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            (await db.Users.SingleAsync(x => x.Id == buyer.Session.User.Id)).CompanyName = "Order customer company";
+            db.OnboardingRecords.Add(new() { OwnerId = buyer.Session.User.Id, Role = "Buyer", Completed = true,
+                DraftJson = JsonSerializer.Serialize(new { profile = new { companyName = "Full legal customer company name", contactEmail = "private-customer@example.test" } }) });
+            db.SellerProfiles.Add(new() { OwnerUserId = buyer.Session.User.Id, DisplayName = "Short storefront name",
+                AvatarDataUrl = logo, Status = publicBuyerProfile ? SellerProfileStatus.Published : SellerProfileStatus.Draft });
+            var rfq = new VYGO.Domain.Trade.Rfq {
+                SellerProfileId = saved.Profile.Id, BuyerId = buyer.Session.User.Id,
+                Kind = "Quotation", Status = "Completed", RequestKey = Guid.NewGuid(),
+                CreatedAt = now.AddDays(-10), UpdatedAt = now.AddDays(-1)
+            };
+            rfq.Events.Add(new() { ActorId = buyer.Session.User.Id, ActorRole = "Buyer", Action = "ConfirmFulfillment" });
+            rfq.Events.Add(new() { ActorId = seller.Session.User.Id, ActorRole = "Seller", Action = "ConfirmFulfillment" });
+            db.Rfqs.Add(rfq);
+            VYGO.Domain.Trade.SalesDocument Document(string number, string state, DateTimeOffset? completedAt, string kind = "Order") => new() {
+                OrganizationId = seller.Session.User.Id, BuyerId = buyer.Session.User.Id,
+                SellerProfileId = saved.Profile.Id, RfqId = rfq.Id, Kind = kind, Number = number,
+                State = state, CompletedAt = completedAt, BuyerName = "Private order buyer",
+                Notes = "Private order notes"
+            };
+            var first = Document("ORDER-1", "Closed", now.AddDays(-3));
+            var second = Document("ORDER-2", "Closed", now.AddDays(-2));
+            var unpaid = Document("UNPAID", "Closed", now);
+            var policy = new VYGO.Domain.Trade.MarketplaceCommissionPolicy { SellerId = seller.Session.User.Id, CreatedBy = seller.Session.User.Id };
+            db.Add(policy);
+            foreach (var order in new[] { first, second, unpaid })
+                db.Add(new VYGO.Domain.Trade.MarketplaceCommissionAccount { OrderId = order.Id, PolicyId = policy.Id, Charge = 100 });
+            foreach (var order in new[] { first, second })
+                db.Add(new VYGO.Domain.Trade.MarketplaceCommissionReceipt { OrderId = order.Id, ActorId = seller.Session.User.Id, Amount = 100, Reference = order.Number, Issuer = seller.Session.User.Id.ToString() });
+            db.AddRange(first, second, unpaid, Document("NO-POLICY", "Closed", now),
+                Document("CLOSED-ONLY", "Closed", null), Document("PENDING", "Accepted", null),
+                Document("CANCELLED", "Cancelled", now), Document("QUOTATION", "Closed", now, "Quotation"));
+            await db.SaveChangesAsync();
+        }
+        using var guest = factory.NewClient();
+        var result = await guest.GetAsync($"/api/v1/suppliers/{saved.Profile.Id}");
+        Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+        var body = await result.Content.ReadAsStringAsync();
+        var activity = JsonSerializer.Deserialize<SupplierResponse>(body, new JsonSerializerOptions(JsonSerializerDefaults.Web))!.Activity!;
+        Assert.Equal(1, activity.RecentInquiryCount);
+        Assert.Equal(2, activity.CompletedCount);
+        var customer = Assert.Single(activity.Customers);
+        Assert.Equal("Full legal customer company name", customer.Name);
+        Assert.Equal(publicBuyerProfile ? logo : null, customer.AvatarDataUrl);
+        Assert.Equal(2, customer.CompletedCount);
+        Assert.Equal(now.AddDays(-2), customer.LastCompletedAt);
+        Assert.Equal(new[] { now.AddDays(-2), now.AddDays(-3) }, activity.RecentCompletions);
+        Assert.DoesNotContain("Private order", body);
+        Assert.DoesNotContain("private-customer@example.test", body);
+    }
+
     [Fact]
     public async Task Activity_ReturnsZeroCountsForSupplierWithoutTradingHistory()
     {

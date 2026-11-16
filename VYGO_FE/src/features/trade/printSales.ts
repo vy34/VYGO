@@ -1,15 +1,14 @@
 import { quotationPrintHtml } from './printQuotation'
-import { documentPrintTheme } from './documentPrintTheme'
+import { salesDocumentPrintHtml } from './printSalesDocument'
 import type { SalesDoc } from './salesApi'
-import { kindLabel, isCash } from './salesApi'
 
-// Whitelist shared fields, independently of the open editor tab and internal screen.
-export function printSales(d: SalesDoc, vi: boolean) {
-  const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
-  const money = (value: number) => new Intl.NumberFormat(vi ? 'vi-VN' : 'en', { style: 'currency', currency: d.currency }).format(value)
+export function printSales(doc: SalesDoc, vi: boolean) {
   const win = window.open('', '_blank', 'noopener=false,width=1100,height=800')
   if (!win) return false
   win.opener = null
-  win.document.write(d.kind === 'Quotation' ? quotationPrintHtml(d, vi) : `<!doctype html><html lang="${vi ? 'vi' : 'en'}"><head><meta charset="utf-8"><title>${esc(d.number)} / ${d.revision}</title><style>${documentPrintTheme()}td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}</style></head><body><h1>VYGO · ${esc(kindLabel(d.kind, vi))}</h1><p>${esc(d.number)} / ${d.revision}</p><p>${(d.sources ?? []).map(s => esc(s.number) + " / " + s.revision).join(", ")}</p>${['Draft', 'PendingApproval', 'Approved'].includes(d.state) ? `<p class="draft">${vi ? 'BẢN DỰ THẢO / CHƯA PHÁT HÀNH CHÍNH THỨC' : 'DRAFT / NOT ISSUED'}</p>` : ''}<p>${vi ? 'Bên bán' : 'Seller'}: ${esc(d.sellerName)}<br>${vi ? 'Bên mua' : 'Buyer'}: ${esc(d.buyerName)}<br>${vi ? 'Hiệu lực đến' : 'Valid until'}: ${esc(d.validUntil ? new Date(d.validUntil).toLocaleString(vi ? 'vi-VN' : 'en') : '—')}</p><table><thead><tr><th>${vi ? 'Hàng hóa / Quy cách' : 'Item / Specifications'}</th><th>${vi ? 'ĐVT' : 'Unit'}</th><th>${vi ? 'Số lượng' : 'Quantity'}</th><th>${vi ? 'Đơn giá' : 'Unit price'}</th><th>${vi ? 'Chiết khấu' : 'Discount'}</th><th>${vi ? 'Xử lý thuế' : 'Tax treatment'}</th><th>${vi ? 'Thuế' : 'Tax'}</th><th>${vi ? 'Thành tiền' : 'Amount'}</th></tr></thead><tbody>${d.lines.map(l => `<tr><td>${esc(l.name)}<p>${esc(l.specifications)}</p></td><td>${esc(l.unit)}</td><td>${esc(l.quantity)}</td><td>${esc(money(l.unitPrice))}</td><td>${esc(money(l.discount))}</td><td>${esc(l.taxCode || l.taxTreatment)} ${l.taxRate}%</td><td>${esc(money(l.tax))}</td><td>${esc(money(l.total))}</td></tr>`).join('')}</tbody></table><p>${vi ? 'Phí chưa thuế' : 'Fee before tax'}: ${esc(money(d.fee))} (${d.feeTaxRate}%)</p><h2>${vi ? 'Tổng' : 'Total'}: ${esc(money(isCash(d.kind) ? d.paidAmount : d.total))}</h2><p>${vi ? 'Giao hàng' : 'Delivery'}: ${esc(d.destination)}<br>${vi ? 'Hình thức giao hàng' : 'Delivery method'}: ${esc(d.deliveryMethod ?? '')}<br>Incoterms® 2020: ${esc(d.incoterm)} ${esc(d.incotermPlace)}<br>${vi ? 'Đóng gói' : 'Packaging'}: ${esc(d.packaging)}<br>${vi ? 'Thanh toán' : 'Payment'}: ${esc(d.paymentTerms)}</p><p>${esc(d.notes)}</p>${d.currency !== 'VND' ? `<p>${vi ? 'Tỷ giá tham chiếu VND' : 'Reference VND exchange rate'}: ${esc(d.exchangeRate)} / ${esc(d.currency)} · ${esc(d.exchangeRateDate)} · ${esc(d.exchangeRateSource)}</p>` : ''}${['Issue', 'Invoice', 'Payment', 'Advance', 'Refund', 'Return', 'Credit'].includes(d.kind) ? `<p>${vi ? 'Chứng từ tham chiếu, không thay chứng từ gốc của đơn vị phát hành.' : 'Reference record; does not replace the issuer’s original document.'}<br>${esc(d.issuer)} · ${esc(d.externalReference)}</p>` : ''}</body></html>`)
-  win.document.close(); win.focus(); win.print(); return true
+  win.document.write(doc.kind === 'Quotation' ? quotationPrintHtml(doc, vi) : salesDocumentPrintHtml(doc, vi))
+  win.document.close()
+  win.focus()
+  win.print()
+  return true
 }

@@ -47,7 +47,7 @@ export function certificateError(error: unknown, vi: boolean) {
     BASIC_VERIFICATION_REQUIRED: ['Duyệt L1 của cùng chủ thể và bộ giấy tờ pháp lý trước khi duyệt L2.', 'Approve L1 for the same identity and legal documents before approving L2.'],
     REVIEW_CHECKLIST_REQUIRED: ['Hoàn thành đủ kiểm tra và ghi nguồn đối chiếu trước khi duyệt hồ sơ.', 'Complete every check and record verification sources before approval.'],
     CASE_CHANGED: ['Hồ sơ đã thay đổi. Làm mới trước khi tiếp tục.', 'The submission changed. Refresh before continuing.'],
-    CERTIFICATE_SOURCE_INVALID: ['Dùng URL HTTPS của nguồn chính thức. Nguồn đơn vị cấp riêng cần được cấu hình trong danh sách nguồn tin cậy.', 'Use an official HTTPS source URL. Individual issuer hosts must be configured as trusted sources.'],
+    CERTIFICATE_SOURCE_INVALID: ['Dùng link HTTPS của đơn vị cấp. Mở “Quản lý nguồn xác minh” để thêm hoặc bật tên miền này.', 'Use the issuer’s HTTPS link. Open Verification sources to add or enable this domain.'],
     CERTIFICATE_NUMBER_MISMATCH: ['Số trên nguồn không khớp số đã nộp. Ghi kết quả “Không khớp” hoặc yêu cầu người bán bổ sung.', 'The source number differs from the submission. Record a mismatch or request changes.'],
     CERTIFICATE_NOT_ACTIVE: ['Nguồn phải xác nhận đang có hiệu lực và có ngày hiệu lực trong tương lai.', 'The source must confirm active status and a future validity date.'],
     CERTIFICATE_CHECKLIST_REQUIRED: ['Bổ sung bản ghi nguồn, thông tin đối chiếu và hoàn thành cả ba mục kiểm tra.', 'Complete source record details and all three checks.'],

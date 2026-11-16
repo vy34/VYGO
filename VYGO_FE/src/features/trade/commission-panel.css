@@ -1,0 +1,31 @@
+.sales-tab-content.order-commission { padding: 24px; border: 0; }
+.order-commission-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 24px; }
+.order-commission-balance { display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px; border: 1px solid var(--sales-border); border-radius: 10px; background: var(--vygo-trade-soft); }
+.order-commission-balance > span { color: var(--vygo-muted); font-size: 14px; }
+.order-commission-balance > strong { color: var(--vygo-brand); font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.order-commission-balance .order-commission-rate { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--sales-border); color: var(--vygo-muted); font-size: 13px; }
+.order-commission-rate b { color: var(--vygo-brand); font-size: 18px; }
+.order-commission-breakdown { min-width: 0; padding-block: 8px; }
+.order-commission :is(.order-commission-breakdown, .order-commission-history) > h4 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.order-commission .order-commission-breakdown dl { display: block; margin: 0; }
+.order-commission-breakdown dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--sales-border); font-size: 14px; }
+.order-commission-breakdown dt { color: var(--vygo-muted); }
+.order-commission .order-commission-breakdown dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.order-commission > .order-commission-basis { margin: 12px 0 20px; color: var(--vygo-muted); font-size: 13px; line-height: 1.6; }
+.order-commission .order-commission-details { margin: 0 0 16px; padding: 0 16px; border: 1px solid var(--sales-border); border-radius: 10px; background: var(--vygo-trade-paper); }
+.order-commission-details > summary { padding: 14px 0; color: var(--vygo-brand); font-size: 14px; font-weight: 600; cursor: pointer; }
+.order-commission-details > .sales-case { margin-top: 0; }
+.order-commission-policies { margin: 20px 0; }
+.order-commission-policies > h4 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.order-commission-policies > .sales-case { margin: 0 0 12px; }
+.order-commission > .order-commission-zero { padding: 12px 16px; border-left: 3px solid var(--vygo-brand); background: var(--vygo-trade-soft); color: var(--vygo-ink); font-size: 13px; line-height: 1.6; }
+.order-commission-history { min-width: 0; margin-top: 24px; }
+.order-commission-empty { margin: 0; padding: 16px; border: 1px dashed var(--sales-border); border-radius: 8px; color: var(--vygo-muted); font-size: 13px; }
+.order-commission .sales-grid { border: 1px solid var(--sales-border); border-radius: 8px; }
+.order-commission .sales-grid table { min-width: 600px; }
+@media (max-width: 700px) {
+  .sales-tab-content.order-commission { padding: 16px; }
+  .order-commission-overview { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .order-commission-balance { padding: 18px; }
+  .order-commission-balance > strong { font-size: 24px; }
+}

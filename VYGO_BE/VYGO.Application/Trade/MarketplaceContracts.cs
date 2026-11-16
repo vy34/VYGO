@@ -2,15 +2,29 @@ using System.ComponentModel.DataAnnotations;
 namespace VYGO.Application.Trade;
 
 public sealed record MarketplaceOrderRow(Guid Id, Guid SellerId, Guid BuyerId, string Number, string SellerName, string BuyerName,
-    string Currency, decimal OrderAmount, string State, bool OnHold, DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt);
+    string Currency, decimal OrderAmount, string State, bool OnHold, DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt)
+{
+    public string? WorkflowStatus { get; init; }
+}
 public sealed record MarketplaceOrderPage(IReadOnlyList<MarketplaceOrderRow> Items, int Page, int TotalPages, int TotalCount);
+public sealed record MarketplaceRevenueCurrency(string Currency, decimal Received, decimal Charged, decimal Outstanding, decimal SellerCredit, decimal PendingConfirmation);
+public sealed record MarketplaceRevenueReceipt(string Currency, decimal Amount, DateTimeOffset CreatedAt);
+public sealed record MarketplaceRevenueResponse(IReadOnlyList<MarketplaceRevenueCurrency> Currencies, IReadOnlyList<MarketplaceRevenueReceipt> Receipts);
 public sealed record MarketplaceDocumentRow(Guid Id, string Number, string Kind, string State, decimal Amount, string ExternalReference);
 public sealed record MarketplaceOrderDetail(MarketplaceOrderRow Order, IReadOnlyList<SalesOrderProgress> Lines,
     IReadOnlyList<MarketplaceDocumentRow> Documents, IReadOnlyList<SalesEventResponse> Events,
     decimal Invoiced, decimal Credited, decimal ConfirmedPaid, decimal Outstanding, bool HasOpenCase);
 public interface IMarketplaceService
 {
-    Task<MarketplaceOrderPage> OrdersAsync(Guid admin, string? search, string? state, int page, CancellationToken ct);
+    Task<MarketplaceRevenueResponse> RevenueAsync(Guid admin, DateTimeOffset from, DateTimeOffset before, CancellationToken ct);
+    Task<CommissionBankResponse?> CommissionBankAsync(Guid actor, string currency, CancellationToken ct);
+    Task<CommissionBankResponse> SaveCommissionBankAsync(Guid admin, string currency, CommissionBankRequest request, CancellationToken ct);
+    Task<IReadOnlyList<CommissionPaymentResponse>> CommissionPaymentsAsync(Guid actor, Guid? order, Guid? seller, bool admin, CancellationToken ct);
+    Task<CommissionPaymentQueueResponse> PendingCommissionPaymentsAsync(Guid admin, CancellationToken ct);
+    Task<CommissionPaymentResponse> SubmitCommissionPaymentAsync(Guid seller, Guid order, CommissionPaymentInput request, CancellationToken ct);
+    Task<CommissionPaymentResponse> ReviewCommissionPaymentAsync(Guid admin, Guid payment, CommissionPaymentReview request, CancellationToken ct);
+    Task<(string Name, string Type, byte[] Content)> CommissionProofAsync(Guid actor, Guid payment, Guid file, CancellationToken ct);
+    Task<MarketplaceOrderPage> OrdersAsync(Guid admin, string? search, string? state, int page, CancellationToken ct, MarketplaceOrderColumnFilters? columns = null);
     Task<MarketplaceOrderDetail> OrderAsync(Guid admin, Guid id, CancellationToken ct);
     Task<IReadOnlyList<CommissionPolicyResponse>> PoliciesAsync(Guid actor, Guid seller, CancellationToken ct);
     Task<CommissionPolicyResponse> ProposePolicyAsync(Guid admin, CommissionPolicyRequest request, CancellationToken ct);

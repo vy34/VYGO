@@ -45,6 +45,40 @@
 .ss-verification .verification-overview-level h3 small { padding: 1px 5px; border: 1px solid var(--ss-line); border-radius: 4px; color: var(--ss-muted); font-size: 10px; font-weight: 500; }
 .ss-verification .verification-overview-level p { margin: 7px 0 0; color: var(--ss-muted); font-size: 11px; line-height: 1.6; }
 .ss-verification .verification-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 28px 0 18px; }
+.ss-verification .verification-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; padding-bottom: 8px; border-bottom: 1px solid var(--ss-line); }
+.ss-verification .verification-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 9px 14px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ss-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.ss-verification .verification-tabs button:hover { background: var(--vygo-soft); }
+.ss-verification .verification-tabs button[aria-pressed='true'] { border-color: var(--ss-line); background: var(--vygo-soft); color: var(--ss-forest); font-weight: 600; }
+.ss-verification .verification-tabs button:focus-visible { outline: 2px solid var(--ss-forest); outline-offset: 2px; }
+.ss-verification .verification-tabs button span { min-width: 22px; padding: 1px 6px; border-radius: 12px; background: var(--vygo-paper); text-align: center; font-size: 11px; }
+.ss-verification .verification-tabs + .verification-toolbar { margin-top: 16px; }
+.ss-verification .verification-company-history { margin-bottom: 24px; }
+.ss-verification .verification-history-table-scroll { overflow-x: auto; border: 1px solid var(--ss-line); border-radius: 10px; }
+.ss-verification .verification-company-history table { width: 100%; min-width: 880px; border-collapse: collapse; background: transparent; color: var(--ss-forest); text-align: left; font-size: 13px; line-height: 1.6; }
+.ss-verification .verification-companies-table { table-layout: fixed; }
+.ss-verification .verification-company-history :is(th, td) { padding: 12px 18px; border-bottom: 1px solid var(--ss-line); vertical-align: middle; }
+.ss-verification .verification-company-history th { background: var(--vygo-soft); color: var(--ss-forest); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ss-verification .verification-company-history tbody tr:last-child td { border-bottom: 0; }
+.ss-verification .verification-company-history tbody tr:hover, .ss-verification .verification-company-history tr.is-selected { background: var(--vygo-soft); }
+.ss-verification .verification-company-history td:first-child { min-width: 180px; }
+.ss-verification .verification-company-history td strong { font-weight: 500; overflow-wrap: anywhere; }
+.ss-verification .verification-companies-table :is(th, td):nth-child(3), .ss-verification .verification-companies-table :is(th, td):nth-child(4) { text-align: center; font-variant-numeric: tabular-nums; }
+.ss-verification .verification-company-history :is(th, td):last-child { text-align: right; }
+.ss-verification .verification-company-history td.verification-table-empty { padding: 28px 18px; text-align: center; color: var(--ss-muted); }
+.ss-verification .verification-history-search { display: flex; flex: 1 1 380px; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.ss-verification .verification-history-search label { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: min(100%, 380px); min-height: 40px; padding: 0 12px; border: 1px solid var(--ss-line); border-radius: 8px; background: var(--vygo-paper); color: var(--ss-muted); }
+.ss-verification .verification-history-search label:focus-within { outline: 2px solid var(--ss-forest); outline-offset: 2px; }
+.ss-verification .verification-history-search input { width: 100%; min-width: 0; min-height: 38px; padding: 8px 0; border: 0; background: transparent; color: var(--ss-forest); font: inherit; font-size: 13px; }
+.ss-verification .verification-history-search input:focus-visible { outline: none; }
+.ss-verification .verification-history-search input::placeholder { color: var(--ss-muted); }
+.ss-verification .verification-history-search > span { color: var(--ss-muted); font-size: 12px; }
+.ss-verification .verification-company-history button { min-height: 36px; padding: 7px 10px; border: 1px solid var(--ss-line); border-radius: 7px; background: var(--vygo-paper); color: var(--ss-forest); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.ss-verification .verification-company-history button:hover { background: var(--vygo-soft); }
+.ss-verification .verification-company-history button:focus-visible { outline: 2px solid var(--ss-forest); outline-offset: 2px; }
+.ss-verification .verification-company-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.ss-verification .verification-company-heading h3 { margin: 0; font-size: 16px; }
+.ss-verification .verification-company-heading > span { color: var(--ss-muted); font-size: 12px; }
+.seller-studio .ss-verification .verification-layout.verification-history-detail { grid-template-columns: minmax(0, 1fr); }
 .ss-verification .verification-toolbar h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
 .ss-verification .verification-toolbar > div > span { color: var(--ss-muted); font-size: 12px; }
 .ss-verification .setup-summary-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
@@ -77,6 +111,7 @@
 .ss-verification .verification-status::before { content: ''; flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .ss-verification .verification-status:is(.is-submitted, .is-changesrequested) { background: var(--vygo-yellow-soft); color: var(--vygo-yellow-ink); }
 .ss-verification .verification-status.is-approved { background: var(--vygo-tint); color: var(--ss-forest); }
+.ss-verification .verification-company-history .verification-status.is-approved { background: var(--vygo-soft); color: var(--ss-forest); }
 .ss-verification .verification-status:is(.is-rejected, .is-revoked, .is-expired) { background: var(--vygo-error-soft); color: var(--vygo-error); }
 .ss-verification .verification-detail { min-width: 0; padding: 24px 28px; border: 1px solid var(--ss-line); border-radius: 12px; background: #f6f8f3; }
 .ss-verification .verification-detail-heading { padding-bottom: 16px; border-bottom: 1px solid var(--ss-line); }

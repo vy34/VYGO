@@ -17,7 +17,9 @@ public sealed class MarketplaceController(IMarketplaceService marketplace) : Con
         catch (Microsoft.EntityFrameworkCore.DbUpdateException) { return Conflict(new { errorCode = "REQUEST_CHANGED" }); }
     }
     [HttpGet("orders")]
-    public Task<IActionResult> Orders([FromQuery] string? search, [FromQuery] string? state, [FromQuery] int page = 1, CancellationToken ct = default) => Run(() => marketplace.OrdersAsync(Actor, search, state, page, ct));
+    public Task<IActionResult> Orders([FromQuery] string? search, [FromQuery] string? state, [FromQuery] int page = 1, CancellationToken ct = default, [FromQuery] string? number = null, [FromQuery] string? seller = null, [FromQuery] string? buyer = null) => Run(() => marketplace.OrdersAsync(Actor, search, state, page, ct, new(number, seller, buyer)));
+    [HttpGet("revenue")]
+    public Task<IActionResult> Revenue([FromQuery] DateTimeOffset from, [FromQuery] DateTimeOffset before, CancellationToken ct) => Run(() => marketplace.RevenueAsync(Actor, from, before, ct));
     [HttpGet("orders/{id:guid}")]
     public Task<IActionResult> Order(Guid id, CancellationToken ct) => Run(() => marketplace.OrderAsync(Actor, id, ct));
     [HttpGet("sellers/{seller:guid}/commission-policies")]

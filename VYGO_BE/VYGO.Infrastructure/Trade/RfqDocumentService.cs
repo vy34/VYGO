@@ -38,6 +38,11 @@ public sealed partial class TradeService
     private async Task<RfqResponse[]> WithQuotationProgress(RfqResponse[] rows, CancellationToken ct)
     {
         var ids = rows.Select(x => x.Id).ToArray();
+        var profiles = await (from rfq in db.Rfqs.AsNoTracking()
+            join profile in db.OnboardingRecords.AsNoTracking() on rfq.BuyerId equals profile.OwnerId
+            where ids.Contains(rfq.Id) && profile.Role == "Buyer"
+            select new { rfq.Id, profile.DraftJson }).ToArrayAsync(ct);
+        var buyerNames = profiles.ToDictionary(x => x.Id, x => CompanyNameFromBuyerProfile(x.DraftJson));
         var quotes = await db.Set<SalesDocument>().AsNoTracking()
             .Where(x => ids.Contains(x.RfqId) && x.Kind == "Quotation")
             .Select(x => new { x.Id, x.RfqId, x.Revision, x.CreatedAt, x.State, x.PublicationJson }).ToArrayAsync(ct);
@@ -46,6 +51,7 @@ public sealed partial class TradeService
             var visible = related.Where(x => !row.IsBuyer || x.State is "Published" or "Accepted" or "Declined" ||
                 x.PublicationJson.Length > 0 && x.State is "Superseded" or "Closed");
             return row with {
+                BuyerName = buyerNames.GetValueOrDefault(row.Id) ?? row.BuyerName,
                 HasSentQuotation = related.Any(x => x.PublicationJson.Length > 0 || x.State is "Published" or "Accepted" or "Declined"),
                 QuotationId = visible.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Revision).Select(x => (Guid?)x.Id).FirstOrDefault(),
                 AllowedActions = related.Length > 0 ? row.AllowedActions.Where(x => x != "CreateQuotation").ToArray() : row.AllowedActions
@@ -124,12 +130,12 @@ public sealed partial class TradeService
             Require(await db.Rfqs.CountAsync(x => x.BuyerId == owner && x.Status == "Draft", ct) < 50, "RFQ_DRAFT_LIMIT", 409);
             var seller = await db.SellerProfiles.SingleOrDefaultAsync(x => x.Id == request.SellerId && x.Status == SellerProfileStatus.Published, ct);
             Require(seller is not null, "SELLER_UNAVAILABLE", 404); Require(seller!.OwnerUserId != owner, "SELF_RFQ_FORBIDDEN", 403);
-            var user = await db.Users.SingleAsync(x => x.Id == owner, ct);
-            r = new Rfq { BuyerId = owner, SellerProfileId = seller.Id, Seller = seller, BuyerName = user.CompanyName ?? user.DisplayName, SellerName = seller.DisplayName,
+            r = new Rfq { BuyerId = owner, SellerProfileId = seller.Id, Seller = seller, BuyerName = await BuyerCompanyName(owner, ct), SellerName = seller.DisplayName,
                 Kind = request.Kind, RequestKey = request.RequestKey, Number = await NextRfqNumber(owner, ct), Status = "Draft", CreatedAt = Now, UpdatedAt = Now };
             db.Add(r);
         }
         Require(request.Items.All(x => x.Quantity >= 0 && decimal.Round(x.Quantity, 3) == x.Quantity), "RFQ_ITEMS_INVALID");
+        if (id is not null && r.Status == "Draft") r.BuyerName = await BuyerCompanyName(owner, ct);
         r.Subject = request.Subject.Trim(); r.Message = request.Message.Trim(); r.ItemsJson = JsonSerializer.Serialize(request.Items);
         r.TermsJson = JsonSerializer.Serialize(request.Terms); r.RequestFingerprint = RfqHash(request); r.UpdatedAt = Now;
         if (request.PublishRevision) { await ValidateRfqSubmission(r, ct); Snapshot(r); db.Add(new MarketplaceNotice { UserId = r.Seller.OwnerUserId, RfqId = r.Id, Title = "RFQ Revise · " + r.Number, CreatedAt = Now }); }

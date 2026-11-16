@@ -90,18 +90,49 @@ public sealed class SupplierService(VygoDbContext db, TimeProvider clock, VYGO.A
         var since = clock.GetUtcNow().AddDays(-90);
         var inquiries = db.Rfqs.AsNoTracking().Where(rfq => rfq.SellerProfileId == sellerId && rfq.Kind == "Quotation");
         var recentCount = await inquiries.CountAsync(rfq => rfq.CreatedAt >= since, ct);
-        var completed = inquiries.Where(rfq => rfq.Status == "Completed"
+        var orders = db.Set<VYGO.Domain.Trade.SalesDocument>().AsNoTracking().Where(order => order.Kind == "Order" && order.SellerProfileId == sellerId);
+        // Orders now own fulfillment. Keep legacy RFQ completions only when no order replaced them.
+        var legacyCompleted = inquiries.Where(rfq => rfq.Status == "Completed"
+            && !orders.Any(order => order.RfqId == rfq.Id)
             && rfq.Events.Any(e => e.Action == "ConfirmFulfillment" && e.ActorRole == "Buyer")
-            && rfq.Events.Any(e => e.Action == "ConfirmFulfillment" && e.ActorRole == "Seller"));
+            && rfq.Events.Any(e => e.Action == "ConfirmFulfillment" && e.ActorRole == "Seller"))
+            .Select(rfq => new { rfq.BuyerId, CompletedAt = rfq.UpdatedAt });
+        var completed = orders.Where(order => order.State == "Closed" && order.CompletedAt != null
+                && db.Set<VYGO.Domain.Trade.MarketplaceCommissionAccount>().Any(account => account.OrderId == order.Id
+                    && account.Charge <= (db.Set<VYGO.Domain.Trade.MarketplaceCommissionReceipt>()
+                        .Where(receipt => receipt.OrderId == order.Id).Sum(receipt => (decimal?)receipt.Amount) ?? 0)))
+            .Select(order => new { order.BuyerId, CompletedAt = order.CompletedAt!.Value })
+            .Concat(legacyCompleted);
         var completedCount = await completed.CountAsync(ct);
-        var buyers = completed.GroupBy(rfq => rfq.BuyerId)
-            .Select(group => new { BuyerId = group.Key, Count = group.Count(), LastCompletedAt = group.Max(rfq => rfq.UpdatedAt) });
-        var customers = await buyers.Join(db.Users.AsNoTracking(), buyer => buyer.BuyerId, user => user.Id,
+        var buyers = completed.GroupBy(trade => trade.BuyerId)
+            .Select(group => new { BuyerId = group.Key, Count = group.Count(), LastCompletedAt = group.Max(trade => trade.CompletedAt) });
+        var topBuyers = await buyers.Join(db.Users.AsNoTracking(), buyer => buyer.BuyerId, user => user.Id,
                 (buyer, user) => new { user.Id, Name = user.CompanyName != null && user.CompanyName.Trim() != "" ? user.CompanyName : user.DisplayName,
                     buyer.Count, buyer.LastCompletedAt })
             .OrderByDescending(buyer => buyer.Count).ThenByDescending(buyer => buyer.LastCompletedAt).ThenBy(buyer => buyer.Id)
-            .Take(5).Select(buyer => new SupplierCustomerResponse(buyer.Name, buyer.Count, buyer.LastCompletedAt)).ToListAsync(ct);
-        var recent = await completed.OrderByDescending(rfq => rfq.UpdatedAt).Select(rfq => rfq.UpdatedAt).Take(3).ToListAsync(ct);
+            .Take(5).ToListAsync(ct);
+        var buyerIds = topBuyers.Select(buyer => buyer.Id).ToArray();
+        var buyerProfiles = await db.OnboardingRecords.AsNoTracking().Where(record => buyerIds.Contains(record.OwnerId) && record.Role == "Buyer")
+            .Select(record => new { record.OwnerId, record.DraftJson }).ToDictionaryAsync(record => record.OwnerId, ct);
+        var avatars = await PublicProfiles.Where(profile => buyerIds.Contains(profile.OwnerUserId))
+            .Select(profile => new { profile.OwnerUserId, profile.AvatarDataUrl }).ToDictionaryAsync(profile => profile.OwnerUserId, ct);
+        var customers = topBuyers.Select(buyer =>
+        {
+            var name = buyer.Name;
+            if (buyerProfiles.TryGetValue(buyer.Id, out var record))
+            {
+                using var draft = JsonDocument.Parse(record.DraftJson);
+                if (draft.RootElement.ValueKind == JsonValueKind.Object
+                    && draft.RootElement.TryGetProperty("profile", out var profile) && profile.ValueKind == JsonValueKind.Object
+                    && profile.TryGetProperty("companyName", out var company) && company.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrWhiteSpace(company.GetString())) name = company.GetString()!.Trim();
+            }
+            return new SupplierCustomerResponse(name, buyer.Count, buyer.LastCompletedAt)
+            {
+                AvatarDataUrl = avatars.GetValueOrDefault(buyer.Id)?.AvatarDataUrl
+            };
+        }).ToArray();
+        var recent = await completed.OrderByDescending(trade => trade.CompletedAt).Select(trade => trade.CompletedAt).Take(3).ToListAsync(ct);
         return new(recentCount, completedCount, recent, customers);
     }
 

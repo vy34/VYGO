@@ -75,10 +75,10 @@ export function saveRemoteDraft(owner: string, role: OnboardingRole, draft: unkn
   })
 }
 
-export function completeOnboarding(owner: string, role: OnboardingRole, draft: unknown, selectedCertificateIds?: string[]) {
+export function completeOnboarding(owner: string, role: OnboardingRole, draft: unknown, selectedCertificateIds?: string[], productEmails?: { enabled: boolean; locale: 'vi' | 'en' }) {
   return enqueue(owner, role, async () => {
     requireOwner(owner)
-    const response = await request<Completion>(`/api/v1/onboarding/${role}/complete`, { method: 'POST', body: { draft, confirmed: true, expectedVersion: versions.get(key(owner, role)), selectedCertificateIds }, signal: AbortSignal.timeout(60_000) })
+    const response = await request<Completion>(`/api/v1/onboarding/${role}/complete`, { method: 'POST', body: { draft, confirmed: true, expectedVersion: versions.get(key(owner, role)), selectedCertificateIds, productEmailEnabled: productEmails?.enabled, productEmailLocale: productEmails?.locale }, signal: AbortSignal.timeout(60_000) })
     versions.set(key(owner, role), response.onboarding.version)
     try { localStorage.removeItem(pendingKey(owner, role)) } catch { /* Completion is persisted by the server. */ }
     return response

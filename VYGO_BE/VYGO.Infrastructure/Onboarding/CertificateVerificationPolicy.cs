@@ -7,6 +7,15 @@ namespace VYGO.Infrastructure.Onboarding;
 
 public static class CertificateVerificationPolicy
 {
+    public static IReadOnlyList<VYGO.Application.Onboarding.VerificationSourceResponse> BuiltInSources() => new[]
+    {
+        ("GLOBALG.A.P.", new[] { "globalgap.org", "www.globalgap.org", "prod.osapiens.cloud" }),
+        ("USDA Organic", new[] { "organic.ams.usda.gov", "apps.ams.usda.gov" }),
+        ("EU TRACES", new[] { "webgate.ec.europa.eu" }),
+        ("BRCGS", new[] { "directory.brcgs.com" }),
+        ("IAF CertSearch", new[] { "iafcertsearch.org", "www.iafcertsearch.org" }),
+        ("FDA", new[] { "www.access.fda.gov", "www.fda.gov", "www.accessdata.fda.gov" }),
+    }.SelectMany(source => source.Item2.Select(host => new VYGO.Application.Onboarding.VerificationSourceResponse(host, source.Item1, true, null))).ToArray();
     public const int ReviewFreshnessDays = 30;
     public static List<CertificateReviewEvidence> History(VerificationCase c) =>
         JsonSerializer.Deserialize<List<CertificateReviewEvidence>>(c.CertificateReviewsJson) ?? [];

@@ -4,7 +4,7 @@ import type { StorefrontContent, StorefrontCertificate } from './storefrontConte
 export type SupplierTag = { code: string; nameVi: string; nameEn: string }
 export type SellerType = 'Farmer' | 'Cooperative' | 'Company'
 export type Supplier = {
-  activity?: { recentInquiryCount: number; completedCount: number; recentCompletions: string[]; customers?: { name: string; completedCount: number; lastCompletedAt: string }[] } | null
+  activity?: { recentInquiryCount: number; completedCount: number; recentCompletions: string[]; customers?: { name: string; avatarDataUrl?: string | null; completedCount: number; lastCompletedAt: string }[] } | null
   storefront?: StorefrontContent | null; certificates?: StorefrontCertificate[] | null
   avatarDataUrl?: string | null
   id: string; displayName: string; sellerType: SellerType; province: string

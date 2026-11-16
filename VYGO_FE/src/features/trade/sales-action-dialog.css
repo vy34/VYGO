@@ -6,6 +6,8 @@
   background: var(--action-surface); color: var(--vygo-ink); box-shadow: 0 16px 48px #123d2b26;
 }
 .sales-action-dialog::backdrop { background: #204d3c66; }
+.sales-page.sales-action-dialog.is-compact { width: min(480px, calc(100vw - 32px)); }
+.sales-action-dialog.is-compact .sales-action-box form > p { padding-block: 24px; font-size: 14px; line-height: 1.8; }
 .sales-action-heading { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--vygo-form-line); background: var(--action-heading); color: var(--vygo-brand); }
 .sales-action-heading h2 { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .sales-action-heading > svg { flex-shrink: 0; }
@@ -15,15 +17,20 @@
 .sales-action-dialog .sales-action-box form > :not(footer) { margin: 0; padding: 12px 24px; }
 .sales-action-dialog .sales-action-box form > label:not(.sales-check) { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: start; gap: 10px; padding-top: 20px; }
 .sales-action-dialog label:not(.sales-check) > span { padding-top: 6px; font-size: 13px; font-weight: 400; }
-.sales-action-dialog .sales-action-box textarea { width: min(100%, var(--vygo-field-width-text)); min-width: 0; min-height: 96px; padding: 6px 4px; resize: vertical; border: 0; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; background: transparent; color: var(--vygo-ink); font-size: 13px; }
+.sales-action-dialog .sales-action-box textarea { box-sizing: border-box; width: min(100%, var(--vygo-field-width-text)); min-width: 0; min-height: 88px; margin: 0; padding: 8px 4px; resize: vertical; border: 0; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; background: transparent; color: var(--vygo-ink); font: inherit; font-size: 14px; line-height: 1.6; }
 .sales-action-dialog .sales-action-box textarea:focus { outline: none; border-bottom-color: var(--vygo-brand); box-shadow: 0 2px 0 color-mix(in srgb, var(--vygo-brand) 15%, transparent); }
 .sales-action-dialog .sales-action-box .sales-check { display: flex; align-items: flex-start; gap: 10px; padding-bottom: 20px; font-size: 13px; }
 .sales-action-dialog .sales-action-box .sales-check input { flex: 0 0 auto; margin-top: 3px; }
+.sales-action-dialog .sales-action-box form > .sales-action-description { padding-top: 20px; padding-bottom: 0; font-size: 14px; line-height: 1.6; color: var(--vygo-muted); }
+.sales-action-dialog .sales-action-box .sales-check { margin-top: 4px; padding-top: 16px; padding-left: 174px; line-height: 1.6; }
+.sales-action-dialog .sales-action-box .sales-check input { margin: 2px 0 0; height: 17px; accent-color: var(--vygo-brand); }
 .sales-action-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .sales-action-dialog .sales-action-footer { position: sticky; bottom: 0; padding: 12px 24px; border-top: 1px solid var(--vygo-form-line); background: var(--action-heading); }
-.sales-action-dialog .sales-action-footer button { min-width: 100px; min-height: 36px; }
+.sales-action-dialog .sales-action-footer button { min-width: 100px; min-height: 40px; margin: 0; }
 @media (max-width: 600px) {
   .sales-action-heading { padding-inline: 16px; }
   .sales-action-dialog .sales-action-box form > :not(footer), .sales-action-dialog .sales-action-footer { padding-inline: 16px; }
   .sales-action-dialog .sales-action-box form > label:not(.sales-check) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .sales-action-dialog .sales-action-box .sales-check { padding-left: 16px; }
+  .sales-action-heading h2 { font-size: 16px; line-height: 1.5; }
 }

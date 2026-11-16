@@ -29,7 +29,16 @@ const buyerSections: typeof sellerSections = [
   { path: '/buyer/account', icon: 'list', vi: 'Tài khoản', en: 'Account' },
 ]
 
-export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller' }) {
+const adminSections: typeof sellerSections = [
+  { path: '/admin', icon: 'grid', vi: 'Tổng quan', en: 'Overview' },
+  { path: '/admin/verification', icon: 'shield', vi: 'Thẩm định hồ sơ', en: 'Verification reviews' },
+  { path: '/admin/verification-sources', icon: 'globe', vi: 'Nguồn xác minh', en: 'Verification sources' },
+  { path: '/admin/orders', icon: 'request', vi: 'Đơn hàng trên sàn', en: 'Marketplace orders' },
+  { path: '/admin/commissions', icon: 'list', vi: 'Hoa hồng & đối soát', en: 'Commission & statements' },
+  { path: '/admin/account', icon: 'briefcase', vi: 'Tài khoản', en: 'Account' },
+]
+
+export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller' | 'Admin' }) {
   const { user } = useAuth()
   const { locale } = useLocale()
   const { pathname } = useLocation()
@@ -40,9 +49,9 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
   const open = visible && openPath === pathname
   const vi = locale === 'vi'
   const seller = role === 'Seller'
-  const sections = seller ? sellerSections : buyerSections
+  const sections = role === 'Admin' ? adminSections : seller ? sellerSections : buyerSections
   const navigationId = `ss-${role.toLowerCase()}-navigation`
-  const roleName = vi ? (seller ? 'người bán' : 'người mua') : (seller ? 'seller' : 'buyer')
+  const roleName = role === 'Admin' ? (vi ? 'quản trị' : 'admin') : vi ? (seller ? 'người bán' : 'người mua') : (seller ? 'seller' : 'buyer')
 
   useEffect(() => {
     if (!open) return

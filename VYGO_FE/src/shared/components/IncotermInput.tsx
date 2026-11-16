@@ -1,3 +1,4 @@
+import FilterableTable from './FilterableTable'
 import { useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocale } from '../i18n/LocaleProvider'
@@ -41,7 +42,7 @@ export default function IncotermInput({ value, onChange, readOnly = false, suppl
     {createPortal(<dialog ref={dialog} id={id} className="sales-page payment-terms-dialog incoterm-dialog" aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); close() }} onClick={event => event.stopPropagation()}>
       <header><h2 id={`${id}-title`}>{vi ? 'Danh mục điều kiện giao hàng · Incoterms® 2020' : 'Delivery terms catalogue · Incoterms® 2020'}</h2><button type="button" aria-label={vi ? 'Đóng danh mục Incoterms' : 'Close Incoterms catalogue'} onClick={close}><OverviewIcon name="close" size={18} /></button></header>
       <div className="payment-terms-search"><OverviewIcon name="search" size={17} /><input autoFocus type="search" value={query} maxLength={200} aria-label={vi ? 'Tìm nhanh Incoterms' : 'Search Incoterms'} placeholder={vi ? 'Tìm nhanh theo mã hoặc tên' : 'Search code or name'} onChange={event => setQuery(event.target.value)} /></div>
-      <div className="payment-terms-table"><table><thead><tr><th>{vi ? 'Mã điều kiện' : 'Code'}</th><th>{vi ? 'Tên điều kiện giao hàng' : 'Delivery terms'}</th></tr></thead><tbody>{filtered.map(option => <tr key={option.code} onClick={event => { event.preventDefault(); event.stopPropagation(); choose(option.code) }}><td><button type="button" aria-label={option.code || emptyLabel} onClick={event => { event.preventDefault(); event.stopPropagation(); choose(option.code) }}>{option.code || '—'}</button></td><td>{option.label}</td></tr>)}</tbody></table>
+      <div className="payment-terms-table"><FilterableTable vi={vi} searchableColumns={[0, 1]}><thead><tr><th>{vi ? 'Mã điều kiện' : 'Code'}</th><th>{vi ? 'Tên điều kiện giao hàng' : 'Delivery terms'}</th></tr></thead><tbody>{filtered.map(option => <tr key={option.code} onClick={event => { event.preventDefault(); event.stopPropagation(); choose(option.code) }}><td><button type="button" aria-label={option.code || emptyLabel} onClick={event => { event.preventDefault(); event.stopPropagation(); choose(option.code) }}>{option.code || '—'}</button></td><td>{option.label}</td></tr>)}</tbody></FilterableTable>
         {!filtered.length && <p role="status">{vi ? 'Không tìm thấy điều kiện giao hàng.' : 'No matching delivery terms.'}</p>}
       </div>
       <footer><span>{filtered.length} / {choices.length} {vi ? 'bản ghi' : 'records'}</span><button type="button" onClick={() => setQuery('')}><OverviewIcon name="refresh" size={14} />{vi ? 'Làm mới' : 'Refresh'}</button></footer>

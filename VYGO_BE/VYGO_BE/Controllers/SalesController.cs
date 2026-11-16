@@ -21,7 +21,7 @@ public sealed class SalesController(ISalesService sales) : ControllerBase
     private static int? SqlNumber(Exception e) { for (Exception? c = e; c != null; c = c.InnerException) if (c is Microsoft.Data.SqlClient.SqlException s) return s.Number; return null; }
     private ObjectResult Error(string code, int status) => StatusCode(status, new ProblemDetails { Title = code, Status = status, Extensions = { ["errorCode"] = code, ["traceId"] = HttpContext.TraceIdentifier } });
     [HttpGet("documents")]
-    public Task<IActionResult> List([FromQuery] string? kind, [FromQuery] string? state, [FromQuery] string? search, [FromQuery] int page = 1, CancellationToken ct = default, [FromQuery] Guid? rfqId = null, [FromQuery] DateTimeOffset? validUntilFrom = null, [FromQuery] DateTimeOffset? validUntilBefore = null) => Run(() => sales.ListAsync(Actor, kind, state, search, page, ct, rfqId, validUntilFrom, validUntilBefore));
+    public Task<IActionResult> List([FromQuery] string? kind, [FromQuery] string? state, [FromQuery] string? search, [FromQuery] int page = 1, CancellationToken ct = default, [FromQuery] Guid? rfqId = null, [FromQuery] DateTimeOffset? validUntilFrom = null, [FromQuery] DateTimeOffset? validUntilBefore = null, [FromQuery] bool effectiveOnly = false, [FromQuery] string? number = null, [FromQuery] string? partner = null, [FromQuery] string? destination = null) => Run(() => sales.ListAsync(Actor, kind, state, search, page, ct, rfqId, validUntilFrom, validUntilBefore, effectiveOnly, new(number, partner, destination)));
     [HttpGet("documents/{id:guid}")]
     public Task<IActionResult> Get(Guid id, CancellationToken ct) => Run(() => sales.GetAsync(Actor, id, ct));
     [HttpGet("documents/{id:guid}/history")]
@@ -30,6 +30,8 @@ public sealed class SalesController(ISalesService sales) : ControllerBase
     public Task<IActionResult> Create(SaveSalesRequest r, CancellationToken ct) => Run(() => sales.SaveAsync(Actor, null, r, ct));
     [HttpPost("quotation-number")]
     public Task<IActionResult> ReserveNumber(ReserveQuotationNumberRequest r, CancellationToken ct) => Run(() => sales.ReserveQuotationNumberAsync(Actor, r, ct));
+    [HttpPost("contract-number")]
+    public Task<IActionResult> ReserveContractNumber(ReserveContractNumberRequest r, CancellationToken ct) => Run(() => sales.ReserveContractNumberAsync(Actor, r, ct));
     [HttpPut("documents/{id:guid}"), RequestSizeLimit(250_000)]
     public Task<IActionResult> Save(Guid id, SaveSalesRequest r, CancellationToken ct) => Run(() => sales.SaveAsync(Actor, id, r, ct));
     [HttpPost("documents/{id:guid}/actions")]

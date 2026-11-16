@@ -156,7 +156,7 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-width: 100px;
+  min-width: 0;
   min-height: 36px;
   margin: 0;
   padding: 6px 8px;
@@ -165,6 +165,8 @@
   background: transparent;
   font-size: 13px;
 }
+.list-page .sales-grid .list-column-filters td > input { border-bottom: 1px solid var(--list-line); }
+.list-column-filters input::placeholder { color: var(--vygo-muted); opacity: .8; }
 .list-page .list-column-filters .list-clear-filters {
   min-height: 28px;
   padding: 4px;

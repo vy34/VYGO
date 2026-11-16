@@ -6,7 +6,7 @@ import FoundationPage from '../features/system/FoundationPage'
 import { LocaleProvider } from '../shared/i18n/LocaleProvider'
 import HomePage from '../pages/HomePage'
 import MessagePage from '../pages/MessagePage'
-import WorkspacePage from '../pages/WorkspacePage'
+import AdminWorkspace, { AdminOverview, AdminVerification, AdminAccount } from '../pages/AdminWorkspace'
 import Layout from './Layout'
 import SuppliersPage from '../pages/SuppliersPage'
 import SupplierDetailPage from '../pages/SupplierDetailPage'
@@ -27,6 +27,7 @@ import MarketplaceOperationsPage from '../pages/MarketplaceOperationsPage'
 import SellerWorkspace, { SellerOverview, SellerVerification, SellerAccount } from '../pages/SellerWorkspace'
 import BuyerWorkspace, { BuyerOverview, BuyerNeeds, BuyerCompanyProfile } from '../pages/BuyerWorkspace'
 import WorkspaceAccount from '../shared/components/WorkspaceAccount'
+import VerificationSourcesPage from '../pages/VerificationSourcesPage'
 
 export default function App() {
   return <LocaleProvider><BrowserRouter><AuthProvider><Routes>
@@ -75,7 +76,15 @@ export default function App() {
         <Route path="commissions" element={<MarketplaceOperationsPage />} />
         <Route path="account" element={<SellerAccount />} />
       </Route></Route>
-      <Route element={<ProtectedRoute role="Admin" />}><Route path="admin" element={<WorkspacePage role="Admin" />} /><Route path="admin/commissions" element={<MarketplaceOperationsPage />} /><Route path="admin/orders" element={<MarketplaceOrdersPage />} /><Route path="admin/orders/:id" element={<MarketplaceOrdersPage />} /></Route>
+      <Route element={<ProtectedRoute role="Admin" />}><Route path="admin" element={<AdminWorkspace />}>
+        <Route index element={<AdminOverview />} />
+        <Route path="verification" element={<AdminVerification />} />
+        <Route path="verification-sources" element={<VerificationSourcesPage />} />
+        <Route path="commissions" element={<MarketplaceOperationsPage />} />
+        <Route path="orders" element={<MarketplaceOrdersPage />} />
+        <Route path="orders/:id" element={<MarketplaceOrdersPage />} />
+        <Route path="account" element={<AdminAccount />} />
+      </Route></Route>
       <Route path="forbidden" element={<MessagePage forbidden />} />
       <Route path="*" element={<MessagePage />} />
     </Route>

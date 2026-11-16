@@ -1,0 +1,97 @@
+/* Order reading layout: payment overview, tab content, then actions. */
+.order-action-status { color: var(--vygo-muted); font-size: 13px; line-height: 1.5; margin-right: auto; }
+.sales-flow h4, .order-cost-breakdown > h4 { font-size: 14px; font-weight: 700; }
+.order-document:not(.is-editing) .order-money-overview { margin-bottom: 20px; padding: 0 0 18px; border-bottom: 1px solid var(--vygo-form-line); }
+.sales-flow .order-money-primary { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0; }
+.order-money-primary > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; min-width: 0; padding: 8px 0; }
+.order-money-primary > div:last-child { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--vygo-form-line); }
+.order-money-primary dt { margin: 0; color: var(--vygo-muted); font-size: 13px; }
+.order-money-primary dd { margin: 0; color: var(--vygo-brand); font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.order-money-primary > div:last-child dd { font-size: 20px; }
+.order-money-breakdown { margin-top: 12px; }
+.flow-dashboard .order-money-breakdown > h4 { margin: 16px 0 10px; }
+.sales-flow .order-money-breakdown dl { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0 0; }
+.order-money-breakdown dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: baseline; }
+.order-money-breakdown dt { color: var(--vygo-muted); font-size: 12px; }
+.order-money-breakdown dd { margin: 0; font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.quotation-form-dialog .order-document:not(.is-editing) .sales-header-fields { position: sticky; top: 0; z-index: 3; max-height: none; overflow: visible; border-bottom: 1px solid var(--vygo-form-line); background: var(--rfq-form-surface); }
+.quotation-form-dialog .order-document:not(.is-editing) .sales-tabs {
+  position: sticky;
+  top: var(--quotation-header-height, 0px);
+  z-index: 2;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  min-height: 50px;
+  padding-bottom: 1px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--rfq-form-heading);
+  box-shadow: 0 3px 8px #123b2b08;
+}
+.order-document:not(.is-editing) .sales-tabs button { flex-shrink: 0; white-space: nowrap; }
+.quotation-form-dialog .order-document:not(.is-editing) .quotation-totals { position: static; z-index: auto; margin-top: 0; }
+.order-cost-breakdown { width: 100%; padding: 20px 24px; background: var(--rfq-form-surface); }
+.order-cost-breakdown > h4 { margin: 0 0 12px; }
+.order-cost-breakdown dl { width: calc((100% - 48px) / 2); margin: 0; }
+.order-cost-breakdown dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; padding: 8px 0; }
+.order-cost-breakdown dt { color: var(--vygo-muted); font-size: 13px; }
+.order-cost-breakdown dd { margin: 0; font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.order-cost-breakdown dl > div:last-child { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--vygo-form-line); }
+.order-cost-breakdown dl > div:last-child dd { color: var(--vygo-brand); font-size: 20px; }
+.quotation-form-dialog .order-document:not(.is-editing) > .sales-toolbar { box-shadow: 0 -3px 12px #123b2b08; }
+.flow-dashboard { padding-bottom: 24px; margin-bottom: 20px; border-bottom: 1px solid var(--vygo-form-line); }
+.flow-financials { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 48px; min-width: 0; }
+.flow-dashboard h4 { margin: 0 0 12px; }
+.sales-flow .flow-money-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 18px; margin: 0; font-size: 12px; }
+.flow-money-list dt { color: var(--vygo-muted); }
+.flow-money-list dd { margin: 0; text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.order-document .sales-flow > h4 { margin: 20px 0 12px; }
+.quotation-form-dialog .order-document .sales-flow .sales-grid { margin: 0 0 18px; max-width: 100%; min-height: 0; }
+.quotation-form-dialog .order-document .sales-flow table { min-width: 760px; }
+.quotation-form-dialog .order-document .order-lines-grid { flex: 0 0 auto; margin-block: 16px 24px; border: 0; border-radius: 0; }
+.quotation-form-dialog .order-document .order-lines-grid table { min-width: 800px; table-layout: fixed; }
+.order-lines-grid .order-line-index { width: 5%; }
+.order-lines-grid .order-line-item { width: 29%; }
+.order-lines-grid .order-line-quantity { width: 12%; }
+.order-lines-grid .order-line-price { width: 16%; }
+.order-lines-grid .order-line-discount { width: 10%; }
+.order-lines-grid .order-line-tax { width: 10%; }
+.order-lines-grid .order-line-total { width: 18%; }
+.quotation-form-dialog .order-lines-grid :is(th, td) { padding: 14px 12px; }
+.quotation-form-dialog .order-lines-grid th { font-weight: 600; white-space: normal; }
+.quotation-form-dialog .order-lines-grid td { vertical-align: top; }
+.order-lines-grid td:nth-child(2) { overflow-wrap: anywhere; }
+.order-lines-grid td strong { font-weight: 600; }
+.order-lines-grid td small { max-width: none; margin-top: 6px; font-size: 12px; }
+.order-lines-grid .order-line-unit { color: var(--vygo-muted); font-size: 12px; }
+.quotation-form-dialog .order-lines-grid .sales-number { text-align: right; }
+.quotation-form-dialog .order-lines-grid td:nth-child(6) { white-space: normal; }
+.flow-evidence { margin-top: 12px; border-top: 1px solid var(--vygo-form-line); }
+.flow-evidence > h4 { margin: 0; padding: 12px 0; }
+.order-document .sales-flow .flow-evidence > .sales-grid { margin: 0; border: 0; border-top: 1px solid var(--vygo-form-line); border-radius: 0; }
+.flow-evidence .order-timeline { margin: 0 0 16px; }
+.flow-evidence.order-process > h4 { padding-block: 18px; }
+.order-process .order-timeline { list-style: none; padding: 0; margin: 0 0 20px; }
+.order-process .order-timeline > li { display: flex; gap: 14px; position: relative; padding: 0 0 24px; border: 0; min-width: 0; }
+.order-process .order-timeline > li:last-child { padding-bottom: 0; }
+.order-process .order-timeline > li:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--vygo-form-line); }
+.order-process-marker { display: grid; place-items: center; flex: 0 0 28px; height: 28px; position: relative; border: 1px solid var(--vygo-form-line); border-radius: 50%; background: var(--vygo-soft); color: var(--vygo-brand); font-size: 14px; font-weight: 600; }
+.is-latest > .order-process-marker { background: var(--vygo-brand); color: var(--vygo-paper); border-color: var(--vygo-brand); }
+.order-process-content { flex: 1; min-width: 0; padding-top: 2px; }
+.order-process-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; line-height: 1.5; }
+.order-process-title > strong { font-size: 14px; font-weight: 600; }
+.order-process-latest { padding: 2px 8px; border-radius: 12px; background: var(--vygo-soft); color: var(--vygo-brand); font-size: 11px; }
+.order-process-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 6px; font-size: 12px; line-height: 1.6; }
+.order-process-meta > time { color: var(--vygo-muted); }
+.order-process-content > .order-process-message { margin: 10px 0 0; padding: 10px 12px; border-left: 2px solid var(--vygo-form-line); background: var(--vygo-soft); color: var(--vygo-muted); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.order-process-empty { margin: 0 0 16px; color: var(--vygo-muted); font-size: 13px; }
+.order-process-tab > .order-process { margin-top: 0; border-top: 0; }
+.order-process-tab > .order-process > h4 { padding-top: 0; }
+@media (width <= 800px) {
+  .quotation-form-dialog .order-document:not(.is-editing) .sales-header-fields { max-height: min(280px, 32dvh); overflow-y: auto; }
+  .flow-financials { grid-template-columns: 1fr; gap: 24px; }
+  .order-cost-breakdown dl { width: 100%; }
+}
+@media (width <= 500px) {
+  .order-cost-breakdown { padding-inline: 16px; }
+}

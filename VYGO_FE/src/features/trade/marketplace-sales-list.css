@@ -1,0 +1,54 @@
+.marketplace-sales-table-scroll { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.marketplace-selected-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; padding-left: 12px; border-left: 1px solid var(--sales-border); }
+.marketplace-selected-actions:empty { display: none; }
+@media (max-width: 700px) {
+  .marketplace-selected-actions { flex-basis: 100%; margin-left: 0; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--sales-border); }
+}
+.marketplace-sales-table-scroll::-webkit-scrollbar { display: none; }
+.sales-page .marketplace-sales-table { width: 100%; min-width: 1000px; table-layout: fixed; }
+.marketplace-col-select { width: 4%; }
+.marketplace-col-date { width: 10%; }
+.marketplace-col-reference { width: 14%; }
+.marketplace-col-partner { width: 22%; }
+.marketplace-col-destination { width: 18%; }
+.marketplace-col-amount { width: 14%; }
+.marketplace-col-status { width: 18%; }
+.marketplace-sales-table[data-kind='Contract'] .marketplace-col-effective-until { width: 12%; }
+.marketplace-sales-table[data-kind='Contract'] .marketplace-col-partner { width: 18%; }
+.marketplace-sales-table[data-kind='Contract'] .marketplace-col-destination { width: 16%; }
+.marketplace-sales-table[data-kind='Contract'] .marketplace-col-amount { width: 12%; }
+.marketplace-sales-table[data-kind='Contract'] .marketplace-col-status { width: 14%; }
+.marketplace-sales-table :is(th, td) { overflow-wrap: anywhere; }
+.marketplace-sales-table .marketplace-table-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.marketplace-table-number strong { font-size: inherit; font-weight: 600; }
+.marketplace-table-partner { font-weight: 400; }
+.marketplace-sales-table small { display: block; margin-top: 3px; color: var(--vygo-muted); font-size: 12px; line-height: 1.6; }
+.marketplace-sales-table .marketplace-sales-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #edf0ed;
+  color: #536157;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.marketplace-sales-status::before { content: ''; flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.marketplace-sales-table .marketplace-sales-status:is([data-state='PendingApproval'], [data-state='Approved'], [data-state='AwaitingSeller']) { background: var(--vygo-yellow-soft); color: var(--vygo-yellow-ink); }
+.marketplace-sales-table .marketplace-sales-status[data-state='Published'] { background: #eaf2fb; color: #275c8d; }
+.marketplace-sales-table .marketplace-sales-status:is([data-state='Accepted'], [data-state='Confirmed']) { background: var(--vygo-form-heading); color: var(--vygo-brand); }
+.marketplace-sales-table .marketplace-sales-status[data-state='Completed'] { background: #e4f2e5; color: #256132; }
+.marketplace-sales-table .marketplace-sales-status:is([data-state='AwaitingReceipt'], [data-state='AwaitingInspection'], [data-state='AwaitingReceiptConfirmation'], [data-state='PartiallyShipped']) { background: #eaf2fb; color: #275c8d; }
+.marketplace-sales-table .marketplace-sales-status:is([data-state='AwaitingPayment'], [data-state='AwaitingPaymentConfirmation'], [data-state='AwaitingShipmentConfirmation'], [data-state='AwaitingRefundConfirmation'], [data-state='Overpayment'], [data-state='PendingDocuments']) { background: var(--vygo-yellow-soft); color: var(--vygo-yellow-ink); }
+.marketplace-sales-table .marketplace-sales-status:is([data-state='AwaitingShipment'], [data-state='AwaitingCompletion']) { background: var(--vygo-form-heading); color: var(--vygo-brand); }
+.marketplace-sales-table .marketplace-sales-status[data-state='OnHold'] { background: var(--vygo-error-soft); color: var(--vygo-error); }
+.marketplace-sales-table .marketplace-sales-status:is([data-state='AwaitingCommissionPayment'], [data-state='AwaitingCommissionConfirmation'], [data-state='AwaitingCommissionPolicy']) { background: var(--vygo-yellow-soft); color: var(--vygo-yellow-ink); }
+.marketplace-sales-table .marketplace-sales-status[data-state='Closed'] { background: #efeaf5; color: #695184; }
+.marketplace-sales-table .marketplace-sales-status:is([data-state='Cancelled'], [data-state='Declined']) { background: var(--vygo-error-soft); color: var(--vygo-error); }
+.sales-page .marketplace-sales-table td input[type='radio'] { width: 17px; height: 17px; margin: 0; accent-color: var(--vygo-brand); }
+.marketplace-sales-list :is(a, button, select, input):focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: 3px; }
+.marketplace-sales-table-scroll:focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: -2px; }
+.sales-page.sales-marketplace-page > .sales-heading { padding-bottom: 24px; }
+.sales-marketplace-page > .sales-heading > p { margin-top: 12px; max-width: 650px; font-size: 13px; line-height: 1.8; }

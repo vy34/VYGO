@@ -85,7 +85,9 @@ export default function NotificationBell() {
     if (!n.readAt && !await update(`${endpoint}/${n.id}/read`)) return
     if (n.conversationId) { panel.current?.hidePopover(); openChat({ conversationId: n.conversationId }); return }
     const workspace = n.isBuyer === true ? 'buyer' : n.isBuyer === false ? 'seller' : user?.roles.includes('Seller') ? 'seller' : 'buyer'
-    const target = n.conversationId ? `/${workspace}/messages/${n.conversationId}` : n.rfqId ? `/${workspace}/requests/${n.rfqId}` : n.documentId ? `/${workspace}/sales/${n.documentId}` : user?.roles.includes('Admin') ? '/admin/commissions' : '/seller/commissions'
+    const target = user?.roles.includes('Admin') && !n.rfqId
+      ? n.documentId ? `/admin/orders/${n.documentId}` : '/admin/commissions'
+      : n.conversationId ? `/${workspace}/messages/${n.conversationId}` : n.rfqId ? `/${workspace}/requests/${n.rfqId}` : n.documentId ? `/${workspace}/sales/${n.documentId}` : '/seller/commissions'
     panel.current?.hidePopover(); void navigate(target)
   }
 

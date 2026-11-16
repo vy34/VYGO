@@ -1,3 +1,5 @@
+import { normalizeTableSearch } from '../../shared/components/tableSearch'
+import FilterableTable from '../../shared/components/FilterableTable'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../auth/AuthProvider'
@@ -27,6 +29,7 @@ export default function StorefrontCertificateEditor({ vi, cases, loading, loadEr
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [columnFilters, setColumnFilters] = useState<Record<number, string>>({})
   const [filter, setFilter] = useState<CertificateState | 'all'>('all')
   const [detailId, setDetailId] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -45,7 +48,9 @@ export default function StorefrontCertificateEditor({ vi, cases, loading, loadEr
     }
   }
   const rows = library.map(c => ({ certificate: c, state: certificateState(c, cases, now) }))
-  const visible = rows.filter(row => filter === 'all' || row.state === filter)
+  const visible = rows.filter(row => (filter === 'all' || row.state === filter) &&
+    [row.certificate.name + ' ' + row.certificate.number, row.certificate.issuer, certificateStates[row.state][vi ? 0 : 1]]
+      .every((text, index) => normalizeTableSearch(text).includes(normalizeTableSearch(columnFilters[[1, 2, 4][index]] ?? ''))))
   const eligible = visible.filter(row => current.certificates.some(c => c.id === row.certificate.id) && canSubmitCertificate(row.state))
   const selected = rows.filter(row => selectedIds.includes(row.certificate.id) && canSubmitCertificate(row.state)
     && current.certificates.some(c => c.id === row.certificate.id)).map(row => row.certificate)
@@ -127,10 +132,10 @@ export default function StorefrontCertificateEditor({ vi, cases, loading, loadEr
         <button type="button" disabled={busy || loading} onClick={onRefresh}><OverviewIcon name="refresh" size={17} />{vi ? 'Làm mới' : 'Refresh'}</button>
       </div>
       <div className="sp-certificate-table-wrap">
-        <table className="sp-certificate-table">
+        <FilterableTable vi={vi} searchableColumns={[1, 2, 4]} filters={columnFilters} manualFiltering onFiltersChange={value => { setColumnFilters(value); select([]); setActiveId(null) }} className="sp-certificate-table">
           <caption className="sr-only">{vi ? 'Chọn chứng nhận gửi thẩm định' : 'Select certificates for review'}</caption>
           <thead><tr>
-            <th scope="col"><input type="checkbox" aria-label={vi ? 'Chọn tất cả chứng nhận có thể gửi' : 'Select all eligible certificates'} checked={allSelected} ref={element => { if (element) element.indeterminate = selected.length > 0 && !allSelected }} disabled={selectionLocked || !eligible.length} onChange={e => select(e.target.checked ? eligible.map(row => row.certificate.id) : [])} /></th>
+            <th scope="col"><input type="checkbox" aria-label={vi ? 'Chọn tất cả chứng nhận có thể gửi' : 'Select all eligible certificates'} checked={allSelected} ref={element => { if (element) element.indeterminate = eligible.some(row => selectedIds.includes(row.certificate.id)) && !allSelected }} disabled={selectionLocked || !eligible.length} onChange={e => select(e.target.checked ? eligible.map(row => row.certificate.id) : [])} /></th>
             <th scope="col">{vi ? 'Chứng nhận' : 'Certificate'}</th><th scope="col">{vi ? 'Tổ chức cấp' : 'Issuer'}</th><th scope="col">{vi ? 'Ngày hết hạn' : 'Expiry date'}</th><th scope="col">{vi ? 'Trạng thái' : 'Status'}</th>
           </tr></thead>
           <tbody>{visible.map(({ certificate: c, state }) => <tr key={c.id} tabIndex={0} aria-selected={active?.certificate.id === c.id} className={`${selected.some(item => item.id === c.id) ? 'is-selected ' : ''}${active?.certificate.id === c.id ? 'is-active' : ''}`}
@@ -140,7 +145,7 @@ export default function StorefrontCertificateEditor({ vi, cases, loading, loadEr
             <td>{c.issuer || '—'}</td><td>{c.noExpiry ? (vi ? 'Không ghi ngày hết hạn' : 'No expiry stated') : formatCalendarDate(c.expiry, locale) || '—'}</td>
             <td><button type="button" className={`sp-certificate-status is-${state}`} onClick={() => setDetailId(c.id)}>{certificateStates[state][vi ? 0 : 1]}</button></td>
           </tr>)}{!visible.length && <tr><td colSpan={5} className="sp-certificate-table-empty">{vi ? 'Không có chứng nhận trong danh sách này.' : 'No certificates in this list.'}</td></tr>}</tbody>
-        </table>
+        </FilterableTable>
       </div>
       </div>
       {selected.length > 0 && <>

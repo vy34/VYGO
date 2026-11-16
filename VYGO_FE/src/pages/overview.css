@@ -56,7 +56,7 @@
 @media (max-width: 720px) {
   .overview-container { width: calc(100% - 44px); }
   .overview-shell .app-header { padding: 14px 22px; gap: 12px; }
-  .overview-shell .app-header-actions { width: 100%; justify-content: space-between; gap: 12px; }
+  .overview-shell .app-header-actions { width: 100%; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .overview-shell .account-nav { gap: 17px; }
   .overview-shell .brand-symbol { width: 34px; height: 34px; font-size: var(--vygo-text-xl); }
   .overview-shell .brand strong { font-size: var(--vygo-text-lg); }

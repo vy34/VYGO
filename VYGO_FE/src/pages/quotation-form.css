@@ -1,4 +1,6 @@
-/* Quotations and orders share the RFQ dialog surfaces and compact controls. */
+/* Sales documents share the RFQ dialog surfaces and compact controls. */
+.sales-document-loading { padding: 20px 24px; min-height: 180px; background: var(--rfq-form-surface); font-size: 13px; }
+.sales-document-loading > p { margin: 0; color: var(--vygo-muted); }
 .sales-page.quotation-form-dialog { height: min(760px, calc(100dvh - 40px)); }
 .quotation-form-dialog .rfq-form-dialog-content { scrollbar-width: none; }
 .quotation-form-dialog .rfq-form-dialog-content::-webkit-scrollbar { display: none; }
@@ -83,28 +85,73 @@
 .quotation-totals .sales-footer-actions { width: 100%; justify-content: flex-end; margin: 0; padding: 10px 24px; }
 .quotation-totals .sales-footer-actions button { min-width: 88px; }
 .quotation-send-fields { padding: 8px 24px; border-top: 1px solid var(--vygo-form-line); }
-.quotation-send-fields > label:not(.sales-check) { display: grid; grid-template-columns: 190px minmax(0, 480px); align-items: start; gap: 10px; }
-.quotation-send-fields textarea { width: min(480px, 100%); resize: vertical; }
-.quotation-send-fields .sales-check { margin-top: 8px; font-size: 13px; align-items: flex-start; }
+.quotation-send-fields .sales-check { margin: 0; font-size: 13px; align-items: flex-start; }
 .quotation-send-fields .sales-check input { flex-shrink: 0; }
 .quotation-send-fields strong { min-width: 0; font-size: inherit; color: inherit; text-align: inherit; }
 .quotation-form-dialog .quotation-totals { position: sticky; bottom: var(--quotation-actions-height, 0px); z-index: 4; }
-/* Preserve standard field widths for the order-specific header. */
-.quotation-form-dialog .order-document [data-field-size='text'] { --vygo-field-width: var(--vygo-field-width-text); }
-.quotation-form-dialog .order-document [data-field-size='standard'] { --vygo-field-width: var(--vygo-field-width-standard); }
-.quotation-form-dialog .order-document [data-field-size='code'] { --vygo-field-width: var(--vygo-field-width-code); }
-.quotation-form-dialog .order-document [data-field-size='short'] { --vygo-field-width: var(--vygo-field-width-short); }
-.quotation-form-dialog .order-document .sales-header-fields > :is(label, div) { grid-template-columns: 160px minmax(0, 1fr); }
-.quotation-form-dialog .order-document .sales-header-fields > div > strong { width: min(100%, var(--vygo-field-width-text)); }
-.quotation-form-dialog .order-document .sales-toolbar:empty { display: none; }
+/* Keep consent and actions compact below the original stacked totals. */
+.quotation-form-dialog .quotation-compact-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.quotation-compact-footer .quotation-summary { grid-column: 1 / -1; }
+.quotation-compact-footer .quotation-send-fields { min-width: 0; padding-block: 8px; border-top: 0; }
+.quotation-compact-footer .sales-footer-actions { align-self: end; width: auto; padding-block: 8px; padding-left: 0; }
+@media (max-width: 1000px) {
+  .quotation-form-dialog .quotation-compact-footer { grid-template-columns: minmax(0, 1fr); }
+  .quotation-compact-footer .sales-footer-actions { padding-left: 24px; }
+}
+@media (max-width: 600px) {
+  .quotation-compact-footer .sales-footer-actions { padding-left: 16px; }
+}
+/* Contracts and orders retain the shared VYGO field widths. */
+.quotation-form-dialog :is(.contract-document, .order-document) [data-field-size='text'] { --vygo-field-width: var(--vygo-field-width-text); }
+.quotation-form-dialog :is(.contract-document, .order-document) [data-field-size='standard'] { --vygo-field-width: var(--vygo-field-width-standard); }
+.quotation-form-dialog :is(.contract-document, .order-document) [data-field-size='code'] { --vygo-field-width: var(--vygo-field-width-code); }
+.quotation-form-dialog :is(.contract-document, .order-document) [data-field-size='short'] { --vygo-field-width: var(--vygo-field-width-short); }
+.quotation-form-dialog :is(.contract-document, .order-document) .sales-header-fields > :is(label, div) { grid-template-columns: 160px minmax(0, 1fr); }
+.quotation-form-dialog :is(.contract-document, .order-document) .sales-header-fields > div > strong { width: min(100%, var(--vygo-field-width-text)); }
+.quotation-form-dialog :is(.contract-document, .order-document) .sales-toolbar:empty { display: none; }
+.quotation-form-dialog .contract-document .sales-header-fields .localized-datetime-input { width: min(100%, var(--vygo-field-width)); }
+.quotation-form-dialog .contract-document .sales-tabs { flex-wrap: nowrap; overflow-x: auto; }
+.quotation-form-dialog .contract-document .sales-tabs button { flex-shrink: 0; white-space: nowrap; }
+.quotation-form-dialog .contract-document .sales-header-fields .localized-date-input { position: relative; width: min(100%, var(--vygo-field-width)); min-width: 0; height: 36px; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; }
+.quotation-form-dialog .contract-document .localized-date-input > input[type='text'] { width: 100%; max-width: none; height: 35px; padding-right: 34px; border: 0; }
+.quotation-form-dialog .contract-document .localized-date-input > .localized-date-picker { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
+.quotation-form-dialog .contract-document .localized-date-input > button { position: absolute; top: 3px; right: 0; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; background: transparent; transform: none; }
+.quotation-form-dialog .contract-document .sales-header-fields { gap: 0 28px; padding-block: 10px 12px; }
+.quotation-form-dialog .sales-header-fields > .contract-quotation-source { grid-column: 2; }
+.quotation-form-dialog .sales-header-fields > .contract-description { grid-column: 1; display: block; }
+.quotation-form-dialog .contract-description > label { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: 10px; }
+.quotation-form-dialog .sales-header-fields > .contract-source-reference { grid-column: 1 / -1; }
+.contract-source-reference > div { display: flex; flex-wrap: wrap; gap: 8px 16px; min-width: 0; }
+.contract-source-reference a { overflow-wrap: anywhere; }
+/* Fulfillment forms share VYGO field sizes and label alignment with orders. */
+.quotation-form-dialog .issue-document > .sales-notice { flex-shrink: 0; margin: 0; padding: 10px 24px; border: 0; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0; background: var(--rfq-form-surface); color: var(--vygo-muted); font-size: 12px; line-height: 1.6; }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) [data-field-size='text'] { --vygo-field-width: var(--vygo-field-width-text); }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) [data-field-size='standard'] { --vygo-field-width: var(--vygo-field-width-standard); }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) [data-field-size='code'] { --vygo-field-width: var(--vygo-field-width-code); }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) [data-field-size='short'] { --vygo-field-width: var(--vygo-field-width-short); }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-header-fields > :is(label, div) { grid-template-columns: 160px minmax(0, 1fr); }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-header-fields > div > strong { width: min(100%, var(--vygo-field-width-text)); }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-header-fields .localized-datetime-input { width: min(100%, var(--vygo-field-width)); }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-tabs { flex-wrap: nowrap; overflow-x: auto; }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-tabs button { flex-shrink: 0; white-space: nowrap; }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-toolbar:empty { display: none; }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-grid :is(input, select, .buyer-code-lookup) { max-width: 100%; }
+.quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-grid :is(td, th):nth-child(7) { min-width: 140px; }
+.quotation-form-dialog .receipt-document .sales-grid :is(td, th):nth-child(9) { min-width: 140px; }
+.payment-details h4 { margin: 0 0 10px; font-size: 14px; }
+.payment-details p { max-width: 640px; margin: 0; color: var(--vygo-muted); font-size: 13px; line-height: 1.7; }
+.payment-summary dd { color: var(--vygo-brand); font-size: 18px; font-weight: 600; }
 @media (max-width: 900px) {
+  .quotation-form-dialog .sales-header-fields > .contract-quotation-source { grid-column: 1; }
   .quotation-form-dialog .sales-header-fields { max-height: min(320px, 40dvh); overflow-y: auto; scrollbar-width: none; }
   .quotation-form-dialog .sales-header-fields::-webkit-scrollbar { display: none; }
   .quotation-form-dialog .sales-header-fields > :is(label, div) { grid-template-columns: 150px minmax(0, 1fr); }
   .quotation-form-dialog .quotation-description > label { grid-template-columns: 150px minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  .quotation-form-dialog .order-document .sales-header-fields > :is(label, div) { grid-template-columns: minmax(0, 1fr); }
+  .quotation-form-dialog .contract-description > label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-header-fields > :is(label, div) { grid-template-columns: minmax(0, 1fr); }
+  .quotation-form-dialog :is(.contract-document, .order-document) .sales-header-fields > :is(label, div) { grid-template-columns: minmax(0, 1fr); }
   .sales-attachment-list { overflow-x: auto; }
   .sales-attachment-list table { min-width: 480px; }
   .quotation-form-dialog .sales-header-fields > :is(label, div), .quotation-form-dialog .sales-tab-content > label:not(.sales-check) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
@@ -118,7 +165,6 @@
   .quotation-summary dl { width: 100%; }
   .quotation-totals .sales-footer-actions { padding-inline: 16px; }
   .quotation-send-fields { padding-inline: 16px; }
-  .quotation-send-fields > label:not(.sales-check) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .quotation-form-dialog .is-editing .quotation-totals { position: static; }
   .quotation-form-dialog .is-editing .sales-header-fields { position: static; max-height: none; overflow: visible; }
   .quotation-form-dialog .is-editing .sales-tabs { top: 0; }

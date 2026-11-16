@@ -28,10 +28,13 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
         if (withPolicy) db.Add(new MarketplaceCommissionPolicy { SellerId = seller.Id, Rate = 0, Terms = "Explicit free test policy", CreatedBy = seller.Id, CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-1), AcceptedAt = DateTimeOffset.UtcNow.AddMinutes(-1) });
         await db.SaveChangesAsync(); return (seller.Id, buyer.Id, rfq.Id);
     }
-    private static SaveSalesRequest Input(Guid rfq, SalesDocumentResponse? source = null, string kind = "Quotation", decimal? quantity = null, Guid? key = null) => new()
+    private static SaveSalesRequest Input(Guid rfq, SalesDocumentResponse? source = null, string kind = "Quotation", decimal? quantity = null, Guid? key = null,
+        DateOnly? effectiveFrom = null, DateOnly? effectiveUntil = null) => new()
     {
         RfqId = rfq, Kind = kind, SourceId = source?.Id, RequestKey = key ?? Guid.NewGuid(), Currency = "VND", Market = "Domestic",
         ValidUntil = DateTimeOffset.UtcNow.AddDays(7), Destination = "Binh Duong warehouse", PaymentTerms = "30% deposit, balance on receipt", ExternalReference = $"ERP-{Guid.NewGuid():N}", Issuer = "External ERP",
+        EffectiveFrom = kind == "Contract" ? effectiveFrom ?? DateOnly.FromDateTime(DateTime.UtcNow) : null,
+        EffectiveUntil = kind == "Contract" ? effectiveUntil : null,
         PaidAmount = kind == "Payment" ? 100 : 0, InternalNotes = "PRIVATE COST AND MARGIN",
         Lines = [new() { SourceLineId = source?.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = quantity ?? source?.Lines[0].Quantity ?? 10, UnitPrice = 1000,
             TaxTreatment = "NotDeclared", AcceptedQuantity = kind == "Receipt" ? quantity ?? source!.Lines[0].Quantity : 0 }]
@@ -39,7 +42,7 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
     private Task<SalesDocumentResponse> Create(Guid actor, SaveSalesRequest input) => Call(s => s.SaveAsync(actor, null, input, default));
     private Task<SalesDocumentResponse> Act(Guid actor, SalesDocumentResponse d, string action, string message = "Reviewed and confirmed", Guid? key = null, Guid? hold = null) => Call(s => s.ActAsync(actor, d.Id, new() { RequestKey = key ?? Guid.NewGuid(), ExpectedVersion = d.Version, Action = action, Message = message, HoldId = hold }, default));
     private async Task<SalesDocumentResponse> Approved(Guid seller, SalesDocumentResponse d)
-    { d = await Act(seller, d, "Submit"); return await Act(seller, d, "Approve"); }
+    { return await Act(seller, d, "Submit"); }
     private async Task<SalesDocumentResponse> Quote((Guid Seller, Guid Buyer, Guid Rfq) f)
     { var q = await Approved(f.Seller, await Create(f.Seller, Input(f.Rfq))); q = await Act(f.Seller, q, "Publish"); return await Act(f.Buyer, q, "Accept"); }
     private async Task<SalesDocumentResponse> Order((Guid Seller, Guid Buyer, Guid Rfq) f)
@@ -48,15 +51,14 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
     { var e = await Assert.ThrowsAsync<TradeException>(task); Assert.Equal(code, e.Code); }
 
     [Fact]
-    public async Task FullWorkflow_SeparatesApproval_Acceptance_Delivery_Receipt_Invoice_AndMoney()
+    public async Task FullWorkflow_SeparatesAcceptance_Delivery_Receipt_Invoice_AndMoney()
     {
         var f = await Seed(); var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery", 4)), "Confirm");
-        var receipt = await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, delivery, "Receipt", 3)), "Confirm");
+        var receipt = await LegacyReceipt(f.Buyer, Input(f.Rfq, delivery, "Receipt", 3));
         Assert.Equal(3, receipt.Lines[0].AcceptedQuantity);
-        var issue = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, delivery, "Issue", 4)), "Confirm");
-        var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, issue, "Invoice", 4)), "Confirm");
-        var payment = await Create(f.Buyer, Input(f.Rfq, invoice, "Payment"));
+        var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, delivery, "Invoice", 4)), "Confirm");
+        var payment = await DeclaredPayment(f.Buyer, Input(f.Rfq, invoice, "Payment"));
         Assert.DoesNotContain("Confirm", payment.AllowedActions);
         await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Buyer, payment, "Confirm"));
         payment = await Act(f.Seller, await Call(s => s.GetAsync(f.Seller, payment.Id, default)), "Confirm");
@@ -64,7 +66,7 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
         invoice = await Call(s => s.GetAsync(f.Buyer, invoice.Id, default)); Assert.Equal(100, invoice.Paid);
         order = await Call(s => s.GetAsync(f.Seller, order.Id, default)); Assert.Equal(4, order.Lines[0].Delivered); Assert.Equal(3, order.Lines[0].Received); Assert.Equal(3, order.Lines[0].Accepted);
         await Error("SOURCE_QUANTITY_EXCEEDED", () => Create(f.Seller, Input(f.Rfq, order, "Delivery", 7)));
-        await Error("SOURCE_ROUTE_CONFLICT", () => Create(f.Seller, Input(f.Rfq, order, "Issue", 1)));
+        await Error("SOURCE_UNAVAILABLE", () => Create(f.Seller, Input(f.Rfq, order, "Issue", 1)));
     }
     [Fact]
     public async Task Quotes_ArePrivateUntilPublished_AndCannotBeChangedByBuyerOrOutsider()
@@ -81,20 +83,16 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
         var list = await Call(s => s.ListAsync(Guid.NewGuid(), null, null, null, 1, default)); Assert.Empty(list.Items);
     }
     [Fact]
-    public async Task Idempotency_Version_AndSimultaneousConversion_ProtectTheSource()
+    public async Task IdempotencyAndVersion_ProtectCommands_WhileConcurrentOrdersAreAllowed()
     {
         var f = await Seed(); var input = Input(f.Rfq); var q = await Create(f.Seller, input);
         Assert.Equal(q.Id, (await Create(f.Seller, input)).Id);
         await Error("REQUEST_KEY_REUSED", () => Create(f.Seller, Input(f.Rfq, key: input.RequestKey, quantity: 2)));
         var submitted = await Act(f.Seller, q, "Submit");
         await Error("REQUEST_CHANGED", () => Act(f.Seller, q, "Approve"));
-        q = await Act(f.Seller, submitted, "Approve"); q = await Act(f.Seller, q, "Publish"); q = await Act(f.Buyer, q, "Accept");
-        async Task<bool> Convert()
-        {
-            try { await Create(f.Seller, Input(f.Rfq, q, "Order", 4)); return true; }
-            catch (TradeException e) { Assert.Equal("QUOTATION_ALREADY_CONVERTED", e.Code); return false; }
-        }
-        var results = await Task.WhenAll(Convert(), Convert()); Assert.Single(results, x => x);
+        q = await Act(f.Seller, submitted, "Publish"); q = await Act(f.Buyer, q, "Accept");
+        var results = await Task.WhenAll(Create(f.Seller, Input(f.Rfq, q, "Order", 10)), Create(f.Seller, Input(f.Rfq, q, "Order", 10)));
+        Assert.NotEqual(results[0].Id, results[1].Id);
         await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Seller, q, "Revise"));
     }
     [Fact]
@@ -159,7 +157,7 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
             Assert.False(request.IsBuyer); Assert.DoesNotContain("CreateQuotation", request.AllowedActions); Assert.Equal(q.Id, request.QuotationId);
         }
         await Error("SALES_ACTION_FORBIDDEN", () => Act(person, q, "Approve"));
-        q = await Act(f.Seller, q, "Approve"); Assert.Equal("Approved", q.State);
+        Assert.Equal("Approved", q.State); Assert.DoesNotContain(q.Approvals, x => x.Active);
     }
     [Fact]
     public async Task Attachments_RespectDocumentVisibility_AndInternalScope()
@@ -183,10 +181,10 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
             await scope.ServiceProvider.GetRequiredService<VygoDbContext>().Set<SalesDocument>().Where(x => x.Id == quote.Id).ExecuteUpdateAsync(x => x.SetProperty(d => d.ValidUntil, DateTimeOffset.UtcNow.AddDays(-1)));
         var order = await Approved(f.Seller, await Create(f.Seller, Input(f.Rfq, contract, "Order", 4))); order = await Act(f.Buyer, order, "Accept");
         var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice", 4)), "Confirm");
-        await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, invoice, "Receipt", 4)), "Confirm");
+        await LegacyReceipt(f.Buyer, Input(f.Rfq, invoice, "Receipt", 4));
         await Error("INVOICE_BALANCE_REMAINS", () => Act(f.Seller, invoice, "Close"));
         order = await Act(f.Seller, order, "Close"); order = await Act(f.Buyer, await Call(s => s.GetAsync(f.Buyer, order.Id, default)), "Close");
-        var payment = await Create(f.Buyer, Input(f.Rfq, invoice, "Payment")); payment = await Act(f.Seller, await Call(s => s.GetAsync(f.Seller, payment.Id, default)), "Confirm");
+        var payment = await DeclaredPayment(f.Buyer, Input(f.Rfq, invoice, "Payment")); payment = await Act(f.Seller, await Call(s => s.GetAsync(f.Seller, payment.Id, default)), "Confirm");
         Assert.Equal("Confirmed", payment.State);
     }
     [Fact]
@@ -198,7 +196,7 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
     [InlineData("Sequential")]
     [InlineData("All")]
     [InlineData("Any")]
-    public async Task ApprovalRouting_EnforcesSequence_AndParallelCompletion(string mode)
+    public async Task InternalApprovalRouting_IsIgnored_AndSubmissionIsDirect(string mode)
     {
         var f = await Seed(); var staff = Guid.NewGuid();
         using (var scope = factory.Services.CreateScope())
@@ -209,19 +207,11 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
             await db.SaveChangesAsync();
         }
         var q = await Create(f.Seller, new SaveSalesRequest { RfqId = f.Rfq, RequestKey = Guid.NewGuid(), ApprovalMode = mode, ApproverIds = [f.Seller, staff],
-            ValidUntil = DateTimeOffset.UtcNow.AddDays(2), Destination = "Warehouse", PaymentTerms = "On delivery", Lines = [new() { Name = "Coffee", Quantity = 10, UnitPrice = 1000 }] });
+            ValidUntil = DateTimeOffset.UtcNow.AddDays(2), Destination = "Warehouse", PaymentTerms = "On delivery", Lines = [new() { Name = "Coffee", Quantity = 10, UnitPrice = 1000, TaxTreatment = "NotDeclared" }] });
         q = await Act(f.Seller, q, "Submit");
-        if (mode == "Sequential")
-        {
-            await Error("SALES_ACTION_FORBIDDEN", () => Act(staff, q, "Approve"));
-            q = await Act(f.Seller, q, "Approve"); Assert.Equal("PendingApproval", q.State);
-            q = await Act(staff, await Call(s => s.GetAsync(staff, q.Id, default)), "Approve");
-        }
-        else
-        {
-            q = await Act(staff, await Call(s => s.GetAsync(staff, q.Id, default)), "Approve");
-            if (mode == "All") { Assert.Equal("PendingApproval", q.State); q = await Act(f.Seller, await Call(s => s.GetAsync(f.Seller, q.Id, default)), "Approve"); }
-        }
+        Assert.DoesNotContain("Approve", q.AllowedActions);
+        Assert.DoesNotContain("Return", q.AllowedActions);
+        await Error("SALES_ACTION_FORBIDDEN", () => Act(staff, q, "Approve"));
         Assert.Equal("Approved", q.State); Assert.DoesNotContain(q.Approvals, x => x.Active);
     }
 }

@@ -107,7 +107,7 @@ public sealed class TradeException(string code, int status = 400) : Exception(co
     public int Status { get; } = status;
 }
 public sealed record RfqColumnFilters(string? Number = null, string? Partner = null, string? Subject = null,
-    DateTimeOffset? CreatedFrom = null, DateTimeOffset? CreatedBefore = null, string? Item = null);
+    DateTimeOffset? CreatedFrom = null, DateTimeOffset? CreatedBefore = null, string? Item = null, string? Currency = null);
 
 public interface ITradeService
 {

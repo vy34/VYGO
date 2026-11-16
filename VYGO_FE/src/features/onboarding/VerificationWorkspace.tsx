@@ -1,3 +1,4 @@
+import '../../shared/styles/page-titles.css'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import SellerDocumentsEditor from './SellerDocumentsEditor'
@@ -10,6 +11,7 @@ import type { SellerAttachment } from './sellerOnboarding'
 import type { VerificationCase } from './onboardingApi'
 import DocumentPreview from './DocumentPreview'
 import CertificateReviewPanel from './CertificateReviewPanel'
+import { normalizeTableSearch } from '../../shared/components/tableSearch'
 import { certificateError, readyForL2 } from './certificateVerification'
 
 const statusText: Record<string, [string, string]> = {
@@ -80,6 +82,9 @@ export default function VerificationWorkspace({ admin = false, showUpdateAction 
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)
   const [selected, setSelected] = useState('')
+  const [adminTab, setAdminTab] = useState<'pending' | 'history'>('pending')
+  const [historyCompany, setHistoryCompany] = useState('')
+  const [historySearch, setHistorySearch] = useState('')
   const [filter, setFilter] = useState(admin ? 'Submitted' : 'all')
   useEffect(() => {
     const controller = new AbortController()
@@ -89,29 +94,65 @@ export default function VerificationWorkspace({ admin = false, showUpdateAction 
       .catch(() => { if (!controller.signal.aborted) setState('error') })
     return () => controller.abort()
   }, [admin, attempt])
-  const visible = cases.filter(c => filter === 'all' || c.status === filter)
-  const current = visible.find(c => c.id === selected) ?? visible[0]
+  const pendingCount = cases.filter(c => c.status === 'Submitted').length
+  const historyCount = new Set(cases.filter(c => c.status !== 'Submitted').map(c => c.sellerProfileId)).size
+  const visible = cases.filter(c => (!admin || (adminTab === 'pending' ? c.status === 'Submitted' : c.status !== 'Submitted')) && (filter === 'all' || c.status === filter))
+  const isHistory = admin && adminTab === 'history'
+  const companies = new Map<string, VerificationCase[]>()
+  if (isHistory) for (const submission of visible) {
+    const companyCases = companies.get(submission.sellerProfileId) ?? []
+    companyCases.push(submission)
+    companies.set(submission.sellerProfileId, companyCases)
+  }
+  const companyCases = companies.get(historyCompany) ?? []
+  const matchingCompanies = [...companies.entries()].filter(([, submissions]) => normalizeTableSearch(`${submissions[0].companyName} ${submissions[0].snapshot.company.taxId}`).includes(normalizeTableSearch(historySearch)))
+  const current = isHistory ? companyCases.find(c => c.id === selected) : visible.find(c => c.id === selected) ?? visible[0]
   const label = (status: string) => statusText[status]?.[vi ? 0 : 1] ?? status
   const actionLabel = (action: string, system: boolean) => ({ Approve: vi ? (system ? 'Cấp tự động' : 'Duyệt') : (system ? 'Automatic grant' : 'Approved'), Reject: vi ? 'Từ chối' : 'Rejected', RequestChanges: vi ? 'Yêu cầu bổ sung' : 'Changes requested', Revoke: vi ? 'Thu hồi' : 'Revoked', Expire: vi ? 'Hết hiệu lực' : 'Expired' })[action] ?? action
-  return <section className="verification-workspace" aria-labelledby="verification-heading">{admin ? <div className="verification-intro"><h2 id="verification-heading">{vi ? 'Thẩm định hồ sơ người bán' : 'Seller verification reviews'}</h2><p>{vi ? 'Đối chiếu bản gốc và ghi rõ nguồn kiểm tra trước khi duyệt L1. Chỉ duyệt L2 sau khi L1 của cùng bộ giấy tờ được duyệt và chứng nhận đã được kiểm tra.' : 'Review originals and record your sources before approving L1. L2 requires approval of the same L1 evidence and certificate reviews.'}</p></div> : <VerificationCover level={state === 'ready' ? trustLevel : null} vi={vi} />}
+  return <section className="verification-workspace" aria-labelledby="verification-heading">{admin ? <div className="verification-intro"><h2 id="verification-heading" className="workspace-page-title"><OverviewIcon name="shield" size={22} />{vi ? 'Thẩm định hồ sơ người bán' : 'Seller verification reviews'}</h2></div> : <VerificationCover level={state === 'ready' ? trustLevel : null} vi={vi} />}
     {!admin && user && (documentsOpen || editingDocuments) && <SellerDocumentsEditor key={user.id} user={user}
       onClose={() => { setEditingDocuments(false); onDocumentsClose?.() }}
       onSubmitted={() => { setEditingDocuments(false); onDocumentsClose?.(); setSubmitted(true); setFilter('all'); setSelected(''); setAttempt(value => value + 1) }} />}
     {submitted && <p className="verification-submit-success" role="status"><OverviewIcon name="check" size={18} /><span>{vi ? 'Đã gửi hồ sơ xét duyệt.' : 'Documents submitted for review.'}</span></p>}
+    {admin && <nav className="verification-tabs" aria-label={vi ? 'Nhóm hồ sơ thẩm định' : 'Verification groups'}>
+      {(['pending', 'history'] as const).map(tab => <button key={tab} type="button" aria-pressed={adminTab === tab} onClick={() => { setAdminTab(tab); setFilter(tab === 'pending' ? 'Submitted' : 'all'); setSelected(''); setHistoryCompany('') }}>
+        {tab === 'pending' ? (vi ? 'Chờ thẩm định' : 'Pending reviews') : (vi ? 'Lịch sử' : 'History')}
+        {state === 'ready' && <span>{tab === 'pending' ? pendingCount : historyCount}</span>}
+      </button>)}
+    </nav>}
     <div className="verification-toolbar"><div className="setup-summary-actions">
-      <label><OverviewIcon name="filter" size={15} /><span className="verification-filter-label">{vi ? 'Trạng thái' : 'Status'}</span><select aria-label={vi ? 'Lọc theo trạng thái' : 'Filter by status'} value={filter} onChange={e => setFilter(e.target.value)}><option value="all">{vi ? 'Tất cả trạng thái' : 'All statuses'}</option>{Object.keys(statusText).map(status => <option key={status} value={status}>{label(status)}</option>)}</select></label>
+      {(!admin || adminTab === 'history') && <label><OverviewIcon name="filter" size={15} /><span className="verification-filter-label">{vi ? 'Trạng thái' : 'Status'}</span><select aria-label={vi ? 'Lọc theo trạng thái' : 'Filter by status'} value={filter} onChange={e => { setFilter(e.target.value); setSelected('') }}><option value="all">{vi ? 'Tất cả trạng thái' : 'All statuses'}</option>{Object.keys(statusText).filter(status => !admin || status !== 'Submitted').map(status => <option key={status} value={status}>{label(status)}</option>)}</select></label>}
       <button className="verification-refresh" type="button" aria-label={vi ? 'Làm mới hồ sơ' : 'Refresh submissions'} title={vi ? 'Làm mới hồ sơ' : 'Refresh submissions'} disabled={state === 'loading'} onClick={() => setAttempt(v => v + 1)}><OverviewIcon name="refresh" size={17} /></button>
       {!admin && showUpdateAction && <button type="button" className="verification-update-button" aria-expanded={documentsOpen || editingDocuments} aria-controls="verification-document-editor" onClick={() => { setSubmitted(false); setEditingDocuments(true) }}><OverviewIcon name="edit" size={16} />{vi ? 'Cập nhật giấy tờ' : 'Update documents'}</button>}
-    </div></div>
+    </div>
+      {isHistory && !companyCases.length && <div className="verification-history-search"><label><OverviewIcon name="search" size={17} /><input type="search" maxLength={200} value={historySearch} onChange={e => setHistorySearch(e.target.value)} aria-label={vi ? 'Tìm công ty hoặc mã số thuế' : 'Search company or tax ID'} placeholder={vi ? 'Tìm công ty hoặc mã số thuế…' : 'Search company or tax ID…'} /></label>{state === 'ready' && <span>{matchingCompanies.length} {vi ? 'công ty' : 'companies'}</span>}</div>}
+    </div>
 
     {state === 'loading' && <p className="verification-message" role="status">{vi ? 'Đang tải hồ sơ…' : 'Loading submissions…'}</p>}
     {state === 'error' && <p className="onboarding-submit-error" role="alert">{vi ? 'Không tải được hồ sơ. Dùng nút Làm mới để thử lại.' : 'Could not load submissions. Use Refresh to retry.'}</p>}
-    {state === 'ready' && !visible.length && <div className="verification-empty"><OverviewIcon name="document" size={30} /><h3>{vi ? 'Chưa có hồ sơ ở trạng thái này' : 'No submissions with this status'}</h3><p>{vi ? 'Chọn trạng thái khác hoặc cập nhật giấy tờ để gửi hồ sơ xác minh.' : 'Choose another status or update your documents to submit for verification.'}</p></div>}
-    {state === 'ready' && current && <div className="verification-layout"><aside className="verification-sidebar"><div className="verification-list" aria-label={vi ? 'Danh sách hồ sơ' : 'Submissions'}>{visible.map(c => <button key={c.id} type="button" className={c.id === current.id ? 'is-selected' : ''} aria-pressed={c.id === current.id} onClick={() => setSelected(c.id)}><span className="verification-entry-date"><time dateTime={c.createdAt}>{new Date(c.createdAt).toLocaleDateString(locale)}</time></span>{admin && <strong>{c.companyName}</strong>}{c.requestedLevel >= 2 ? <SubmissionCertificates submission={c} vi={vi} /> : !admin && <strong>{vi ? 'Xác minh pháp lý' : 'Legal verification'}</strong>}<span className="verification-list-level"><span className="verification-entry-level">L{c.requestedLevel}</span><span className={`verification-status is-${c.status.toLowerCase()}`}>{label(c.status)}</span></span></button>)}</div></aside><article className="verification-detail" key={current.id + current.version}>
+    {state === 'ready' && !visible.length && <div className="verification-empty"><OverviewIcon name="document" size={30} /><h3>{admin && adminTab === 'pending' ? (vi ? 'Không có hồ sơ chờ thẩm định' : 'No submissions awaiting review') : admin && filter === 'all' ? (vi ? 'Chưa có lịch sử thẩm định' : 'No review history yet') : (vi ? 'Chưa có hồ sơ ở trạng thái này' : 'No submissions with this status')}</h3><p>{admin ? adminTab === 'pending' ? (vi ? 'Mở tab Lịch sử để xem lại hồ sơ đã xử lý.' : 'Open History to revisit processed submissions.') : filter === 'all' ? (vi ? 'Hồ sơ sau khi xử lý sẽ xuất hiện tại đây để tra cứu lại tài liệu và kết quả.' : 'Processed submissions will appear here with their documents and decisions.') : (vi ? 'Chọn trạng thái khác để xem lại hồ sơ đã xử lý.' : 'Choose another status to revisit processed submissions.') : (vi ? 'Chọn trạng thái khác hoặc cập nhật giấy tờ để gửi hồ sơ xác minh.' : 'Choose another status or update your documents to submit for verification.')}</p></div>}
+    {state === 'ready' && isHistory && visible.length > 0 && <div className="verification-company-history">
+      {!companyCases.length ? <>
+        <div className="verification-history-table-scroll"><table className="verification-companies-table" aria-label={vi ? 'Lịch sử thẩm định theo công ty' : 'Review history by company'}>
+        <colgroup><col style={{ width: '32%' }} /><col style={{ width: '16%' }} /><col style={{ width: '8%' }} /><col style={{ width: '14%' }} /><col style={{ width: '18%' }} /><col style={{ width: '12%' }} /></colgroup>
+        <thead><tr><th>{vi ? 'Công ty' : 'Company'}</th><th>{vi ? 'Mã số thuế' : 'Tax ID'}</th><th>{vi ? 'Số hồ sơ' : 'Cases'}</th><th>{vi ? 'Gửi gần nhất' : 'Last submitted'}</th><th>{vi ? 'Kết quả gần nhất' : 'Latest result'}</th><th>{vi ? 'Thao tác' : 'Action'}</th></tr></thead>
+        <tbody>{matchingCompanies.map(([id, submissions]) => {
+          const latest = submissions[0]
+          return <tr key={id}><td><strong>{latest.companyName}</strong></td><td>{latest.snapshot.company.taxId || '—'}</td><td>{submissions.length}</td><td><time dateTime={latest.createdAt}>{new Date(latest.createdAt).toLocaleDateString(locale)}</time></td><td><span className={`verification-status is-${latest.status.toLowerCase()}`}>{label(latest.status)}</span></td><td><button type="button" onClick={() => { setHistoryCompany(id); setSelected('') }} aria-label={`${vi ? 'Xem lịch sử' : 'View history'}: ${latest.companyName}`}>{vi ? 'Xem lịch sử' : 'View history'}</button></td></tr>
+        })}{!matchingCompanies.length && <tr><td colSpan={6} className="verification-table-empty" role="status">{vi ? 'Không tìm thấy công ty phù hợp.' : 'No matching companies.'}</td></tr>}</tbody>
+      </table></div></> : <>
+        <div className="verification-company-heading"><button type="button" onClick={() => { setHistoryCompany(''); setSelected('') }}>{vi ? '← Danh sách công ty' : '← Company list'}</button><h3>{companyCases[0].companyName}</h3><span>{companyCases[0].snapshot.company.taxId || '—'}</span></div>
+        <div className="verification-history-table-scroll"><table aria-label={vi ? 'Hồ sơ của công ty' : 'Company submissions'}><thead><tr><th>{vi ? 'Ngày gửi' : 'Submitted'}</th><th>{vi ? 'Mã hồ sơ' : 'Case ID'}</th><th>{vi ? 'Nội dung' : 'Documents'}</th><th>{vi ? 'Đề nghị cấp' : 'Requested level'}</th><th>{vi ? 'Kết quả' : 'Result'}</th><th>{vi ? 'Chi tiết' : 'Details'}</th></tr></thead>
+          <tbody>{companyCases.map(c => <tr key={c.id} className={c.id === selected ? 'is-selected' : undefined}><td><time dateTime={c.createdAt}>{new Date(c.createdAt).toLocaleString(locale)}</time></td><td>#{c.id.slice(0, 8).toUpperCase()}</td><td>{c.requestedLevel >= 2 ? <SubmissionCertificates submission={c} vi={vi} /> : (vi ? 'Giấy tờ pháp lý' : 'Legal documents')}</td><td>L{c.requestedLevel}</td><td><span className={`verification-status is-${c.status.toLowerCase()}`}>{label(c.status)}</span></td><td><button type="button" aria-pressed={c.id === selected} aria-label={`${vi ? 'Xem hồ sơ' : 'View submission'} #${c.id.slice(0, 8).toUpperCase()}`} onClick={() => setSelected(c.id)}>{vi ? 'Xem hồ sơ' : 'View submission'}</button></td></tr>)}</tbody>
+        </table></div>
+      </>}
+    </div>}
+    {state === 'ready' && current && <div className={`verification-layout${isHistory ? ' verification-history-detail' : ''}`}>{!isHistory && <aside className="verification-sidebar"><div className="verification-list" aria-label={vi ? 'Danh sách hồ sơ' : 'Submissions'}>{visible.map(c => <button key={c.id} type="button" className={c.id === current.id ? 'is-selected' : ''} aria-pressed={c.id === current.id} onClick={() => setSelected(c.id)}><span className="verification-entry-date"><time dateTime={c.createdAt}>{new Date(c.createdAt).toLocaleDateString(locale)}</time></span>{admin && <strong>{c.companyName}</strong>}{c.requestedLevel >= 2 ? <SubmissionCertificates submission={c} vi={vi} /> : !admin && <strong>{vi ? 'Xác minh pháp lý' : 'Legal verification'}</strong>}<span className="verification-list-level"><span className="verification-entry-level">L{c.requestedLevel}</span><span className={`verification-status is-${c.status.toLowerCase()}`}>{label(c.status)}</span></span></button>)}</div></aside>}<article className="verification-detail" key={current.id + current.version}>
       <header className="verification-detail-heading"><div><p className="verification-case-id">{vi ? 'Hồ sơ' : 'Case'} #{current.id.slice(0, 8).toUpperCase()}<span className="verification-requested-level">{vi ? 'Đề nghị cấp' : 'Requested'} L{current.requestedLevel}</span></p><h3>{admin ? current.companyName : current.requestedLevel >= 2 ? (current.snapshot.certificates.map(c => c.name.trim()).filter(Boolean).join(' · ') || (vi ? 'Xác minh chứng nhận' : 'Certificate verification')) : (vi ? 'Xác minh pháp lý' : 'Legal verification')}</h3><p className="verification-submitted-at">{vi ? 'Gửi ngày ' : 'Submitted '}{new Date(current.createdAt).toLocaleString(locale)}</p>
       <div className={`verification-case-state is-${current.status.toLowerCase()}`}><strong>{label(current.status)}</strong></div>
       {current.status === 'ChangesRequested' && <p className="verification-change-note">{vi ? 'Xem yêu cầu trong lịch sử xử lý và cập nhật giấy tờ để gửi lại.' : 'Read the feedback in the decision history and update your documents to resubmit.'}</p>}
       </div></header>
+      <div className={admin ? 'admin-review-layout' : undefined}><div className={admin ? 'admin-review-evidence' : undefined}>
       <section className="verification-detail-section verification-business-section">
       <h4 className="verification-section-title"><span className="verification-section-number" aria-hidden="true">01</span>{vi ? 'Thông tin doanh nghiệp' : 'Business details'}<OverviewIcon name="briefcase" size={20} /></h4>
       <dl className="verification-meta verification-facts"><div data-field-size="text"><dt>{vi ? 'Doanh nghiệp' : 'Business'}</dt><dd>{current.companyName}</dd></div><div data-field-size="code"><dt>{vi ? 'Mã số thuế' : 'Tax ID'}</dt><dd>{current.snapshot.company.taxId || '—'}</dd></div><div data-field-size="text"><dt>{vi ? 'Địa chỉ' : 'Address'}</dt><dd>{current.snapshot.company.address || '—'}</dd></div>{current.requestedLevel === 1 && current.validUntil && <div data-field-size="short"><dt>{vi ? 'Hiệu lực đến' : 'Evidence valid until'}</dt><dd>{new Date(current.validUntil).toLocaleDateString(locale, { timeZone: 'UTC' })}</dd></div>}</dl>
@@ -126,8 +167,9 @@ export default function VerificationWorkspace({ admin = false, showUpdateAction 
         <CertificateReviewPanel current={current} certificate={c} userId={user?.id ?? ''} admin={admin}
           evidenceButton={file => <EvidenceButton file={file} />} onSaved={next => setCases(values => values.map(value => value.id === next.id ? next : value))} />
       </div>)}
-      </div></section>
+      </div></section></div>
       {admin && (current.status === 'Submitted' || current.status === 'Approved') && current.snapshot.license?.id.split('/')[0] !== user?.id && <ReviewForm current={current} onSaved={() => setAttempt(v => v + 1)} />}
+      </div>
       {!!current.decisions.length && <><h4 className="verification-section-title">{vi ? 'Lịch sử xử lý' : 'Decision history'}</h4><ol className="verification-history">{current.decisions.map((d, index) => <li key={index}><strong>{d.actorType === 'System' ? (vi ? 'Hệ thống' : 'System') : 'Admin'} · {actionLabel(d.action, d.actorType === 'System')} · L{d.previousLevel} → L{d.resultingLevel}</strong><p>{d.actorType === 'System' && d.action === 'Approve' ? (vi ? 'Đã nhận đủ giấy tờ cơ bản, hệ thống tự động cấp L1.' : 'Basic documents received; L1 granted automatically.') : d.actorType === 'System' && d.action === 'Expire' ? (vi ? 'Chứng nhận đã hết hạn; cấp hiện tại được tính lại theo bằng chứng còn hiệu lực.' : 'A certificate expired. The current level was recalculated from remaining valid evidence.') : d.reason}</p>{admin && d.sourceNotes && <p>{d.sourceNotes}</p>}<time>{new Date(d.createdAt).toLocaleString(locale)}</time></li>)}</ol></>}
     </article></div>}
   </section>
@@ -144,6 +186,18 @@ function ReviewForm({ current, onSaved }: { current: VerificationCase; onSaved: 
   const [error, setError] = useState('')
   const [now] = useState(Date.now)
   const certificatesReady = current.requestedLevel === 1 || readyForL2(current, now)
+  const checksDone = checks.filter(Boolean).length
+  const reasonReady = reason.trim().length >= 10
+  const sourcesReady = sources.trim().length >= 10
+  const canSubmit = reasonReady && (action !== 'Approve' || (checksDone === 3 && sourcesReady && certificatesReady))
+  const outcomes = current.status === 'Approved'
+    ? [{ value: 'Revoke', label: vi ? 'Thu hồi cấp xác minh' : 'Revoke verification', hint: vi ? 'Hồ sơ không còn đáp ứng điều kiện.' : 'The submission no longer meets requirements.' }]
+    : [
+      { value: 'Approve', label: vi ? `Duyệt L${current.requestedLevel}` : `Approve L${current.requestedLevel}`, hint: vi ? 'Thông tin khớp, giấy tờ hợp lệ.' : 'Details match and documents are valid.' },
+      { value: 'RequestChanges', label: vi ? 'Yêu cầu bổ sung' : 'Request changes', hint: vi ? 'Cần thêm hoặc sửa giấy tờ để xét tiếp.' : 'More or corrected documents are needed.' },
+      { value: 'Reject', label: vi ? 'Từ chối' : 'Reject', hint: vi ? 'Hồ sơ không đáp ứng yêu cầu.' : 'The submission does not meet requirements.' },
+    ]
+  const selectedOutcome = outcomes.find(outcome => outcome.value === action)!
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
@@ -161,10 +215,11 @@ function ReviewForm({ current, onSaved }: { current: VerificationCase; onSaved: 
     } catch (error) { setError(error instanceof ApiError && error.status === 409 ? (vi ? 'Hồ sơ đã thay đổi. Làm mới để kiểm tra quyết định mới nhất.' : 'This submission changed. Refresh before making a decision.') : certificateError(error, vi)) }
     finally { setBusy(false) }
   }
-  return <form className="verification-review" noValidate onSubmit={event => { void submit(event) }}><fieldset className="onboarding-form-fields" disabled={busy}><label>{vi ? 'Quyết định' : 'Decision'}<select value={action} onChange={e => setAction(e.target.value)}>{(current.status === 'Approved' ? [['Revoke', vi ? 'Thu hồi cấp xác minh' : 'Revoke verification']] : [['Approve', vi ? `Duyệt L${current.requestedLevel}` : `Approve L${current.requestedLevel}`], ['RequestChanges', vi ? 'Yêu cầu bổ sung' : 'Request changes'], ['Reject', vi ? 'Từ chối' : 'Reject']]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-    {action === 'Approve' && <div className="verification-checks">{(vi ? ['Đã xem tài liệu gốc và đối chiếu nguồn cấp', 'Chủ thể trên giấy tờ khớp hồ sơ người bán', current.requestedLevel === 1 ? 'Giấy tờ còn hiệu lực, phù hợp loại hình người bán' : 'Chứng nhận còn hiệu lực, phù hợp sản phẩm / thị trường'] : ['Originals and issuer sources checked', 'Document identity matches the seller', current.requestedLevel === 1 ? 'Legal documents are current and appropriate for the seller type' : 'Certificates are current and relevant to the product / market']).map((label, index) => <label key={label}><input type="checkbox" checked={checks[index]} onChange={e => setChecks(v => v.map((value, i) => i === index ? e.target.checked : value))} />{label}</label>)}</div>}
-    <label>{vi ? 'Lý do / Nội dung gửi người bán *' : 'Reason / Feedback for the seller *'}<textarea value={reason} maxLength={2000} required minLength={10} rows={3} onChange={e => setReason(e.target.value)} /></label>
-    {action === 'Approve' && <label>{vi ? 'Nguồn kiểm tra và ghi chú nội bộ *' : 'Verification sources and internal notes *'}<textarea value={sources} maxLength={4000} required minLength={10} rows={3} onChange={e => setSources(e.target.value)} /></label>}
+  return <form className="verification-review admin-decision-panel" noValidate onSubmit={event => { void submit(event) }} aria-labelledby="admin-decision-title"><header><h4 id="admin-decision-title">{vi ? 'Kết quả thẩm định' : 'Review decision'}</h4><p>{vi ? 'Xem tài liệu bên cạnh trước khi ghi nhận.' : 'Review the documents alongside before saving.'}</p></header><fieldset className="onboarding-form-fields" disabled={busy}>
+    <fieldset className="admin-decision-options"><legend>{vi ? '1. Chọn kết quả' : '1. Choose an outcome'}</legend>{outcomes.map(outcome => <label key={outcome.value} data-selected={action === outcome.value}><input type="radio" name={`decision-${current.id}`} value={outcome.value} checked={action === outcome.value} onChange={() => { setAction(outcome.value); setError('') }} /><span><strong>{outcome.label}</strong><small>{outcome.hint}</small></span></label>)}</fieldset>
+    {action === 'Approve' && <fieldset className="verification-checks"><legend>{vi ? `2. Xác nhận đã kiểm tra (${checksDone}/3)` : `2. Confirm your checks (${checksDone}/3)`}</legend>{(vi ? ['Đã xem tài liệu gốc và đối chiếu nguồn cấp', 'Chủ thể trên giấy tờ khớp hồ sơ người bán', current.requestedLevel === 1 ? 'Giấy tờ còn hiệu lực, phù hợp loại hình người bán' : 'Chứng nhận còn hiệu lực, phù hợp sản phẩm / thị trường'] : ['Originals and issuer sources checked', 'Document identity matches the seller', current.requestedLevel === 1 ? 'Legal documents are current and appropriate for the seller type' : 'Certificates are current and relevant to the product / market']).map((label, index) => <label key={label}><input type="checkbox" checked={checks[index]} onChange={e => setChecks(v => v.map((value, i) => i === index ? e.target.checked : value))} /><span>{label}</span></label>)}</fieldset>}
+    <label className="admin-review-field" data-field-size="text"><span>{vi ? 'Nội dung gửi người bán' : 'Feedback for the seller'} <span aria-hidden="true">*</span></span><textarea value={reason} maxLength={2000} required minLength={10} rows={3} placeholder={vi ? 'Ghi kết quả và lý do cụ thể…' : 'Explain your decision…'} onChange={e => setReason(e.target.value)} /><small>{vi ? 'Người bán sẽ thấy nội dung này. Tối thiểu 10 ký tự.' : 'Visible to the seller. At least 10 characters.'}</small></label>
+    {action === 'Approve' && <label className="admin-review-field" data-field-size="text"><span>{vi ? 'Nguồn đối chiếu' : 'Verification sources'} <span aria-hidden="true">*</span></span><textarea value={sources} maxLength={4000} required minLength={10} rows={3} placeholder={vi ? 'Link tra cứu, đơn vị cấp và kết quả đối chiếu…' : 'Lookup URL, issuer and findings…'} onChange={e => setSources(e.target.value)} /><small>{vi ? 'Ghi chú nội bộ, tối thiểu 10 ký tự.' : 'Internal notes, at least 10 characters.'}</small></label>}
     {action === 'Approve' && !certificatesReady && <p role="status">{vi ? 'L2 chờ kết quả đối chiếu có bằng chứng cho tất cả chứng chỉ. Kết quả kiểm tra cần được ghi trong 30 ngày gần nhất và còn hiệu lực.' : 'L2 requires evidence-backed source reviews for all certificates, checked within the last 30 days and still valid.'}</p>}
-    {error && <p role="alert" className="onboarding-submit-error">{error}</p>}<button className="verification-decision-button" type="submit" disabled={busy || (action === 'Approve' && !certificatesReady)}>{busy ? (vi ? 'Đang ghi nhận…' : 'Saving…') : (vi ? 'Ghi nhận quyết định' : 'Record decision')}</button></fieldset></form>
+    {error && <p role="alert" className="onboarding-submit-error">{error}</p>}<div className="admin-decision-footer"><p role="status">{canSubmit ? (vi ? 'Đã đủ thông tin để ghi nhận.' : 'Ready to record your decision.') : (vi ? 'Cần hoàn tất: ' : 'Complete: ') + [action === 'Approve' && checksDone < 3 ? (vi ? `${3 - checksDone} mục kiểm tra` : `${3 - checksDone} checks`) : '', !reasonReady ? (vi ? 'nội dung gửi người bán' : 'seller feedback') : '', action === 'Approve' && !sourcesReady ? (vi ? 'nguồn đối chiếu' : 'source notes') : '', action === 'Approve' && !certificatesReady ? (vi ? 'xác minh chứng nhận' : 'certificate reviews') : ''].filter(Boolean).join(' · ')}</p><button className="verification-decision-button" type="submit" disabled={busy || !canSubmit} data-action={action}>{busy ? (vi ? 'Đang ghi nhận…' : 'Saving…') : selectedOutcome.label}</button></div></fieldset></form>
 }

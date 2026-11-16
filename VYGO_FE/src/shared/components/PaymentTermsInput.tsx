@@ -1,3 +1,4 @@
+import FilterableTable from './FilterableTable'
 import { useId, useRef, useState } from 'react'
 import { useLocale } from '../i18n/LocaleProvider'
 import OverviewIcon from './OverviewIcon'
@@ -22,7 +23,7 @@ export default function PaymentTermsInput({ value, onChange, readOnly = false }:
     <dialog ref={dialog} id={id} className="sales-page payment-terms-dialog" aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); close() }} onClick={event => event.stopPropagation()}>
       <header><h2 id={`${id}-title`}>{vi ? 'Danh mục thanh toán' : 'Payment terms catalogue'}</h2><button type="button" aria-label={vi ? 'Đóng danh mục thanh toán' : 'Close payment terms catalogue'} onClick={close}><OverviewIcon name="close" size={18} /></button></header>
       <div className="payment-terms-search"><OverviewIcon name="search" size={17} /><input autoFocus type="search" value={query} maxLength={200} aria-label={vi ? 'Tìm nhanh điều kiện thanh toán' : 'Search payment terms'} placeholder={vi ? 'Tìm nhanh theo mã hoặc tên' : 'Search code or name'} onChange={event => setQuery(event.target.value)} /></div>
-      <div className="payment-terms-table"><table><thead><tr><th>{vi ? 'Mã thanh toán' : 'Code'}</th><th>{vi ? 'Tên thanh toán' : 'Payment terms'}</th></tr></thead><tbody>{filtered.map(option => <tr key={option.code} onClick={event => { event.preventDefault(); event.stopPropagation(); choose(option.label) }}><td><button type="button" onClick={event => { event.preventDefault(); event.stopPropagation(); choose(option.label) }}>{option.code}</button></td><td>{option.label}</td></tr>)}</tbody></table>
+      <div className="payment-terms-table"><FilterableTable vi={vi} searchableColumns={[0, 1]}><thead><tr><th>{vi ? 'Mã thanh toán' : 'Code'}</th><th>{vi ? 'Tên thanh toán' : 'Payment terms'}</th></tr></thead><tbody>{filtered.map(option => <tr key={option.code} onClick={event => { event.preventDefault(); event.stopPropagation(); choose(option.label) }}><td><button type="button" onClick={event => { event.preventDefault(); event.stopPropagation(); choose(option.label) }}>{option.code}</button></td><td>{option.label}</td></tr>)}</tbody></FilterableTable>
         {!filtered.length && <p role="status">{vi ? 'Không tìm thấy điều kiện thanh toán.' : 'No matching payment terms.'}</p>}
       </div>
       <footer><span>{filtered.length} / {choices.length} {vi ? 'bản ghi' : 'records'}</span><button type="button" onClick={() => setQuery('')}><OverviewIcon name="refresh" size={14} />{vi ? 'Làm mới' : 'Refresh'}</button></footer>

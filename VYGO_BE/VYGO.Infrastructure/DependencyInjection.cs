@@ -30,6 +30,9 @@ public static class DependencyInjection
         services.AddScoped<VYGO.Application.Trade.IMarketplaceService, VYGO.Infrastructure.Trade.SalesService>();
         services.AddScoped<VYGO.Application.Trade.IMarketplaceOperations, VYGO.Infrastructure.Trade.SalesService>();
         services.AddHostedService<VYGO.Infrastructure.Trade.NoticeRetentionService>();
+        services.AddScoped<VYGO.Infrastructure.Catalog.ProductDigestService>();
+        services.AddHttpClient<VYGO.Infrastructure.Catalog.IProductDigestSender, VYGO.Infrastructure.Catalog.ResendProductDigestSender>(client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHostedService<VYGO.Infrastructure.Catalog.ProductDigestWorker>();
         services.AddScoped<VYGO.Application.Catalog.ICatalogService, VYGO.Infrastructure.Catalog.CatalogService>();
         services.AddScoped<VYGO.Application.Catalog.IProductExperienceService, VYGO.Infrastructure.Catalog.ProductExperienceService>();
         services.AddScoped<VYGO.Application.Catalog.ICatalogImageProcessor, VYGO.Infrastructure.Catalog.CatalogImageProcessor>();
@@ -38,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<VYGO.Application.Onboarding.IBusinessRegistryLookup, VYGO.Infrastructure.Onboarding.NationalBusinessRegistryLookup>();
         services.AddScoped<VYGO.Application.Onboarding.IBusinessDocumentVerifier, VYGO.Infrastructure.Onboarding.BusinessDocumentVerifier>();
         services.AddScoped<VYGO.Application.Onboarding.ICertificateVerificationService, VYGO.Infrastructure.Onboarding.CertificateVerificationService>();
+        services.AddScoped<VYGO.Application.Onboarding.IVerificationSourceService, VYGO.Infrastructure.Onboarding.VerificationSourceService>();
         services.AddDataProtection();
         services.AddIdentityCore<ApplicationUser>(options =>
         {

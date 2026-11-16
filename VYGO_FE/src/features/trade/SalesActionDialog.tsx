@@ -1,24 +1,24 @@
-import { useEffect, useId, useRef } from 'react'
+import { useLayoutEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import OverviewIcon from '../../shared/components/OverviewIcon'
 import { useLocale } from '../../shared/i18n/LocaleProvider'
 import './sales-action-dialog.css'
 
-export default function SalesActionDialog({ modal, label, busy, onClose, children }: {
-  modal: boolean; label: string; busy: boolean; onClose: () => void; children: ReactNode
+export default function SalesActionDialog({ modal, label, busy, onClose, children, compact = false }: {
+  modal: boolean; label: string; busy: boolean; onClose: () => void; children: ReactNode; compact?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const { locale } = useLocale()
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!modal) return
     const element = dialog.current!
     element.showModal()
     return () => element.close()
   }, [modal])
   if (!modal) return <>{children}</>
-  return createPortal(<dialog ref={dialog} className="sales-page sales-action-dialog" aria-labelledby={titleId}
+  return createPortal(<dialog ref={dialog} className={`sales-page sales-action-dialog${compact ? ' is-compact' : ''}`} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); event.stopPropagation(); if (!busy) onClose() }}
     onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!busy) onClose() }

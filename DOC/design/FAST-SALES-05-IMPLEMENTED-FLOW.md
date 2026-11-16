@@ -1,5 +1,9 @@
 # Luồng vận hành RFQ – bán hàng hiện đã triển khai
 
+**Cập nhật 16/11/2026 — bỏ lập phiếu nhận hàng bên Buyer:** không tạo mới `Receipt`, không yêu cầu nhận/kiểm hàng để hoàn tất và không tự ghi nhận lượng đã nhận. Luồng chuẩn là đơn hàng → giao hàng → thanh toán → hai bên xác nhận hoàn tất. Phiếu nhận hàng cũ giữ nguyên để tra cứu/đối soát; phiếu chưa gửi được hủy và không chặn hoàn tất. Khi cả hai bên hoàn tất, hệ thống chốt lượng giao trừ lượng trả cho lịch sử mua hàng.
+
+**Cập nhật 16/11/2026 — bỏ bước phiếu xuất bán:** luồng chuẩn đi từ đơn hàng sang giao hàng, Buyer nhận/kiểm hàng, ghi nhận thanh toán và hai bên hoàn tất. Không tạo mới phiếu xuất bán (`Issue`); nếu cần hóa đơn tham chiếu, Seller có thể lập trực tiếp từ đơn hoặc giao hàng. Phiếu xuất bán cũ đã xác nhận vẫn được giữ và đối soát như trước; phiếu chưa gửi chỉ còn thao tác trao đổi/hủy và không chặn giao hàng. Link tạo phiếu xuất bán cũ quay về chứng từ nguồn.
+
 **Bản hiện hành đã chuyển sang đơn hàng của sàn:** [hướng dẫn và kiểm chứng đợt điều chỉnh](../verification/MARKETPLACE-ORDER-EXPERIENCE-2026-11-13.md). Các đoạn yêu cầu Payment/hoàn tất qua Invoice trong bản ghi dưới đây phản ánh tuyến chứng từ trước đây, hiện không còn bắt buộc cho luồng chuẩn.
 
 **Cập nhật mô hình sàn:** đọc [nguyên tắc VYGO và hoa hồng](VYGO-MARKETPLACE-PRINCIPLES.md). Nội dung chứng từ dưới đây phản ánh bản đã triển khai, không định nghĩa VYGO là phần mềm kế toán. Admin có phân hệ giám sát giao dịch/phí sàn riêng.

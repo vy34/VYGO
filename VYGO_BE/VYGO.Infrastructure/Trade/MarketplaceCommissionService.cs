@@ -73,7 +73,9 @@ public sealed partial class SalesService
         await SnapshotCommission(order!, ct); await db.SaveChangesAsync(ct);
         Need(await db.Set<MarketplaceCommissionAccount>().AnyAsync(x => x.OrderId == id, ct), "COMMISSION_POLICY_REQUIRED");
         Event(order!, seller, "CommissionPolicyAccepted", "Seller xác nhận áp dụng chính sách hoa hồng cho đơn / Seller accepted order commission policy");
-        await SyncCommissions(order!, ct); Remember(seller, key, payload, id); await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return await CommissionAsync(seller, id, ct);
+        await SyncCommissions(order!, ct); Remember(seller, key, payload, id); await db.SaveChangesAsync(ct);
+        await CompleteAfterCommission(order!, seller, ct); await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct); return await CommissionAsync(seller, id, ct);
     }
     public async Task<CommissionResponse> CollectCommissionAsync(Guid admin, Guid id, CommissionReceiptRequest r, CancellationToken ct)
     {
@@ -90,6 +92,8 @@ public sealed partial class SalesService
         Need(!await db.Set<MarketplaceCommissionReceipt>().AnyAsync(x => x.Reference == reference && x.Issuer == issuer, ct), "EXTERNAL_REFERENCE_ALREADY_RECORDED");
         db.Add(new MarketplaceCommissionReceipt { OrderId = id, ActorId = admin, Amount = r.Amount, Reference = reference, Issuer = issuer, CreatedAt = Now });
         Notice(order!.OrganizationId, id, "Đã thu phí sàn / Commission received · " + order.Number);
-        Remember(admin, r.RequestKey, payload, id); await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return await CommissionAsync(admin, id, ct);
+        Remember(admin, r.RequestKey, payload, id); await db.SaveChangesAsync(ct);
+        await CompleteAfterCommission(order!, admin, ct); await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct); return await CommissionAsync(admin, id, ct);
     }
 }

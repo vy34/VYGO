@@ -1,27 +1,38 @@
+import { salesSubmission, pendingSalesSubmission } from '../features/trade/salesSubmission'
 import { useSupplierChat } from '../features/trade/SupplierChatProvider'
 import SalesActionDialog from '../features/trade/SalesActionDialog'
+import SalesDocumentActions from '../features/trade/SalesDocumentActions'
+import OrderDocumentActions from '../features/trade/OrderDocumentActions'
+import PaymentSummary from '../features/trade/PaymentSummary'
+import { paymentStatusLabel } from '../features/trade/paymentStatus'
+import { orderStatusLabel } from '../features/trade/orderStatus'
 import SalesHistory from '../features/trade/SalesHistory'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
+import { ApiError } from '../shared/api/client'
 import { useLocale } from '../shared/i18n/LocaleProvider'
 import { tradeApi } from '../features/trade/tradeApi'
 import { salesApi, salesKinds, kindLabel, stateLabel, actionLabel, salesError, isCash } from '../features/trade/salesApi'
 import type { SalesDoc, SalesInput, SalesKind, SalesLine, SalesTeam, SalesAllocation } from '../features/trade/salesApi'
 import { printSales } from '../features/trade/printSales'
 import { SalesAllocationEditor } from '../features/trade/SalesAllocationEditor'
-import { SalesQuoteSources } from '../features/trade/SalesQuoteSources'
 import { SalesFlowPanel } from '../features/trade/SalesFlowPanel'
+import OrderProcessPanel from '../features/trade/OrderProcessPanel'
 import CommissionPanel from '../features/trade/CommissionPanel'
+import OrderLinesTable from '../features/trade/OrderLinesTable'
+import ContractOrderProgress from '../features/trade/ContractOrderProgress'
+import SalesNavigation from '../features/trade/SalesNavigation'
+import MarketplaceSalesList from '../features/trade/MarketplaceSalesList'
 import SalesAttachments from '../features/trade/SalesAttachments'
 import type { PendingSalesFile } from '../features/trade/SalesAttachments'
 import { actionTone } from '../features/trade/actionTone'
 import { quotationPreview } from '../features/trade/quotationPreview'
+import { quotationExpired } from '../features/trade/quotationValidity'
 import QuotationRfqInput from '../features/trade/QuotationRfqInput'
 import { quotationErrorTab, validateQuotation } from '../features/trade/quotationValidation'
 import OverviewIcon from '../shared/components/OverviewIcon'
-import ListCount from '../shared/components/ListCount'
 import RfqFormDialog from '../shared/components/RfqFormDialog'
 import LocalizedDateTimeInput from '../shared/components/LocalizedDateTimeInput'
 import LocalizedDateInput from '../shared/components/LocalizedDateInput'
@@ -37,6 +48,7 @@ import DeliveryMethodInput from '../shared/components/DeliveryMethodInput'
 import './sales.css'
 import './rfq-form.css'
 import './quotation-form.css'
+import './order-detail.css'
 
 function SalesDocumentFrame({ modal, title, onClose, children }: { modal: boolean; title: string; onClose: () => void; children: ReactNode }) {
   return modal ? <RfqFormDialog className="quotation-form-dialog" title={title} onClose={onClose}>{children}</RfqFormDialog> : <>{children}</>
@@ -44,10 +56,12 @@ function SalesDocumentFrame({ modal, title, onClose, children }: { modal: boolea
 
 const emptyLine = (): Partial<SalesLine> => ({ name: '', unit: 'kg', quantity: 1, unitPrice: 0, discountRate: 0, taxCode: '', taxTreatment: 'Unspecified', taxRate: 0, specifications: '', lot: '', warehouse: '', acceptedQuantity: 0, rejectedQuantity: 0 })
 const unitLabel = (unit: string, vi: boolean) => vi ? ({ kg: 'kg', tons: 'Tấn', containers: 'Container', pieces: 'Cái', boxes: 'Thùng' } as Record<string, string>)[unit] ?? unit : unit
+const registerKind = (kind: SalesKind) => kind === 'Quotation' || kind === 'Contract' ? kind : 'Order'
 function draft(d?: SalesDoc, kind?: SalesKind): SalesInput {
   const cash = isCash(kind ?? d?.kind ?? 'Quotation')
   return { exchangeRate: d?.exchangeRate ?? null, exchangeRateDate: d?.exchangeRateDate ?? null, exchangeRateSource: d?.exchangeRateSource ?? '', additionalSourceIds: kind ? [] : d?.sources?.filter(s => s.id !== d.sourceId).map(s => s.id) ?? [], relatedReturnId: kind ? null : d?.relatedReturnId, allocations: kind === 'Payment' && d?.kind === 'Invoice' ? [{ invoiceId: d.id, number: d.number, amount: d.outstanding ?? Math.max(0, d.total - d.paid) }] : kind ? [] : d?.allocations ?? [], requestKey: crypto.randomUUID(), expectedVersion: kind ? '' : d?.version ?? '', kind: kind ?? d?.kind ?? 'Quotation', rfqId: d?.rfqId ?? '', sourceId: kind ? d?.id ?? null : d?.sourceId ?? null,
-    market: d?.market ?? 'Domestic', currency: d?.currency ?? 'VND', validUntil: d?.validUntil ?? new Date(Date.now() + 7 * 86400000).toISOString(), neededOn: d?.neededOn ?? null,
+    effectiveFrom: kind === 'Contract' ? dayTime(new Date().toISOString()).slice(0, 10) : kind ? null : d?.effectiveFrom ?? null, effectiveUntil: kind ? null : d?.effectiveUntil ?? null,
+    market: d?.market ?? 'Domestic', currency: d?.currency ?? 'VND', validUntil: (kind ?? d?.kind) === 'Contract' ? null : d?.validUntil ?? new Date(Date.now() + 7 * 86400000).toISOString(), neededOn: d?.neededOn ?? null,
     destination: d?.destination ?? '', deliveryMethod: d?.deliveryMethod ?? '', incoterm: d?.incoterm ?? '', incotermPlace: d?.incotermPlace ?? '', paymentTerms: d?.paymentTerms ?? '', packaging: d?.packaging ?? '', notes: d?.notes ?? '', internalNotes: kind ? '' : d?.internalNotes ?? '',
     actionMessage: kind ? '' : [...d?.events ?? []].reverse().find(event => ['Create', 'Save', 'Revise'].includes(event.action))?.message ?? '',
     externalReference: kind ? '' : d?.externalReference ?? '', issuer: kind ? '' : d?.issuer ?? '', documentDiscount: cash ? 0 : d?.documentDiscount ?? 0, fee: cash ? 0 : d?.fee ?? 0, feeTaxRate: d?.feeTaxRate ?? 0,
@@ -58,21 +72,24 @@ function draft(d?: SalesDoc, kind?: SalesKind): SalesInput {
 const dayTime = (iso: string | null) => { if (!iso) return ''; const date = new Date(iso); return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
 
 export default function SalesPage() {
+  const routeLocation = useLocation()
   const { openChat } = useSupplierChat()
   const { id } = useParams(); const [params] = useSearchParams(); const { user } = useAuth(); const { locale } = useLocale(); const vi = locale === 'vi'
   const base = user?.roles.includes('Seller') ? '/seller/sales' : '/buyer/sales'; const navigate = useNavigate()
-  const [kind, setKind] = useState('Order'); const [advanced, setAdvanced] = useState(false); const [state, setState] = useState(''); const [query, setQuery] = useState(''); const [page, setPage] = useState(1)
+  const [columns, setColumns] = useState({ number: '', partner: '', destination: '' })
+  const [kind, setKind] = useState('Order'); const [state, setState] = useState(''); const [query, setQuery] = useState(''); const [page, setPage] = useState(1)
   const [data, setData] = useState<Awaited<ReturnType<typeof salesApi.list>> | null>(null); const [doc, setDoc] = useState<SalesDoc | null>(null)
   const [editInput, setInput] = useState<SalesInput | null>(null); const [editing, setEditing] = useState(false)
   const directNewQuotation = !id && params.get('new') === 'quotation' && !!user?.roles.includes('Seller')
   const readOnlyQuotation = !editing && !directNewQuotation && !params.get('rfq') && !params.get('source') && doc?.kind === 'Quotation'
   const input = readOnlyQuotation && doc ? draft(doc) : editInput
   const [tab, setTab] = useState('lines')
+  const [autoPayCommission, setAutoPayCommission] = useState(false)
   const [separateDapPlace, setSeparateDapPlace] = useState(false)
   const beginInput = (value: SalesInput) => {
     setSendConsent(false); setSeparateDapPlace(hasSeparateDapPlace(value)); setInput(initializeIncotermLocation(value))
   }
-  const [team, setTeam] = useState<SalesTeam[]>([]); const [teamView, setTeamView] = useState(false); const [email, setEmail] = useState(''); const [teamRole, setTeamRole] = useState('Operator')
+  const [team, setTeam] = useState<SalesTeam[]>([])
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [attempt, setAttempt] = useState(0)
   const [action, setAction] = useState(''); const [message, setMessage] = useState(''); const [consent, setConsent] = useState(false); const [holdId, setHoldId] = useState('')
   const [sendConsent, setSendConsent] = useState(false)
@@ -81,7 +98,6 @@ export default function SalesPage() {
   const [pendingFiles, setPendingFiles] = useState<PendingSalesFile[]>([])
   const [uploadingFile, setUploadingFile] = useState('')
   const pendingSaved = useRef<{ id: string; fingerprint: string } | null>(null)
-  const [selected, setSelected] = useState('')
   const [selectedLine, setSelectedLine] = useState(0)
   const [deadlineInvalid, setDeadlineInvalid] = useState(false)
   const [quotationErrors, setQuotationErrors] = useState<Record<string, string>>({})
@@ -94,10 +110,6 @@ export default function SalesPage() {
   const [rfqChangeId, setRfqChangeId] = useState('')
   const numberKeys = useRef(new Map<string, string>())
   const [validityDates, setValidityDates] = useState({ from: '', to: '' })
-  const [searchDates, setSearchDates] = useState({ from: '', to: '' })
-  const [searchError, setSearchError] = useState('')
-  const [searchFormKey, setSearchFormKey] = useState(0)
-  const searchDialog = useRef<HTMLDialogElement>(null)
   const [parties, setParties] = useState({ buyer: '', seller: '' })
   const command = useRef({ body: '', key: crypto.randomUUID() })
   const viRef = useRef(vi)
@@ -105,18 +117,59 @@ export default function SalesPage() {
   const rfqId = params.get('rfq'); const sourceId = params.get('source'); const newKind = params.get('kind') as SalesKind | null
   const isNew = !!rfqId || !!sourceId || directNewQuotation
   const editRequested = params.get('edit') === '1'
+  const requestedTab = params.get('tab')
+  const loadKey = JSON.stringify([id, rfqId, sourceId, newKind, kind, state, query, columns, page, attempt, editRequested, directNewQuotation, validityDates.from, validityDates.to, requestedTab])
+  const [loadedKey, setLoadedKey] = useState('')
+  const documentRequested = !!id || isNew
+  useEffect(() => {
+    if (isNew || doc?.kind !== 'Quotation' || !doc.validUntil) return
+    const remaining = new Date(doc.validUntil).getTime() - Date.now()
+    if (remaining <= 0) return
+    const timer = window.setTimeout(() => setAttempt(value => value + 1), Math.min(remaining + 25, 2147483647))
+    return () => window.clearTimeout(timer)
+  }, [doc?.kind, doc?.validUntil, isNew])
+  const awaitingDocument = documentRequested && (loadedKey !== loadKey || !doc && !editing)
   const keyFor = (body: unknown) => { const value = JSON.stringify(body); if (command.current.body !== value) command.current = { body: value, key: crypto.randomUUID() }; return command.current.key }
   const money = (value: number, currency = doc?.currency ?? input?.currency ?? 'VND') => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value)
   useEffect(() => {
     pendingSaved.current = null; setPendingFiles([]); setUploadingFile('')
-    const c = new AbortController(); setError(''); setDoc(null); setData(null); setInput(null); setEditing(false); setTab('lines'); setAction(''); setSelected(''); setSelectedLine(0)
+    const c = new AbortController(); setError(''); setDoc(null); setData(null); setInput(null); setEditing(false); setTab('lines'); setAction(''); setSelectedLine(0)
+    setReservedNumber('')
     const load = async () => {
-      if (id) { const value = await salesApi.get(id, c.signal); if (c.signal.aborted) return; setDoc(value); if (editRequested && value.allowedActions.includes('Edit')) { beginInput(draft(value)); setEditing(true) } else if (value.kind === 'Order') setTab('flow') }
+      if (id) {
+        const value = await salesApi.get(id, c.signal); if (c.signal.aborted) return; setDoc(value)
+        if (value.kind === 'Payment' && value.isBuyer && value.state === 'Draft' && value.allowedActions.includes('Edit')) { beginInput(draft(value)); setEditing(true); setTab('files') }
+        else if (value.kind === 'Payment' && !value.isBuyer) setTab('files')
+        else if (editRequested && value.allowedActions.includes('Edit')) { beginInput(draft(value)); setEditing(true) }
+        else if (value.kind === 'Order') {
+          setTab(!value.isBuyer && (requestedTab === 'commission' || value.workflowStatus?.startsWith('AwaitingCommission')) ? 'commission' : 'flow')
+          const requestedAction: unknown = routeLocation.state?.salesAction
+          if (typeof requestedAction === 'string') {
+            if (value.allowedActions.includes(requestedAction) && value.state !== 'Cancelled') {
+              if (requestedAction === 'AttachEvidence') setTab('files')
+              else { setAction(requestedAction); setMessage(''); setConsent(false); setAllocationDraft([]); setHoldId(value.holds.find(hold => hold.active)?.id ?? '') }
+            } else setError(viRef.current ? 'Thao tác không còn khả dụng. Vui lòng kiểm tra trạng thái mới nhất của đơn hàng.' : 'This action is no longer available. Review the latest order status.')
+            void navigate(`${base}/${value.id}`, { replace: true, state: null })
+          }
+        }
+      }
       else if (sourceId && newKind && salesKinds.includes(newKind)) {
-        const source = await salesApi.get(sourceId, c.signal); const value = draft(source, newKind)
+        if (newKind === 'Issue' || newKind === 'Receipt') { void navigate(`${base}/${sourceId}`, { replace: true }); return }
+        const source = await salesApi.get(sourceId, c.signal)
+        if (newKind === 'Payment' && !source.isBuyer) { if (!c.signal.aborted) void navigate(`${base}/${source.id}`, { replace: true }); return }
+        const value = draft(source, newKind)
         if (!isCash(newKind)) {
           const available = await salesApi.sourceLines(sourceId, newKind, c.signal)
           value.lines = value.lines.map(l => { const quantity = available.find(a => a.lineId === l.sourceLineId)?.available ?? 0; return { ...l, quantity, acceptedQuantity: ['Receipt', 'Inspection'].includes(newKind) ? quantity : 0 } }).filter(l => l.quantity > 0)
+          if (!value.lines.length) throw new ApiError(409, undefined, 'SOURCE_QUANTITY_EXCEEDED')
+        }
+        if (newKind === 'Contract') {
+          const numberKey = `Contract:${sourceId}`
+          const reservationKey = numberKeys.current.get(numberKey) ?? crypto.randomUUID()
+          numberKeys.current.set(numberKey, reservationKey)
+          const reservation = await salesApi.reserveContractNumber(sourceId, reservationKey, c.signal)
+          value.numberReservationKey = reservation.requestKey
+          if (!c.signal.aborted) setReservedNumber(reservation.number)
         }
         if (!c.signal.aborted) { setDoc(source); beginInput(value); setEditing(true) }
       }
@@ -145,13 +198,14 @@ export default function SalesPage() {
         const from = validityDates.from ? new Date(`${validityDates.from}T00:00:00`) : null
         const before = validityDates.to ? new Date(`${validityDates.to}T00:00:00`) : null
         if (before) before.setDate(before.getDate() + 1)
-        const list = await salesApi.list(kind, state, query, page, c.signal, undefined, { from: from?.toISOString(), before: before?.toISOString() })
+        const list = await salesApi.list(kind, state, query, page, c.signal, undefined, { from: from?.toISOString(), before: before?.toISOString() }, columns)
         if (!c.signal.aborted) setData(list)
       }
     }
     void load().catch(e => { if (!c.signal.aborted) setError(salesError(e, viRef.current)) })
+      .finally(() => { if (!c.signal.aborted) setLoadedKey(loadKey) })
     return () => c.abort()
-  }, [id, rfqId, sourceId, newKind, kind, state, query, page, attempt, editRequested, directNewQuotation, validityDates])
+  }, [id, rfqId, sourceId, newKind, kind, state, query, columns, page, attempt, editRequested, directNewQuotation, validityDates, loadKey, requestedTab])
   useEffect(() => { const c = new AbortController(); void salesApi.team(c.signal).then(setTeam).catch(e => { if (!c.signal.aborted) setError(salesError(e, vi)) }); return () => c.abort() }, [attempt, vi])
   useEffect(() => {
     if (!editing) return
@@ -200,14 +254,20 @@ export default function SalesPage() {
   }, [quotationErrors, tab, editing])
   async function save(e: FormEvent) {
     e.preventDefault(); if (!editing || !input || busy) return
-    const submitter = (e.nativeEvent as SubmitEvent).submitter
-    const sendQuotation = input.kind === 'Quotation' && submitter instanceof HTMLButtonElement && submitter.value === 'send'
+    if (input.kind === 'Contract' && (!input.effectiveFrom || input.effectiveUntil && input.effectiveUntil < input.effectiveFrom)) {
+      setError(vi ? 'Nhập ngày hiệu lực hợp đồng; ngày hết hiệu lực phải bằng hoặc sau ngày hiệu lực.' : 'Enter the contract effective date; the end date must be on or after it.'); return
+    }
+    const sendQuotation = input.kind === 'Quotation'
+    const submitPayment = input.kind === 'Payment'
+    if (submitPayment && !pendingFiles.length && !(doc?.kind === 'Payment' && doc.files.some(file => file.shared))) {
+      setTab('files'); setError(vi ? 'Bắt buộc đính kèm ảnh chuyển khoản hoặc tài liệu minh chứng đã thanh toán.' : 'Attach a transfer screenshot or proof of payment before submitting.'); return
+    }
     if (sendQuotation && !sendConsent) return
     if (directNewQuotation && !input.rfqId) { setError(vi ? 'Chọn RFQ nguồn để lập báo giá.' : 'Choose a source RFQ to create the quotation.'); return }
     if (input.kind === 'Quotation' && !checkQuotation(input)) return
     if (input.kind === 'Quotation' && deadlineInvalid) { setError(vi ? 'Nhập hạn xác nhận hợp lệ theo định dạng dd/mm/yyyy HH:mm.' : 'Enter a valid confirmation deadline as dd/mm/yyyy HH:mm.'); return }
     setBusy(true); setError('')
-    let sending = false
+    let submitting = false
     try {
       const fingerprint = JSON.stringify(input)
       const previous = pendingSaved.current ? await salesApi.get(pendingSaved.current.id) : null
@@ -215,6 +275,7 @@ export default function SalesPage() {
       let value = previous && pendingSaved.current?.fingerprint === fingerprint ? previous
         : await salesApi.save(previous?.id ?? (isNew ? null : doc?.id ?? null), { ...body, requestKey: keyFor(body) })
       pendingSaved.current = { id: value.id, fingerprint }; setDoc(value)
+      if (input.kind === 'Contract' && input.sourceId) numberKeys.current.delete(`Contract:${input.sourceId}`)
       const persistedIds = new Set(value.files.map(file => file.id))
       setPendingFiles(current => current.filter(entry => !persistedIds.has(entry.id)))
       for (const entry of pendingFiles.filter(entry => !persistedIds.has(entry.id))) {
@@ -224,10 +285,11 @@ export default function SalesPage() {
         setDoc(current => current?.id === value.id ? { ...current, files: [...current.files.filter(existing => existing.id !== file.id), file] } : current)
       }
       if (pendingFiles.length) value = await salesApi.get(value.id)
-      if (sendQuotation && value.state !== 'Published') {
-        sending = true
-        const actionMessage = input.actionMessage ?? ''
-        value = await salesApi.act(value, 'SendQuote', actionMessage, keyFor({ id: value.id, version: value.version, action: 'SendQuote', message: actionMessage }))
+      const action = pendingSalesSubmission(value)
+      if (action) {
+        submitting = true
+        const message = sendQuotation ? input.actionMessage ?? '' : ''
+        value = await salesApi.act(value, action, message, keyFor({ id: value.id, version: value.version, action, message }))
       }
       pendingSaved.current = null; setEditing(false); setInput(null); setDoc(value)
       if (value.kind === 'Order') setTab('flow')
@@ -240,20 +302,31 @@ export default function SalesPage() {
           const uploadedIds = new Set(saved.files.map(file => file.id))
           setPendingFiles(current => current.filter(entry => !uploadedIds.has(entry.id)))
         } catch { /* Retain the saved ID and upload keys so the next attempt can safely resume. */ }
-        if (!sending) setTab('files')
-        setError((sending
-          ? (vi ? 'Đã lưu nháp nhưng chưa gửi được báo giá. Bạn có thể bấm Gửi báo giá để thử lại. ' : 'The draft is saved, but sending failed. Select Send quotation to retry. ')
-          : (vi ? 'Phiếu đã được lưu. Chưa tải xong tệp đính kèm; bấm Lưu để thử lại các tệp còn lại. ' : 'The document is saved. Attachment uploads are incomplete; save again to retry the remaining files. ')) + salesError(e, vi))
+        if (!submitting) setTab('files')
+        setError((vi ? 'Chưa gửi xong chứng từ. Dữ liệu đã nhập được giữ lại; bấm gửi để thử lại. ' : 'Submission is incomplete. Your input is preserved; submit again to retry. ') + salesError(e, vi))
       } else setError(salesError(e, vi))
     } finally { setUploadingFile(''); setBusy(false) }
   }
-  function selectAttachments(files: File[]) {
+  async function selectAttachments(files: File[]) {
     if (busy || !files.length) return
     if ((!isNew || pendingSaved.current ? doc?.files.length ?? 0 : 0) + pendingFiles.length + files.length > 10) {
       setError(vi ? 'Tối đa 10 tệp đính kèm.' : 'A maximum of 10 attachments is allowed.'); return
     }
     if (files.some(file => !['application/pdf', 'image/png', 'image/jpeg'].includes(file.type) || file.size <= 4 || file.size > 5_000_000 || file.name.length > 200)) {
       setError(vi ? 'Chọn tệp PDF, PNG hoặc JPEG hợp lệ, tối đa 5 MB/tệp, tên tối đa 200 ký tự.' : 'Choose valid PDF, PNG or JPEG files up to 5 MB each, with names up to 200 characters.'); return
+    }
+    if (!editing && doc?.canAddAttachments) {
+      setBusy(true); setError('')
+      try {
+        for (const file of files) {
+          setUploadingFile(file.name)
+          await salesApi.upload(doc.id, file, doc.isBuyer || shared, crypto.randomUUID())
+          const updated = await salesApi.get(doc.id)
+          setDoc(updated)
+        }
+      } catch (reason) { setError(salesError(reason, vi)) }
+      finally { setBusy(false); setUploadingFile('') }
+      return
     }
     if (!editing && doc) { beginInput(draft(doc)); setEditing(true) }
     setPendingFiles(current => [...current, ...files.map(file => ({ id: crypto.randomUUID(), file, shared: !!doc?.isBuyer || shared }))])
@@ -282,26 +355,26 @@ export default function SalesPage() {
       if (!checkQuotation(value)) { beginInput(value); setEditing(true); return }
     }
     if (name === 'AttachEvidence') { setTab('files'); return }
-    if (name === 'Edit') { beginInput(draft(doc)); setEditing(true); return }
+    if (name === 'Edit') { beginInput(draft(doc)); setTab('lines'); setEditing(true); return }
     if (name.startsWith('Create:')) { void navigate(`${base}?source=${doc.id}&kind=${name.slice(7)}`); return }
     setAction(name); setAllocationDraft([]); setMessage(name === 'SendQuote' ? draft(doc).actionMessage ?? '' : ''); setConsent(false); setError(''); setHoldId(doc.holds.find(h => h.active)?.id ?? '')
   }
   async function act(e: FormEvent) {
-    e.preventDefault(); if (!doc || busy || !consent) return; setBusy(true); setError('')
-    try { const result = action === 'Allocate' ? await salesApi.allocate(doc, allocationDraft, keyFor({ id: doc.id, version: doc.version, allocationDraft })) : await salesApi.act(doc, action, message, keyFor({ id: doc.id, version: doc.version, action, message, holdId }), holdId || undefined); setAction(''); setDoc(result); if (result.id !== doc.id) void navigate(`${base}/${result.id}`) }
+    e.preventDefault(); if (!doc || busy || (!['PlaceOrder', 'Confirm', 'SubmitPayment'].includes(action) && !consent)) return; setBusy(true); setError('')
+    try { const result = action === 'Allocate' ? await salesApi.allocate(doc, allocationDraft, keyFor({ id: doc.id, version: doc.version, allocationDraft })) : await salesApi.act(doc, action, message, keyFor({ id: doc.id, version: doc.version, action, message, holdId }), holdId || undefined); setAction(''); setDoc(result); if (action === 'Finalize' && !doc.isBuyer) { setTab('commission'); setAutoPayCommission(true); } if (result.id !== doc.id) void navigate(`${base}/${result.id}`) }
     catch (e) { setError(salesError(e, vi)) } finally { setBusy(false) }
   }
   async function download(file: { id: string; name: string }) {
     if (!doc) return
     try { const blob = await salesApi.download(doc.id, file.id); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) } catch (e) { setError(salesError(e, vi)) }
   }
-  const field = (label: string, key: keyof SalesInput, type = 'text', size = 'standard') => <label data-field-size={size}><span>{label}</span>{quoteControl(String(key), <input type={type} readOnly={!!lockedPrice && ['paymentTerms', 'deliveryMethod', 'packaging', 'incoterm', 'incotermPlace', 'documentDiscount', 'fee', 'feeTaxRate'].includes(key)} value={String(input?.[key] ?? '')} onChange={e => update(key, type === 'number' ? Number(e.target.value) as never : e.target.value as never)} step={type === 'number' ? '0.000001' : undefined} min={type === 'number' ? 0 : undefined} />, ['destination'].includes(key) || key === 'incotermPlace' && !!input?.incoterm)}</label>
+  const field = (label: string, key: keyof SalesInput, type = 'text', size = 'standard') => <label data-field-size={size}><span>{label}</span>{quoteControl(String(key), <input type={type} readOnly={!!lockedPrice && ['paymentTerms', 'deliveryMethod', 'packaging', 'incoterm', 'incotermPlace', 'documentDiscount', 'fee', 'feeTaxRate'].includes(key)} value={String(input?.[key] ?? '')} onChange={e => update(key, type === 'number' ? Number(e.target.value) as never : type === 'date' ? (e.target.value || null) as never : e.target.value as never)} step={type === 'number' ? '0.000001' : undefined} min={type === 'number' ? 0 : undefined} />, ['destination'].includes(key) || key === 'incotermPlace' && !!input?.incoterm)}</label>
   const lockedPrice = editing && input?.kind === 'Order' && doc?.isBuyer && !doc.sellerEditingProposal
   const lineValues = editing ? input?.lines ?? [] : doc?.lines ?? []
-  const currentKind = editing ? input?.kind ?? kind : doc?.kind ?? kind
+  const currentKind = (editing ? input?.kind ?? kind : doc?.kind ?? kind) as SalesKind
+  const submission = salesSubmission(currentKind, doc?.isBuyer ?? !!user?.roles.includes('Buyer'), !isNew && !!doc?.sellerEditingProposal)
   const quotationDialog = currentKind === 'Quotation' && (!!id || isNew)
-  const documentDialog = quotationDialog || currentKind === 'Order' && (!!id || isNew)
-  const buyerOrder = currentKind === 'Order' && (doc?.isBuyer ?? !user?.roles.includes('Seller'))
+  const documentDialog = quotationDialog || ['Contract', 'Order', 'Delivery', 'Issue', 'Receipt', 'Payment'].includes(currentKind) && (!!id || isNew)
   const showFormControls = editing || readOnlyQuotation
   const showSeparateDapPlace = readOnlyQuotation && input ? hasSeparateDapPlace(input) : separateDapPlace
   useLayoutEffect(() => {
@@ -363,7 +436,7 @@ export default function SalesPage() {
   }
   function closeQuotation() {
     requestLeave(() => {
-      setKind(currentKind)
+      setKind(registerKind(currentKind))
       void navigate(quotationDialog && rfqId ? `${base.replace('/sales', '/requests')}/${encodeURIComponent(rfqId)}` : base)
     })
   }
@@ -394,28 +467,34 @@ export default function SalesPage() {
     } catch (reason) { setError(salesError(reason, vi)) }
     finally { setBusy(false) }
   }
-  const defaultTabs = [['lines', vi ? 'Chi tiết' : 'Lines'], ['costs', vi ? 'Chi phí' : 'Costs'], ['delivery', vi ? 'Thông tin giao hàng' : 'Delivery'], ['files', vi ? 'Tệp đính kèm' : 'Attachments'], ['notes', vi ? 'Ghi chú' : 'Notes'], ['history', quotationDialog || buyerOrder ? (vi ? 'Lịch sử' : 'History') : (vi ? 'Quy trình duyệt / Lịch sử' : 'Approvals / History')], ...(!['Quotation', 'Contract'].includes(currentKind) && !editing ? [['flow', vi ? 'Tiến độ & đối soát' : 'Progress & reconciliation']] : [])]
+  const defaultTabs = [['lines', vi ? 'Chi tiết' : 'Lines'], ...(currentKind === 'Contract' && !editing ? [['contract-orders', vi ? 'Theo dõi đặt hàng' : 'Order allocation']] : []), ['costs', vi ? 'Chi phí' : 'Costs'], ['delivery', vi ? 'Thông tin giao hàng' : 'Delivery'], ['files', vi ? 'Tệp đính kèm' : 'Attachments'], ['notes', vi ? 'Ghi chú' : 'Notes'], ['history', vi ? 'Lịch sử' : 'History'], ...(!['Quotation', 'Contract'].includes(currentKind) && !editing ? [['flow', vi ? 'Tiến độ & đối soát' : 'Progress & reconciliation']] : [])]
   function openQuotationChat() {
     if (!doc || doc.state === 'Cancelled') return
     if (!doc.isBuyer) { openChat({ rfqId: doc.rfqId, label: doc.buyerName }); return }
     void tradeApi.detail(doc.rfqId).then(rfq => openChat({ sellerId: rfq.sellerId, label: doc.sellerName })).catch(reason => setError(salesError(reason, vi)))
   }
-  const tabs = !editing && doc?.kind === 'Order' ? [...defaultTabs.filter(t => t[0] === 'flow'), ...defaultTabs.filter(t => t[0] !== 'flow'), ...(doc.organizationId === user?.id ? [['commission', vi ? 'Hoa hồng VYGO' : 'VYGO commission']] : [])] : defaultTabs
-  const chosen = data?.items.find(value => value.id === selected)
-  const states = ['Draft', 'AwaitingSeller', 'PendingApproval', 'Approved', 'Published', 'Accepted', 'Confirmed', 'Closed', 'Cancelled', 'Superseded', 'Declined']
-  return <div className={`sales-page trade-heading-page${!id && !isNew && !teamView ? ' list-page sales-register-page' : ''}`}>
-    <header className="sales-heading"><h1><OverviewIcon name="document" size={22} />{vi ? 'Đơn hàng & Báo giá' : 'Orders & Quotations'}</h1></header>
-    <nav className="sales-menu" aria-label={vi ? 'Chứng từ giao dịch' : 'Trading documents'}>{(advanced ? salesKinds : ['Order', 'Quotation', 'Payment', 'Refund'] as SalesKind[]).map(k => <button type="button" key={k} aria-pressed={!teamView && (id || isNew ? currentKind === k : kind === k)} onClick={() => requestLeave(() => { setKind(k); setPage(1); setTeamView(false); void navigate(base) })}>{kindLabel(k, vi)}</button>)}<button type="button" onClick={() => setAdvanced(v => !v)}>{advanced ? (vi ? 'Thu gọn' : 'Less') : (vi ? 'Nâng cao / Chứng từ cũ' : 'Advanced / Legacy records')}</button><button type="button" onClick={() => requestLeave(() => setTeamView(v => !v))}>{vi ? 'Nhân sự & quyền duyệt' : 'Team & approvals'}</button></nav>
-    {error && !documentDialog && <div className="sales-error" role="alert">{error}<button type="button" onClick={() => setAttempt(x => x + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></div>}
-    {teamView ? <section className="sales-team"><h2>{vi ? 'Nhân sự doanh nghiệp' : 'Organization team'}</h2><p>{vi ? 'Chủ tài khoản doanh nghiệp có quyền tự duyệt. Nhân sự cần tài khoản đã đăng ký và phải nhận lời mời trước khi được giao duyệt.' : 'The account owner may self-approve. Staff need a registered account and must accept an invitation before receiving approval tasks.'}</p><form onSubmit={e => { e.preventDefault(); if (!user || busy) return; setBusy(true); void salesApi.invite(user.id, email, teamRole).then(setTeam).catch(e => setError(salesError(e, vi))).finally(() => setBusy(false)) }}><label>Email<input type="email" required value={email} onChange={e => setEmail(e.target.value)} /></label><select aria-label={vi ? 'Quyền' : 'Role'} value={teamRole} onChange={e => setTeamRole(e.target.value)}><option value="Operator">{vi ? 'Lập và thực hiện chứng từ' : 'Operator'}</option><option value="Approver">{vi ? 'Người duyệt' : 'Approver'}</option></select><button disabled={busy}>{vi ? 'Mời nhân sự' : 'Invite staff'}</button></form><div className="sales-grid"><table><thead><tr><th>{vi ? 'Doanh nghiệp / Nhân sự' : 'Organization / Member'}</th><th>{vi ? 'Vai trò' : 'Role'}</th><th>{vi ? 'Trạng thái' : 'Status'}</th><th /></tr></thead><tbody>{team.map(m => <tr key={`${m.organizationId}-${m.userId}`}><td>{m.name}</td><td>{m.role}</td><td>{!m.active ? (vi ? 'Đã thu hồi' : 'Revoked') : m.accepted ? (vi ? 'Đang hoạt động' : 'Active') : (vi ? 'Chờ nhận lời' : 'Invitation pending')}</td><td>{m.organizationId === user?.id && m.userId !== user?.id && m.active && <button onClick={() => { void salesApi.revoke(m.userId).then(setTeam).catch(e => setError(salesError(e, vi))) }}>{vi ? 'Thu h\u1ed3i quy\u1ec1n' : 'Revoke access'}</button>}{!m.accepted && m.active && m.userId === user?.id && <button onClick={() => { void salesApi.join(m.organizationId).then(setTeam).catch(e => setError(salesError(e, vi))) }}>{vi ? 'Nhận lời' : 'Accept invitation'}</button>}</td></tr>)}</tbody></table></div></section>
-    : doc || editing ? <SalesDocumentFrame modal={documentDialog} title={isNew ? `${vi ? 'Thêm' : 'New'} ${kindLabel(currentKind, vi).toLocaleLowerCase(locale)}` : `${kindLabel(currentKind, vi)} · ${doc?.number ?? ''}`} onClose={closeQuotation}><article className={`sales-document${documentDialog ? ' quotation-document' : ''}${documentDialog && currentKind === 'Order' ? ' order-document' : ''}${editing ? ' is-editing' : ''}`}>
+  const tabs = (!editing && doc?.kind === 'Order' ? [...defaultTabs.filter(t => t[0] === 'flow'), ['process', vi ? 'Nhật ký xử lý' : 'Activity log'], ...defaultTabs.filter(t => t[0] !== 'flow'), ...(doc.organizationId === user?.id ? [['commission', vi ? 'Hoa hồng VYGO' : 'VYGO commission']] : [])] : currentKind === 'Payment' ? defaultTabs.filter(t => !['costs', 'delivery'].includes(t[0])) : defaultTabs).map(([key, title]) => [key, currentKind === 'Payment' && key === 'files' ? (vi ? (editing ? 'Minh chứng thanh toán *' : 'Minh chứng thanh toán') : 'Payment proof') : title])
+  const documentActions = doc?.allowedActions.filter(a => doc.state !== 'Cancelled' && !['Approve', 'Return', 'Unapprove', 'Message', 'Create:Return', 'Create:Refund'].includes(a) && !(currentKind === 'Payment' && a === 'Allocate') && (!quotationDialog || !['Submit', 'Approve', 'Return', 'Unapprove', 'Publish'].includes(a))) ?? []
+  return <div className={`sales-page trade-heading-page${!id && !isNew ? ' list-page sales-register-page sales-marketplace-page' : ''}`}>
+    <header className="sales-heading"><h1><OverviewIcon name="box" size={22} />{vi ? 'Giao dịch của tôi' : 'My transactions'}</h1></header>
+    <SalesNavigation selected={(id || isNew ? currentKind : kind) as SalesKind} seller={base.startsWith('/seller')} vi={vi}
+      onSelect={selectedKind => requestLeave(() => { setKind(registerKind(selectedKind)); setState(''); setQuery(''); setValidityDates({ from: '', to: '' }); setPage(1); void navigate(base) })} />
+    {error && !documentDialog && !awaitingDocument && <div className="sales-error" role="alert">{error}<button type="button" onClick={() => setAttempt(x => x + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></div>}
+    {awaitingDocument ? <SalesDocumentFrame modal title={newKind && salesKinds.includes(newKind) ? kindLabel(newKind, vi) : rfqId || directNewQuotation ? kindLabel('Quotation', vi) : (vi ? 'Chứng từ giao dịch' : 'Transaction document')} onClose={() => { void navigate(base) }}>
+      <section className="sales-document-loading" aria-busy={loadedKey !== loadKey}>
+        {loadedKey === loadKey && error ? <div className="sales-error" role="alert">{error}<button type="button" onClick={() => setAttempt(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></div>
+          : <p role="status">{vi ? 'Đang tải thông tin chứng từ…' : 'Loading document details…'}</p>}
+      </section>
+    </SalesDocumentFrame> : documentRequested && (doc || editing) ? <SalesDocumentFrame modal={documentDialog} title={isNew ? `${vi ? 'Thêm' : 'New'} ${kindLabel(currentKind, vi).toLocaleLowerCase(locale)}` : `${kindLabel(currentKind, vi)} · ${doc?.number ?? ''}`} onClose={closeQuotation}><article className={`sales-document${documentDialog ? ' quotation-document' : ''}${currentKind === 'Contract' ? ' contract-document' : ''}${currentKind === 'Order' ? ' order-document' : ''}${currentKind === 'Delivery' ? ' delivery-document' : ''}${currentKind === 'Issue' ? ' issue-document' : ''}${currentKind === 'Receipt' ? ' receipt-document' : ''}${currentKind === 'Payment' ? ' payment-document' : ''}${editing ? ' is-editing' : ''}`}>
       {documentDialog && error && <div className="sales-error" role="alert">{error}</div>}
       <div className="sales-toolbar">
-        {!quotationDialog && <Link to={base}>{vi ? '← Danh sách' : '← Register'}</Link>}
+        {!documentDialog && <Link to={base}>{vi ? '← Danh sách' : '← Register'}</Link>}
         {!editing && <>
           {quotationDialog && doc?.kind === 'Quotation' && doc.state !== 'Cancelled' && <button type="button" aria-haspopup="dialog" disabled={busy} onClick={openQuotationChat}><OverviewIcon name="chat" size={16} />{vi ? 'Trao đổi' : 'Chat'}</button>}
-          {!quotationDialog && <button onClick={() => { if (doc && !printSales(doc, vi)) setError(vi ? 'Cho phép mở cửa sổ để in chứng từ.' : 'Allow the print window to open.') }}>{vi ? 'In / Lưu PDF' : 'Print / Save PDF'}</button>}
-          {doc?.allowedActions.filter(a => doc.state !== 'Cancelled' && (!quotationDialog || !['Submit', 'Approve', 'Return', 'Unapprove', 'Publish', 'Message'].includes(a)) && (advanced || !['Create:Issue', 'Create:Invoice', 'Create:Credit', 'Create:Contract', 'Allocate', 'Create:Advance'].includes(a) && !(doc?.isBuyer && doc.kind === 'Quotation' && a === 'Accept'))).map(a => <button key={a} data-tone={actionTone(a)} disabled={busy} onClick={() => chooseAction(a)}>{a === 'Create:Order' && doc?.isBuyer ? (vi ? 'Đặt hàng từ báo giá' : 'Place order from quote') : actionLabel(a, vi, doc?.kind)}</button>)}
+          {!documentDialog && currentKind !== 'Payment' && <button onClick={() => { if (doc && !printSales(doc, vi)) setError(vi ? 'Cho phép mở cửa sổ để in chứng từ.' : 'Allow the print window to open.') }}>{vi ? 'In / Lưu PDF' : 'Print / Save PDF'}</button>}
+          {doc && (doc.kind === 'Order'
+            ? <OrderDocumentActions key={`${doc.id}-${doc.version}-${locale}`} doc={doc} actions={documentActions} base={base} vi={vi} busy={busy} onChoose={chooseAction} onCommission={() => { setTab('commission'); setAutoPayCommission(true) }} />
+            : <SalesDocumentActions key={doc.id} kind={doc.kind} buyer={doc.isBuyer} vi={vi} busy={busy} onChoose={chooseAction} actions={documentActions} />)}
         </>}
       </div>
       <h2>{kindLabel(currentKind, vi)} {doc && !isNew ? `${doc.number} / ${doc.revision}` : vi ? '— Thêm mới' : '— New'}</h2>
@@ -440,35 +519,42 @@ export default function SalesPage() {
           <label data-field-size="text"><span>{vi ? 'Điều kiện thanh toán' : 'Payment terms'}</span>{quoteControl('paymentTerms', <PaymentTermsInput value={input.paymentTerms} onChange={value => update('paymentTerms', value)} readOnly={!!lockedPrice} />)}</label>
           <label data-field-size="standard"><span>{vi ? 'Loại giao dịch' : 'Market'}</span><select value={input.market} onChange={e => update('market', e.target.value)}><option value="Domestic">{vi ? 'Nội địa' : 'Domestic'}</option><option value="International">{vi ? 'Quốc tế' : 'International'}</option></select></label>
           <div className="quotation-description quotation-description-inline">{field(vi ? 'Diễn giải' : 'Description', 'notes', 'text', 'text')}</div>
-          <div><span>{vi ? 'Trạng thái' : 'Status'}</span><strong>{stateLabel(doc && !isNew ? doc.state : 'Draft', vi)}</strong></div>
+          <div><span>{vi ? 'Trạng thái' : 'Status'}</span><strong>{doc && !isNew && quotationExpired(doc) ? (vi ? 'Hết hiệu lực' : 'Expired') : stateLabel(doc && !isNew ? doc.state : 'Draft', vi)}</strong></div>
         </> : <>
           <div><span>{vi ? 'Bên mua' : 'Buyer'}</span><strong>{doc?.buyerName || parties.buyer}</strong></div><div><span>{vi ? 'Bên bán' : 'Seller'}</span><strong>{doc?.sellerName || parties.seller}</strong></div>
           <label data-field-size="standard"><span>{vi ? 'Loại giao dịch' : 'Market'}</span><select value={input.market} onChange={e => update('market', e.target.value)}><option value="Domestic">{vi ? 'Nội địa' : 'Domestic'}</option><option value="International">{vi ? 'Quốc tế' : 'International'}</option></select></label>
           <label data-field-size="short"><span>{vi ? 'Tiền tệ' : 'Currency'}</span><select value={input.currency} disabled={!!input.sourceId} onChange={e => setInput(current => current ? { ...current, currency: e.target.value, exchangeRate: null, exchangeRateDate: null, exchangeRateSource: '' } : current)}>{['VND', 'USD', 'EUR'].map(c => <option key={c}>{c}</option>)}</select></label>
-          <label data-field-size="standard"><span>{vi ? 'Hạn xác nhận điều kiện' : 'Terms confirmation deadline'}</span>{quotationDialog ? <LocalizedDateTimeInput value={dayTime(input.validUntil)} invalid={deadlineInvalid} onInvalidChange={setDeadlineInvalid} onChange={value => update('validUntil', value ? new Date(value).toISOString() : null)} /> : <input type="datetime-local" value={dayTime(input.validUntil)} onChange={e => update('validUntil', e.target.value ? new Date(e.target.value).toISOString() : null)} />}</label>
+          {currentKind === 'Contract' && <>
+            <label data-field-size="short"><span>{vi ? 'Ngày hiệu lực' : 'Effective from'} *</span><LocalizedDateInput id="contract-effective-from" value={input.effectiveFrom ?? ''} required max={input.effectiveUntil || undefined} onChange={value => update('effectiveFrom', value || null)} /></label>
+            <label data-field-size="short"><span>{vi ? 'Ngày hết hiệu lực' : 'Effective until'}</span><LocalizedDateInput id="contract-effective-until" value={input.effectiveUntil ?? ''} min={input.effectiveFrom || undefined} onChange={value => update('effectiveUntil', value || null)} /></label>
+          </>}
+          {currentKind === 'Contract' ? <label data-field-size="short"><span>{vi ? 'Số hợp đồng' : 'Contract number'}</span><input readOnly value={doc && !isNew ? doc.number : reservedNumber} /></label> : <label data-field-size="standard"><span>{vi ? 'Hạn xác nhận điều kiện' : 'Terms confirmation deadline'}</span>{documentDialog ? <LocalizedDateTimeInput value={dayTime(input.validUntil)} invalid={deadlineInvalid} onInvalidChange={setDeadlineInvalid} onChange={value => update('validUntil', value ? new Date(value).toISOString() : null)} /> : <input type="datetime-local" value={dayTime(input.validUntil)} onChange={e => update('validUntil', e.target.value ? new Date(e.target.value).toISOString() : null)} />}</label>}
           {input.currency !== 'VND' && <>{field(vi ? 'Tỷ giá VND / 1 ngoại tệ' : 'VND per currency unit', 'exchangeRate', 'number', 'short')}{field(vi ? 'Ngày tỷ giá' : 'Rate date', 'exchangeRateDate', 'date', 'short')}{field(vi ? 'Nguồn tỷ giá tham chiếu' : 'Reference rate source', 'exchangeRateSource')}</>}
           <label data-field-size="text"><span>{vi ? 'Điều kiện thanh toán' : 'Payment terms'}</span>{quoteControl('paymentTerms', <PaymentTermsInput value={input.paymentTerms} onChange={value => update('paymentTerms', value)} readOnly={!!lockedPrice} />)}</label>
-          {field(vi ? 'Số tham chiếu ERP / ngân hàng' : 'ERP / bank reference', 'externalReference')}{field(vi ? 'Đơn vị phát hành / nguồn xác nhận' : 'Issuer / confirmation source', 'issuer')}
+          {currentKind === 'Contract' && <>
+            <div className="contract-description">{field(vi ? 'Diễn giải' : 'Description', 'notes', 'text', 'standard')}</div>
+            <div className="contract-quotation-source"><span>{vi ? 'Báo giá nguồn' : 'Source quotation'}</span>{isNew && doc?.kind === 'Quotation' ? <Link to={`${base}/${doc.id}`} onClick={event => { event.preventDefault(); requestLeave(() => { void navigate(`${base}/${doc.id}`) }) }}>{doc.number}</Link> : <strong>{doc?.sources?.filter(source => source.kind === 'Quotation').map(source => source.number).join(', ') || ''}</strong>}</div>
+          </>}
+          {currentKind !== 'Contract' && <>{field(vi ? 'Số tham chiếu ERP / ngân hàng' : 'ERP / bank reference', 'externalReference', 'text', 'code')}{field(vi ? 'Đơn vị phát hành / nguồn xác nhận' : 'Issuer / confirmation source', 'issuer', 'text', 'text')}</>}
           {isCash(currentKind) && field(vi ? 'Số tiền khai báo' : 'Declared payment', 'paidAmount', 'number', 'short')}
         </> : doc && <>
           <div><span>{vi ? 'Bên mua' : 'Buyer'}</span><strong>{doc.buyerName}</strong></div><div><span>{vi ? 'Bên bán' : 'Seller'}</span><strong>{doc.sellerName}</strong></div>
-          <div><span>{vi ? 'Ngày lập' : 'Created'}</span><strong>{new Date(doc.createdAt).toLocaleString(locale)}</strong></div><div><span>{vi ? 'Trạng thái' : 'Status'}</span><strong>{doc.completedAt ? (vi ? 'Đã hoàn tất giao dịch' : 'Transaction completed') : stateLabel(doc.state, vi)}{doc.holds.some(h => h.active) ? (vi ? ' · Đang treo' : ' · On hold') : ''}</strong></div>
-          <div><span>{vi ? 'Hiệu lực đến' : 'Valid until'}</span><strong>{doc.validUntil ? new Date(doc.validUntil).toLocaleString(locale) : '—'}</strong></div><div><span>{vi ? 'Thanh toán' : 'Payment terms'}</span><strong>{doc.paymentTerms || '—'}</strong></div>
-          {doc.currency !== 'VND' && <div><span>{vi ? 'Tỷ giá tham chiếu' : 'Reference FX rate'}</span><strong>{doc.exchangeRate ?? '—'} VND / {doc.currency} · {doc.exchangeRateDate ?? '—'} · {doc.exchangeRateSource}</strong></div>}
+          <div><span>{vi ? 'Ngày lập' : 'Created'}</span><strong>{new Date(doc.createdAt).toLocaleString(locale)}</strong></div><div><span>{vi ? 'Trạng thái' : 'Status'}</span><strong>{doc.completedAt ? (vi ? 'Đã hoàn tất giao dịch' : 'Transaction completed') : doc.kind === 'Payment' ? paymentStatusLabel(doc.state, vi) : orderStatusLabel(doc, vi) ?? stateLabel(doc.state, vi)}{doc.workflowStatus !== 'OnHold' && doc.holds.some(h => h.active) ? (vi ? ' · Đang treo' : ' · On hold') : ''}</strong></div>
+          {currentKind === 'Contract' && <>
+            <div><span>{vi ? 'Số hợp đồng VYGO' : 'VYGO contract number'}</span><strong>{doc.number}</strong></div>
+            <div><span>{vi ? 'Diễn giải hợp đồng' : 'Contract description'}</span><strong>{doc.notes || ''}</strong></div>
+            <div><span>{vi ? 'Ngày hiệu lực' : 'Effective from'}</span><strong>{doc.effectiveFrom ? new Date(`${doc.effectiveFrom}T00:00:00`).toLocaleDateString(locale) : (vi ? 'Chưa khai báo' : 'Not specified')}</strong></div>
+            <div><span>{vi ? 'Ngày hết hiệu lực' : 'Effective until'}</span><strong>{doc.effectiveUntil ? new Date(`${doc.effectiveUntil}T00:00:00`).toLocaleDateString(locale) : doc.effectiveFrom ? (vi ? 'Không xác định thời hạn' : 'Open-ended') : (vi ? 'Chưa khai báo' : 'Not specified')}</strong></div>
+          </>}
+          {currentKind !== 'Contract' && <div><span>{vi ? 'Hiệu lực đến' : 'Valid until'}</span><strong>{doc.validUntil ? new Date(doc.validUntil).toLocaleString(locale) : ''}</strong></div>}<div><span>{vi ? 'Thanh toán' : 'Payment terms'}</span><strong>{doc.paymentTerms || ''}</strong></div>
+          {doc.currency !== 'VND' && <div><span>{vi ? 'Tỷ giá tham chiếu' : 'Reference FX rate'}</span><strong>{doc.exchangeRate ?? ''} VND / {doc.currency} · {doc.exchangeRateDate ?? ''} · {doc.exchangeRateSource}</strong></div>}
           <div><span>{vi ? 'Giao dịch / Tiền tệ' : 'Market / Currency'}</span><strong>{doc.market === 'Domestic' ? (vi ? 'Nội địa' : 'Domestic') : (vi ? 'Quốc tế' : 'International')} · {doc.currency}</strong></div><div><span>{vi ? 'Chứng từ nguồn' : 'Source'}</span>{doc.sourceId ? <Link to={`${base}/${doc.sourceId}`}>{vi ? 'Xem chứng từ nguồn' : 'View source'}</Link> : <Link to={`${base.replace('/sales', '/requests')}/${doc.rfqId}`}>RFQ</Link>}</div>
-        </>}</div></fieldset>
+        </>}
+        {currentKind === 'Order' && (isNew && doc?.kind === 'Contract' || !isNew && doc?.sources?.some(source => source.kind === 'Contract')) && <div className="contract-source-reference"><span>{vi ? 'Hợp đồng nguồn' : 'Source contract'}</span><div>{isNew && doc?.kind === 'Contract' ? <Link to={`${base}/${doc.id}`} onClick={event => { event.preventDefault(); requestLeave(() => { void navigate(`${base}/${doc.id}`) }) }}>{doc.number}</Link> : doc?.sources?.filter(source => source.kind === 'Contract').map(source => <Link key={source.id} to={`${base}/${source.id}`}>{source.number}</Link>)}</div></div>}
+        </div></fieldset>
         {!editing && doc && (doc.sources?.length ?? 0) > 1 && <div className="sales-toolbar"><span>{vi ? 'Các báo giá nguồn:' : 'Source quotations:'}</span>{doc.sources?.map(s => <Link key={s.id} to={`${base}/${s.id}`}>{s.number} / {s.revision}</Link>)}</div>}
-      {!editing && doc?.kind === 'Order' && doc.money && <div className="sales-tab-content"><dl className="sales-reconciliation">{[
-        [vi ? 'Giá trị phải thanh toán theo đơn' : 'Order amount payable', doc.money.expected], [vi ? 'Khai báo chờ xác nhận' : 'Pending declarations', doc.money.declaredPending], [vi ? 'Seller đã xác nhận nhận' : 'Confirmed received', doc.money.received], [vi ? 'Đã hoàn' : 'Refunded', doc.money.refunded], [vi ? 'Thực thu sau hoàn' : 'Net actual receipts', doc.money.netReceived], [vi ? 'Buyer còn phải trả' : 'Buyer outstanding', doc.money.outstanding], [vi ? 'Thu dư cần xử lý' : 'Overpayment', doc.money.overpaid]
-      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}</dl></div>}
         <div className="sales-tabs" role="tablist">{tabs.map(([key, title]) => <button role="tab" aria-selected={tab === key} type="button" key={key} onClick={() => setTab(key)}>{title}</button>)}</div>
-        {tab === 'lines' && editing && !doc?.isBuyer && input?.kind === 'Order' && input.sourceId && (isNew ? doc?.kind === 'Quotation' : doc?.sources?.some(s => s.id === input.sourceId && s.kind === 'Quotation')) && <SalesQuoteSources primaryId={input.sourceId} selected={input.additionalSourceIds ?? []} vi={vi} onChange={(quote, include) => {
-          const ids = new Set(quote.lines.map(l => l.id))
-          setInput(current => current ? { ...current, additionalSourceIds: include ? [...(current.additionalSourceIds ?? []), quote.id] : current.additionalSourceIds?.filter(id => id !== quote.id),
-            lines: include ? [...current.lines, ...quote.lines.map(l => ({ ...l, id: undefined, sourceLineId: l.id, acceptedQuantity: 0, rejectedQuantity: 0 }))] : current.lines.filter(l => !ids.has(l.sourceLineId ?? '')),
-            documentDiscount: Math.max(0, current.documentDiscount + (include ? quote.documentDiscount : -quote.documentDiscount)), fee: Math.max(0, current.fee + (include ? quote.fee : -quote.fee)),
-            validUntil: include && quote.validUntil && current.validUntil && quote.validUntil < current.validUntil ? quote.validUntil : current.validUntil } : current)
-        }} />}
+        {tab === 'contract-orders' && !editing && doc?.kind === 'Contract' && <ContractOrderProgress doc={doc} vi={vi} />}
         {tab === 'lines' && !isCash(currentKind) && <>
           {editing && !input?.sourceId && (quotationDialog ? <div className="sales-line-tools">
             <button type="button" onClick={() => { update('lines', [...(input?.lines ?? []), emptyLine()]); setSelectedLine(input?.lines.length ?? 0) }}><OverviewIcon name="plus" size={15} />{vi ? 'Thêm' : 'Add line'}</button>
@@ -477,91 +563,56 @@ export default function SalesPage() {
             <button type="button" disabled={!input?.lines[selectedLine]} onClick={() => { if (!input) return; const lines = [...input.lines]; lines.splice(selectedLine + 1, 0, { ...lines[selectedLine], id: undefined }); update('lines', lines); setSelectedLine(selectedLine + 1) }}><OverviewIcon name="copy" size={15} />{vi ? 'Nhân dòng' : 'Duplicate line'}</button>
             <button type="button" disabled={lineValues.length <= 1} onClick={() => { if (!input) return; update('lines', input.lines.filter((_, i) => i !== selectedLine)); setSelectedLine(Math.max(0, selectedLine - 1)) }}><OverviewIcon name="trash" size={15} />{vi ? 'Xóa dòng' : 'Remove line'}</button>
           </div> : <div className="sales-line-tools"><button type="button" onClick={() => update('lines', [...(input?.lines ?? []), emptyLine()])}>{vi ? '+ Thêm dòng' : '+ Add line'}</button></div>)}
-<fieldset disabled={readOnlyQuotation} className="sales-control-group">          <div className="sales-grid"><table><thead><tr><th>STT</th><th>{vi ? 'Tên hàng' : 'Item'}</th><th>{vi ? 'ĐVT' : 'Unit'}</th><th>{vi ? 'Số lượng' : 'Quantity'}</th><th>{vi ? 'Giá báo' : 'Unit price'}</th><th>CK %</th><th>{vi ? 'Xử lý thuế' : 'Tax treatment'}</th><th>{vi ? 'Thuế %' : 'Tax %'}</th><th>{vi ? 'Thành tiền' : 'Amount'}</th>{['Receipt', 'Inspection'].includes(currentKind) && <><th>{vi ? 'Đạt' : 'Accepted'}</th><th>{vi ? 'Không đạt' : 'Rejected'}</th></>}<th>{vi ? 'Quy cách' : 'Specifications'}</th>{editing && !quotationDialog && <th />}</tr></thead><tbody>{lineValues.map((l, i) => <tr key={showFormControls ? i : l.id}><td>{quotationDialog && editing && <input type="radio" name="quotation-line" aria-label={`${vi ? 'Chọn dòng' : 'Select line'} ${i + 1}`} checked={selectedLine === i} onChange={() => setSelectedLine(i)} />}{i + 1}</td><td>{showFormControls ? <>{quoteControl(`lines.${i}.name`, <input aria-label={`${vi ? 'Tên hàng' : 'Item'} ${i + 1}`} value={l.name ?? ''} required readOnly={!!input?.sourceId} onChange={e => line(i, 'name', e.target.value)} />)}</> : <>{l.name}</>}</td><td>{showFormControls ? quoteControl(`lines.${i}.unit`, <select aria-label={vi ? 'Đơn vị' : 'Unit'} disabled={!!input?.sourceId} value={l.unit} onChange={e => line(i, 'unit', e.target.value)}>{['kg', 'tons', 'containers', 'pieces', 'boxes'].map(u => <option key={u} value={u}>{unitLabel(u, vi)}</option>)}</select>) : unitLabel(l.unit ?? '', vi)}</td>
-            {(['quantity', 'unitPrice', 'discountRate'] as const).map(key => <td key={key} className="sales-number">{showFormControls ? quoteControl(`lines.${i}.${key}`, <input aria-label={`${key} ${i + 1}`} type="number" min={key === 'quantity' ? '0.000001' : 0} step="0.000001" max={key === 'discountRate' ? 100 : undefined} readOnly={!!lockedPrice && key !== 'quantity'} value={l[key] ?? 0} onChange={e => line(i, key, Number(e.target.value))} required />, key !== 'discountRate') : key === 'unitPrice' ? money(l[key] ?? 0) : l[key]}</td>)}
+{!editing && doc?.kind === 'Order' ? <OrderLinesTable lines={doc.lines} currency={doc.currency} vi={vi} /> : <fieldset disabled={readOnlyQuotation} className="sales-control-group">          <div className="sales-grid"><table><thead><tr><th>STT</th><th>{vi ? 'Tên hàng' : 'Item'}</th><th>{vi ? 'ĐVT' : 'Unit'}</th><th>{currentKind === 'Receipt' ? (vi ? 'Số lượng nhận' : 'Received quantity') : (vi ? 'Số lượng' : 'Quantity')}</th>{currentKind === 'Receipt' && <><th>{vi ? 'Đạt' : 'Accepted'}</th><th>{vi ? 'Không đạt' : 'Rejected'}</th></>}<th>{vi ? 'Giá báo' : 'Unit price'}</th><th>CK %</th><th>{vi ? 'Xử lý thuế' : 'Tax treatment'}</th><th>{vi ? 'Thuế %' : 'Tax %'}</th><th>{vi ? 'Thành tiền' : 'Amount'}</th>{currentKind === 'Inspection' && <><th>{vi ? 'Đạt' : 'Accepted'}</th><th>{vi ? 'Không đạt' : 'Rejected'}</th></>}<th>{vi ? 'Quy cách' : 'Specifications'}</th>{editing && !quotationDialog && <th />}</tr></thead><tbody>{lineValues.map((l, i) => <tr key={showFormControls ? i : l.id}><td>{quotationDialog && editing && <input type="radio" name="quotation-line" aria-label={`${vi ? 'Chọn dòng' : 'Select line'} ${i + 1}`} checked={selectedLine === i} onChange={() => setSelectedLine(i)} />}{i + 1}</td><td>{showFormControls ? <>{quoteControl(`lines.${i}.name`, <input aria-label={`${vi ? 'Tên hàng' : 'Item'} ${i + 1}`} value={l.name ?? ''} required readOnly={!!input?.sourceId} onChange={e => line(i, 'name', e.target.value)} />)}</> : <>{l.name}</>}</td><td>{showFormControls ? quoteControl(`lines.${i}.unit`, <select aria-label={vi ? 'Đơn vị' : 'Unit'} disabled={!!input?.sourceId} value={l.unit} onChange={e => line(i, 'unit', e.target.value)}>{['kg', 'tons', 'containers', 'pieces', 'boxes'].map(u => <option key={u} value={u}>{unitLabel(u, vi)}</option>)}</select>) : unitLabel(l.unit ?? '', vi)}</td>
+            {(currentKind === 'Receipt' ? ['quantity', 'acceptedQuantity', 'rejectedQuantity', 'unitPrice', 'discountRate'] as const : ['quantity', 'unitPrice', 'discountRate'] as const).map(key => <td key={key} className="sales-number">{showFormControls ? quoteControl(`lines.${i}.${key}`, <input aria-label={`${key} ${i + 1}`} type="number" min={key === 'quantity' ? '0.000001' : 0} step="0.000001" max={key === 'discountRate' ? 100 : undefined} readOnly={!!lockedPrice && key !== 'quantity'} value={l[key] ?? 0} onChange={e => line(i, key, Number(e.target.value))} required />, key !== 'discountRate') : key === 'unitPrice' ? money(l[key] ?? 0) : l[key]}</td>)}
             <td>{showFormControls ? quoteControl(`lines.${i}.taxTreatment`, <TaxTreatmentInput code={l.taxCode} treatment={l.taxTreatment} rate={l.taxRate} readOnly={!!lockedPrice} onChange={tax => {
               setInput(current => current ? { ...current, lines: current.lines.map((item, index) => index === i ? { ...item, taxCode: tax.code, taxTreatment: tax.treatment, taxRate: tax.rate } : item) } : current)
               setQuotationErrors(current => { const next = { ...current }; delete next[`lines.${i}.taxTreatment`]; delete next[`lines.${i}.taxRate`]; return next })
             }} />) : selectedTax(l.taxCode, l.taxTreatment, l.taxRate)?.code ?? (l.taxTreatment === 'Rate' ? (vi ? 'Thuế suất' : 'Tax rate') : l.taxTreatment === 'Exempt' ? (vi ? 'Không chịu thuế' : 'Exempt') : l.taxTreatment === 'NotDeclared' ? (vi ? 'Không kê khai' : 'Not declared') : (vi ? 'Ch\u01b0a ch\u1ecdn' : 'Unspecified'))}</td>
-            <td>{showFormControls ? quoteControl(`lines.${i}.taxRate`, <input aria-label={vi ? 'Thuế suất' : 'Tax rate'} type="number" min="0" max="100" disabled={!!lockedPrice || l.taxTreatment !== 'Rate'} value={l.taxRate ?? 0} onChange={e => { line(i, 'taxRate', Number(e.target.value)); line(i, 'taxCode', '') }} />, l.taxTreatment === 'Rate') : l.taxRate}</td><td className="sales-number">{editing ? documentDialog && preview ? money(preview.lines[i]?.total ?? 0) : '—' : money(l.total ?? 0)}</td>
-            {['Receipt', 'Inspection'].includes(currentKind) && (['acceptedQuantity', 'rejectedQuantity'] as const).map(key => <td key={key}>{showFormControls ? <input aria-label={key} type="number" min="0" step="0.000001" value={l[key] ?? 0} onChange={e => line(i, key, Number(e.target.value))} /> : l[key]}</td>)}
+            <td>{showFormControls ? quoteControl(`lines.${i}.taxRate`, <input aria-label={vi ? 'Thuế suất' : 'Tax rate'} type="number" min="0" max="100" disabled={!!lockedPrice || l.taxTreatment !== 'Rate'} value={l.taxRate ?? 0} onChange={e => { line(i, 'taxRate', Number(e.target.value)); line(i, 'taxCode', '') }} />, l.taxTreatment === 'Rate') : l.taxRate}</td><td className="sales-number">{editing ? documentDialog && preview ? money(preview.lines[i]?.total ?? 0) : '' : money(l.total ?? 0)}</td>
+            {currentKind === 'Inspection' && (['acceptedQuantity', 'rejectedQuantity'] as const).map(key => <td key={key}>{showFormControls ? <input aria-label={key} type="number" min="0" step="0.000001" value={l[key] ?? 0} onChange={e => line(i, key, Number(e.target.value))} /> : l[key]}</td>)}
             <td className="sales-specifications">{showFormControls ? <input aria-label={vi ? 'Quy cách' : 'Specifications'} value={l.specifications ?? ''} onChange={e => line(i, 'specifications', e.target.value)} /> : l.specifications}</td>
             {editing && !quotationDialog && <td><button type="button" data-tone="danger" disabled={lineValues.length === 1} onClick={() => update('lines', input!.lines.filter((_, n) => n !== i))}>{vi ? 'Xóa dòng' : 'Remove'}</button></td>}</tr>)}</tbody></table></div>
-</fieldset>
-          {!editing && doc?.kind === 'Order' && <div className="sales-grid"><table><thead><tr><th>{vi ? 'Mặt hàng' : 'Item'}</th><th>{vi ? 'Đặt' : 'Ordered'}</th><th>{vi ? 'Đã giao' : 'Delivered'}</th><th>{vi ? 'Đã nhận' : 'Received'}</th><th>{vi ? 'Đạt chất lượng' : 'Accepted'}</th><th>{vi ? 'Đã xuất trực tiếp' : 'Direct issue'}</th><th>{vi ? 'Đã lập hóa đơn trực tiếp' : 'Direct invoiced'}</th></tr></thead><tbody>{doc.lines.map(l => <tr key={l.id}><td>{l.name}</td><td>{l.quantity}</td><td>{l.delivered}</td><td>{l.received}</td><td>{l.accepted}</td><td>{l.issued}</td><td>{l.invoiced}</td></tr>)}</tbody></table></div>}
+</fieldset>}
+
         </>}
         {tab === 'costs' && <fieldset disabled={readOnlyQuotation} className="sales-tab-content sales-control-group">{showFormControls ? <><p>{input?.sourceId && !['Contract', 'Order'].includes(currentKind) ? (vi ? 'Tiền, thuế và phí được phân bổ từ chứng từ nguồn khi lưu; phần làm tròn còn lại vào đợt cuối.' : 'Amounts, taxes and fees are allocated from the source on save; the final batch receives the rounding remainder.') : ''}</p>{quotationDialog && input?.currency !== 'VND' && <>{field(vi ? 'Ngày tỷ giá' : 'Rate date', 'exchangeRateDate', 'date', 'short')}{field(vi ? 'Nguồn tỷ giá' : 'Rate source', 'exchangeRateSource')}</>}{field(vi ? 'Chiết khấu toàn phiếu' : 'Document discount', 'documentDiscount', 'number', 'short')}{field(vi ? 'Phí khách phải trả (chưa thuế)' : 'Buyer fee (before tax)', 'fee', 'number', 'short')}{field(vi ? 'Thuế suất phí (%)' : 'Fee tax rate (%)', 'feeTaxRate', 'number', 'short')}<p>{vi ? 'Tổng chính thức được máy chủ tính khi lưu. Không nhập phí nội bộ vào khoản khách phải trả.' : 'The server calculates final totals on save. Do not include internal costs in buyer fees.'}</p></> : <dl><dt>{vi ? 'Chiết khấu phiếu' : 'Document discount'}</dt><dd>{money(doc?.documentDiscount ?? 0)}</dd><dt>{vi ? 'Phí chưa thuế' : 'Fee before tax'}</dt><dd>{money(doc?.fee ?? 0)}</dd><dt>{vi ? 'Thuế suất phí' : 'Fee tax rate'}</dt><dd>{doc?.feeTaxRate}%</dd></dl>}</fieldset>}
-        {tab === 'delivery' && <fieldset disabled={readOnlyQuotation} className={`sales-tab-content sales-control-group${quotationDialog ? ' quotation-delivery-fields' : ''}`}>{showFormControls ? <>{field(input?.incoterm === 'DAP' && !showSeparateDapPlace ? (vi ? 'Nơi nhận hàng / Địa điểm DAP' : 'Destination / DAP place') : (vi ? 'Nơi nhận hàng' : 'Destination'), 'destination', 'text', 'text')}<label data-field-size="standard"><span>{vi ? 'Hình thức giao hàng' : 'Delivery method'}</span><DeliveryMethodInput value={input?.deliveryMethod ?? ''} onChange={value => update('deliveryMethod', value)} readOnly={!!lockedPrice} /></label>{field(vi ? 'Ngày cần hàng' : 'Required date', 'neededOn', 'date', 'short')}{field(vi ? 'Đóng gói' : 'Packaging', 'packaging', 'text', 'text')}<label data-field-size="standard"><span>Incoterms® 2020</span><IncotermInput value={input?.incoterm ?? ''} onChange={value => update('incoterm', value)} readOnly={!!lockedPrice} /></label>{input?.incoterm === 'DAP' && <DapPlaceChoice separate={showSeparateDapPlace} onChange={chooseDapPlace} disabled={!!lockedPrice} />}{(input?.incoterm !== 'DAP' || showSeparateDapPlace) && field(vi ? 'Địa điểm / Cảng Incoterm' : 'Incoterm named place', 'incotermPlace', 'text', 'text')}</> : <dl><dt>{vi ? 'Nơi giao' : 'Destination'}</dt><dd>{doc?.destination}</dd><dt>{vi ? 'Hình thức giao hàng' : 'Delivery method'}</dt><dd>{doc?.deliveryMethod || '—'}</dd><dt>{vi ? 'Đóng gói' : 'Packaging'}</dt><dd>{doc?.packaging}</dd><dt>Incoterms® 2020</dt><dd>{doc?.incoterm} {doc?.incotermPlace}</dd><dt>{vi ? 'Ngày cần hàng' : 'Required date'}</dt><dd>{doc?.neededOn ?? '—'}</dd></dl>}</fieldset>}
-        {tab === 'notes' && <fieldset disabled={readOnlyQuotation} className="sales-tab-content sales-control-group">{showFormControls ? <>{field(vi ? 'Ghi chú gửi đối tác' : 'Shared notes', 'notes', 'text', 'text')}{!doc?.isBuyer && field(vi ? 'Ghi chú nội bộ' : 'Internal notes', 'internalNotes', 'text', 'text')}{quotationDialog && <>{field(vi ? 'Số tham chiếu ERP' : 'ERP reference', 'externalReference')}{field(vi ? 'Đơn vị phát hành' : 'Issuer', 'issuer')}</>}{!quotationDialog && !buyerOrder && <><label><span>{vi ? 'Cách duyệt' : 'Approval routing'}</span><select value={input?.approvalMode} onChange={e => update('approvalMode', e.target.value)}><option value="Sequential">{vi ? 'Tuần tự' : 'Sequential'}</option><option value="All">{vi ? 'Song song — tất cả' : 'Parallel — all'}</option><option value="Any">{vi ? 'Song song — một người' : 'Parallel — any'}</option></select></label><p>{vi ? 'Không chọn người duyệt: chủ doanh nghiệp duyệt. Thứ tự chọn là thứ tự duyệt tuần tự.' : 'No reviewer selected: the organization owner approves. Selection order controls sequential routing.'}</p>{team.filter(t => t.active && t.accepted && t.role !== 'Operator' && (!doc || t.organizationId === doc.organizationId)).map(t => <label key={`${t.organizationId}-${t.userId}`} className="sales-check"><input type="checkbox" checked={input?.approverIds.includes(t.userId) ?? false} onChange={e => update('approverIds', e.target.checked ? [...input!.approverIds, t.userId] : input!.approverIds.filter(x => x !== t.userId))} />{t.name} ({t.role})</label>)}</>}</> : <><p>{doc?.notes || '—'}</p>{!doc?.isBuyer && <p>{vi ? 'Nội bộ: ' : 'Internal: '}{doc?.internalNotes || '—'}</p>}</>}</fieldset>}
-        {tab === 'files' && (currentKind === 'Quotation' || currentKind === 'Order' && editing ? <SalesAttachments vi={vi} files={doc && !isNew || pendingSaved.current ? doc?.files ?? [] : []} pending={pendingFiles} busy={busy} uploading={uploadingFile}
-          canAdd={editing} canDelete={editing && !!doc?.allowedActions.includes('Edit')}
+        {tab === 'delivery' && <fieldset disabled={readOnlyQuotation} className={`sales-tab-content sales-control-group${quotationDialog ? ' quotation-delivery-fields' : ''}`}>{showFormControls ? <>{field(input?.incoterm === 'DAP' && !showSeparateDapPlace ? (vi ? 'Nơi nhận hàng / Địa điểm DAP' : 'Destination / DAP place') : (vi ? 'Nơi nhận hàng' : 'Destination'), 'destination', 'text', 'text')}<label data-field-size="standard"><span>{vi ? 'Hình thức giao hàng' : 'Delivery method'}</span><DeliveryMethodInput value={input?.deliveryMethod ?? ''} onChange={value => update('deliveryMethod', value)} readOnly={!!lockedPrice} /></label>{field(vi ? 'Ngày cần hàng' : 'Required date', 'neededOn', 'date', 'short')}{field(vi ? 'Đóng gói' : 'Packaging', 'packaging', 'text', 'text')}<label data-field-size="standard"><span>Incoterms® 2020</span><IncotermInput value={input?.incoterm ?? ''} onChange={value => update('incoterm', value)} readOnly={!!lockedPrice} /></label>{input?.incoterm === 'DAP' && <DapPlaceChoice separate={showSeparateDapPlace} onChange={chooseDapPlace} disabled={!!lockedPrice} />}{(input?.incoterm !== 'DAP' || showSeparateDapPlace) && field(vi ? 'Địa điểm / Cảng Incoterm' : 'Incoterm named place', 'incotermPlace', 'text', 'text')}</> : <dl><dt>{vi ? 'Nơi giao' : 'Destination'}</dt><dd>{doc?.destination}</dd><dt>{vi ? 'Hình thức giao hàng' : 'Delivery method'}</dt><dd>{doc?.deliveryMethod || ''}</dd><dt>{vi ? 'Đóng gói' : 'Packaging'}</dt><dd>{doc?.packaging}</dd><dt>Incoterms® 2020</dt><dd>{doc?.incoterm} {doc?.incotermPlace}</dd><dt>{vi ? 'Ngày cần hàng' : 'Required date'}</dt><dd>{doc?.neededOn ?? ''}</dd></dl>}</fieldset>}
+        {tab === 'notes' && <fieldset disabled={readOnlyQuotation} className="sales-tab-content sales-control-group">{showFormControls ? <>{field(vi ? 'Ghi chú gửi đối tác' : 'Shared notes', 'notes', 'text', 'text')}{!doc?.isBuyer && field(vi ? 'Ghi chú nội bộ' : 'Internal notes', 'internalNotes', 'text', 'text')}{quotationDialog && <>{field(vi ? 'Số tham chiếu ERP' : 'ERP reference', 'externalReference')}{field(vi ? 'Đơn vị phát hành' : 'Issuer', 'issuer')}</>}</> : <><p>{doc?.notes || ''}</p>{!doc?.isBuyer && <p>{vi ? 'Nội bộ: ' : 'Internal: '}{doc?.internalNotes || ''}</p>}</>}</fieldset>}
+        {tab === 'files' && (editing || currentKind === 'Contract' || currentKind === 'Quotation' || currentKind === 'Payment' ? <SalesAttachments required={currentKind === 'Payment'} vi={vi} files={doc && !isNew || pendingSaved.current ? doc?.files ?? [] : []} pending={pendingFiles} busy={busy} uploading={uploadingFile}
+          canAdd={editing || !!doc?.canAddAttachments || currentKind === 'Contract' && !!doc?.allowedActions.includes('Edit')} canDelete={editing && !!doc?.allowedActions.includes('Edit')}
           shared={!!doc?.isBuyer || shared} sharedDisabled={!!doc?.isBuyer || !!pendingSaved.current} onSharedChange={value => { setShared(value); setPendingFiles(current => current.map(entry => ({ ...entry, shared: value }))) }}
-          onSelect={selectAttachments} onRemovePending={key => setPendingFiles(current => current.filter(entry => entry.id !== key))} onRemoveSaved={file => { void removeAttachment(file) }} onDownload={file => { void download(file) }} /> : <div className="sales-tab-content"><p>{vi ? 'PDF, PNG, JPEG · tối đa 5 MB / tệp, 10 tệp. Lưu nháp trước khi tải tệp.' : 'PDF, PNG, JPEG · 5 MB per file, 10 files. Save a draft before uploading.'}</p>{doc && !isNew && <>{doc.files.map(f => <p key={f.id}><button type="button" onClick={() => { void download(f) }}>{f.name}</button> · {f.shared ? (vi ? 'Chia sẻ đối tác' : 'Shared') : (vi ? 'Nội bộ' : 'Internal')}</p>)}{!editing && (doc.allowedActions.includes('Edit') || doc.allowedActions.includes('AttachEvidence')) && <><label className="sales-check"><input type="checkbox" checked={doc.isBuyer || shared} disabled={doc.isBuyer} onChange={e => setShared(e.target.checked)} />{vi ? 'Chia sẻ với đối tác khi chứng từ được công bố' : 'Share with the counterparty when visible'}</label><input aria-label={vi ? 'Tải tệp' : 'Upload file'} type="file" accept="application/pdf,image/png,image/jpeg" onChange={e => { const file = e.target.files?.[0]; if (!file) return; setBusy(true); void salesApi.upload(doc.id, file, doc.isBuyer || shared).then(() => salesApi.get(doc.id)).then(setDoc).catch(e => setError(salesError(e, vi))).finally(() => setBusy(false)); e.target.value = '' }} /></>}</>}</div>)}
+          onSelect={selectAttachments} onRemovePending={key => setPendingFiles(current => current.filter(entry => entry.id !== key))} onRemoveSaved={file => { void removeAttachment(file) }} onDownload={file => { void download(file) }} /> : <div className="sales-tab-content"><p>{vi ? 'PDF, PNG, JPEG · tối đa 5 MB / tệp, 10 tệp. Chọn tệp khi lập chứng từ để gửi cùng phiếu.' : 'PDF, PNG, JPEG · 5 MB per file, 10 files. Select attachments while composing to send them with the document.'}</p>{doc && !isNew && <>{doc.files.map(f => <p key={f.id}><button type="button" onClick={() => { void download(f) }}>{f.name}</button> · {f.shared ? (vi ? 'Chia sẻ đối tác' : 'Shared') : (vi ? 'Nội bộ' : 'Internal')}</p>)}{!editing && (doc.allowedActions.includes('Edit') || doc.allowedActions.includes('AttachEvidence')) && <><label className="sales-check"><input type="checkbox" checked={doc.isBuyer || shared} disabled={doc.isBuyer} onChange={e => setShared(e.target.checked)} />{vi ? 'Chia sẻ với đối tác khi chứng từ được công bố' : 'Share with the counterparty when visible'}</label><input aria-label={vi ? 'Tải tệp' : 'Upload file'} type="file" accept="application/pdf,image/png,image/jpeg" onChange={e => { const file = e.target.files?.[0]; if (!file) return; setBusy(true); void salesApi.upload(doc.id, file, doc.isBuyer || shared).then(() => salesApi.get(doc.id)).then(setDoc).catch(e => setError(salesError(e, vi))).finally(() => setBusy(false)); e.target.value = '' }} /></>}</>}</div>)}
         {tab === 'history' && <SalesHistory doc={doc} team={team} vi={vi} />}
-        {tab === 'commission' && doc?.kind === 'Order' && doc.organizationId === user?.id && !editing && <CommissionPanel orderId={doc.id} sellerId={doc.organizationId} vi={vi} />}
-        {tab === 'flow' && doc && !editing && <SalesFlowPanel doc={doc} base={base} vi={vi} onChange={setDoc} />}
-        {tab === 'lines' && editing && input?.sourceId && (currentKind === 'Credit' || isCash(currentKind) && doc?.kind === 'Invoice' || advanced && currentKind === 'Refund') && <SalesAllocationEditor sourceId={input.sourceId} target={currentKind} currency={input.currency} vi={vi} allocations={input.allocations ?? []} onChange={value => update('allocations', value)} relatedReturnId={input.relatedReturnId} onReturnChange={value => update('relatedReturnId', value)} />}
+        {tab === 'commission' && doc?.kind === 'Order' && doc.organizationId === user?.id && !editing && <CommissionPanel orderId={doc.id} orderNumber={doc.number} sellerId={doc.organizationId} vi={vi} completionRequired={doc.workflowStatus?.startsWith('AwaitingCommission')} autoPay={autoPayCommission} onAutoPayHandled={() => setAutoPayCommission(false)} onOrderChanged={() => { void salesApi.get(doc.id).then(setDoc).catch(reason => setError(salesError(reason, vi))) }} />}
+        {tab === 'flow' && doc && !editing && <SalesFlowPanel key={`${doc.id}-${doc.version}-${locale}`} doc={doc} base={base} vi={vi} onChange={setDoc} />}
+        {tab === 'process' && doc?.kind === 'Order' && !editing && <OrderProcessPanel doc={doc} base={base} vi={vi} />}
+        {tab === 'lines' && editing && input?.sourceId && (currentKind === 'Credit' || isCash(currentKind) && doc?.kind === 'Invoice' || currentKind === 'Refund') && <SalesAllocationEditor sourceId={input.sourceId} target={currentKind} currency={input.currency} vi={vi} allocations={input.allocations ?? []} onChange={value => update('allocations', value)} relatedReturnId={input.relatedReturnId} onReturnChange={value => update('relatedReturnId', value)} />}
+        {tab === 'lines' && editing && currentKind === 'Payment' && <section className="sales-tab-content payment-details">
+          <h4>{vi ? 'Ghi nhận thanh toán' : 'Record payment'}</h4>
+          <p>{vi ? 'Nhập số tiền đã thanh toán và số tham chiếu chuyển khoản nếu có. Khoản khai báo được đối soát khi người bán xác nhận đã nhận tiền.' : 'Enter the amount paid and the transfer reference, if available. The payment is reconciled when the seller confirms receipt.'}</p>
+        </section>}
         {tab === 'lines' && !editing && doc && isCash(doc.kind) && <div className="sales-tab-content"><p>{vi ? 'Chỉ khoản đã được bên nhận xác nhận mới cập nhật tiền đã đối chiếu.' : 'Only confirmation by the receiving party updates reconciled funds.'}</p><dl><dt>{vi ? 'Chưa phân bổ' : 'Unallocated'}</dt><dd>{money(doc.unallocated ?? 0)}</dd><dt>{vi ? 'Đã hoàn' : 'Refunded'}</dt><dd>{money(doc.refunded ?? 0)}</dd></dl>{doc.allocations?.map(a => <p key={a.invoiceId}><Link to={`${base}/${a.invoiceId}`}>{a.number}</Link>: {money(a.amount)}</p>)}</div>}
-        <footer className={`sales-totals${documentDialog ? ' quotation-totals' : ''}`}>{documentDialog && <div className="quotation-summary"><span className="quotation-summary-caption">{editing ? (vi ? 'Tạm tính' : 'Estimate') : (vi ? 'Tổng hợp' : 'Summary')} · {input?.currency ?? doc?.currency}</span><dl>{[[vi ? 'Tiền hàng' : 'Goods amount', quotationAmounts?.gross], [vi ? 'Chi phí' : 'Charges', quotationAmounts?.fee], [vi ? 'Tiền chiết khấu' : 'Discount', quotationAmounts?.discount], [vi ? 'Tiền thuế' : 'Tax', quotationAmounts?.tax], [vi ? 'Tổng cộng' : 'Total', quotationAmounts?.total]].map(([label, value]) => <div key={String(label)}><dt>{label}</dt><dd>{typeof value === 'number' ? money(value) : '—'}</dd></div>)}</dl></div>}{editing ? !documentDialog && <p>{vi ? 'Lưu để tính lại tiền, thuế và kiểm tra nguồn. Giá thay đổi phải được đối tác xác nhận trước khi chốt.' : 'Save to recalculate amounts and validate source allocations. Changes require counterparty acceptance.'}</p> : doc && !documentDialog && <><span>{vi ? 'Tổng thanh toán' : 'Total'}</span><strong>{money(doc.total)}</strong>{doc.kind === 'Invoice' && <><span>{vi ? 'Đã xác nhận thu' : 'Confirmed paid'}</span><strong>{money(doc.paid)}</strong><span>{vi ? 'Điều chỉnh giảm' : 'Credited'}</span><strong>{money(doc.credited ?? 0)}</strong><span>{vi ? 'Còn phải thu' : 'Outstanding'}</span><strong>{money(doc.outstanding ?? Math.max(0, doc.total - doc.paid))}</strong></>}{isCash(doc.kind) && <><span>{vi ? 'Khoản khai báo' : 'Declared payment'}</span><strong>{money(doc.paidAmount)}</strong></>}</>}
+        <footer className={`sales-totals${documentDialog ? ` quotation-totals${editing && quotationDialog ? ' quotation-compact-footer' : ''}` : ''}`}>{documentDialog && (currentKind === 'Payment' ? <PaymentSummary amount={editing ? input?.paidAmount ?? 0 : doc?.paidAmount ?? 0} currency={input?.currency ?? doc?.currency ?? 'VND'} vi={vi} /> : currentKind === 'Order' && !editing ? (tab === 'flow' && <section className="order-cost-breakdown"><h4>{vi ? 'Cơ cấu giá trị đơn hàng' : 'Order amount breakdown'}</h4><dl>{[[vi ? 'Tiền hàng' : 'Goods amount', quotationAmounts?.gross], [vi ? 'Chi phí' : 'Charges', quotationAmounts?.fee], [vi ? 'Tiền chiết khấu' : 'Discount', quotationAmounts?.discount], [vi ? 'Tiền thuế' : 'Tax', quotationAmounts?.tax], [vi ? 'Tổng cộng' : 'Total', doc?.total]].map(([label, value]) => <div key={String(label)}><dt>{label}</dt><dd>{typeof value === 'number' ? money(value) : ''}</dd></div>)}</dl></section>) : <div className="quotation-summary"><span className="quotation-summary-caption">{editing ? (vi ? 'Tạm tính' : 'Estimate') : (vi ? 'Tổng hợp' : 'Summary')} · {input?.currency ?? doc?.currency}</span><dl>{[[vi ? 'Tiền hàng' : 'Goods amount', quotationAmounts?.gross], [vi ? 'Chi phí' : 'Charges', quotationAmounts?.fee], [vi ? 'Tiền chiết khấu' : 'Discount', quotationAmounts?.discount], [vi ? 'Tiền thuế' : 'Tax', quotationAmounts?.tax], [vi ? 'Tổng cộng' : 'Total', quotationAmounts?.total]].map(([label, value]) => <div key={String(label)}><dt>{label}</dt><dd>{typeof value === 'number' ? money(value) : ''}</dd></div>)}</dl></div>)}{editing ? !documentDialog && <p>{vi ? 'Lưu để tính lại tiền, thuế và kiểm tra nguồn. Giá thay đổi phải được đối tác xác nhận trước khi chốt.' : 'Save to recalculate amounts and validate source allocations. Changes require counterparty acceptance.'}</p> : doc && !documentDialog && <><span>{vi ? 'Tổng thanh toán' : 'Total'}</span><strong>{money(doc.total)}</strong>{doc.kind === 'Invoice' && <><span>{vi ? 'Đã xác nhận thu' : 'Confirmed paid'}</span><strong>{money(doc.paid)}</strong><span>{vi ? 'Điều chỉnh giảm' : 'Credited'}</span><strong>{money(doc.credited ?? 0)}</strong><span>{vi ? 'Còn phải thu' : 'Outstanding'}</span><strong>{money(doc.outstanding ?? Math.max(0, doc.total - doc.paid))}</strong></>}{isCash(doc.kind) && <><span>{vi ? 'Khoản khai báo' : 'Declared payment'}</span><strong>{money(doc.paidAmount)}</strong></>}</>}
           {editing && quotationDialog && <div className="quotation-send-fields">
-            <label data-field-size="text"><span>{doc && doc.revision > 1 ? (vi ? 'Lý do điều chỉnh' : 'Reason for revision') : (vi ? 'Nội dung gửi báo giá' : 'Quotation message')}</span><textarea aria-label={vi ? 'Nội dung / Lý do' : 'Message / Reason'} rows={2} maxLength={3000} value={input?.actionMessage ?? ''} onChange={e => update('actionMessage', e.target.value)} /></label>
             <label className="sales-check"><input type="checkbox" checked={sendConsent} onChange={e => setSendConsent(e.target.checked)} /><span>{vi ? 'Tôi đã kiểm tra và xác nhận gửi báo giá cho' : 'I reviewed and confirm sending this quotation to'} <strong>{doc?.buyerName || parties.buyer}</strong>.</span></label>
           </div>}
-          {editing && <div className="sales-footer-actions"><button type="submit" value="draft" data-tone={quotationDialog ? undefined : 'primary'}>{busy ? (vi ? 'Đang xử lý…' : 'Processing…') : (vi ? 'Lưu nháp' : 'Save draft')}</button>{quotationDialog && <button type="submit" value="send" data-tone="primary" disabled={!sendConsent}>{busy ? (vi ? 'Đang xử lý…' : 'Processing…') : (vi ? 'Gửi báo giá' : 'Send quotation')}</button>}<button type="button" onClick={() => requestLeave(() => { if (isNew) { setKind(currentKind); void navigate(base) } else if (editRequested && doc) void navigate(`${base}/${doc.id}`, { replace: true }) })}>{vi ? 'Hủy' : 'Cancel'}</button></div>}</footer>
+          {editing && <div className="sales-footer-actions"><button type="submit" data-tone="primary" disabled={busy || quotationDialog && !sendConsent}>{busy ? (vi ? 'Đang xử lý…' : 'Processing…') : submission[vi ? 'vi' : 'en']}</button><button type="button" onClick={() => requestLeave(() => { if (isNew) { setKind(registerKind(currentKind)); void navigate(base) } else if (editRequested && doc) void navigate(`${base}/${doc.id}`, { replace: true }) })}>{vi ? 'Hủy' : 'Cancel'}</button></div>}</footer>
       </fieldset></form>
-      {action && <SalesActionDialog key={action} modal={documentDialog} label={`${actionLabel(action, vi, doc?.kind)} \u00b7 ${doc?.number ?? ''}`} busy={busy} onClose={() => setAction('')}><section className="sales-action-box" aria-label={actionLabel(action, vi, doc?.kind)}><form onSubmit={act}>{documentDialog && error && <div className="sales-error" role="alert">{error}</div>}{!quotationDialog && <h3>{actionLabel(action, vi, doc?.kind)} — {doc?.number}</h3>}{action === 'Accept' && <p>{vi ? 'Bạn xác nhận đúng phiên bản, số lượng, giá, thuế, phí, giao hàng và thanh toán đang hiển thị. Đây là xác nhận điều kiện giao dịch của doanh nghiệp bạn.' : 'You confirm this revision, quantities, prices, taxes, fees, delivery and payment terms on behalf of your organization.'}</p>}{action === 'Close' && <p>{doc?.kind === 'Quotation' ? (vi ? 'Báo giá sẽ được đóng ngay sau khi xác nhận, không cần bên còn lại xác nhận. Lịch sử báo giá vẫn được lưu.' : 'The quotation closes immediately upon confirmation without counterparty approval. Its history is preserved.') : vi ? 'Đóng ngừng cam kết/giao hàng mới; giữ nguyên nghĩa vụ hàng đã giao và công nợ. Đơn hàng/hợp đồng cần bên còn lại xác nhận phần còn lại được đóng.' : 'Closing stops new commitments/shipments and preserves existing goods and debt obligations. Orders/contracts require the counterparty to agree to close the remainder.'}</p>}{action === 'Finalize' && <p>{vi ? 'Chỉ hoàn tất khi giao nhận, chất lượng và tiền đã đối soát, không còn treo hoặc vụ việc. Bên còn lại xác nhận trên cùng tập chứng từ.' : 'Completion requires reconciled goods, inspection and funds, with no open holds or disputes. The counterparty confirms the same evidence.'}</p>}{action === 'Allocate' && doc && <SalesAllocationEditor sourceId={doc.id} target="Allocate" currency={doc.currency} allocations={allocationDraft} onChange={setAllocationDraft} vi={vi} />}<label data-field-size="text"><span>{vi ? 'Nội dung / Lý do' : 'Message / Reason'}</span><textarea maxLength={3000} value={message} onChange={e => setMessage(e.target.value)} /></label>{quotationDialog && action === 'SendQuote' && <p>{vi ? 'B\u00e1o gi\u00e1 s\u1ebd \u0111\u01b0\u1ee3c g\u1eedi tr\u1ef1c ti\u1ebfp cho' : 'This quotation will be sent directly to'} <strong>{doc?.buyerName}</strong>.</p>}{action === 'Release' && <select aria-label={vi ? 'Lý do treo cần xử lý' : 'Hold to release'} value={holdId} onChange={e => setHoldId(e.target.value)}>{doc?.holds.filter(h => h.active).map(h => <option value={h.id} key={h.id}>{h.reason}</option>)}</select>}<label className="sales-check"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />{vi ? 'Tôi đã kiểm tra chứng từ và có quyền thực hiện thao tác này.' : 'I reviewed the document and am authorized to perform this action.'}</label><footer className="sales-action-footer"><button type="submit" data-tone={actionTone(action)} disabled={busy || !consent}>{busy ? '…' : actionLabel(action, vi, doc?.kind)}</button><button type="button" disabled={busy} onClick={() => setAction('')}>{vi ? 'Đóng hộp thao tác' : 'Dismiss'}</button></footer></form></section></SalesActionDialog>}
+      {['PlaceOrder', 'Confirm'].includes(action) && <SalesActionDialog modal compact label={action === 'Confirm' ? (vi ? 'Xác nhận' : 'Confirm') : (vi ? 'Xác nhận gửi đặt hàng' : 'Confirm order submission')} busy={busy} onClose={() => setAction('')}>
+        <section className="sales-action-box"><form onSubmit={act}>
+          {error && <div className="sales-error" role="alert">{error}</div>}
+          <p>{action === 'Confirm' && doc?.kind === 'Payment' ? <>{vi ? 'Bạn xác nhận đã nhận số tiền' : 'Confirm receipt of'} <strong>{money(doc.paidAmount)}</strong> {vi ? 'từ' : 'from'} <strong>{doc.buyerName}</strong>?</> : action === 'Confirm' ? <>{vi ? 'Bạn xác nhận' : 'Confirm'} {kindLabel(doc?.kind ?? currentKind, vi).toLocaleLowerCase(vi ? 'vi' : 'en')} <strong>{doc?.number}</strong>?</> : <>{vi ? 'Bạn xác nhận gửi đơn hàng' : 'Confirm sending order'} <strong>{doc?.number}</strong> {vi ? 'cho' : 'to'} <strong>{doc?.sellerName}</strong>?</>}</p>
+          <footer className="sales-action-footer"><button type="button" disabled={busy} onClick={() => setAction('')}>{vi ? 'Hủy' : 'Cancel'}</button><button type="submit" data-tone="primary" disabled={busy}>{busy ? (vi ? 'Đang gửi…' : 'Sending…') : (vi ? 'Xác nhận' : 'Confirm')}</button></footer>
+        </form></section>
+      </SalesActionDialog>}
+      {action && !['PlaceOrder', 'Confirm'].includes(action) && <SalesActionDialog key={action} modal={documentDialog} label={`${actionLabel(action, vi, doc?.kind)} \u00b7 ${doc?.number ?? ''}`} busy={busy} onClose={() => setAction('')}><section className="sales-action-box" aria-label={actionLabel(action, vi, doc?.kind)}><form onSubmit={act}>{documentDialog && error && <div className="sales-error" role="alert">{error}</div>}{!documentDialog && <h3>{actionLabel(action, vi, doc?.kind)} — {doc?.number}</h3>}{action === 'Cancel' && <p className="sales-action-description">{vi ? 'Kiểm tra lại thông tin trước khi hủy. Bạn có thể ghi lý do để đối tác tiện theo dõi.' : 'Review the details before cancelling. You can add a reason for your counterparty.'}</p>}{action === 'ProposeChange' && <p className="sales-action-description">{vi ? 'Mô tả điều kiện bạn muốn thay đổi để đối tác xem xét.' : 'Describe the terms you would like to change for your counterparty to review.'}</p>}{action === 'Accept' && <p>{vi ? 'Bạn xác nhận đúng phiên bản, số lượng, giá, thuế, phí, giao hàng và thanh toán đang hiển thị. Đây là xác nhận điều kiện giao dịch của doanh nghiệp bạn.' : 'You confirm this revision, quantities, prices, taxes, fees, delivery and payment terms on behalf of your organization.'}</p>}{action === 'Close' && <p>{doc?.kind === 'Quotation' ? (vi ? 'Báo giá sẽ được đóng ngay sau khi xác nhận, không cần bên còn lại xác nhận. Lịch sử báo giá vẫn được lưu.' : 'The quotation closes immediately upon confirmation without counterparty approval. Its history is preserved.') : vi ? 'Đóng ngừng cam kết/giao hàng mới; giữ nguyên nghĩa vụ hàng đã giao và công nợ. Đơn hàng/hợp đồng cần bên còn lại xác nhận phần còn lại được đóng.' : 'Closing stops new commitments/shipments and preserves existing goods and debt obligations. Orders/contracts require the counterparty to agree to close the remainder.'}</p>}{action === 'Finalize' && <p>{vi ? 'Chỉ hoàn tất khi giao nhận, chất lượng và tiền đã đối soát, không còn treo hoặc vụ việc. Bên còn lại xác nhận trên cùng tập chứng từ.' : 'Completion requires reconciled goods, inspection and funds, with no open holds or disputes. The counterparty confirms the same evidence.'}</p>}{action === 'Allocate' && doc && <SalesAllocationEditor sourceId={doc.id} target="Allocate" currency={doc.currency} allocations={allocationDraft} onChange={setAllocationDraft} vi={vi} />}<label data-field-size="text"><span>{vi ? 'Nội dung / Lý do' : 'Message / Reason'}</span><textarea rows={3} placeholder={vi ? (action === 'ProposeChange' ? 'Ví dụ: điều chỉnh ngày giao hàng, số lượng hoặc điều kiện thanh toán…' : action === 'Cancel' ? 'Nhập lý do hủy (không bắt buộc)…' : 'Nhập nội dung hoặc lý do (không bắt buộc)…') : (action === 'ProposeChange' ? 'For example: delivery date, quantity or payment terms…' : action === 'Cancel' ? 'Reason for cancellation (optional)…' : 'Message or reason (optional)…')} maxLength={3000} value={message} onChange={e => setMessage(e.target.value)} /></label>{quotationDialog && action === 'SendQuote' && <p>{vi ? 'B\u00e1o gi\u00e1 s\u1ebd \u0111\u01b0\u1ee3c g\u1eedi tr\u1ef1c ti\u1ebfp cho' : 'This quotation will be sent directly to'} <strong>{doc?.buyerName}</strong>.</p>}{action === 'Release' && <select aria-label={vi ? 'Lý do treo cần xử lý' : 'Hold to release'} value={holdId} onChange={e => setHoldId(e.target.value)}>{doc?.holds.filter(h => h.active).map(h => <option value={h.id} key={h.id}>{h.reason}</option>)}</select>}<label className="sales-check"><input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />{vi ? 'Tôi đã kiểm tra chứng từ và có quyền thực hiện thao tác này.' : 'I reviewed the document and am authorized to perform this action.'}</label><footer className="sales-action-footer"><button type="button" disabled={busy} onClick={() => setAction('')}>{vi ? 'Quay lại' : 'Back'}</button><button type="submit" data-tone={actionTone(action) ?? 'primary'} disabled={busy || !consent}>{busy ? (vi ? 'Đang xử lý…' : 'Processing…') : action === 'ProposeChange' ? (vi ? 'Gửi đề xuất' : 'Send proposal') : actionLabel(action, vi, doc?.kind)}</button></footer></form></section></SalesActionDialog>}
       {validationNotice && <NoticeDialog message={validationNotice.message} onAcknowledge={acknowledgeValidation} />}
     </article></SalesDocumentFrame>
     : <>
-      <dialog ref={searchDialog} className="list-search-dialog" aria-labelledby="sales-search-title" onClick={event => { if (event.target === event.currentTarget) searchDialog.current?.close() }}>
-        <form key={searchFormKey} noValidate onSubmit={event => {
-          event.preventDefault()
-          const fromText = event.currentTarget.querySelector<HTMLInputElement>('#sales-search-from')?.value.trim()
-          const toText = event.currentTarget.querySelector<HTMLInputElement>('#sales-search-to')?.value.trim()
-          if (fromText && !searchDates.from || toText && !searchDates.to) { setSearchError(vi ? 'Nhập ngày hợp lệ theo định dạng dd/mm/yyyy.' : 'Enter valid dates as dd/mm/yyyy.'); return }
-          if (searchDates.from && searchDates.to && searchDates.from > searchDates.to) { setSearchError(vi ? 'Từ ngày phải trước hoặc bằng đến ngày.' : 'The from date must be on or before the to date.'); return }
-          setValidityDates({ ...searchDates }); setPage(1); searchDialog.current?.close()
-        }}>
-          <header><OverviewIcon name="document" size={22} /><h2 id="sales-search-title">{vi ? 'Điều kiện tìm chứng từ' : 'Search documents'}</h2></header>
-          <div className="list-search-fields">
-            <label htmlFor="sales-search-from" data-field-size="short"><span>{vi ? 'Hiệu lực từ ngày' : 'Expiry from date'}</span><LocalizedDateInput id="sales-search-from" dayFirst value={searchDates.from} max={searchDates.to || undefined} onChange={from => { setSearchDates(current => ({ ...current, from })); setSearchError('') }} /></label>
-            <label htmlFor="sales-search-to" data-field-size="short"><span>{vi ? 'Đến ngày' : 'To date'}</span><LocalizedDateInput id="sales-search-to" dayFirst value={searchDates.to} min={searchDates.from || undefined} onChange={to => { setSearchDates(current => ({ ...current, to })); setSearchError('') }} /></label>
-            {searchError && <p className="sales-error" role="alert">{searchError}</p>}
-          </div>
-          <footer><button type="button" onClick={() => { setSearchDates({ from: '', to: '' }); setSearchError(''); setSearchFormKey(current => current + 1) }}>{vi ? 'Xóa điều kiện' : 'Clear conditions'}</button><button type="submit" data-tone="primary"><OverviewIcon name="search" size={16} />{vi ? 'Tìm' : 'Search'}</button><button type="button" onClick={() => searchDialog.current?.close()}>{vi ? 'Hủy' : 'Cancel'}</button></footer>
-        </form>
-      </dialog>
-      <section className="sales-register" aria-label={kindLabel(kind, vi)}>
-        <div className="sales-toolbar">
-          {kind !== 'Quotation' && <Link to={`/${user?.roles.includes('Seller') ? 'seller' : 'buyer'}/requests`} data-tone="primary"><OverviewIcon name="plus" size={16} />{vi ? 'Mới từ RFQ' : 'New from RFQ'}</Link>}
-          <button type="button" disabled={!chosen} onClick={() => { if (chosen) void navigate(`${base}/${chosen.id}`) }}><OverviewIcon name="eye" size={16} />{vi ? 'Xem' : 'View'}</button>
-          <button type="button" disabled={!chosen?.allowedActions.includes('Edit')} onClick={() => { if (chosen) void navigate(`${base}/${chosen.id}?edit=1`) }}><OverviewIcon name="edit" size={16} />{vi ? 'Sửa' : 'Edit'}</button>
-          <button type="button" disabled={!chosen} onClick={() => { if (chosen && !printSales(chosen, vi)) setError(vi ? 'Cho phép mở cửa sổ để in chứng từ.' : 'Allow the print window to open.') }}><OverviewIcon name="print" size={16} />{vi ? 'In' : 'Print'}</button>
-          <button type="button" aria-haspopup="dialog" onClick={() => { setSearchDates({ ...validityDates }); setSearchError(''); setSearchFormKey(current => current + 1); searchDialog.current?.showModal() }}><OverviewIcon name="search" size={16} />{vi ? 'Tìm' : 'Search'}</button>
-          <ListCount total={data?.totalCount} shown={data?.items.length} />
-          <button type="button" onClick={() => setAttempt(x => x + 1)}><OverviewIcon name="refresh" size={16} />{vi ? 'Tải lại' : 'Reload'}</button>
-        </div>
-        {!data && !error && <p role="status">{vi ? 'Đang tải chứng từ…' : 'Loading documents…'}</p>}
-        {data && <>
-          <div className="sales-grid"><table className="sales-register-table">
-            <colgroup><col className="sales-col-select" /><col className="sales-col-date" /><col className="sales-col-number" /><col className="sales-col-party" /><col className="sales-col-destination" /><col className="sales-col-amount" /><col className="sales-col-currency" /><col className="sales-col-date" /><col className="sales-col-state" /></colgroup>
-            <thead>
-              <tr><th scope="col" aria-label={vi ? 'Chọn chứng từ' : 'Select document'} /><th scope="col">{vi ? 'Ngày' : 'Date'}</th><th scope="col">{vi ? 'Số chứng từ' : 'Number'}</th><th scope="col">{vi ? 'Đối tác' : 'Counterparty'}</th><th scope="col">{vi ? 'Nơi giao hàng' : 'Delivery destination'}</th><th scope="col">{vi ? 'Tiền' : 'Amount'}</th><th scope="col">{vi ? 'Tiền tệ' : 'Currency'}</th><th scope="col">{vi ? 'Hiệu lực đến' : 'Valid until'}</th><th scope="col">{vi ? 'Trạng thái' : 'Status'}</th></tr>
-              <tr className="list-column-filters">
-                <td>{query || state || validityDates.from || validityDates.to ? <button type="button" className="list-clear-filters" aria-label={vi ? 'Xóa bộ lọc' : 'Clear filters'} onClick={() => { setQuery(''); setState(''); setValidityDates({ from: '', to: '' }); setPage(1) }}><OverviewIcon name="close" size={15} /></button> : <span aria-hidden="true">*</span>}</td>
-                <td /><td><input type="search" aria-label={vi ? 'Tìm số phiếu / đối tác' : 'Search number / counterparty'} maxLength={200} value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></td><td /><td /><td /><td /><td />
-                <td><select aria-label={vi ? 'Trạng thái' : 'Status'} value={state} onChange={event => { setState(event.target.value); setPage(1) }}><option value="">{vi ? 'Tất cả' : 'All'}</option>{states.map(value => <option key={value} value={value}>{stateLabel(value, vi)}</option>)}</select></td>
-              </tr>
-            </thead>
-            <tbody>{data.items.map(d => <tr key={d.id} className={selected === d.id ? 'is-selected' : undefined} onDoubleClick={() => { void navigate(`${base}/${d.id}`) }}>
-              <td><input type="radio" name="sales-document" checked={selected === d.id} onChange={() => setSelected(d.id)} aria-label={`${vi ? 'Chọn' : 'Select'} ${d.number}`} /></td>
-              <td>{new Date(d.createdAt).toLocaleDateString(locale)}</td><td className="sales-register-number"><Link to={`${base}/${d.id}`}>{d.number}</Link></td><td className="sales-register-party">{d.isBuyer ? d.sellerName : d.buyerName}</td><td><span className="sales-register-destination" title={d.destination?.trim() ?? ''}>{d.destination?.trim() ?? ''}</span></td><td className="sales-number">{money(isCash(d.kind) ? d.paidAmount : d.total, d.currency)}</td><td>{d.currency}</td><td>{d.validUntil ? new Date(d.validUntil).toLocaleDateString(locale) : '—'}</td><td><span className="sales-state" data-state={d.completedAt ? 'Completed' : d.state}>{d.completedAt ? (vi ? 'Đã hoàn tất' : 'Completed') : stateLabel(d.state, vi)}{d.holds.some(h => h.active) ? ' ⏸' : ''}</span></td>
-            </tr>)}</tbody>
-          </table></div>
-          {!data.items.length && <p>{vi ? 'Chưa có chứng từ phù hợp. Bắt đầu từ RFQ hoặc chứng từ nguồn đã chốt.' : 'No matching documents. Start from an RFQ or an accepted source document.'}</p>}
-          <div className="sales-pagination"><span>{data.totalCount} {vi ? 'chứng từ' : 'documents'} · {page} / {Math.max(1, data.totalPages)}</span><button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>{vi ? 'Trước' : 'Previous'}</button><button disabled={page >= data.totalPages} onClick={() => setPage(p => p + 1)}>{vi ? 'Sau' : 'Next'}</button></div>
-        </>}
-      </section>
+      <MarketplaceSalesList columns={columns} onColumns={value => { setColumns(value); setPage(1) }} data={data} kind={kind as SalesKind} seller={base.startsWith('/seller')} vi={vi} base={base} query={query} state={state} page={page} dates={validityDates} error={!!error}
+        onQuery={value => { setQuery(value); setPage(1) }} onState={value => { setState(value); setPage(1) }} onPage={setPage}
+        onDates={value => { setValidityDates(value); setPage(1) }} onRefresh={() => setAttempt(value => value + 1)} />
     </>}
 
     {rfqChangeId && <ConfirmDialog title={vi ? 'Đổi RFQ nguồn?' : 'Change source RFQ?'} message={vi ? 'Hàng hóa và điều kiện đã nhập sẽ được thay bằng dữ liệu của RFQ mới.' : 'The current items and terms will be replaced with the new RFQ data.'}

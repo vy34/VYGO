@@ -5,6 +5,59 @@ namespace VYGO.Tests;
 
 public sealed class CertificateOcrTests
 {
+    [Theory]
+    [InlineData("Ngày cấp: Ngày hết hạn:\n\n15/10/2026 14/10/2028", "2028-10-14")]
+    [InlineData("Ngày hết hạn: Ngày cấp:\n14/10/2028 15/10/2026", "2028-10-14")]
+    [InlineData("Ngày cấp: 15/10/2026 Ngày hết hạn: 14/10/2028", "2028-10-14")]
+    [InlineData("Ngày hết hạn:\n\n14/10/2028", "2028-10-14")]
+    [InlineData("Hiệu lực đến: 14/10/2028", "2028-10-14")]
+    [InlineData("Expiry date: 2028-10-14", "2028-10-14")]
+    [InlineData("Valid until: 14-10-2028", "2028-10-14")]
+    [InlineData("Expiration date: 14.10.2028", "2028-10-14")]
+    [InlineData("Ngày hết hạn: 03/04/2028", "2028-04-03")]
+    [InlineData("Ngày hết hạn: 29/02/2028", "2028-02-29")]
+    [InlineData("Ngày hết hạn: 14/10/2028\nValid until: 2028-10-14", "2028-10-14")]
+    public void ExtractsExpiryFromLabelledDatesAndPairedColumns(string text, string expected) =>
+        Assert.Equal(expected, CertificateVerificationService.Extract(text)["expiry"]);
+
+    [Theory]
+    [InlineData("Ngày cấp: 15/10/2026")]
+    [InlineData("15/10/2026 14/10/2028")]
+    [InlineData("Ngày cấp: Ngày hết hạn:\n15/10/2026")]
+    [InlineData("Ngày hết hạn: 31/02/2028")]
+    [InlineData("Ngày hết hạn: 29/02/2027")]
+    [InlineData("Ngày hết hạn: 14/10/2028\nValid until: 2029-10-14")]
+    [InlineData("Ngày hết hạn:\n\f14/10/2028")]
+    [InlineData("Ngày hết hạn:\nNgày lập: 15/10/2026")]
+    [InlineData("Ngày hết hạn:\nLâm Đồng, ngày 15/10/2026")]
+    [InlineData("Expiry date: Issue date: 15/10/2026")]
+    public void DoesNotUseIssueInvalidAmbiguousOrUnlabelledDatesAsExpiry(string text) =>
+        Assert.False(CertificateVerificationService.Extract(text).ContainsKey("expiry"));
+
+    [Theory]
+    [InlineData("Tén doanh nghiép:\n\nCONG TY CP TAP DOAN LOC TROI")]
+    [InlineData("Tên doanh nghiệp\nCÔNG TY CP TẬP ĐOÀN LỘC TRỜI")]
+    [InlineData("Tên công ty： CÔNG TY CP TẬP ĐOÀN LỘC TRỜI")]
+    [InlineData("Doanh nghiệp / Cơ sở:\nCÔNG TY CP TẬP ĐOÀN LỘC TRỜI")]
+    [InlineData("Company Name:\nLOC TROI GROUP JOINT-STOCK COMPANY")]
+    public void ExtractsCompanyFromLabelledInlineOrFollowingLine(string text)
+    {
+        var fields = CertificateVerificationService.Extract(text + "\nĐịa chỉ: An Giang");
+        Assert.True(fields.ContainsKey("companyName"));
+        Assert.Contains("TROI", BusinessDocumentVerifier.Normalize(fields["companyName"]).ToUpperInvariant());
+        Assert.Equal("An Giang", fields["address"]);
+    }
+
+    [Theory]
+    [InlineData("Tên doanh nghiệp:\n\nĐịa chỉ: An Giang")]
+    [InlineData("Tên doanh nghiệp:\nPhạm vi\nTrồng lúa")]
+    [InlineData("Tên doanh nghiệp:\n\fCÔNG TY TRANG KHÁC")]
+    [InlineData("Tên doanh nghiệp:\n02 / THÔNG TIN CHỨNG NHẬN")]
+    [InlineData("Tên doanh nghiệp:\nCông ty A\nCompany Name:\nCompany B")]
+    [InlineData("Đơn vị cấp: Certification Body\nCÔNG TY KHÔNG CÓ NHÃN")]
+    public void DoesNotGuessCompanyFromAnotherFieldPageOrConflictingNames(string text) =>
+        Assert.False(CertificateVerificationService.Extract(text).ContainsKey("companyName"));
+
     [Fact]
     public void ExtractsLabelledFields_AndDoesNotInventMissingOrAmbiguousValues()
     {

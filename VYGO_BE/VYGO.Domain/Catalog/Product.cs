@@ -28,6 +28,7 @@ public sealed class Product
     public ProductImage? Image { get; set; }
     public string SearchText { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? FirstPublishedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public byte[] RowVersion { get; set; } = [];
     public List<ProductMarket> Markets { get; set; } = [];

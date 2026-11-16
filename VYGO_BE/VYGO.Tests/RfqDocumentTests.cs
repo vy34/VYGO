@@ -47,6 +47,50 @@ public sealed class RfqDocumentTests(AuthApiFactory factory)
     private async Task<T> Sales<T>(Func<ISalesService, Task<T>> task) { using var scope = factory.Services.CreateScope(); return await task(scope.ServiceProvider.GetRequiredService<ISalesService>()); }
 
     [Fact]
+    public async Task BuyerName_UsesBusinessProfile_IncludingPublishedDetailsAndLists_WithoutRewritingStoredNames()
+    {
+        var buyer = await Account("Buyer"); using var b = buyer.Client;
+        var seller = await Account("Seller"); using var s = seller.Client;
+        var sid = await Seller(s);
+        async Task Rename(string companyName)
+        {
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var record = await db.OnboardingRecords.SingleAsync(x => x.OwnerId == buyer.Id && x.Role == "Buyer");
+            var json = System.Text.Json.Nodes.JsonNode.Parse(record.DraftJson)!;
+            json["profile"]!["companyName"] = companyName;
+            record.DraftJson = json.ToJsonString();
+            await db.SaveChangesAsync();
+            Assert.Equal("RFQ Company", (await db.Users.SingleAsync(x => x.Id == buyer.Id)).CompanyName);
+        }
+        const string legalName = "CÔNG TY TNHH NÔNG SẢN VIỆT";
+        await Rename(legalName);
+        var draft = await Read(await b.PostAsJsonAsync("/api/v1/rfqs/drafts", Input(sid)));
+        Assert.Equal(legalName, draft.BuyerName);
+        await Rename(legalName + " A");
+        draft = await Read(await b.PutAsJsonAsync($"/api/v1/rfqs/{draft.Id}/draft", Input(sid, draft.Version)));
+        Assert.Equal(legalName + " A", draft.BuyerName);
+        await Rename(legalName + " B");
+        var published = await Read(await b.PostAsJsonAsync($"/api/v1/rfqs/{draft.Id}/actions", Action(draft, "Submit")));
+        Assert.Equal(legalName + " B", published.BuyerName);
+        await Rename(legalName);
+        Assert.Equal(legalName, (await s.GetFromJsonAsync<RfqResponse>($"/api/v1/rfqs/{published.Id}"))!.BuyerName);
+        Assert.Equal(legalName, (await b.GetFromJsonAsync<RfqResponse>($"/api/v1/rfqs/{published.Id}"))!.BuyerName);
+        Assert.Equal(legalName, Assert.Single((await b.GetFromJsonAsync<RfqPage>("/api/v1/rfqs"))!.Items).BuyerName);
+        Assert.Equal(legalName, Assert.Single((await s.GetFromJsonAsync<RfqPage>("/api/v1/rfqs"))!.Items).BuyerName);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            Assert.Equal(published.BuyerName, (await db.Rfqs.SingleAsync(x => x.Id == published.Id)).BuyerName);
+        }
+        var direct = await Read(await b.PostAsJsonAsync("/api/v1/rfqs", new CreateRfqRequest {
+            SellerId = sid, RequestKey = Guid.NewGuid(), Subject = "New request", Message = "Please quote these goods.",
+            Items = [new() { Name = "Coffee", Quantity = 3, Unit = "tons", Specifications = "Grade A" }], Terms = Input(sid).Terms
+        }));
+        Assert.Equal(legalName, direct.BuyerName);
+    }
+
+    [Fact]
     public async Task RequestedDeliveryMethod_PersistsInDraft_Submission_AndSeparateRevisionSnapshots()
     {
         var buyer = await Account("Buyer"); using var b = buyer.Client;
@@ -140,6 +184,9 @@ public sealed class RfqDocumentTests(AuthApiFactory factory)
         Assert.Equal(first.Id, Assert.Single(result.Items).Id); Assert.Equal(1, result.TotalCount); Assert.Equal(1, result.TotalPages);
         var items = (await b.GetFromJsonAsync<RfqPage>("/api/v1/rfqs?item=off"))!;
         Assert.Equal(13, items.TotalCount); Assert.Equal(2, items.TotalPages);
+        Assert.Single((await b.GetFromJsonAsync<RfqPage>($"/api/v1/rfqs?{filter}&currency=USD"))!.Items);
+        Assert.Empty((await b.GetFromJsonAsync<RfqPage>($"/api/v1/rfqs?{filter}&currency=EUR"))!.Items);
+        Assert.Equal(HttpStatusCode.BadRequest, (await b.GetAsync("/api/v1/rfqs?currency=invalid")).StatusCode);
         Assert.Empty((await b.GetFromJsonAsync<RfqPage>("/api/v1/rfqs?item=Grade%20A"))!.Items);
         Assert.Empty((await b.GetFromJsonAsync<RfqPage>("/api/v1/rfqs?item=missing"))!.Items);
         Assert.Empty((await s.GetFromJsonAsync<RfqPage>("/api/v1/rfqs?item=Coffee"))!.Items);
