@@ -38,7 +38,33 @@ public sealed class LoginRequest
     public string Password { get; init; } = string.Empty;
 }
 
-public sealed record AuthUserResponse(Guid Id, string DisplayName, string Email, IReadOnlyList<string> Roles, string? CompanyName = null);
+public sealed record AuthUserResponse(Guid Id, string DisplayName, string Email, IReadOnlyList<string> Roles, string? CompanyName = null, bool EmailConfirmed = false, bool EmailVerificationRequired = false);
+public sealed class EmailRequest
+{
+    [Required, EmailAddress, StringLength(254)]
+    public string Email { get; init; } = string.Empty;
+}
+public sealed class AccountTokenRequest
+{
+    [Required, EmailAddress, StringLength(254)]
+    public string Email { get; init; } = string.Empty;
+    [Required, StringLength(4096)]
+    public string Token { get; init; } = string.Empty;
+}
+public sealed class ResetPasswordRequest
+{
+    [Required, EmailAddress, StringLength(254)]
+    public string Email { get; init; } = string.Empty;
+    [Required, StringLength(4096)]
+    public string Token { get; init; } = string.Empty;
+    [Required, StringLength(128, MinimumLength = 10, ErrorMessage = "PASSWORD_LENGTH")]
+    public string Password { get; init; } = string.Empty;
+}
+public sealed record SessionResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, bool IsCurrent);
+public interface IAccountEmailSender
+{
+    Task SendAsync(string email, string token, bool verification, CancellationToken ct);
+}
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, AuthUserResponse User);
 public sealed record AuthSessionResult(AuthResponse Response, string RefreshToken, DateTimeOffset RefreshExpiresAt);
 
@@ -52,6 +78,11 @@ public sealed class AuthException(string code, int statusCode, IReadOnlyDictiona
 
 public interface IAuthService
 {
+    Task SendAccountEmailAsync(string email, bool verification, CancellationToken ct);
+    Task ConfirmEmailAsync(AccountTokenRequest request, CancellationToken ct);
+    Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct);
+    Task<IReadOnlyList<SessionResponse>> SessionsAsync(Guid userId, Guid currentSession, CancellationToken ct);
+    Task RevokeSessionsAsync(Guid userId, Guid? sessionId, CancellationToken ct);
     Task<AuthSessionResult> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken);
     Task<AuthSessionResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
     Task<AuthSessionResult> RefreshAsync(string? refreshToken, CancellationToken cancellationToken);

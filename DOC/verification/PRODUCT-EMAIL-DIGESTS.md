@@ -3,6 +3,7 @@
 ## Luồng sử dụng
 
 - Buyer tích checkbox ngay dưới ngành hàng tại bước 2 “Nhu cầu tìm nguồn hàng” trong `/buyer/onboarding`. Mặc định không tích; checkbox là tùy chọn, không bắt buộc để hoàn tất. Email gửi tới địa chỉ đăng nhập của Buyer và dùng ngôn ngữ giao diện tại lúc đăng ký. Đã bỏ khối cấu hình email riêng khỏi trang tài khoản.
+- Dòng mô tả dưới checkbox hiển thị rõ địa chỉ email của tài khoản đang đăng nhập. Đây là địa chỉ nhận bản tin; trường “Email liên hệ” trong onboarding dành cho trao đổi mua hàng và báo giá.
 - Giá trị checkbox được lưu trong bản nháp và hiển thị tại bước xem lại; đăng ký chỉ có hiệu lực khi hoàn tất hồ sơ thành công. Subscription và hồ sơ được lưu trong cùng transaction. Lưu bản nháp hoặc hoàn tất bị lỗi không bật nhận email. Buyer có thể sửa qua `/buyer/onboarding?edit=1`, bỏ tích rồi hoàn tất để tắt nhận tin.
 - Khi sửa hồ sơ đã hoàn tất, đọc trạng thái đăng ký đang có trên server để phản ánh cả việc hủy đăng ký bằng email. Nếu Buyer không thay đổi checkbox, thao tác sửa thông tin khác không ghi đè subscription, tránh bật lại từ một bản nháp cũ.
 - Ngành hàng phù hợp là hợp của ngành hàng trong onboarding Buyer đã hoàn tất và các dòng đơn mua đã hoàn tất có số lượng thực nhận dương. RFQ, báo giá, đơn nháp, đơn chưa hoàn tất hoặc đã mở lại không được tính. Không suy đoán ngành hàng từ tên dòng hàng không có liên kết sản phẩm.
@@ -15,6 +16,20 @@
 - API lịch sử trả 20 bản tin gần nhất, gồm chờ, thử lại, đã chuyển dịch vụ, thất bại, đã hủy và chưa xác định kết quả. `Sent` nghĩa là Resend chấp nhận yêu cầu, chưa xác nhận đã tới inbox. Không có webhook thống kê mở email/bounce trong phạm vi này.
 
 ## Cấu hình và vận hành
+
+### Gửi thử khi đang chạy localhost
+
+Đã thêm `scripts/Send-ProductEmailTest.ps1` để gửi một email kiểm tra riêng qua Resend, không khởi động worker và không gửi bản tin cho Buyer. Script đọc API key từ biến môi trường hoặc user-secrets hiện có, không ghi key vào mã nguồn. Có thể chạy từ thư mục gốc:
+
+```powershell
+.\scripts\Send-ProductEmailTest.ps1 -Recipient 'email-dang-ky-resend-cua-ban@example.com'
+```
+
+Địa chỉ gửi thử là `VYGO <onboarding@resend.dev>`. Khi chưa xác minh tên miền, dùng email người nhận đã đăng ký tài khoản Resend theo [giới hạn gửi thử của Resend](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain). Liên kết trong email dùng frontend `http://localhost:5174` và backend `http://localhost:5278`, chỉ sử dụng được trên máy đang chạy VYGO.
+
+Đã gửi một email thử theo yêu cầu người dùng; Resend trả HTTP thành công và email ID. Chưa xác nhận email đã tới inbox. User-secrets local đã có địa chỉ gửi thử và URL localhost; `ProductEmail:Enabled=false` để không phát bản tin tự động. Worker vẫn yêu cầu URL HTTPS khi bật gửi bản tin; script thử độc lập không thay đổi yêu cầu này. Nếu kết nối bị gián đoạn, dùng lại `-RequestId` được báo trong lỗi để thử lại cùng yêu cầu, tránh gửi trùng.
+
+### Bật bản tin cho Buyer
 
 Đã có migration `20261116032857_ProductEmailDigests`, tạo ba bảng subscription/queue/digest, thêm marker công khai và ngành hàng đã mua. Migration đã áp dụng trên database local. Khi triển khai môi trường khác, chạy migration bằng quy trình triển khai hiện tại rồi khởi động lại backend.
 

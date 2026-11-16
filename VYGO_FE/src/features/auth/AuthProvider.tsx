@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError, setAccessToken, setAuthHandlers } from '../../shared/api/client'
-import { authApi } from './authApi'
+import { authApi, needsEmailVerification } from './authApi'
 import type { AuthSession, AuthUser } from './authApi'
 import { hydrateOnboarding, setOnboardingAccount } from '../onboarding/onboardingApi'
 
@@ -9,6 +9,7 @@ type AuthContextValue = {
   user: AuthUser | null; loading: boolean; bootstrapError: boolean
   onboardingLoading: boolean; onboardingError: boolean
   acceptSession: (session: AuthSession) => void
+  clearSession: () => void
   logout: () => Promise<void>; retry: () => void
 }
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -21,7 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [onboardingOwner, setOnboardingOwner] = useState<string | null>(null)
   const [onboardingError, setOnboardingError] = useState(false)
   useEffect(() => {
-    if (!user) { setOnboardingOwner(null); return }
+    if (!user || needsEmailVerification(user)) { setOnboardingOwner(null); return }
     let active = true
     setOnboardingError(false)
     void hydrateOnboarding(user).then(() => { if (active) setOnboardingOwner(user.id) })
@@ -54,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [attempt, acceptSession, clear])
 
   const logout = useCallback(async () => { await authApi.logout(); clear() }, [clear])
-  return <AuthContext.Provider value={{ user, loading, bootstrapError, onboardingLoading: !!user && onboardingOwner !== user.id, onboardingError, acceptSession, logout, retry: () => setAttempt(current => current + 1) }}>
+  return <AuthContext.Provider value={{ user, loading, bootstrapError, onboardingLoading: !!user && onboardingOwner !== user.id, onboardingError, acceptSession, clearSession: clear, logout, retry: () => setAttempt(current => current + 1) }}>
     {children}
   </AuthContext.Provider>
 }

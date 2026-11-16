@@ -27,6 +27,8 @@ public static class AuthenticationSetup
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<TokenIssuer>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddHttpClient<IAccountEmailSender, AccountEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.Configure<Microsoft.AspNetCore.Identity.DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {
             options.MapInboundClaims = false;
@@ -59,8 +61,10 @@ public static class AuthenticationSetup
                         join user in db.Users on session.UserId equals user.Id
                         where session.Id == sessionId && session.UserId == userId && session.RevokedAt == null &&
                             session.ExpiresAt > now && session.SecurityStamp == user.SecurityStamp
-                        select session.Id).AnyAsync(context.HttpContext.RequestAborted);
-                    if (!active) context.Fail("Session expired.");
+                        select new { user.EmailConfirmed }).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+                    if (active is null) context.Fail("Session expired.");
+                    else if (active.EmailConfirmed)
+                        ((System.Security.Claims.ClaimsIdentity)context.Principal!.Identity!).AddClaim(new("email_confirmed", "true"));
                 }
             };
         });

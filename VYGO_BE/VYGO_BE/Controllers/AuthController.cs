@@ -15,6 +15,63 @@ public sealed class AuthController(IAuthService auth, IWebHostEnvironment enviro
 {
     private const string RefreshCookie = "vygo.refresh";
 
+    [HttpPost("forgot-password")]
+    [AllowAnonymous, ValidateCsrf]
+    public Task<IActionResult> ForgotPassword(EmailRequest request, CancellationToken ct) => SendEmail(request, false, ct);
+
+    [HttpPost("resend-verification")]
+    [AllowAnonymous, ValidateCsrf]
+    public Task<IActionResult> ResendVerification(EmailRequest request, CancellationToken ct) => SendEmail(request, true, ct);
+
+    private async Task<IActionResult> SendEmail(EmailRequest request, bool verification, CancellationToken ct)
+    {
+        // Same response for unknown accounts and provider failures; never reveal account existence.
+        try { await auth.SendAccountEmailAsync(request.Email, verification, ct); }
+        catch (AuthException exception) when (exception.Code == "EMAIL_DELIVERY_UNAVAILABLE")
+        {
+            HttpContext.RequestServices.GetRequiredService<ILogger<AuthController>>()
+                .LogWarning("Account email delivery unavailable; check AccountEmail configuration and provider.");
+        }
+        return Accepted(new { message = "ACCOUNT_EMAIL_REQUESTED" });
+    }
+
+    [HttpPost("verify-email")]
+    [AllowAnonymous, ValidateCsrf]
+    public Task<IActionResult> VerifyEmail(AccountTokenRequest request, CancellationToken ct) =>
+        ExecuteCommandAsync(() => auth.ConfirmEmailAsync(request, ct));
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous, ValidateCsrf]
+    public Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken ct) =>
+        ExecuteCommandAsync(() => auth.ResetPasswordAsync(request, ct));
+
+    [HttpGet("sessions")]
+    [Authorize]
+    public async Task<IActionResult> Sessions(CancellationToken ct) =>
+        Ok(await auth.SessionsAsync(Guid.Parse(User.FindFirst("sub")!.Value), Guid.Parse(User.FindFirst("sid")!.Value), ct));
+
+    [HttpDelete("sessions/{id:guid}")]
+    [Authorize, ValidateCsrf]
+    public Task<IActionResult> RevokeSession(Guid id, CancellationToken ct) =>
+        ExecuteCommandAsync(() => auth.RevokeSessionsAsync(Guid.Parse(User.FindFirst("sub")!.Value), id, ct));
+
+    [HttpDelete("sessions")]
+    [Authorize, ValidateCsrf]
+    public Task<IActionResult> RevokeAllSessions(CancellationToken ct) =>
+        ExecuteCommandAsync(() => auth.RevokeSessionsAsync(Guid.Parse(User.FindFirst("sub")!.Value), null, ct));
+
+    private async Task<IActionResult> ExecuteCommandAsync(Func<Task> action)
+    {
+        try { await action(); return NoContent(); }
+        catch (AuthException exception)
+        {
+            var problem = new ProblemDetails { Status = exception.StatusCode, Title = exception.Code };
+            problem.Extensions["errorCode"] = exception.Code;
+            if (exception.Errors is not null) problem.Extensions["errors"] = exception.Errors;
+            return StatusCode(exception.StatusCode, problem);
+        }
+    }
+
     [HttpGet("csrf")]
     [AllowAnonymous]
     public IActionResult Csrf([FromServices] IAntiforgery antiforgery)

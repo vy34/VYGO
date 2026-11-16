@@ -9,12 +9,14 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using VYGO.Infrastructure.Persistence;
 using Xunit;
+using VYGO.Application.Auth;
 
 namespace VYGO.Tests;
 
 public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public string DatabaseName { get; } = $"VYGO_AuthTests_{Guid.NewGuid():N}";
+    public TestAccountEmailSender AccountEmails { get; } = new();
     private string DocumentsPath => Path.Combine(Path.GetTempPath(), "VYGO-test-documents", DatabaseName);
     private readonly string connectionString;
 
@@ -49,6 +51,8 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             services.RemoveAll<DbContextOptions<VygoDbContext>>();
             services.RemoveAll<VygoDbContext>();
             services.AddDbContext<VygoDbContext>(options => options.UseSqlServer(connectionString));
+            services.RemoveAll<IAccountEmailSender>();
+            services.AddSingleton<IAccountEmailSender>(AccountEmails);
         });
     }
 
@@ -84,4 +88,14 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
     {
         BaseAddress = new Uri("http://localhost"), AllowAutoRedirect = false, HandleCookies = cookies
     });
+}
+
+public sealed class TestAccountEmailSender : IAccountEmailSender
+{
+    public System.Collections.Concurrent.ConcurrentDictionary<(string Email, bool Verification), string> Tokens { get; } = new();
+    public Task SendAsync(string email, string token, bool verification, CancellationToken ct)
+    {
+        Tokens[(email, verification)] = token;
+        return Task.CompletedTask;
+    }
 }

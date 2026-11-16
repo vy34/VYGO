@@ -122,6 +122,18 @@ else
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    if (builder.Configuration.GetValue("Auth:RequireConfirmedEmail", false) &&
+        context.User.Identity?.IsAuthenticated == true && !context.User.HasClaim("email_confirmed", "true") &&
+        !context.Request.Path.StartsWithSegments("/api/v1/auth"))
+    {
+        context.Response.StatusCode = 403;
+        await context.Response.WriteAsJsonAsync(new { errorCode = "EMAIL_NOT_CONFIRMED" });
+        return;
+    }
+    await next();
+});
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<SupplierChatHub>("/api/v1/chat/hub", options => options.CloseOnAuthenticationExpiration = true);

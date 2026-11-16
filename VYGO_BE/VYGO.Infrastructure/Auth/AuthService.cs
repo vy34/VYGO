@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using VYGO.Application.Auth;
 using VYGO.Domain.Identity;
 using VYGO.Infrastructure.Identity;
@@ -8,8 +9,44 @@ using VYGO.Infrastructure.Persistence;
 namespace VYGO.Infrastructure.Auth;
 
 public sealed class AuthService(VygoDbContext db, UserManager<ApplicationUser> users,
-    TokenIssuer tokens, JwtSettings settings, TimeProvider clock) : IAuthService
+    TokenIssuer tokens, JwtSettings settings, TimeProvider clock, IAccountEmailSender emailSender, IConfiguration configuration) : IAuthService
 {
+    public async Task SendAccountEmailAsync(string email, bool verification, CancellationToken ct)
+    {
+        var user = await users.FindByEmailAsync(email.Trim());
+        if (user is null || (verification && user.EmailConfirmed)) return;
+        var token = verification ? await users.GenerateEmailConfirmationTokenAsync(user) : await users.GeneratePasswordResetTokenAsync(user);
+        await emailSender.SendAsync(user.Email!, token, verification, ct);
+    }
+
+    public async Task ConfirmEmailAsync(AccountTokenRequest request, CancellationToken ct)
+    {
+        var user = await users.FindByEmailAsync(request.Email.Trim());
+        if (user is null || !(await users.ConfirmEmailAsync(user, request.Token)).Succeeded)
+            throw new AuthException("ACCOUNT_TOKEN_INVALID", 400);
+    }
+
+    public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var user = await users.FindByEmailAsync(request.Email.Trim());
+        if (user is null) throw new AuthException("ACCOUNT_TOKEN_INVALID", 400);
+        var result = await users.ResetPasswordAsync(user, request.Token, request.Password);
+        if (result.Errors.Any(x => x.Code == "InvalidToken")) throw new AuthException("ACCOUNT_TOKEN_INVALID", 400);
+        EnsureSuccess(result);
+        EnsureSuccess(await users.ResetAccessFailedCountAsync(user));
+        EnsureSuccess(await users.SetLockoutEndDateAsync(user, null));
+        await RevokeSessionsAsync(user.Id, null, ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<SessionResponse>> SessionsAsync(Guid userId, Guid currentSession, CancellationToken ct) =>
+        await db.AuthSessions.AsNoTracking().Where(x => x.UserId == userId && x.RevokedAt == null && x.ExpiresAt > clock.GetUtcNow())
+            .OrderByDescending(x => x.CreatedAt).Select(x => new SessionResponse(x.Id, x.CreatedAt, x.ExpiresAt, x.Id == currentSession)).ToListAsync(ct);
+
+    public async Task RevokeSessionsAsync(Guid userId, Guid? sessionId, CancellationToken ct) =>
+        await db.AuthSessions.Where(x => x.UserId == userId && (!sessionId.HasValue || x.Id == sessionId) && x.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, clock.GetUtcNow()), ct);
     public async Task<AuthSessionResult> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         if (request.Role is not (UserRoles.Buyer or UserRoles.Seller))
@@ -138,7 +175,7 @@ public sealed class AuthService(VygoDbContext db, UserManager<ApplicationUser> u
     }
 
     private async Task<AuthUserResponse> ToResponseAsync(ApplicationUser user) =>
-        new(user.Id, user.DisplayName, user.Email!, (await users.GetRolesAsync(user)).ToArray(), user.CompanyName);
+        new(user.Id, user.DisplayName, user.Email!, (await users.GetRolesAsync(user)).ToArray(), user.CompanyName, user.EmailConfirmed, configuration.GetValue("Auth:RequireConfirmedEmail", false));
 
     private static void EnsureSuccess(IdentityResult result)
     {

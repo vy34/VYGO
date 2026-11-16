@@ -20,7 +20,7 @@ export default function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
   const isOverview = location.pathname === '/'
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
+  const isAuthPage = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'].includes(location.pathname)
   const isPublicPage = isOverview || location.pathname === '/guide' || location.pathname === '/plans' || location.pathname === '/suppliers' || location.pathname.startsWith('/suppliers/') || location.pathname === '/products' || location.pathname.startsWith('/products/')
   const isWorkspacePage = /^\/(seller|buyer|admin)(\/|$)/.test(location.pathname)
   const sharedNavigation = isPublicPage || isWorkspacePage

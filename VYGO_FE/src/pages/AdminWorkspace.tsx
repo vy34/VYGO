@@ -1,4 +1,5 @@
 import '../shared/styles/page-titles.css'
+import AccountSecurity from '../features/auth/AccountSecurity'
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../features/auth/AuthProvider'
@@ -50,5 +51,6 @@ export function AdminAccount() {
   const vi = locale === 'vi'
   return <div className="ss-account admin-account"><header className="ss-page-heading"><div><h1 className="workspace-page-title"><OverviewIcon name="briefcase" size={22} />{vi ? 'Tài khoản quản trị' : 'Admin account'}</h1></div></header>
     <section className="ss-account-card ss-account-details"><dl>{[[t.displayName, user?.displayName], [t.accountEmail, user?.email], [t.accountRoles, user?.roles.map(role => t[role]).join(', ')]].map(([label, value]) => <div key={label} data-field-size="standard"><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl></section>
+    <AccountSecurity />
   </div>
 }

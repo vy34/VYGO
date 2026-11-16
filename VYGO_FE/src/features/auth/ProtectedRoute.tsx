@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from './AuthProvider'
-import { workspacePath } from './authApi'
+import { workspacePath, needsEmailVerification } from './authApi'
 import type { UserRole } from './authApi'
 import { useLocale } from '../../shared/i18n/LocaleProvider'
 import LoginRequiredNotice from './LoginRequiredNotice'
@@ -14,6 +14,7 @@ export function ProtectedRoute({ role, onboarding = false }: { role?: UserRole; 
   if (loading) return <div className="page-message" role="status">{t.sessionChecking}</div>
   if (bootstrapError || onboardingError) return <div className="page-message" role="alert"><p>{t.connectionError}</p><button className="button" onClick={retry}>{t.retry}</button></div>
   if (!user) return <LoginRequiredNotice destination={`${location.pathname}${location.search}${location.hash}`} />
+  if (needsEmailVerification(user)) return <Navigate to="/verify-email" replace />
   if (onboardingLoading) return <div className="page-message" role="status">{t.checking}</div>
   if (role && !user.roles.includes(role)) return <Navigate to="/forbidden" replace />
   if (!onboarding && needsBuyerOnboarding(user)) return <Navigate to={onboardingDestination(`${location.pathname}${location.search}${location.hash}`)} replace />

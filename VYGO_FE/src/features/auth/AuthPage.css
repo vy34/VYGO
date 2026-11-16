@@ -51,6 +51,7 @@
 .auth-shell .session-hint > svg { flex-shrink: 0; margin-top: 2px; }
 .auth-shell .auth-switch { margin: 0; padding-top: 20px; border-top: 1px solid var(--overview-line); color: var(--overview-muted); font-size: var(--vygo-text-xs); line-height: 1.8; text-align: center; }
 .auth-shell .auth-switch a { color: var(--overview-brand); text-underline-offset: 4px; white-space: nowrap; }
+.auth-shell .auth-switch-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 8px 24px; }
 .auth-shell .error-banner, .auth-shell .form-notice, .auth-shell .login-required-banner { font-size: var(--vygo-text-xs); }
 .auth-shell > footer { width: min(1200px, calc(100% - 64px)); margin-inline: auto; border-color: var(--overview-line); color: var(--overview-muted); font-size: var(--vygo-text-xs); }
 @keyframes auth-panel-in { from { opacity: .3; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
@@ -548,3 +549,7 @@
 @media (max-height: 620px) {
   .auth-shell .auth-layout-editorial .auth-brand-description { display: none; }
 }
+.auth-shell .auth-lifecycle-links { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 20px; font-size: var(--vygo-text-sm); }
+.auth-shell .auth-lifecycle-links a { color: var(--overview-brand); text-underline-offset: 3px; }
+.auth-shell .auth-lifecycle > [role] { margin: 16px 20px; overflow-wrap: anywhere; }
+.auth-shell .auth-lifecycle #reset-hint { margin: 0; color: var(--overview-muted); font-size: var(--vygo-text-xs); line-height: 1.7; }

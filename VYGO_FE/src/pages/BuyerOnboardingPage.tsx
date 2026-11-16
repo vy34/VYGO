@@ -258,7 +258,7 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
                 aria-describedby="buyer-product-email-hint" onChange={event => { emailChanged.current = true; update('productEmailOptIn', event.target.checked) }} />
                 <span>{locale === 'vi' ? 'Tôi đồng ý nhận email giới thiệu nông sản mới phù hợp với nhu cầu.' : 'I agree to receive emails about new products matching my sourcing needs.'}</span>
               </label>
-              <p id="buyer-product-email-hint">{locale === 'vi' ? 'Gửi đến email tài khoản, tối đa một bản tổng hợp mỗi ngày. Bạn có thể bỏ chọn tại đây hoặc hủy đăng ký trong email.' : 'Sent to your account email, at most one digest per day. You can uncheck this option here or unsubscribe in any email.'}</p>
+              <p id="buyer-product-email-hint">{locale === 'vi' ? 'Nhận bản tin tại email tài khoản: ' : 'Receive updates at your account email: '}<strong>{user.email}</strong>. {locale === 'vi' ? 'Tối đa một bản tổng hợp mỗi ngày. Bạn có thể bỏ chọn tại đây hoặc hủy đăng ký trong email.' : 'At most one digest per day. You can uncheck this option here or unsubscribe in any email.'}</p>
               {emailLoadError && <p role="alert">{locale === 'vi' ? 'Chưa tải được lựa chọn nhận email.' : 'Could not load your email preference.'} <button type="button" onClick={() => { setEmailLoadError(false); setEmailAttempt(value => value + 1) }}>{locale === 'vi' ? 'Thử lại' : 'Retry'}</button></p>}
             </div>
             {textarea('specifications')}

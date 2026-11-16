@@ -6,7 +6,7 @@ import { useLocale } from '../../shared/i18n/LocaleProvider'
 import { authAppearanceMessages } from '../../shared/i18n/authAppearanceMessages'
 import OverviewIcon from '../../shared/components/OverviewIcon'
 import { useAuth } from './AuthProvider'
-import { authApi, workspacePath } from './authApi'
+import { authApi, workspacePath, needsEmailVerification } from './authApi'
 import { readAuthNavigation } from './authNavigation'
 import AuthBrandStory from './AuthBrandStory'
 import './login-required.css'
@@ -34,7 +34,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [submitting, setSubmitting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<string | null>(null)
-  if (user) return <Navigate to={needsBuyerOnboarding(user) ? onboardingDestination(navigation.from) : needsSellerOnboarding(user) ? sellerOnboardingDestination(navigation.from) : navigation.from ?? workspacePath(user)} replace />
+  if (user) return <Navigate to={needsEmailVerification(user) ? '/verify-email' : needsBuyerOnboarding(user) ? onboardingDestination(navigation.from) : needsSellerOnboarding(user) ? sellerOnboardingDestination(navigation.from) : navigation.from ?? workspacePath(user)} replace />
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -57,6 +57,10 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         ? await authApi.register({ displayName: displayName.trim(), companyName: companyName.trim(), email: email.trim(), password, role })
         : await authApi.login({ email: email.trim(), password })
       acceptSession(session)
+      if (needsEmailVerification(session.user)) {
+        void navigate('/verify-email', { replace: true })
+        return
+      }
       const destination = needsBuyerOnboarding(session.user) ? onboardingDestination(navigation.from) : needsSellerOnboarding(session.user) ? sellerOnboardingDestination(navigation.from) : navigation.from ?? workspacePath(session.user)
       void navigate(destination, { replace: true })
     } catch (error) {
@@ -144,10 +148,10 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </fieldset>
       </form>
       <p className="session-hint"><OverviewIcon name="shield" size={15} /><span>{t.sessionHint}</span></p>
-      <p className="auth-switch">{registering ? t.hasAccount : t.noAccount} <Link
+      <p className="auth-switch auth-switch-links"><span>{registering ? t.hasAccount : t.noAccount} <Link
         to={registering ? '/login' : navigation.from?.startsWith('/seller') ? '/register?role=Seller' : '/register'} state={navigation}>
         {registering ? t.signIn : t.signUp}
-      </Link></p>
+      </Link></span>{!registering && <Link to="/forgot-password">{locale === 'vi' ? 'Quên mật khẩu?' : 'Forgot password?'}</Link>}</p>
     </section>
   </div>
 }
