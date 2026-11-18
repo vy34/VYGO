@@ -12,6 +12,7 @@ let refreshPromise: Promise<AuthSession> | null = null
 export const authApi = {
   sendVerification: (email: string) => request('/api/v1/auth/resend-verification', { method: 'POST', body: { email }, auth: false }),
   forgotPassword: (email: string) => request('/api/v1/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
+  verifyResetCode: (email: string, token: string) => request<{ token: string; expiresAt: string }>('/api/v1/auth/verify-reset-code', { method: 'POST', body: { email, token }, auth: false }),
   verifyEmail: (email: string, token: string) => request<void>('/api/v1/auth/verify-email', { method: 'POST', body: { email, token }, auth: false }),
   resetPassword: (email: string, token: string, password: string) => request<void>('/api/v1/auth/reset-password', { method: 'POST', body: { email, token, password }, auth: false }),
   sessions: () => request<AccountSession[]>('/api/v1/auth/sessions'),

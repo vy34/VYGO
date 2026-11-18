@@ -8,6 +8,7 @@ import { useLocale } from '../shared/i18n/LocaleProvider'
 import OverviewIcon from '../shared/components/OverviewIcon'
 import WorkspaceNavigation from '../shared/components/WorkspaceNavigation'
 import VerificationWorkspace from '../features/onboarding/VerificationWorkspace'
+import L3Workspace from '../features/onboarding/L3Workspace'
 import AdminOverviewDashboard from './AdminOverviewDashboard'
 import './seller-workspace.css'
 import './seller-verification-page.css'
@@ -42,7 +43,9 @@ export function AdminOverview() {
 
 export function AdminVerification() {
   const { locale } = useLocale()
-  return <div className="ss-verification admin-verification"><h1 className="sr-only">{locale === 'vi' ? 'Thẩm định hồ sơ người bán' : 'Seller verification reviews'}</h1><VerificationWorkspace admin /></div>
+  const { user } = useAuth()
+  const [level, setLevel] = useState<'base' | 'l3'>('base')
+  return <div className="ss-verification admin-verification"><h1 className="sr-only">{locale === 'vi' ? 'Thẩm định hồ sơ người bán' : 'Seller verification reviews'}</h1><nav className="verification-tabs" data-l3-navigation aria-label={locale === 'vi' ? 'Cấp xác minh' : 'Verification level'}><button type="button" aria-pressed={level === 'base'} onClick={() => setLevel('base')}>L1 / L2</button><button type="button" aria-pressed={level === 'l3'} onClick={() => setLevel('l3')}>L3 · VN–EU</button></nav>{level === 'l3' ? <L3Workspace key={user?.id} admin /> : <VerificationWorkspace admin />}</div>
 }
 
 export function AdminAccount() {

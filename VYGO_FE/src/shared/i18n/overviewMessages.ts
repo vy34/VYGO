@@ -5,7 +5,7 @@ export type Audience = 'all' | 'buyer' | 'seller'
 export type TradeFlow = 'domestic' | 'international'
 
 type OverviewCopy = {
-  nav: { overview: string; solutions: string; process: string; trust: string; faq: string; suppliers: string }
+  nav: { overview: string; solutions: string; process: string; trust: string; faq: string; suppliers: string; products: string }
   menuOpen: string; menuClose: string; skip: string
   hero: { badge: string; title: string; accent: string; description: string; start: string }
   solutions: { eyebrow: string; title: string; description: string; filters: Record<Audience, string>; shared: string; count: string }
@@ -18,7 +18,7 @@ type OverviewCopy = {
 }
 
 const vi: OverviewCopy = {
-  nav: { overview: 'Tổng quan', solutions: 'Giải pháp', process: 'Cách hoạt động', trust: 'Xác minh', faq: 'Câu hỏi thường gặp', suppliers: 'Nhà cung cấp' },
+  nav: { overview: 'Tổng quan', solutions: 'Giải pháp', process: 'Cách hoạt động', trust: 'Xác minh', faq: 'Câu hỏi thường gặp', suppliers: 'Nhà cung cấp', products: 'Sản phẩm' },
   menuOpen: 'Mở menu', menuClose: 'Đóng menu', skip: 'Đến nội dung chính',
   hero: {
     badge: 'Nông sản Việt · Kết nối toàn cầu', title: 'Kết nối nông sản Việt.', accent: 'Vươn xa từ niềm tin.',
@@ -87,7 +87,7 @@ const vi: OverviewCopy = {
 }
 
 const en: OverviewCopy = {
-  nav: { overview: 'Overview', solutions: 'Solutions', process: 'How it works', trust: 'Verification', faq: 'Frequently asked questions', suppliers: 'Suppliers' },
+  nav: { overview: 'Overview', solutions: 'Solutions', process: 'How it works', trust: 'Verification', faq: 'Frequently asked questions', suppliers: 'Suppliers', products: 'Products' },
   menuOpen: 'Open menu', menuClose: 'Close menu', skip: 'Skip to main content',
   hero: { badge: 'Vietnamese agriculture · Global connections', title: 'Vietnamese agriculture.', accent: 'Growing through trust.', description: 'Connecting Vietnamese agricultural suppliers with domestic and international buyers. Starting with transparent information, working towards clear agreements.', start: 'Get started with VYGO' },
   solutions: { eyebrow: 'THE RIGHT NEEDS, THE RIGHT CONNECTIONS', title: 'One platform. More ways to connect.', description: 'Different needs on each side, with a shared goal: clear agreements and a traceable trading journey.', filters: { all: 'All solutions', buyer: 'For buyers', seller: 'For sellers' }, shared: 'Buyers & sellers', count: 'matching solutions' },

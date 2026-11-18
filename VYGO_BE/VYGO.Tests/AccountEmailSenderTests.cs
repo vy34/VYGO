@@ -38,22 +38,36 @@ public sealed class AccountEmailSenderTests
             ["AccountEmail:WebsiteUrl"] = website, ["AccountEmail:From"] = "VYGO <account@vygo.example>",
             ["AccountEmail:ApiKey"] = "", ["ProductEmail:ApiKey"] = key }).Build();
 
-    [Theory]
-    [InlineData(true, "verify-email")]
-    [InlineData(false, "reset-password")]
-    public async Task Email_EncodesFragmentToken_UsesSharedKey_AndLimitsRepeatSending(bool verification, string path)
+    [Fact]
+    public async Task VerificationEmail_EncodesFragmentToken_UsesSharedKey_AndLimitsRepeatSending()
     {
         using var handler = new Handler();
         using var client = new HttpClient(handler);
         using var cache = new MemoryCache(new MemoryCacheOptions { SizeLimit = 10 });
         var sender = new AccountEmailSender(client, Config(), new Environment(), cache);
-        await sender.SendAsync("a+b@example.test", "secret+/=", verification, default);
-        await sender.SendAsync("a+b@example.test", "secret+/=", verification, default);
+        await sender.SendAsync("a+b@example.test", "secret+/=", true, default);
+        await sender.SendAsync("a+b@example.test", "secret+/=", true, default);
         Assert.Equal(1, handler.Calls);
         using var payload = JsonDocument.Parse(handler.Payload!);
         var text = payload.RootElement.GetProperty("text").GetString()!;
-        Assert.Contains($"https://vygo.example/{path}#email=a%2Bb%40example.test&token=secret%2B%2F%3D", text);
+        Assert.Contains("https://vygo.example/verify-email#email=a%2Bb%40example.test&token=secret%2B%2F%3D", text);
         Assert.Equal("a+b@example.test", payload.RootElement.GetProperty("to")[0].GetString());
+    }
+
+    [Fact]
+    public async Task PasswordEmail_ContainsCodeAndOneMinuteExpiry_WithoutResetLink()
+    {
+        using var handler = new Handler();
+        using var client = new HttpClient(handler);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var sender = new AccountEmailSender(client, Config(), new Environment(), cache);
+        await sender.SendAsync("a@example.test", "012345", false, default);
+        using var payload = JsonDocument.Parse(handler.Payload!);
+        var text = payload.RootElement.GetProperty("text").GetString()!;
+        Assert.Contains("012345", text);
+        Assert.Contains("1 minute", text);
+        Assert.DoesNotContain("1 hour", text);
+        Assert.DoesNotContain("https://", text);
     }
 
     [Theory]

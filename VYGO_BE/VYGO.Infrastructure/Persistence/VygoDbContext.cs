@@ -36,6 +36,7 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
         base.OnModelCreating(builder);
         builder.ConfigureSuppliers();
         builder.ConfigureOnboarding();
+        builder.ConfigureL3();
         builder.ConfigureCatalog();
         builder.ConfigureProductDigests();
         builder.ConfigureTrade();
@@ -64,6 +65,7 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
         {
             user.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
             user.Property(x => x.CompanyName).HasMaxLength(200);
+            user.Property(x => x.PasswordResetCodeHash).HasMaxLength(64);
             user.Property(x => x.CreatedAt).HasPrecision(3);
         });
     }

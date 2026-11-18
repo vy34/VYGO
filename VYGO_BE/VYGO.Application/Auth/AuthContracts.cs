@@ -61,6 +61,7 @@ public sealed class ResetPasswordRequest
     public string Password { get; init; } = string.Empty;
 }
 public sealed record SessionResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, bool IsCurrent);
+public sealed record PasswordResetCodeResponse(string Token, DateTimeOffset ExpiresAt);
 public interface IAccountEmailSender
 {
     Task SendAsync(string email, string token, bool verification, CancellationToken ct);
@@ -80,6 +81,7 @@ public interface IAuthService
 {
     Task SendAccountEmailAsync(string email, bool verification, CancellationToken ct);
     Task ConfirmEmailAsync(AccountTokenRequest request, CancellationToken ct);
+    Task<PasswordResetCodeResponse> VerifyPasswordResetCodeAsync(AccountTokenRequest request, CancellationToken ct);
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct);
     Task<IReadOnlyList<SessionResponse>> SessionsAsync(Guid userId, Guid currentSession, CancellationToken ct);
     Task RevokeSessionsAsync(Guid userId, Guid? sessionId, CancellationToken ct);

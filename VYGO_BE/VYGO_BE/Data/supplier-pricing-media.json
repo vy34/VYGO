@@ -1,0 +1,974 @@
+{
+  "reviewedOn": "2026-11-18",
+  "notes": "VND per sales unit. Listed prices are retail references, not binding B2B offers. Estimated prices are editorial estimates based on comparable market products; exact supplier quotes remain required. Preserve existing product photos.",
+  "products": [
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Xoài sấy lạnh Vinamit 50g",
+      "referencePrice": 70000,
+      "currency": "VND",
+      "expectedUnit": "gói",
+      "unit": "packs",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/xoai-say-lanh-50g.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/xoai-say-lanh-50g.html",
+      "sourceTitle": "Xoài sấy lạnh 50g",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2024/09/xoai-say-lanh-50g-1024x1024.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/xoai-say-lanh-50g.html",
+          "ValueEn": "https://www.vinamit.com.vn/xoai-say-lanh-50g.html"
+        }
+      ]
+    },
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Yến mạch Organic Vinamit 450g",
+      "referencePrice": 103000,
+      "currency": "VND",
+      "expectedUnit": "lon",
+      "unit": "cans",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/yen-mach-450g-lon.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/yen-mach-450g-lon.html",
+      "sourceTitle": "Yến Mạch Organic 450g Lon",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2026/01/yenmach-1024x1024.jpg",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/yen-mach-450g-lon.html",
+          "ValueEn": "https://www.vinamit.com.vn/yen-mach-450g-lon.html"
+        }
+      ]
+    },
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Bưởi Organic Vinamit",
+      "referencePrice": 106000,
+      "currency": "VND",
+      "expectedUnit": "trái",
+      "unit": "fruits",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/buoi-organic-trai-1-kg-den-1-5-kg.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/buoi-organic-trai-1-kg-den-1-5-kg.html",
+      "sourceTitle": "Bưởi Organic Trái (1 KG – 1.5 KG)",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2025/11/WEB_BUOI-1024x1024.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/buoi-organic-trai-1-kg-den-1-5-kg.html",
+          "ValueEn": "https://www.vinamit.com.vn/buoi-organic-trai-1-kg-den-1-5-kg.html"
+        }
+      ]
+    },
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Chuối sấy Vinamit 250g",
+      "referencePrice": 61000,
+      "currency": "VND",
+      "expectedUnit": "gói",
+      "unit": "packs",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/chuoi-say.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/chuoi-say.html",
+      "sourceTitle": "Chuối sấy 250g",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2018/11/chuoi-250.jpg",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/chuoi-say.html",
+          "ValueEn": "https://www.vinamit.com.vn/chuoi-say.html"
+        }
+      ]
+    },
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Mít sấy Vinamit 500g",
+      "referencePrice": 220000,
+      "currency": "VND",
+      "expectedUnit": "gói",
+      "unit": "packs",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/mit-say-500g.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/mit-say-500g.html",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2018/11/mit-500-400x400.jpg",
+      "imageSourcePage": "https://www.vinamit.com.vn/trai-cay-say-chan-khong-vinamit",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/mit-say-500g.html",
+          "ValueEn": "https://www.vinamit.com.vn/mit-say-500g.html"
+        }
+      ]
+    },
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Mít sấy Vinamit 100g",
+      "referencePrice": 46000,
+      "currency": "VND",
+      "expectedUnit": "gói",
+      "unit": "packs",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/mit-say-100g.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/mit-say-100g.html",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2018/11/mit-say-organic-400x400.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/mit-say-100g.html",
+          "ValueEn": "https://www.vinamit.com.vn/mit-say-100g.html"
+        }
+      ]
+    },
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Xoài cát sấy dẻo Vinamit 250g",
+      "referencePrice": 143000,
+      "currency": "VND",
+      "expectedUnit": "gói",
+      "unit": "packs",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/xoai-cat-say-deo-250g.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/xoai-cat-say-deo-250g.html",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2020/08/Xoai-Say-Deo-250g-400x400.jpg",
+      "imageSourcePage": "https://www.vinamit.com.vn/trai-cay-say-deo-vinamit",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/xoai-cat-say-deo-250g.html",
+          "ValueEn": "https://www.vinamit.com.vn/xoai-cat-say-deo-250g.html"
+        }
+      ]
+    },
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Xoài cát sấy dẻo Vinamit 100g",
+      "referencePrice": 61000,
+      "currency": "VND",
+      "expectedUnit": "gói",
+      "unit": "packs",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/xoai-cat-say-deo-100g.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/xoai-cat-say-deo-100g.html",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2020/08/Xoai-Say-Deo-100g-400x400.jpg",
+      "imageSourcePage": "https://www.vinamit.com.vn/trai-cay-say-deo-vinamit",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/xoai-cat-say-deo-100g.html",
+          "ValueEn": "https://www.vinamit.com.vn/xoai-cat-say-deo-100g.html"
+        }
+      ]
+    },
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Thơm sấy dẻo ớt cay Vinamit 100g",
+      "referencePrice": 110000,
+      "currency": "VND",
+      "expectedUnit": "gói",
+      "unit": "packs",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/thom-say-deo-ot-cay-100g.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/thom-say-deo-ot-cay-100g.html",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2024/01/thom-mat-trc-400x400.jpg",
+      "imageSourcePage": "https://www.vinamit.com.vn/trai-cay-say-deo-vinamit",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/thom-say-deo-ot-cay-100g.html",
+          "ValueEn": "https://www.vinamit.com.vn/thom-say-deo-ot-cay-100g.html"
+        }
+      ]
+    },
+    {
+      "taxId": "3700247713",
+      "sellerName": "CÔNG TY CỔ PHẦN VINAMIT",
+      "name": "Thanh hạt dinh dưỡng Vinamit 450g",
+      "referencePrice": 176000,
+      "currency": "VND",
+      "expectedUnit": "gói",
+      "unit": "packs",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.vinamit.com.vn/thanh-hat-dinh-duong-450gg.html"
+      ],
+      "sourcePage": "https://www.vinamit.com.vn/thanh-hat-dinh-duong-450gg.html",
+      "imageSource": "https://www.vinamit.com.vn/wp-content/uploads/2023/10/10000379-Thanh-hat-dinh-duong-450g-Goi-400x400.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.vinamit.com.vn/thanh-hat-dinh-duong-450gg.html",
+          "ValueEn": "https://www.vinamit.com.vn/thanh-hat-dinh-duong-450gg.html"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Nha đam đông lạnh IQF Nafoods",
+      "referencePrice": 35000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/product/iqf-frozen-aloe-vera/",
+      "sourceTitle": "IQF Aloe Vera",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2018/05/iqf-aloe-vera.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Chuối đông lạnh IQF Nafoods",
+      "referencePrice": 45000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/product/iqf-frozen-banana/",
+      "sourceTitle": "IQF Banana",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2018/05/iqf-banana-slice.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Dừa đông lạnh IQF Nafoods",
+      "referencePrice": 65000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/product/iqf-frozen-coconut/",
+      "sourceTitle": "IQF Coconut",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2018/05/iqf-coconut.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Sầu riêng đông lạnh IQF Nafoods",
+      "referencePrice": 180000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/product/iqf-frozen-durian/",
+      "sourceTitle": "IQF Durian",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2026/07/durian-iqf.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Chanh đông lạnh IQF Nafoods",
+      "referencePrice": 45000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/product/iqf-frozen-lime/",
+      "sourceTitle": "IQF Lime",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2018/05/iqf-lime.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Vải đông lạnh IQF Nafoods",
+      "referencePrice": 85000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/product/iqf-frozen-lychee-cubes/",
+      "sourceTitle": "IQF Lychee",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2018/05/vai-1.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Xoài đông lạnh IQF Nafoods",
+      "referencePrice": 70000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/product/iqf-mango/",
+      "sourceTitle": "IQF Mango",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2018/05/iqf-mango.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Đu đủ đông lạnh IQF Nafoods",
+      "referencePrice": 40000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/product/iqf-frozen-papaya/",
+      "sourceTitle": "IQF Papaya",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2018/05/du-du-1.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Dứa đông lạnh IQF Nafoods",
+      "referencePrice": 45000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/vi/product/dua-iqf/",
+      "sourceTitle": "Dứa (Thơm) IQF",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2018/05/iqf-pineapple.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2900326375",
+      "sellerName": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "name": "Chanh dây đông lạnh IQF Nafoods",
+      "referencePrice": 65000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+      ],
+      "sourcePage": "https://www.nafoods.com/vi/product/chanh-leo-iqf/",
+      "sourceTitle": "Chanh Dây IQF",
+      "imageSource": "https://www.nafoods.com/wp-content/uploads/2018/05/iqf-passion-fruit.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Ngô ngọt DOVECO trong bao bì Tetra Recart",
+      "referencePrice": 18000,
+      "currency": "VND",
+      "expectedUnit": "hộp",
+      "unit": "boxes",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.doveco.com.vn/products/hop-ngo-ngot-trong-bao-bi-tetra-recart"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/hop-ngo-ngot-trong-bao-bi-tetra-recart",
+      "sourceTitle": "HỘP NGÔ NGỌT TRONG BAO BÌ TETRA RECART",
+      "imageSource": "https://cdn.hstatic.net/products/200000325223/14_69f0e561aa9540d99813403b64da533a_grande.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.doveco.com.vn/products/hop-ngo-ngot-trong-bao-bi-tetra-recart",
+          "ValueEn": "https://www.doveco.com.vn/products/hop-ngo-ngot-trong-bao-bi-tetra-recart"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Nước dứa nguyên chất DOVECO Tetra Prisma",
+      "referencePrice": 15000,
+      "currency": "VND",
+      "expectedUnit": "hộp",
+      "unit": "boxes",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.doveco.com.vn/products/nuoc-dua-nguyen-chat-trong-bao-bi-tetra-recart"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/nuoc-dua-nguyen-chat-trong-bao-bi-tetra-recart",
+      "sourceTitle": "NƯỚC DỨA NGUYÊN CHẤT TRONG BAO BÌ TETRA PRISMA",
+      "imageSource": "https://cdn.hstatic.net/products/200000325223/dua_250ml_4d521e08541a4e879f34089badbf4945_grande.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.doveco.com.vn/products/nuoc-dua-nguyen-chat-trong-bao-bi-tetra-recart",
+          "ValueEn": "https://www.doveco.com.vn/products/nuoc-dua-nguyen-chat-trong-bao-bi-tetra-recart"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Dưa chuột dầm giấm DOVECO",
+      "referencePrice": 28000,
+      "currency": "VND",
+      "expectedUnit": "hộp",
+      "unit": "boxes",
+      "priceBasis": "listed",
+      "priceSources": [
+        "https://www.doveco.com.vn/products/dua-chuot-dam-dam"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/dua-chuot-dam-dam",
+      "sourceTitle": "Dưa chuột dầm dấm",
+      "imageSource": "https://product.hstatic.net/200000325223/product/z5710622338334_c098099bc5e3c14d0d7750ad69f8d30f_0c9f1f795e5f45d28ab348f5898d6879_grande.jpg",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B. Cập nhật 2026-11-18.",
+          "ValueEn": "Listed retail reference; confirm a B2B quotation with the seller. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://www.doveco.com.vn/products/dua-chuot-dam-dam",
+          "ValueEn": "https://www.doveco.com.vn/products/dua-chuot-dam-dam"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Dứa khoanh ngâm nước dứa DOVECO",
+      "referencePrice": 28000,
+      "currency": "VND",
+      "expectedUnit": "hộp",
+      "unit": "boxes",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.novagriglobal.com/do-hop"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/dua-khoanh-ngam-nuoc-dua",
+      "sourceTitle": "DỨA KHOANH NGÂM NƯỚC DỨA",
+      "imageSource": "https://cdn.hstatic.net/products/200000325223/mockup_lon_dua_khoanh_20oz_7aaa37ee0f884a11bbbe15a454b30359_grande.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.novagriglobal.com/do-hop",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.novagriglobal.com/do-hop"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Ngô bao tử đóng hộp DOVECO",
+      "referencePrice": 25000,
+      "currency": "VND",
+      "expectedUnit": "hộp",
+      "unit": "boxes",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.novagriglobal.com/do-hop"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/ngo-bao-tu-dong-hop",
+      "sourceTitle": "NGÔ BAO TỬ ĐÓNG HỘP",
+      "imageSource": "https://product.hstatic.net/200000325223/product/z5703370335575_6a409179fede3b5d4d083f244f518562_2523c15ef9c04bada70c230297433534_grande.jpg",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.novagriglobal.com/do-hop",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.novagriglobal.com/do-hop"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Chanh leo sấy DOVECO",
+      "referencePrice": 180000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.novagriglobal.com/do-hop"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/chanh-leo-say",
+      "sourceTitle": "Chanh leo sấy",
+      "imageSource": "https://product.hstatic.net/200000325223/product/z5703447487028_44c839663cd00504d46513b709749148_18ff59e00bc5426794e27b4b3b7a2ad1_grande.jpg",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.novagriglobal.com/do-hop",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.novagriglobal.com/do-hop"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Chuối sấy DOVECO",
+      "referencePrice": 120000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://nongsanthaibinh.vn/danh-muc/chuoi-say/"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/chuoi-say",
+      "sourceTitle": "Chuối sấy",
+      "imageSource": "https://product.hstatic.net/200000325223/product/z5691488095132_cc6812c0b7ffe8194013ac4a0293726b__1__281d85e91b984df8a782534683f80e45_grande.jpg",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://nongsanthaibinh.vn/danh-muc/chuoi-say/",
+          "ValueEn": "https://nongsanthaibinh.vn/danh-muc/chuoi-say/"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Nước lạc tiên cô đặc DOVECO",
+      "referencePrice": 125000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://hivn.vn/tin-tuc/tinh-cot-chanh-day-co-dac-hung-thom-gia-si"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/nuoc-lac-tien-co-dac-1",
+      "sourceTitle": "Nước lạc tiên cô đặc",
+      "imageSource": "https://product.hstatic.net/200000325223/product/chanh_leo_59f134c439074a16beb23f4bcf73a046_grande.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://hivn.vn/tin-tuc/tinh-cot-chanh-day-co-dac-hung-thom-gia-si",
+          "ValueEn": "https://hivn.vn/tin-tuc/tinh-cot-chanh-day-co-dac-hung-thom-gia-si"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Nước dứa cô đặc DOVECO",
+      "referencePrice": 80000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://agrifoodv.com/dua-md2-gia-bao-nhieu/"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/nuoc-dua-co-dac-1",
+      "sourceTitle": "Nước dứa cô đặc",
+      "imageSource": "https://product.hstatic.net/200000325223/product/dua_k_bot_52010e76aaef468aa04b01b0f173c1f3_grande.png",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://agrifoodv.com/dua-md2-gia-bao-nhieu/",
+          "ValueEn": "https://agrifoodv.com/dua-md2-gia-bao-nhieu/"
+        }
+      ]
+    },
+    {
+      "taxId": "2700224457",
+      "sellerName": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "name": "Dứa đông lạnh IQF DOVECO",
+      "referencePrice": 45000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/",
+        "https://www.novagriglobal.com/do-hop"
+      ],
+      "sourcePage": "https://www.doveco.com.vn/products/dua-dong-lanh",
+      "sourceTitle": "Dứa đông lạnh IQF",
+      "imageSource": "https://product.hstatic.net/200000325223/product/z2569734264240_6b86b485ec57bb8e54497408944634d3_40a54adcd5e240a8a7c539262728f4e0_grande.jpg",
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.novagriglobal.com/do-hop",
+          "ValueEn": "https://traicaydonglanhhuyphat.com/san-pham/xoai-dong-lanh/ | https://www.novagriglobal.com/do-hop"
+        }
+      ]
+    },
+    {
+      "taxId": "1600192619",
+      "sellerName": "CÔNG TY CP TẬP ĐOÀN LỘC TRỜI",
+      "name": "Gạo ST25 Hữu Cơ",
+      "referencePrice": 47000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://apgeco.vn/products/gao-vebo-st25-thuong-hang"
+      ],
+      "sourcePage": null,
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://apgeco.vn/products/gao-vebo-st25-thuong-hang",
+          "ValueEn": "https://apgeco.vn/products/gao-vebo-st25-thuong-hang"
+        }
+      ]
+    },
+    {
+      "taxId": "1600192619",
+      "sellerName": "CÔNG TY CP TẬP ĐOÀN LỘC TRỜI",
+      "name": "Hồ tiêu đen Chư Sê",
+      "referencePrice": 180000,
+      "currency": "VND",
+      "expectedUnit": "kg",
+      "unit": "kg",
+      "priceBasis": "estimated",
+      "priceSources": [
+        "https://giatieu.com/gia-tieu-hom-nay/"
+      ],
+      "sourcePage": null,
+      "priceSpecifications": [
+        {
+          "NameVi": "Cơ sở giá tham khảo",
+          "NameEn": "Reference price basis",
+          "ValueVi": "Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller. Cập nhật 2026-11-18.",
+          "ValueEn": "Estimated from comparable market products; this is not an official seller quotation. Reviewed 2026-11-18."
+        },
+        {
+          "NameVi": "Nguồn tham khảo giá",
+          "NameEn": "Price reference sources",
+          "ValueVi": "https://giatieu.com/gia-tieu-hom-nay/",
+          "ValueEn": "https://giatieu.com/gia-tieu-hom-nay/"
+        }
+      ]
+    }
+  ]
+}

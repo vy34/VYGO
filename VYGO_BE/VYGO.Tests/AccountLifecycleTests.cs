@@ -78,6 +78,13 @@ public sealed class AccountLifecycleTests(AuthApiFactory factory)
         var other = (await login.Content.ReadFromJsonAsync<AuthResponse>())!;
         await Send(first, "forgot-password", new { account.User.Email });
         var token = factory.AccountEmails.Tokens[(account.User.Email, false)];
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(first, "reset-password", new { account.User.Email, token, password = NewPassword })).StatusCode);
+        var verification = await Send(first, "verify-reset-code", new { account.User.Email, token });
+        Assert.Equal(HttpStatusCode.OK, verification.StatusCode);
+        var grant = (await verification.Content.ReadFromJsonAsync<PasswordResetCodeResponse>())!;
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(first, "verify-reset-code", new { account.User.Email, token })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(first, "reset-password", new { email = "other@example.test", token = grant.Token, password = NewPassword })).StatusCode);
+        token = grant.Token;
         Assert.Equal(HttpStatusCode.BadRequest, (await Send(first, "reset-password", new { account.User.Email, token, password = "weak-password" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Send(first, "reset-password", new { account.User.Email, token, password = NewPassword })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Send(first, "reset-password", new { account.User.Email, token, password = NewPassword })).StatusCode);
@@ -133,29 +140,82 @@ public sealed class AccountLifecycleTests(AuthApiFactory factory)
         Assert.Equal(await known.Content.ReadAsStringAsync(), await unknown.Content.ReadAsStringAsync());
     }
 
-    [Fact]
-    public async Task ExpiredToken_IsRejected()
+    private sealed class ResetClock : TimeProvider
     {
-        using var client = factory.NewClient();
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [Theory]
+    [InlineData(59, HttpStatusCode.OK)]
+    [InlineData(60, HttpStatusCode.BadRequest)]
+    [InlineData(61, HttpStatusCode.BadRequest)]
+    public async Task ResetCode_ExpiresAtExactlyOneMinute(int seconds, HttpStatusCode expected)
+    {
+        var clock = new ResetClock();
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock)));
+        using var client = app.CreateClient();
         var account = await Register(client);
-        using var scope = factory.Services.CreateScope();
-        var provider = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var user = (await provider.FindByIdAsync(account.User.Id.ToString()))!;
-        var options = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<DataProtectionTokenProviderOptions>>().Value;
-        var previous = options.TokenLifespan;
-        try
+        await Send(client, "forgot-password", new { account.User.Email });
+        var token = factory.AccountEmails.Tokens[(account.User.Email, false)];
+        Assert.Matches("^[0-9]{6}$", token);
+        clock.Now = clock.Now.AddSeconds(seconds);
+        Assert.Equal(expected, (await Send(client, "verify-reset-code", new { account.User.Email, token })).StatusCode);
+    }
+
+    [Fact]
+    public async Task ResetCode_LimitsAttempts_AndCanBeResentAfterExpiry()
+    {
+        var clock = new ResetClock();
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock)));
+        using var client = app.CreateClient();
+        var account = await Register(client);
+        await Send(client, "forgot-password", new { account.User.Email });
+        var token = factory.AccountEmails.Tokens[(account.User.Email, false)];
+        await Send(client, "forgot-password", new { account.User.Email });
+        Assert.Equal(token, factory.AccountEmails.Tokens[(account.User.Email, false)]);
+        using (var scope = app.Services.CreateScope())
         {
-            options.TokenLifespan = TimeSpan.FromSeconds(-1);
-            var token = await provider.GeneratePasswordResetTokenAsync(user);
-            Assert.Equal(HttpStatusCode.BadRequest, (await Send(client, "reset-password", new { account.User.Email, token, password = NewPassword })).StatusCode);
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var user = await db.Users.SingleAsync(x => x.Id == account.User.Id);
+            Assert.NotEqual(token, user.PasswordResetCodeHash);
+            Assert.Equal(64, user.PasswordResetCodeHash!.Length);
         }
-        finally { options.TokenLifespan = previous; }
+        var wrong = token == "000000" ? "111111" : "000000";
+        for (var attempt = 0; attempt < 5; attempt++)
+            Assert.Equal(HttpStatusCode.BadRequest, (await Send(client, "verify-reset-code", new { account.User.Email, token = wrong })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(client, "verify-reset-code", new { account.User.Email, token })).StatusCode);
+        clock.Now = clock.Now.AddMinutes(1);
+        await Send(client, "forgot-password", new { account.User.Email });
+        var next = factory.AccountEmails.Tokens[(account.User.Email, false)];
+        var verification = await Send(client, "verify-reset-code", new { account.User.Email, token = next });
+        Assert.Equal(HttpStatusCode.OK, verification.StatusCode);
+        var grant = (await verification.Content.ReadFromJsonAsync<PasswordResetCodeResponse>())!;
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(client, "reset-password", new { account.User.Email, token = grant.Token, password = NewPassword })).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(299, HttpStatusCode.NoContent)]
+    [InlineData(300, HttpStatusCode.BadRequest)]
+    public async Task VerifiedReset_ExpiresAfterFiveMinutes(int seconds, HttpStatusCode expected)
+    {
+        var clock = new ResetClock();
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock)));
+        using var client = app.CreateClient();
+        var account = await Register(client);
+        await Send(client, "forgot-password", new { account.User.Email });
+        var code = factory.AccountEmails.Tokens[(account.User.Email, false)];
+        var verification = await Send(client, "verify-reset-code", new { account.User.Email, token = code });
+        var grant = (await verification.Content.ReadFromJsonAsync<PasswordResetCodeResponse>())!;
+        clock.Now = clock.Now.AddSeconds(seconds);
+        Assert.Equal(expected, (await Send(client, "reset-password", new { account.User.Email, grant.Token, password = NewPassword })).StatusCode);
     }
 
     [Theory]
     [InlineData("forgot-password")]
     [InlineData("resend-verification")]
     [InlineData("verify-email")]
+    [InlineData("verify-reset-code")]
     [InlineData("reset-password")]
     public async Task AccountMutations_RequireCsrf(string action)
     {

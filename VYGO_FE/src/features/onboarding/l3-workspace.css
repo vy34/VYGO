@@ -1,0 +1,25 @@
+.l3-workspace { display: grid; gap: 20px; color: var(--vygo-color-text, #243b30); }
+.l3-workspace h2, .l3-workspace h3, .l3-workspace h4 { margin: 0 0 12px; }
+.l3-workspace p { line-height: 1.65; overflow-wrap: anywhere; }
+.l3-eligibility, .l3-mfa, .l3-detail { min-width: 0; padding: 20px; border: 1px solid #d2e2d5; border-radius: 12px; background: #f5f9f3; }
+.l3-workspace label[data-field-size] { display: grid; grid-template-columns: minmax(140px, 210px) minmax(0, 1fr); align-items: center; gap: 12px; margin: 12px 0; }
+.l3-workspace :is(input:not([type=checkbox]), select, textarea) { box-sizing: border-box; width: min(100%, var(--vygo-field-width, 320px)); max-width: 100%; min-width: 0; padding: 9px 4px; border: 0; border-bottom: 1px solid #8bab97; background: transparent; color: inherit; font: inherit; border-radius: 0; }
+.l3-workspace textarea { min-height: 88px; resize: vertical; }
+.l3-workspace input:disabled, .l3-workspace select:disabled, .l3-workspace textarea:disabled { opacity: 1; color: #435b4b; }
+.l3-workspace :is(input, textarea, select, button):focus-visible { outline: 2px solid #286344; outline-offset: 3px; }
+.l3-workspace button, .l3-upload { border: 1px solid #aac3af; border-radius: 6px; padding: 8px 12px; background: white; color: #24543c; font: inherit; cursor: pointer; }
+.l3-workspace button:disabled { opacity: .55; cursor: default; }
+.l3-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.l3-list, .l3-files { padding: 0; list-style: none; margin: 0; }
+.l3-list > li, .l3-files > li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 0; border-bottom: 1px solid #d2e2d5; }
+.l3-list li > div:first-child { display: grid; gap: 6px; }
+.l3-detail fieldset { border: 0; padding: 12px 0; margin: 0; min-width: 0; }
+.l3-detail legend { font-weight: 650; padding: 0; }
+.l3-evidence-select { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; }
+.l3-upload { display: grid; gap: 6px; max-width: 100%; box-sizing: border-box; }
+.l3-workspace .l3-check { display: flex; align-items: start; gap: 10px; margin: 14px 0; line-height: 1.6; }
+.l3-check input { flex: 0 0 auto; margin-top: 5px; }
+.l3-secret, .l3-files span, .l3-history { overflow-wrap: anywhere; white-space: pre-wrap; }
+.l3-error { padding: 12px; color: #893c2c; background: #fff2eb; border-radius: 6px; }
+.l3-history { padding-left: 22px; line-height: 1.7; }
+@media(max-width: 640px) { .l3-workspace label[data-field-size] { grid-template-columns: minmax(0, 1fr); gap: 4px; } .l3-eligibility, .l3-mfa, .l3-detail { padding: 14px; } }

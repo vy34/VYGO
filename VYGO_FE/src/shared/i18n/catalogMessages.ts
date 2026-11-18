@@ -47,7 +47,7 @@ export const catalogMessages = {
       PRODUCT_QUOTA_EXCEEDED: 'Gian hàng đã đạt giới hạn 500 sản phẩm.', PRODUCT_IMAGE_QUOTA_EXCEEDED: 'Tài khoản đã đạt giới hạn ảnh tải lên.',
       FILTER_INVALID: 'Bộ lọc chưa hợp lệ. Hãy xóa bộ lọc và thử lại.', PRODUCT_NOT_FOUND: 'Không tìm thấy sản phẩm thuộc gian hàng của bạn.',
     },
-    units: { kg: 'kg', tons: 'tấn', boxes: 'hộp', pieces: 'sản phẩm', containers: 'container' },
+    units: { kg: 'kg', tons: 'tấn', boxes: 'hộp', packs: 'gói', cans: 'lon', fruits: 'trái', pieces: 'sản phẩm', containers: 'container' },
   },
   en: {
     nav: 'Products', title: 'Discover Vietnamese produce.', intro: 'Explore products, meet suppliers and understand their verification before connecting.',
@@ -97,7 +97,7 @@ export const catalogMessages = {
       PRODUCT_QUOTA_EXCEEDED: 'Your storefront has reached the 500-product limit.', PRODUCT_IMAGE_QUOTA_EXCEEDED: 'Your account has reached the photo upload limit.',
       FILTER_INVALID: 'These filters are invalid. Clear them and try again.', PRODUCT_NOT_FOUND: 'This product was not found in your storefront.',
     },
-    units: { kg: 'kg', tons: 'tons', boxes: 'boxes', pieces: 'pieces', containers: 'containers' },
+    units: { kg: 'kg', tons: 'tons', boxes: 'boxes', packs: 'packs', cans: 'cans', fruits: 'fruit', pieces: 'pieces', containers: 'containers' },
   },
 }
 export type CatalogCopy = typeof catalogMessages.vi | typeof catalogMessages.en

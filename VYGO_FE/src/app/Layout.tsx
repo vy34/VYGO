@@ -68,6 +68,7 @@ export default function Layout() {
         <nav id="overview-navigation" className={`overview-navigation ${menuOpen ? 'is-open' : ''}`} aria-label={copy.nav.overview}>
           <Link to={isOverview ? '#overview' : '/'} onClick={() => setMenuOpen(false)}>{copy.nav.overview}</Link>
           <Link to="/suppliers" aria-current={location.pathname.startsWith('/suppliers') ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{copy.nav.suppliers}</Link>
+          <Link to="/products" aria-current={location.pathname === '/products' || location.pathname.startsWith('/products/') ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{copy.nav.products}</Link>
           <Link to="/plans" aria-current={location.pathname === '/plans' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{plansMessages[locale].nav}</Link>
           <Link to="/guide" aria-current={location.pathname === '/guide' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{guideLabels[locale]}</Link>
         </nav>

@@ -17,8 +17,8 @@
 .catalog-card { min-width: 0; border: 1px solid var(--vygo-line); border-radius: 16px; overflow: hidden; background: var(--vygo-paper); transition: border-color .15s, box-shadow .15s; }
 .catalog-card:hover { border-color: var(--vygo-line-strong); box-shadow: 0 5px 16px color-mix(in srgb, var(--vygo-ink) 6%, transparent); }
 .catalog-card-image-link { display: block; text-decoration: none; }
-.catalog-photo { width: 100%; aspect-ratio: 4 / 3; overflow: hidden; display: grid; place-items: center; background: var(--vygo-soft); }
-.catalog-photo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.catalog-photo { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; display: grid; place-items: center; background: var(--vygo-soft); }
+.catalog-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
 .catalog-photo-placeholder { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--vygo-line-strong); padding: 20px; text-align: center; font-size: var(--vygo-text-xs); }
 .catalog-card-body { padding: 18px; }
 .catalog-category { color: var(--vygo-muted); font-size: var(--vygo-text-xs); }

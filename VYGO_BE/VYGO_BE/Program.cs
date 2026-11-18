@@ -11,7 +11,8 @@ using VYGO.Application.Trade;
 
 var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
 var importSuppliers = args.Contains("--import-suppliers", StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(argument => argument is not ("--bootstrap-admin" or "--import-suppliers")).ToArray());
+var grantL3 = args.Contains("--grant-l3-permission", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(argument => argument is not ("--bootstrap-admin" or "--import-suppliers" or "--grant-l3-permission")).ToArray());
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -57,6 +58,14 @@ builder.Services.Configure<ApiBehaviorOptions>(options => options.InvalidModelSt
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
+    options.AddPolicy("l3", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions {
+            PermitLimit = 100, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
+        }));
+    options.AddPolicy("l3-upload", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
+        }));
     options.AddPolicy("translation", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
         {
@@ -89,6 +98,13 @@ builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
 }));
 
 var app = builder.Build();
+if (grantL3)
+{
+    if (bootstrapAdmin || importSuppliers) throw new InvalidOperationException("Run provisioning commands separately.");
+    await VYGO.Infrastructure.Onboarding.L3PermissionProvisioner.RunAsync(app.Services, app.Configuration);
+    app.Logger.LogInformation("L3 permission updated. No server started.");
+    return;
+}
 if (importSuppliers)
 {
     if (!app.Environment.IsDevelopment())

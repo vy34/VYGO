@@ -11,6 +11,7 @@ import type { OwnProfile } from '../features/suppliers/suppliersApi'
 import { catalogApi } from '../features/catalog/catalogApi'
 import { tradeApi } from '../features/trade/tradeApi'
 import VerificationWorkspace from '../features/onboarding/VerificationWorkspace'
+import L3Workspace from '../features/onboarding/L3Workspace'
 import type { VerificationCase } from '../features/onboarding/onboardingApi'
 import './seller-workspace.css'
 import './seller-verification-page.css'
@@ -136,8 +137,10 @@ export function SellerOverview() {
 
 export function SellerVerification() {
   const { locale } = useLocale()
+  const { user } = useAuth()
+  const [level, setLevel] = useState<'base' | 'l3'>('base')
   const [documentsOpen, setDocumentsOpen] = useState(false)
-  return <div className="ss-verification"><header className="ss-page-heading"><div><h1>{locale === 'vi' ? 'Hồ sơ xác minh' : 'Verification'}</h1><p>{locale === 'vi' ? 'Theo dõi tiến độ thẩm định và bổ sung giấy tờ tại một nơi.' : 'Track review progress and manage supporting documents in one place.'}</p></div><button type="button" className="verification-update-action" aria-expanded={documentsOpen} aria-controls="verification-document-editor" onClick={() => setDocumentsOpen(true)}><OverviewIcon name="edit" size={16} />{locale === 'vi' ? 'Cập nhật giấy tờ' : 'Update documents'}</button></header><VerificationWorkspace showUpdateAction={false} documentsOpen={documentsOpen} onDocumentsClose={() => setDocumentsOpen(false)} /></div>
+  return <div className="ss-verification"><header className="ss-page-heading" data-l3-navigation><div><h1>{locale === 'vi' ? 'Hồ sơ xác minh' : 'Verification'}</h1><p>{locale === 'vi' ? 'Theo dõi tiến độ thẩm định và bổ sung giấy tờ tại một nơi.' : 'Track review progress and manage supporting documents in one place.'}</p></div><button type="button" className="verification-update-action" aria-expanded={documentsOpen} aria-controls="verification-document-editor" onClick={() => { setLevel('base'); setDocumentsOpen(true) }}><OverviewIcon name="edit" size={16} />{locale === 'vi' ? 'Cập nhật giấy tờ' : 'Update documents'}</button></header><nav className="verification-tabs" data-l3-navigation aria-label={locale === 'vi' ? 'Cấp xác minh' : 'Verification level'}><button type="button" aria-pressed={level === 'base'} onClick={() => setLevel('base')}>L1 / L2</button><button type="button" aria-pressed={level === 'l3'} onClick={() => setLevel('l3')}>L3 · VN–EU</button></nav>{level === 'l3' ? <L3Workspace key={user?.id} /> : <VerificationWorkspace showUpdateAction={false} documentsOpen={documentsOpen} onDocumentsClose={() => setDocumentsOpen(false)} />}</div>
 }
 
 export { default as SellerAccount } from '../shared/components/WorkspaceAccount'

@@ -38,6 +38,7 @@
 .marketplace-sales-status::before { content: ''; flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .marketplace-sales-table .marketplace-sales-status:is([data-state='PendingApproval'], [data-state='Approved'], [data-state='AwaitingSeller']) { background: var(--vygo-yellow-soft); color: var(--vygo-yellow-ink); }
 .marketplace-sales-table .marketplace-sales-status[data-state='Published'] { background: #eaf2fb; color: #275c8d; }
+.marketplace-sales-table .marketplace-sales-status[data-state='Expired'] { background: #fff0df; color: #934b10; }
 .marketplace-sales-table .marketplace-sales-status:is([data-state='Accepted'], [data-state='Confirmed']) { background: var(--vygo-form-heading); color: var(--vygo-brand); }
 .marketplace-sales-table .marketplace-sales-status[data-state='Completed'] { background: #e4f2e5; color: #256132; }
 .marketplace-sales-table .marketplace-sales-status:is([data-state='AwaitingReceipt'], [data-state='AwaitingInspection'], [data-state='AwaitingReceiptConfirmation'], [data-state='PartiallyShipped']) { background: #eaf2fb; color: #275c8d; }

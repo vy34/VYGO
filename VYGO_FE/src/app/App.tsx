@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import AuthPage from '../features/auth/AuthPage'
 import AccountLifecyclePage from '../features/auth/AccountLifecyclePage'
+import PasswordResetPage from '../features/auth/PasswordResetPage'
 import { AccountRedirect, ProtectedRoute } from '../features/auth/ProtectedRoute'
 import FoundationPage from '../features/system/FoundationPage'
 import { LocaleProvider } from '../shared/i18n/LocaleProvider'
@@ -45,8 +46,8 @@ export default function App() {
       <Route path="login" element={<AuthPage key="login" mode="login" />} />
       <Route path="register" element={<AuthPage key="register" mode="register" />} />
       <Route path="verify-email" element={<AccountLifecyclePage key="verify" mode="verify" />} />
-      <Route path="forgot-password" element={<AccountLifecyclePage key="forgot" mode="forgot" />} />
-      <Route path="reset-password" element={<AccountLifecyclePage key="reset" mode="reset" />} />
+      <Route path="forgot-password" element={<PasswordResetPage />} />
+      <Route path="reset-password" element={<Navigate to="/forgot-password" replace />} />
       <Route element={<ProtectedRoute />}><Route path="account" element={<AccountRedirect />} /></Route>
       <Route element={<ProtectedRoute role="Buyer" />}><Route path="buyer" element={<BuyerWorkspace />}>
         <Route path="messages" element={<SupplierMessagesPage />} />

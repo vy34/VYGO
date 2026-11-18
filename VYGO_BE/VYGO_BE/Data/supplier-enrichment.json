@@ -1,0 +1,1322 @@
+{
+  "reviewedOn": "2026-11-18",
+  "notes": "Public catalogue enrichment. Existing seller declarations are retained. Unpublished trade terms require seller confirmation. Sources support company and product identity; no verification grants, certificates, prices, stock or product capacity are inferred.",
+  "productDefaults": {
+    "leadTime": {
+      "vi": "Liên hệ seller xác nhận thời gian chuẩn bị theo số lượng đặt hàng.",
+      "en": "Contact the seller to confirm preparation time for the ordered quantity."
+    },
+    "delivery": {
+      "vi": "Điểm giao và phương thức vận chuyển cần được xác nhận trong báo giá.",
+      "en": "Confirm delivery location and transport method in the quotation."
+    },
+    "shippingFee": {
+      "vi": "Cước vận chuyển chưa công bố; yêu cầu báo giá theo điểm đến và khối lượng.",
+      "en": "Freight is not published; request a quote based on destination and shipment weight."
+    },
+    "payment": {
+      "vi": "Phương thức và tiến độ thanh toán cần được hai bên thống nhất trước khi đặt hàng.",
+      "en": "Agree on payment method and schedule before placing an order."
+    },
+    "claims": {
+      "vi": "Liên hệ xác nhận điều kiện kiểm hàng, khiếu nại và đổi trả trước khi mua.",
+      "en": "Confirm inspection, claim periods and return conditions before purchase."
+    },
+    "samplePolicy": {
+      "vi": "Liên hệ xác nhận khả năng cung cấp mẫu, quy cách và chi phí gửi mẫu.",
+      "en": "Contact the seller to confirm sample availability, specifications and shipping costs."
+    }
+  },
+  "sellers": [
+    {
+      "name": "CÔNG TY CỔ PHẦN VINAMIT",
+      "taxId": "3700247713",
+      "descriptionEn": "Vinamit offers dried fruit, oats and other agricultural food products.",
+      "sources": [
+        "https://www.vinamit.com.vn/",
+        "https://www.vinamit.com.vn/nguoi-truyen-cam-hung-nong-nghiep-huu-co.html"
+      ],
+      "storefront": {
+        "leadTime": "Liên hệ xác nhận lịch giao theo quy cách và số lượng đặt hàng.",
+        "delivery": "Điểm giao và phương thức vận chuyển được xác nhận khi báo giá.",
+        "payment": "Liên hệ xác nhận phương thức và tiến độ thanh toán trước khi đặt hàng.",
+        "returns": "Liên hệ xác nhận điều kiện kiểm hàng, khiếu nại và đổi trả trước khi mua.",
+        "samples": "Liên hệ bộ phận kinh doanh để xác nhận mẫu thử và phí gửi mẫu.",
+        "minimumOrder": "MOQ cụ thể cần được xác nhận trong báo giá cho từng sản phẩm.",
+        "foundedYear": 1988,
+        "phone": "(028) 3990 1922 / 0903 931 961",
+        "tagline": "Trái cây sấy và thực phẩm từ nông sản",
+        "businessRole": "producer-trader",
+        "customerSegments": "Khách hàng bán lẻ và đối tác phân phối nông sản chế biến",
+        "packaging": "Các quy cách bán lẻ theo từng sản phẩm: túi, lon và sản phẩm nguyên trái."
+      },
+      "products": [
+        {
+          "name": "Xoài sấy lạnh Vinamit 50g",
+          "descriptionVi": "Xoài sấy lạnh Vinamit 50g. Trái cây sấy lạnh.",
+          "descriptionEn": "Vinamit freeze-dried mango 50g. Freeze-dried fruit.",
+          "previousDescriptionVi": "Xoài sấy lạnh Vinamit 50g thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Trái cây sấy lạnh",
+                "en": "Freeze-dried fruit"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Trái cây sấy lạnh",
+                "valueEn": "Freeze-dried fruit"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "50g",
+                "valueEn": "50g"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "gói",
+                "valueEn": "pack"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Yến mạch Organic Vinamit 450g",
+          "descriptionVi": "Yến mạch Organic Vinamit 450g. Yến mạch nguyên chất nhập khẩu từ Mỹ.",
+          "descriptionEn": "Vinamit organic oats 450g. Pure oats imported from the United States.",
+          "previousDescriptionVi": "Yến mạch Organic Vinamit 450g thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Yến mạch nguyên chất nhập khẩu từ Mỹ",
+                "en": "Pure oats imported from the United States"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Yến mạch nguyên chất nhập khẩu từ Mỹ",
+                "valueEn": "Pure oats imported from the United States"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "Lon 450g",
+                "valueEn": "Lon 450g"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "lon",
+                "valueEn": "can"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Bưởi Organic Vinamit",
+          "descriptionVi": "Bưởi Organic Vinamit. Bưởi tươi nguyên trái.",
+          "descriptionEn": "Vinamit organic pomelo. Whole fresh pomelo.",
+          "previousDescriptionVi": "Bưởi Organic Vinamit thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Bưởi tươi nguyên trái",
+                "en": "Whole fresh pomelo"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Bưởi tươi nguyên trái",
+                "valueEn": "Whole fresh pomelo"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "1–1,5 kg/trái",
+                "valueEn": "1–1,5 kg/trái"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "trái",
+                "valueEn": "fruit"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chuối sấy Vinamit 250g",
+          "descriptionVi": "Chuối sấy Vinamit 250g. Trái cây sấy.",
+          "descriptionEn": "Vinamit banana chips 250g. Dried fruit.",
+          "previousDescriptionVi": "Chuối sấy Vinamit 250g thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Trái cây sấy",
+                "en": "Dried fruit"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Trái cây sấy",
+                "valueEn": "Dried fruit"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "250g",
+                "valueEn": "250g"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "gói",
+                "valueEn": "pack"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Mít sấy Vinamit 500g",
+          "descriptionVi": "Mít sấy Vinamit 500g. Trái cây sấy.",
+          "descriptionEn": "Vinamit jackfruit chips 500g. Dried fruit.",
+          "previousDescriptionVi": "Mít sấy Vinamit 500g thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Trái cây sấy",
+                "en": "Dried fruit"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Trái cây sấy",
+                "valueEn": "Dried fruit"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "500g",
+                "valueEn": "500g"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "gói",
+                "valueEn": "pack"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Mít sấy Vinamit 100g",
+          "descriptionVi": "Mít sấy Vinamit 100g. Trái cây sấy.",
+          "descriptionEn": "Vinamit jackfruit chips 100g. Dried fruit.",
+          "previousDescriptionVi": "Mít sấy Vinamit 100g thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Trái cây sấy",
+                "en": "Dried fruit"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Trái cây sấy",
+                "valueEn": "Dried fruit"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "100g",
+                "valueEn": "100g"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "gói",
+                "valueEn": "pack"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Xoài cát sấy dẻo Vinamit 250g",
+          "descriptionVi": "Xoài cát sấy dẻo Vinamit 250g. Trái cây sấy dẻo.",
+          "descriptionEn": "Vinamit soft dried mango 250g. Soft dried fruit.",
+          "previousDescriptionVi": "Xoài cát sấy dẻo Vinamit 250g thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Trái cây sấy dẻo",
+                "en": "Soft dried fruit"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Trái cây sấy dẻo",
+                "valueEn": "Soft dried fruit"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "250g",
+                "valueEn": "250g"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "gói",
+                "valueEn": "pack"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Xoài cát sấy dẻo Vinamit 100g",
+          "descriptionVi": "Xoài cát sấy dẻo Vinamit 100g. Trái cây sấy dẻo.",
+          "descriptionEn": "Vinamit soft dried mango 100g. Soft dried fruit.",
+          "previousDescriptionVi": "Xoài cát sấy dẻo Vinamit 100g thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Trái cây sấy dẻo",
+                "en": "Soft dried fruit"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Trái cây sấy dẻo",
+                "valueEn": "Soft dried fruit"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "100g",
+                "valueEn": "100g"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "gói",
+                "valueEn": "pack"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Thơm sấy dẻo ớt cay Vinamit 100g",
+          "descriptionVi": "Thơm sấy dẻo ớt cay Vinamit 100g. Trái cây sấy dẻo.",
+          "descriptionEn": "Vinamit spicy soft dried pineapple 100g. Soft dried fruit.",
+          "previousDescriptionVi": "Thơm sấy dẻo ớt cay Vinamit 100g thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Trái cây sấy dẻo",
+                "en": "Soft dried fruit"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Trái cây sấy dẻo",
+                "valueEn": "Soft dried fruit"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "100g",
+                "valueEn": "100g"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "gói",
+                "valueEn": "pack"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Thanh hạt dinh dưỡng Vinamit 450g",
+          "descriptionVi": "Thanh hạt dinh dưỡng Vinamit 450g. Thanh hạt dinh dưỡng.",
+          "descriptionEn": "Vinamit nut bars 450g. Nut bars.",
+          "previousDescriptionVi": "Thanh hạt dinh dưỡng Vinamit 450g thuộc danh mục sản phẩm Vinamit. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Thanh hạt dinh dưỡng",
+                "en": "Nut bars"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Vinamit",
+                "valueEn": "Vinamit"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Thanh hạt dinh dưỡng",
+                "valueEn": "Nut bars"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "450g",
+                "valueEn": "450g"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "gói",
+                "valueEn": "pack"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "taxId": "2900326375",
+      "descriptionEn": "Nafoods Group supplies fruit juice ingredients and individually quick frozen fruit and vegetables for the food industry.",
+      "sources": [
+        "https://www.nafoods.com/danh-muc/iqf-fruits-vegetables/",
+        "https://www.nafoods.com/exhibitor-contact/",
+        "https://www.nafoods.com/wp-content/uploads/2025/04/Ba%CC%81o-ca%CC%81o-thu%CC%9Bo%CC%9B%CC%80ng-nie%CC%82n-2024-tie%CC%82%CC%81ng-Anh-Ba%CC%89n-no%CC%A3%CC%82i-dung.pdf"
+      ],
+      "storefront": {
+        "leadTime": "Liên hệ xác nhận lịch giao theo quy cách và số lượng đặt hàng.",
+        "delivery": "Điểm giao và phương thức vận chuyển được xác nhận khi báo giá.",
+        "payment": "Liên hệ xác nhận phương thức và tiến độ thanh toán trước khi đặt hàng.",
+        "returns": "Liên hệ xác nhận điều kiện kiểm hàng, khiếu nại và đổi trả trước khi mua.",
+        "samples": "Liên hệ bộ phận kinh doanh để xác nhận mẫu thử và phí gửi mẫu.",
+        "minimumOrder": "MOQ cụ thể cần được xác nhận trong báo giá cho từng sản phẩm.",
+        "foundedYear": 1995,
+        "phone": "+84 28 37 447 666",
+        "tagline": "Trái cây cấp đông IQF và nguyên liệu nước quả",
+        "businessRole": "producer",
+        "customerSegments": "Nhà phân phối, nhà sản xuất thực phẩm và nhà bán lẻ",
+        "packaging": "Quy cách cắt, định lượng và bao bì được xác nhận theo yêu cầu đặt hàng."
+      },
+      "products": [
+        {
+          "name": "Nha đam đông lạnh IQF Nafoods",
+          "descriptionVi": "Nha đam đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF aloe vera. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Nha đam đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chuối đông lạnh IQF Nafoods",
+          "descriptionVi": "Chuối đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF banana. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Chuối đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Dừa đông lạnh IQF Nafoods",
+          "descriptionVi": "Dừa đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF coconut. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Dừa đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sầu riêng đông lạnh IQF Nafoods",
+          "descriptionVi": "Sầu riêng đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF durian. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Sầu riêng đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chanh đông lạnh IQF Nafoods",
+          "descriptionVi": "Chanh đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF lime. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Chanh đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Vải đông lạnh IQF Nafoods",
+          "descriptionVi": "Vải đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF lychee. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Vải đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Xoài đông lạnh IQF Nafoods",
+          "descriptionVi": "Xoài đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF mango. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Xoài đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Đu đủ đông lạnh IQF Nafoods",
+          "descriptionVi": "Đu đủ đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF papaya. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Đu đủ đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Dứa đông lạnh IQF Nafoods",
+          "descriptionVi": "Dứa đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF pineapple. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Dứa đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chanh dây đông lạnh IQF Nafoods",
+          "descriptionVi": "Chanh dây đông lạnh IQF Nafoods. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "Nafoods IQF passion fruit. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Chanh dây đông lạnh IQF Nafoods thuộc danh mục sản phẩm Nafoods. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "Nafoods",
+                "valueEn": "Nafoods"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "taxId": "2700224457",
+      "descriptionEn": "DOVECO processes fruit and vegetables into canned products, juice concentrates and frozen products.",
+      "sources": [
+        "https://www.doveco.com.vn/pages/contact",
+        "https://www.doveco.com.vn/blogs/blog/doveco-raising-the-value-of-vietnamese-agricultural-products",
+        "https://www.doveco.com.vn/blogs/blog-chia-se/doveco-nang-tam-gia-tri-nong-san-viet"
+      ],
+      "storefront": {
+        "leadTime": "Liên hệ xác nhận lịch giao theo quy cách và số lượng đặt hàng.",
+        "delivery": "Điểm giao và phương thức vận chuyển được xác nhận khi báo giá.",
+        "payment": "Liên hệ xác nhận phương thức và tiến độ thanh toán trước khi đặt hàng.",
+        "returns": "Liên hệ xác nhận điều kiện kiểm hàng, khiếu nại và đổi trả trước khi mua.",
+        "samples": "Liên hệ bộ phận kinh doanh để xác nhận mẫu thử và phí gửi mẫu.",
+        "minimumOrder": "MOQ cụ thể cần được xác nhận trong báo giá cho từng sản phẩm.",
+        "foundedYear": 1955,
+        "phone": "Trong nước: (+84) 335 396 222 / Xuất khẩu: (+84) 2293 770 353",
+        "workingHours": "08:00 - 17:00",
+        "tagline": "Rau quả chế biến, nước quả và nông sản đông lạnh",
+        "businessRole": "producer",
+        "customerSegments": "Đối tác phân phối trong nước và khách hàng xuất khẩu",
+        "packaging": "Đồ hộp, bao bì Tetra Recart và Tetra Prisma theo từng dòng sản phẩm."
+      },
+      "products": [
+        {
+          "name": "Ngô ngọt DOVECO trong bao bì Tetra Recart",
+          "descriptionVi": "Ngô ngọt DOVECO trong bao bì Tetra Recart. Ngô ngọt trong bao bì Tetra Recart.",
+          "descriptionEn": "DOVECO sweet corn in Tetra Recart. Sweet corn in Tetra Recart packaging.",
+          "previousDescriptionVi": "Ngô ngọt DOVECO trong bao bì Tetra Recart thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Ngô ngọt trong bao bì Tetra Recart",
+                "en": "Sweet corn in Tetra Recart packaging"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Ngô ngọt trong bao bì Tetra Recart",
+                "valueEn": "Sweet corn in Tetra Recart packaging"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "Bao bì Tetra Recart",
+                "valueEn": "Bao bì Tetra Recart"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "hộp",
+                "valueEn": "box"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Nước dứa nguyên chất DOVECO Tetra Prisma",
+          "descriptionVi": "Nước dứa nguyên chất DOVECO Tetra Prisma. Nước dứa.",
+          "descriptionEn": "DOVECO pineapple juice in Tetra Prisma. Pineapple juice.",
+          "previousDescriptionVi": "Nước dứa nguyên chất DOVECO Tetra Prisma thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Nước dứa",
+                "en": "Pineapple juice"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Nước dứa",
+                "valueEn": "Pineapple juice"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "Bao bì Tetra Prisma",
+                "valueEn": "Bao bì Tetra Prisma"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "hộp",
+                "valueEn": "box"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Dưa chuột dầm giấm DOVECO",
+          "descriptionVi": "Dưa chuột dầm giấm DOVECO. Rau củ ngâm giấm.",
+          "descriptionEn": "DOVECO pickled cucumber. Pickled vegetables.",
+          "previousDescriptionVi": "Dưa chuột dầm giấm DOVECO thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Rau củ ngâm giấm",
+                "en": "Pickled vegetables"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Rau củ ngâm giấm",
+                "valueEn": "Pickled vegetables"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "hộp",
+                "valueEn": "box"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Dứa khoanh ngâm nước dứa DOVECO",
+          "descriptionVi": "Dứa khoanh ngâm nước dứa DOVECO. Rau quả đóng hộp.",
+          "descriptionEn": "DOVECO pineapple rings in pineapple juice. Canned fruit or vegetables.",
+          "previousDescriptionVi": "Dứa khoanh ngâm nước dứa DOVECO thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Rau quả đóng hộp",
+                "en": "Canned fruit or vegetables"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Rau quả đóng hộp",
+                "valueEn": "Canned fruit or vegetables"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "Đóng hộp",
+                "valueEn": "Đóng hộp"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "hộp",
+                "valueEn": "box"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Ngô bao tử đóng hộp DOVECO",
+          "descriptionVi": "Ngô bao tử đóng hộp DOVECO. Rau quả đóng hộp.",
+          "descriptionEn": "DOVECO canned baby corn. Canned fruit or vegetables.",
+          "previousDescriptionVi": "Ngô bao tử đóng hộp DOVECO thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Rau quả đóng hộp",
+                "en": "Canned fruit or vegetables"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Rau quả đóng hộp",
+                "valueEn": "Canned fruit or vegetables"
+              },
+              {
+                "nameVi": "Quy cách đóng gói",
+                "nameEn": "Packaging",
+                "valueVi": "Đóng hộp",
+                "valueEn": "Đóng hộp"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "hộp",
+                "valueEn": "box"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chanh leo sấy DOVECO",
+          "descriptionVi": "Chanh leo sấy DOVECO. Trái cây sấy.",
+          "descriptionEn": "DOVECO dried passion fruit. Dried fruit.",
+          "previousDescriptionVi": "Chanh leo sấy DOVECO thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Trái cây sấy",
+                "en": "Dried fruit"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Trái cây sấy",
+                "valueEn": "Dried fruit"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chuối sấy DOVECO",
+          "descriptionVi": "Chuối sấy DOVECO. Trái cây sấy.",
+          "descriptionEn": "DOVECO dried banana. Dried fruit.",
+          "previousDescriptionVi": "Chuối sấy DOVECO thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Trái cây sấy",
+                "en": "Dried fruit"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Trái cây sấy",
+                "valueEn": "Dried fruit"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Nước lạc tiên cô đặc DOVECO",
+          "descriptionVi": "Nước lạc tiên cô đặc DOVECO. Nước quả cô đặc.",
+          "descriptionEn": "DOVECO passion fruit concentrate. Fruit juice concentrate.",
+          "previousDescriptionVi": "Nước lạc tiên cô đặc DOVECO thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Nước quả cô đặc",
+                "en": "Fruit juice concentrate"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Nước quả cô đặc",
+                "valueEn": "Fruit juice concentrate"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Thông số theo lô",
+                "nameEn": "Lot specification",
+                "valueVi": "Độ Brix, độ axit và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm Brix, acidity and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Nước dứa cô đặc DOVECO",
+          "descriptionVi": "Nước dứa cô đặc DOVECO. Nước quả cô đặc.",
+          "descriptionEn": "DOVECO pineapple concentrate. Fruit juice concentrate.",
+          "previousDescriptionVi": "Nước dứa cô đặc DOVECO thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Nước quả cô đặc",
+                "en": "Fruit juice concentrate"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Nước quả cô đặc",
+                "valueEn": "Fruit juice concentrate"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Thông số theo lô",
+                "nameEn": "Lot specification",
+                "valueVi": "Độ Brix, độ axit và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm Brix, acidity and packaging."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Dứa đông lạnh IQF DOVECO",
+          "descriptionVi": "Dứa đông lạnh IQF DOVECO. Cấp đông nhanh từng phần (IQF).",
+          "descriptionEn": "DOVECO IQF pineapple. Individually quick frozen (IQF).",
+          "previousDescriptionVi": "Dứa đông lạnh IQF DOVECO thuộc danh mục sản phẩm DOVECO. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "content": {
+            "highlights": [
+              {
+                "vi": "Cấp đông nhanh từng phần (IQF)",
+                "en": "Individually quick frozen (IQF)"
+              }
+            ],
+            "specifications": [
+              {
+                "nameVi": "Thương hiệu",
+                "nameEn": "Brand",
+                "valueVi": "DOVECO",
+                "valueEn": "DOVECO"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product form",
+                "valueVi": "Cấp đông nhanh từng phần (IQF)",
+                "valueEn": "Individually quick frozen (IQF)"
+              },
+              {
+                "nameVi": "Đơn vị bán",
+                "nameEn": "Sales unit",
+                "valueVi": "kg",
+                "valueEn": "kg"
+              },
+              {
+                "nameVi": "Quy cách đặt hàng",
+                "nameEn": "Order specification",
+                "valueVi": "Kích thước cắt và bao bì: liên hệ xác nhận.",
+                "valueEn": "Contact the seller to confirm cut size and packaging."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CÔNG TY CP TẬP ĐOÀN LỘC TRỜI",
+      "taxId": "1600192619",
+      "descriptionEn": "Loc Troi Group operates in agricultural inputs, seeds and food products, including rice under the Hat Ngoc Troi brand.",
+      "sources": [
+        "https://www.loctroi.vn/"
+      ],
+      "storefront": {
+        "leadTime": "Liên hệ xác nhận lịch giao theo quy cách và số lượng đặt hàng.",
+        "delivery": "Điểm giao và phương thức vận chuyển được xác nhận khi báo giá.",
+        "payment": "Liên hệ xác nhận phương thức và tiến độ thanh toán trước khi đặt hàng.",
+        "returns": "Liên hệ xác nhận điều kiện kiểm hàng, khiếu nại và đổi trả trước khi mua.",
+        "samples": "Liên hệ bộ phận kinh doanh để xác nhận mẫu thử và phí gửi mẫu.",
+        "minimumOrder": "MOQ cụ thể cần được xác nhận trong báo giá cho từng sản phẩm."
+      },
+      "products": [
+        {
+          "name": "Gạo ST25 Hữu Cơ",
+          "descriptionVi": "Gạo ST25 Hữu Cơ.",
+          "descriptionEn": "Organic ST25 rice, packed in 5 kg bags.",
+          "content": {}
+        },
+        {
+          "name": "Hồ tiêu đen Chư Sê",
+          "descriptionVi": "Hồ tiêu đen Chư Sê.",
+          "descriptionEn": "Chu Se black pepper from Gia Lai, offered in retail and bulk packaging.",
+          "content": {}
+        }
+      ]
+    }
+  ]
+}

@@ -50,8 +50,22 @@ public sealed partial class SalesWorkflowTests
     [Fact]
     public async Task MarketplaceColumnFilters_KeepSellerAndBuyerSeparate_AndRequireAdmin()
     {
-        var f = await Seed(); var admin = await Admin(); var order = await Order(f);
-        var columns = new MarketplaceOrderColumnFilters(order.Number[4..], "supplier", "buyer");
+        var f = await Seed(); var admin = await Admin();
+        // Order numbers repeat per seller. Give this test unique partner names so
+        // the shared integration database cannot contribute another matching row.
+        var suffix = Guid.NewGuid().ToString("N");
+        var sellerName = "supplier " + suffix; var buyerName = "buyer " + suffix;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            (await db.Users.SingleAsync(x => x.Id == f.Seller)).CompanyName = sellerName;
+            (await db.Users.SingleAsync(x => x.Id == f.Buyer)).CompanyName = buyerName;
+            (await db.SellerProfiles.SingleAsync(x => x.OwnerUserId == f.Seller)).DisplayName = sellerName;
+            var rfq = await db.Rfqs.SingleAsync(x => x.Id == f.Rfq); rfq.SellerName = sellerName; rfq.BuyerName = buyerName;
+            await db.SaveChangesAsync();
+        }
+        var order = await Order(f);
+        var columns = new MarketplaceOrderColumnFilters(order.Number[4..], sellerName, buyerName);
         var result = await Market(s => s.OrdersAsync(admin, null, "Accepted", 1, default, columns));
         Assert.Equal(order.Id, Assert.Single(result.Items).Id);
         Assert.Equal(1, result.TotalCount);

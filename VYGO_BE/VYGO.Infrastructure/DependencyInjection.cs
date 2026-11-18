@@ -37,6 +37,14 @@ public static class DependencyInjection
         services.AddScoped<VYGO.Application.Catalog.IProductExperienceService, VYGO.Infrastructure.Catalog.ProductExperienceService>();
         services.AddScoped<VYGO.Application.Catalog.ICatalogImageProcessor, VYGO.Infrastructure.Catalog.CatalogImageProcessor>();
         services.AddScoped<VYGO.Application.Onboarding.IOnboardingService, VYGO.Infrastructure.Onboarding.OnboardingService>();
+        services.AddScoped<VYGO.Infrastructure.Onboarding.L3Service>();
+        services.AddScoped<VYGO.Infrastructure.Onboarding.L3SecurityService>();
+        services.AddSingleton<VYGO.Application.Onboarding.IL3EvidenceStore>(provider =>
+            configuration["L3:StorageProvider"] == "AzureBlob"
+                ? new VYGO.Infrastructure.Onboarding.AzureL3EvidenceStore(configuration)
+                : new VYGO.Infrastructure.Onboarding.LocalL3EvidenceStore(configuration));
+        services.AddSingleton<VYGO.Application.Onboarding.IL3EvidenceScanner, VYGO.Infrastructure.Onboarding.ClamAvL3Scanner>();
+        services.AddHostedService<VYGO.Infrastructure.Onboarding.L3ExpiryWorker>();
         services.AddScoped<VYGO.Application.Onboarding.IDocumentOcr, VYGO.Infrastructure.Onboarding.LocalDocumentOcr>();
         services.AddScoped<VYGO.Application.Onboarding.IBusinessRegistryLookup, VYGO.Infrastructure.Onboarding.NationalBusinessRegistryLookup>();
         services.AddScoped<VYGO.Application.Onboarding.IBusinessDocumentVerifier, VYGO.Infrastructure.Onboarding.BusinessDocumentVerifier>();

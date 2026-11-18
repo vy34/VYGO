@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Identity;
+using System.Security.Cryptography;
+using System.Text;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using VYGO.Application.Auth;
@@ -15,8 +18,23 @@ public sealed class AuthService(VygoDbContext db, UserManager<ApplicationUser> u
     {
         var user = await users.FindByEmailAsync(email.Trim());
         if (user is null || (verification && user.EmailConfirmed)) return;
-        var token = verification ? await users.GenerateEmailConfirmationTokenAsync(user) : await users.GeneratePasswordResetTokenAsync(user);
-        await emailSender.SendAsync(user.Email!, token, verification, ct);
+        if (verification)
+        {
+            await emailSender.SendAsync(user.Email!, await users.GenerateEmailConfirmationTokenAsync(user), true, ct);
+            return;
+        }
+        var now = clock.GetUtcNow();
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Claim the send atomically: repeated requests must not replace a code already emailed.
+        var changed = await db.Users.Where(x => x.Id == user.Id &&
+                (x.PasswordResetCodeExpiresAt == null || x.PasswordResetCodeExpiresAt <= now))
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.PasswordResetCodeHash, HashResetCode(user, code))
+                .SetProperty(x => x.PasswordResetCodeExpiresAt, now.AddMinutes(1))
+                .SetProperty(x => x.PasswordResetCodeAttempts, 5), ct);
+        if (changed == 0) return;
+        await emailSender.SendAsync(user.Email!, code, false, ct);
+        await transaction.CommitAsync(ct);
     }
 
     public async Task ConfirmEmailAsync(AccountTokenRequest request, CancellationToken ct)
@@ -26,14 +44,54 @@ public sealed class AuthService(VygoDbContext db, UserManager<ApplicationUser> u
             throw new AuthException("ACCOUNT_TOKEN_INVALID", 400);
     }
 
-    public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct)
+    public async Task<PasswordResetCodeResponse> VerifyPasswordResetCodeAsync(AccountTokenRequest request, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var user = await users.FindByEmailAsync(request.Email.Trim());
         if (user is null) throw new AuthException("ACCOUNT_TOKEN_INVALID", 400);
-        var result = await users.ResetPasswordAsync(user, request.Token, request.Password);
+        var now = clock.GetUtcNow();
+        // This update serializes attempts and consumption, including requests on other servers.
+        var attempted = await db.Users.Where(x => x.Id == user.Id && x.PasswordResetCodeExpiresAt > now && x.PasswordResetCodeAttempts > 0)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.PasswordResetCodeAttempts, x => x.PasswordResetCodeAttempts - 1), ct);
+        await db.Entry(user).ReloadAsync(ct);
+        if (attempted == 0 || request.Token.Length != 6 || !request.Token.All(char.IsAsciiDigit) ||
+            user.PasswordResetCodeHash != HashResetCode(user, request.Token))
+        {
+            await transaction.CommitAsync(ct);
+            throw new AuthException("ACCOUNT_TOKEN_INVALID", 400);
+        }
+        var grant = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var expiresAt = now.AddMinutes(5);
+        user.PasswordResetCodeHash = HashResetGrant(user, grant);
+        user.PasswordResetCodeExpiresAt = expiresAt;
+        user.PasswordResetCodeAttempts = 0;
+        EnsureSuccess(await users.UpdateAsync(user));
+        await transaction.CommitAsync(ct);
+        return new PasswordResetCodeResponse(grant, expiresAt);
+    }
+
+    public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var user = await users.FindByEmailAsync(request.Email.Trim());
+        if (user is null || request.Token.Length != 64) throw new AuthException("ACCOUNT_TOKEN_INVALID", 400);
+        var now = clock.GetUtcNow();
+        var grantHash = HashResetGrant(user, request.Token);
+        var consumed = await db.Users.Where(x => x.Id == user.Id && x.PasswordResetCodeExpiresAt > now &&
+                x.PasswordResetCodeAttempts == 0 && x.PasswordResetCodeHash == grantHash)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.PasswordResetCodeHash, (string?)null)
+                .SetProperty(x => x.PasswordResetCodeExpiresAt, (DateTimeOffset?)null), ct);
+        if (consumed == 0) throw new AuthException("ACCOUNT_TOKEN_INVALID", 400);
+        await db.Entry(user).ReloadAsync(ct);
+        // Identity still owns password validation, hashing, and security-stamp rotation.
+        var identityToken = await users.GeneratePasswordResetTokenAsync(user);
+        var result = await users.ResetPasswordAsync(user, identityToken, request.Password);
         if (result.Errors.Any(x => x.Code == "InvalidToken")) throw new AuthException("ACCOUNT_TOKEN_INVALID", 400);
         EnsureSuccess(result);
+        user.PasswordResetCodeHash = null;
+        user.PasswordResetCodeExpiresAt = null;
+        user.PasswordResetCodeAttempts = 0;
+        EnsureSuccess(await users.UpdateAsync(user));
         EnsureSuccess(await users.ResetAccessFailedCountAsync(user));
         EnsureSuccess(await users.SetLockoutEndDateAsync(user, null));
         await RevokeSessionsAsync(user.Id, null, ct);
@@ -176,6 +234,12 @@ public sealed class AuthService(VygoDbContext db, UserManager<ApplicationUser> u
 
     private async Task<AuthUserResponse> ToResponseAsync(ApplicationUser user) =>
         new(user.Id, user.DisplayName, user.Email!, (await users.GetRolesAsync(user)).ToArray(), user.CompanyName, user.EmailConfirmed, configuration.GetValue("Auth:RequireConfirmedEmail", false));
+
+    private static string HashResetCode(ApplicationUser user, string code) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"password-reset:{user.Id}:{user.SecurityStamp}:{code}")));
+
+    private static string HashResetGrant(ApplicationUser user, string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"password-reset-grant:{user.Id}:{user.SecurityStamp}:{token}")));
 
     private static void EnsureSuccess(IdentityResult result)
     {

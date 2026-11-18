@@ -92,7 +92,7 @@ export default function MarketplaceSalesList({ columns, onColumns, data, kind, s
           <td>{doc.destination}</td>
           <td className="marketplace-table-number"><strong>{money(doc.total, doc.currency)}</strong></td>
           {contract && <td>{doc.effectiveUntil ? <time dateTime={doc.effectiveUntil}>{new Date(`${doc.effectiveUntil}T00:00:00`).toLocaleDateString(locale)}</time> : '—'}</td>}
-          <td><span className="marketplace-sales-status" data-state={doc.completedAt ? 'Completed' : doc.workflowStatus || doc.state}>{status(doc)}{doc.workflowStatus !== 'OnHold' && doc.holds.some(hold => hold.active) && ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}</span></td>
+          <td><span className="marketplace-sales-status" data-state={quotationExpired(doc) ? 'Expired' : doc.completedAt ? 'Completed' : doc.workflowStatus || doc.state}>{status(doc)}{doc.workflowStatus !== 'OnHold' && doc.holds.some(hold => hold.active) && ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}</span></td>
 
         </tr>
       })}

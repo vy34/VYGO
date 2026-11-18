@@ -1,0 +1,27 @@
+{
+  "reviewedOn": "2026-11-18",
+  "companies": [
+    {
+      "name": "CÔNG TY CỔ PHẦN VINAMIT",
+      "taxId": "3700247713",
+      "sourcePage": "https://www.vinamit.com.vn/gioi-thieu-vinamit",
+      "logoSource": "https://www.vinamit.com.vn/wp-content/uploads/2024/08/vinamit-logo-e1724744810766.png",
+      "coverSource": "https://www.vinamit.com.vn/wp-content/uploads/2024/08/history-vnm.jpg"
+    },
+    {
+      "name": "CÔNG TY CỔ PHẦN NAFOODS GROUP",
+      "taxId": "2900326375",
+      "sourcePage": "https://www.nafoods.com/nafoods-story/",
+      "logoSource": "https://www.nafoods.com/wp-content/uploads/2026/08/Red-Logo-Nafoods.svg",
+      "coverSource": "https://www.nafoods.com/wp-content/uploads/2026/08/2023.-Nha-may-Nafoods-Tay-Nguyen-768x418.jpg"
+    },
+    {
+      "name": "CÔNG TY CỔ PHẦN THỰC PHẨM XUẤT KHẨU ĐỒNG GIAO",
+      "taxId": "2700224457",
+      "sourcePage": "https://www.doveco.com.vn/blogs/blog-chia-se/doveco-la-co-dau-trong-linh-vuc-che-bien-nong-san",
+      "logoSourcePage": "https://www.doveco.com.vn/",
+      "logoSource": "https://theme.hstatic.net/200000325223/1000731481/14/logo.png?v=718",
+      "coverSource": "https://file.hstatic.net/200000325223/file/1-062408_739-155543_78feab72de7a4c4a83ee24d5c3b9d967_grande.jpg"
+    }
+  ]
+}

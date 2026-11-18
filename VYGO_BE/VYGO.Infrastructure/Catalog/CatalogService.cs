@@ -105,7 +105,7 @@ public sealed class CatalogService(VygoDbContext db, IConfiguration configuratio
         Require(r.NameVi.Trim().Length is >= 2 and <= 200 && (r.NameEn?.Trim().Length ?? 0) <= 200);
         Require((r.DescriptionVi?.Length ?? 0) <= 3000 && (r.DescriptionEn?.Length ?? 0) <= 3000 && (r.Packaging?.Length ?? 0) <= 500);
         Require(await db.SupplierCategories.AnyAsync(c => c.Code == r.CategoryCode, ct), "CATEGORY_REQUIRED");
-        Require(r.Unit is "" or "kg" or "tons" or "boxes" or "pieces" or "containers", "PRODUCT_UNIT_INVALID");
+        Require(r.Unit is "" or "kg" or "tons" or "boxes" or "packs" or "cans" or "fruits" or "pieces" or "containers", "PRODUCT_UNIT_INVALID");
         Require(r.Currency is "VND" or "USD" or "EUR", "PRODUCT_PRICE_INVALID");
         Require(r.ReferencePrice is null || r.ReferencePrice is >= 0 and <= 1_000_000_000_000 && decimal.Round(r.ReferencePrice.Value, 2) == r.ReferencePrice, "PRODUCT_PRICE_INVALID");
         Require(r.MinQuantity is >= 0.001m and <= 1_000_000_000 && decimal.Round(r.MinQuantity, 3) == r.MinQuantity, "PRODUCT_QUANTITY_INVALID");

@@ -58,6 +58,7 @@ try {
       window.calls.push({path,method:init.method||'GET',body:init.body?JSON.parse(init.body):null});
       if(path.endsWith('/csrf'))return json({token:'qa'});
       if(path.endsWith('/refresh'))return localStorage.getItem('qa-auth')==='1'?json({accessToken:'qa',expiresAt:'2099-01-01',user}):json({errorCode:'SESSION_EXPIRED'},401);
+      if(path.endsWith('/verify-reset-code'))return window.qaTokenInvalid?json({errorCode:'ACCOUNT_TOKEN_INVALID'},400):json({token:'verified-reset-grant',expiresAt:'2099-01-01'});
       if(path==='/api/v1/auth/verify-email'||path==='/api/v1/auth/reset-password')return window.qaTokenInvalid?json({errorCode:'ACCOUNT_TOKEN_INVALID'},400):new Response(null,{status:204});
       if(path.endsWith('/forgot-password')||path.endsWith('/resend-verification'))return json({message:'ACCOUNT_EMAIL_REQUESTED'},202);
       if(path==='/api/v1/auth/sessions'&&(init.method||'GET')==='GET')return json([{id:'current',createdAt:'2026-11-16T01:00:00Z',expiresAt:'2026-11-23T01:00:00Z',isCurrent:true},{id:'other',createdAt:'2026-11-15T01:00:00Z',expiresAt:'2026-11-22T01:00:00Z',isCurrent:false}].filter(s=>!window.revoked?.includes(s.id)));
@@ -71,22 +72,46 @@ try {
   async function fill(selector,value) { await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}))})()`); }
   async function submit() { await evaluate(`document.querySelector('.auth-panel form').requestSubmit()`); }
   await go('/login'); await waitFor(`document.querySelector('a[href="/forgot-password"]')`)
-  await go('/forgot-password'); await waitFor(`document.querySelector('#account-email')`)
-  await fill('#account-email','qa@example.test'); await submit(); await waitFor(`document.querySelector('[role=status]')`)
+  await go('/forgot-password'); await waitFor(`document.querySelector('#reset-email')`)
+  await fill('#reset-email','qa@example.test'); await submit(); await waitFor(`document.querySelector('#reset-code')`)
   assert.equal(await evaluate(`window.calls.filter(c=>c.path.endsWith('/forgot-password')).length`),1)
+  assert.ok(await evaluate(`document.querySelector('#reset-code-hint').textContent.includes('giây')`))
+  assert.ok(await evaluate(`document.querySelector('.auth-panel button[type=button]').disabled`))
   await go('/verify-email#email=qa%40example.test&token=verify-secret'); await waitFor(`document.querySelector('#account-email')`)
   assert.equal(await evaluate('location.hash'),'')
   assert.equal(await evaluate(`window.calls.filter(c=>c.path.endsWith('/verify-email')).length`),0)
   await submit(); await waitFor(`!document.querySelector('.auth-panel form')`)
-  await go('/reset-password#email=qa%40example.test&token=reset-secret'); await waitFor(`document.querySelector('#new-password')`)
+  await go('/reset-password#email=qa%40example.test&token=reset-secret'); await waitFor(`document.querySelector('#reset-email')`)
+  assert.equal(await evaluate('location.pathname'),'/forgot-password')
+  assert.equal(await evaluate('location.hash'),'')
+  await fill('#reset-email','qa@example.test'); await submit(); await waitFor(`document.querySelector('#reset-code')`)
+  await fill('#reset-code','012345')
+  assert.equal(await evaluate(`document.querySelector('#new-password')`),null)
+  assert.equal(await evaluate(`window.calls.filter(c=>c.path.endsWith('/reset-password')).length`),0)
+  await evaluate('window.realDateNow=Date.now; Date.now=()=>window.realDateNow()+61000')
+  await waitFor(`document.querySelector('#reset-code-hint').textContent.includes('hết hạn')`)
+  assert.ok(await evaluate(`document.querySelector('button[type=submit]').disabled`))
+  await evaluate(`document.querySelector('.auth-panel button[type=button]').click()`)
+  await waitFor(`window.calls.filter(c=>c.path.endsWith('/forgot-password')).length===2 && document.querySelector('#reset-code').value===''`)
+  await fill('#reset-code','012345')
+  await evaluate('window.qaTokenInvalid=true'); await submit(); await waitFor(`document.querySelector('[role=alert]')?.textContent.includes('hết hạn')`)
+  assert.equal(await evaluate(`document.querySelector('#new-password')`),null)
+  await evaluate('window.qaTokenInvalid=false'); await submit(); await waitFor(`document.querySelector('#new-password')`)
+  assert.equal(await evaluate(`document.querySelector('#reset-code')`),null)
   await fill('#new-password','Vygo_New!2026'); await fill('#confirm-password','Different!2026'); await submit(); await waitFor(`document.querySelector('[role=alert]')`)
   assert.equal(await evaluate(`window.calls.filter(c=>c.path.endsWith('/reset-password')).length`),0)
-  await fill('#confirm-password','Vygo_New!2026'); await evaluate('window.qaTokenInvalid=true'); await submit(); await waitFor(`document.querySelector('[role=alert]').textContent.includes('hết hạn')`)
-  await evaluate('window.qaTokenInvalid=false'); await submit(); await waitFor(`!document.querySelector('.auth-panel form')`)
+  await fill('#confirm-password','Vygo_New!2026'); await submit(); await waitFor(`!document.querySelector('.auth-panel form')`)
+  assert.equal(await evaluate(`window.calls.filter(c=>c.path.endsWith('/reset-password')).at(-1).body.token`),'verified-reset-grant')
   for(const locale of ['vi','en']) {
     await evaluate(`localStorage.setItem('vygo.locale',${JSON.stringify(locale)})`)
     for(const mode of ['forgot-password','verify-email','reset-password']) {
-      await go('/'+mode+(mode==='reset-password'?'#email=qa%40example.test&token=secret':'')); await waitFor(`document.querySelector('#account-email')`)
+      await go('/'+mode); await waitFor(`document.querySelector('${mode==='verify-email'?'#account-email':'#reset-email'}')`)
+      if(mode!=='verify-email') {
+        await fill('#reset-email','qa@example.test'); await submit(); await waitFor(`document.querySelector('#reset-code')`)
+        if(mode==='reset-password') {
+          await fill('#reset-code','012345'); await submit(); await waitFor(`document.querySelector('#new-password')`)
+        }
+      }
       for(const width of [1440,390,320]) {
         await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<600}); await new Promise(r=>setTimeout(r,100));
         assert.ok(await evaluate(`document.documentElement.scrollWidth<=${width}`),mode+' '+width)
@@ -113,5 +138,5 @@ try {
   await waitFor(`document.querySelector('#account-email')?.value==='qa@example.test'`)
   assert.equal(await evaluate(`window.calls.filter(c=>c.path==='/api/v1/onboarding').length`),0)
   assert.deepEqual(errors,[])
-  console.log('PASS: forgot password, explicit verification, fragment removal, password mismatch, invalid-token retry, session revocation, VI/EN at 1440/390/320px')
+  console.log('PASS: email OTP, countdown, expiry, resend, password mismatch, invalid-code retry, explicit verification, session revocation, VI/EN at 1440/390/320px')
 } finally { socket?.close(); browser.kill() }

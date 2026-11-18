@@ -1,5 +1,7 @@
 # VYGO
 
+Cập nhật 16/11/2026: đã triển khai luồng **Seller L3 → Admin thẩm định → người thứ hai phê duyệt**, MFA cho thao tác L3, bằng chứng private và grant có hiệu lực/phụ thuộc. Xem [ADR L3](DOC/decisions/ADR-0008-l3-verification.md), [hướng dẫn và kiểm chứng](DOC/verification/L3-VERIFICATION-2026-11-16.md). Mặc định chưa bật chính sách nhận hồ sơ/cấp thật; các mô tả hiện trạng cũ bên dưới không thay thế báo cáo này.
+
 Khi clone repo, sao chép `VYGO_BE/VYGO_BE/appsettings.example.json` thành `VYGO_BE/VYGO_BE/appsettings.json` và điền thông tin SQL Server của bạn. File `appsettings.json` chỉ lưu local, được Git bỏ qua để tránh đưa mật khẩu lên GitHub.
 
 Nền tảng kết nối nông sản Việt Nam với người mua nội địa và quốc tế.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useLocale } from '../../shared/i18n/LocaleProvider'
 import { catalogMessages, catalogUnit } from '../../shared/i18n/catalogMessages'
@@ -9,7 +9,7 @@ import { catalogApi, productImageUrl, productName } from './catalogApi'
 import type { Product } from './catalogApi'
 import { productContentMessages, productExperienceApi } from './productContent'
 
-function ProductCardRating({ productId }: { productId: string }) {
+function ProductCardRating({ productId, hideEmpty = false }: { productId: string; hideEmpty?: boolean }) {
   const { locale } = useLocale(); const t = productContentMessages[locale]
   const [summary, setSummary] = useState<{ productId: string; average: number | null; count: number } | null>(null)
   useEffect(() => {
@@ -20,6 +20,7 @@ function ProductCardRating({ productId }: { productId: string }) {
     return () => controller.abort()
   }, [productId])
   const current = summary?.productId === productId ? summary : null
+  if (hideEmpty && (!current || current.count === 0 || current.average === null)) return null
   return <Link className="catalog-card-rating" to={`/products/${productId}#product-reviews`}>
     {current ? current.count > 0 && current.average !== null ? <>
       <span className="catalog-card-rating-star" aria-hidden="true">★</span>
@@ -29,11 +30,12 @@ function ProductCardRating({ productId }: { productId: string }) {
   </Link>
 }
 
-export function ProductPhoto({ product, imageId }: { product?: Product; imageId?: string | null }) {
+export function ProductPhoto({ product, imageId, framed = false }: { product?: Product; imageId?: string | null; framed?: boolean }) {
   const { locale } = useLocale()
   const t = catalogMessages[locale]
   const [loaded, setLoaded] = useState<{ id: string; url: string } | null>(null)
   const [failed, setFailed] = useState('')
+  const [surface, setSurface] = useState<{ url: string; color: string; scale: number } | null>(null)
   useEffect(() => {
     if (!imageId) return
     const controller = new AbortController()
@@ -45,7 +47,40 @@ export function ProductPhoto({ product, imageId }: { product?: Product; imageId?
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url) }
   }, [imageId])
   const url = imageId ? loaded?.id === imageId ? loaded.url : '' : product?.hasImage ? productImageUrl(product) : ''
-  return <div className="catalog-photo">{url && failed !== url ? <img src={url} alt={product ? productName(product, locale) : t.photo} loading="lazy" onError={() => setFailed(url)} />
+  const stagedSurface = framed && surface?.url === url ? surface.color : undefined
+  function prepareFrame(photo: HTMLImageElement) {
+    if (!framed) return
+    // Flat studio backgrounds can extend into the frame without cropping packaging.
+    // The original image is unchanged.
+    try {
+      const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 64
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      if (!context) return
+      context.drawImage(photo, 0, 0, 64, 64)
+      const corners = [[1, 1], [62, 1], [1, 62], [62, 62]].map(([x, y]) => context.getImageData(x, y, 1, 1).data)
+      const rgb = [0, 1, 2].map(channel => Math.round(corners.reduce((sum, pixel) => sum + pixel[channel], 0) / corners.length))
+      if (corners.every(pixel => pixel[3] === 255 && rgb.every((value, channel) => Math.abs(pixel[channel] - value) <= 18))) {
+        let scale = 1
+        if (rgb.every(channel => channel > 240)) {
+          const pixels = context.getImageData(0, 0, 64, 64).data
+          let left = 64, top = 64, right = 0, bottom = 0
+          for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+            const offset = (y * 64 + x) * 4
+            if (rgb.some((channel, index) => Math.abs(pixels[offset + index] - channel) > 35)) {
+              left = Math.min(left, x); right = Math.max(right, x)
+              top = Math.min(top, y); bottom = Math.max(bottom, y)
+            }
+          }
+          // Enlarge only products surrounded by ample white space on every side.
+          if (left > 10 && top > 10 && right < 53 && bottom < 53 && right > left && bottom > top) {
+            scale = Math.min(1.6, 52 / Math.max(right - left + 1, bottom - top + 1))
+          }
+        }
+        setSurface({ url, color: `rgb(${rgb.join(', ')})`, scale })
+      }
+    } catch { /* A source that cannot be sampled uses the standard photo frame. */ }
+  }
+  return <div className={`catalog-photo${stagedSurface ? ' catalog-photo--staged' : ''}`} style={stagedSurface ? { backgroundColor: stagedSurface, '--catalog-photo-scale': surface?.scale ?? 1 } as CSSProperties : undefined}>{url && failed !== url ? <img src={url} alt={product ? productName(product, locale) : t.photo} loading="lazy" onLoad={event => prepareFrame(event.currentTarget)} onError={() => setFailed(url)} />
     : <span className="catalog-photo-placeholder"><OverviewIcon name="sprout" size={48} /><span>{t.noImage}</span></span>}</div>
 }
 
@@ -57,20 +92,39 @@ export function ProductPrice({ product, showLabel = true }: { product: Product; 
 
 export default function ProductCard({ product, showSupplier = true, showSupplyDetails = false }: { product: Product; showSupplier?: boolean; showSupplyDetails?: boolean }) {
   const { locale } = useLocale(); const t = catalogMessages[locale]
-  return <article className="catalog-card">
-    <Link className="catalog-card-image-link" to={`/products/${product.id}`} aria-label={productName(product, locale)} tabIndex={-1}><ProductPhoto product={product} /></Link>
-    <div className="catalog-card-body">{!showSupplyDetails && <span className="catalog-category">{tagName(product.category, locale)}</span>}
-      <h2><Link to={`/products/${product.id}`}>{productName(product, locale)}</Link></h2>
-      {showSupplier && <Link className="catalog-seller-link" to={`/suppliers/${product.seller.id}`}><OverviewIcon name="sprout" size={15} />{product.seller.displayName}</Link>}
-      <p className="supplier-location"><OverviewIcon name="pin" size={14} />{product.seller.province}</p>
-      {showSupplyDetails && <ProductCardRating key={product.id} productId={product.id} />}
-      <ProductPrice product={product} showLabel={!showSupplyDetails} />
-      {showSupplyDetails && (product.packaging?.trim() || product.monthlyCapacity != null) && <dl className="catalog-card-supply">
-        {product.packaging?.trim() && <div><dt>{t.packaging}</dt><dd>{product.packaging}</dd></div>}
+  if (showSupplyDetails) return <article className="catalog-card catalog-commerce-card">
+    <Link className="catalog-card-image-link" to={`/products/${product.id}`} aria-label={productName(product, locale)} tabIndex={-1}><ProductPhoto product={product} framed /></Link>
+    <div className="catalog-card-body">
+      <span className="catalog-category">{tagName(product.category, locale)}</span>
+      <h2><Link to={`/products/${product.id}`} title={productName(product, locale)}>{productName(product, locale)}</Link></h2>
+      <ProductPrice product={product} />
+      <div className="catalog-commerce-moq">{t.minQuantity}: <strong>{new Intl.NumberFormat(locale).format(product.minQuantity)} {catalogUnit(t, product.unit)}</strong></div>
+      <dl className="catalog-commerce-specs">
+        {product.packaging?.trim() && <div title={`${t.packaging}: ${product.packaging}`}><dt>{t.packaging}</dt><dd>{product.packaging}</dd></div>}
         {product.monthlyCapacity != null && <div title={t.capacityHint}><dt>{t.capacity}</dt><dd>{new Intl.NumberFormat(locale).format(product.monthlyCapacity)} {catalogUnit(t, product.unit)}</dd></div>}
+      </dl>
+      <div className="catalog-card-meta">
+        <p className="supplier-location" title={product.seller.province}><OverviewIcon name="pin" size={13} />{product.seller.province}</p>
+        <ProductCardRating key={product.id} productId={product.id} hideEmpty />
+        <Link className="catalog-commerce-trust" to={`/suppliers/${product.seller.id}#verification`} aria-label={product.seller.displayName}><TrustBadge level={product.seller.trustLevel} /></Link>
+      </div>
+      <Link className="catalog-card-view" to={`/products/${product.id}`}>{t.view}<OverviewIcon name="arrow" size={16} /></Link>
+    </div>
+  </article>
+  return <article className="catalog-card">
+    <Link className="catalog-card-image-link" to={`/products/${product.id}`} aria-label={productName(product, locale)} tabIndex={-1}><ProductPhoto product={product} framed={showSupplyDetails} /></Link>
+    <div className="catalog-card-body">{!showSupplyDetails && <span className="catalog-category">{tagName(product.category, locale)}</span>}
+      <h2><Link to={`/products/${product.id}`} title={productName(product, locale)}>{productName(product, locale)}</Link></h2>
+      {showSupplier && <Link className="catalog-seller-link" to={`/suppliers/${product.seller.id}`} title={product.seller.displayName}><OverviewIcon name="sprout" size={15} />{product.seller.displayName}</Link>}
+      {showSupplyDetails ? <div className="catalog-card-meta"><p className="supplier-location" title={product.seller.province}><OverviewIcon name="pin" size={14} />{product.seller.province}</p><ProductCardRating key={product.id} productId={product.id} /></div>
+        : <p className="supplier-location"><OverviewIcon name="pin" size={14} />{product.seller.province}</p>}
+      <ProductPrice product={product} />
+      {showSupplyDetails && <dl className="catalog-card-supply">
+        <div className="catalog-supply-packaging"><dt>{t.packaging}</dt><dd className={product.packaging?.trim() ? '' : 'is-undeclared'} title={product.packaging?.trim() || t.notDeclared}>{product.packaging?.trim() || t.notDeclared}</dd></div>
+        <div className="catalog-supply-capacity" title={t.capacityHint}><dt>{t.capacity}</dt><dd className={product.monthlyCapacity == null ? 'is-undeclared' : ''}>{product.monthlyCapacity == null ? t.notDeclared : <>{new Intl.NumberFormat(locale).format(product.monthlyCapacity)} {catalogUnit(t, product.unit)}</>}</dd></div>
       </dl>}
       <div className="catalog-card-bottom"><span>{t.minQuantity}: <strong>{new Intl.NumberFormat(locale).format(product.minQuantity)} {catalogUnit(t, product.unit)}</strong></span><TrustBadge level={product.seller.trustLevel} /></div>
-      <Link className="catalog-card-view" to={`/products/${product.id}`}>{t.view}<OverviewIcon name="arrow" size={16} /></Link>
+      <Link className="catalog-card-view" to={`/products/${product.id}`} title={t.view}>{t.view}<OverviewIcon name="arrow" size={16} /></Link>
     </div>
   </article>
 }

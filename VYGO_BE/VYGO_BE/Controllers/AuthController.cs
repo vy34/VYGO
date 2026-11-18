@@ -40,6 +40,19 @@ public sealed class AuthController(IAuthService auth, IWebHostEnvironment enviro
     public Task<IActionResult> VerifyEmail(AccountTokenRequest request, CancellationToken ct) =>
         ExecuteCommandAsync(() => auth.ConfirmEmailAsync(request, ct));
 
+    [HttpPost("verify-reset-code")]
+    [AllowAnonymous, ValidateCsrf]
+    public async Task<IActionResult> VerifyResetCode(AccountTokenRequest request, CancellationToken ct)
+    {
+        try { return Ok(await auth.VerifyPasswordResetCodeAsync(request, ct)); }
+        catch (AuthException exception)
+        {
+            var problem = new ProblemDetails { Status = exception.StatusCode, Title = exception.Code };
+            problem.Extensions["errorCode"] = exception.Code;
+            return StatusCode(exception.StatusCode, problem);
+        }
+    }
+
     [HttpPost("reset-password")]
     [AllowAnonymous, ValidateCsrf]
     public Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken ct) =>

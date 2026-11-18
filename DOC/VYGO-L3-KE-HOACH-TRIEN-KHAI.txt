@@ -1,0 +1,480 @@
+VYGO — KẾ HOẠCH TRIỂN KHAI L3 VÀ BẢO MẬT BẰNG CHỨNG
+Ngày lập: 16/11/2026
+Phiên bản: 1.0 — Thiết kế trước khi code
+Tiến độ sau triển khai: xem mục 19 và DOC/verification/L3-VERIFICATION-2026-11-16.md.
+
+1. MỤC ĐÍCH VÀ CÁCH SỬ DỤNG TÀI LIỆU
+
+Tài liệu này là phạm vi làm việc cho đợt bổ sung L3 của VYGO, dựa trên yêu
+cầu đọc đề xuất VYBE và xây luồng có kiểm soát, bảo mật, dễ truy vết.
+Đây không phải kế hoạch viết lại toàn bộ VYGO hoặc triển khai toàn bộ VYBE.
+
+Ba loại thông tin được phân biệt:
+- HIỆN CÓ: đã đối chiếu mã nguồn; chưa đồng nghĩa đã nghiệm thu production.
+- THEO VYBE: yêu cầu/mô tả được nêu trong tài liệu tham chiếu.
+- THIẾT KẾ VYGO: lựa chọn triển khai trong kế hoạch này, chưa có trong code.
+
+Các ngưỡng và cách vận hành mới dưới đây là phương án thiết kế để code có
+đích cụ thể; không được ghi thành chính sách thương mại đã được chủ dự án
+phê duyệt. Trước khi bật cấp L3 thật phải chốt cấu hình chính sách và có
+người thẩm định/người phê duyệt thực tế. Không cần chờ việc đó để chuẩn bị
+schema, UI, kiểm thử và môi trường demo.
+
+Khi thực hiện, cập nhật tiến độ tại mục 16, ghi kết quả test có thực chứng.
+Mọi thay đổi phạm vi phải bổ sung vào mục 17 trước khi code phần phát sinh.
+
+2. NGUỒN CĂN CỨ VÀ THỨ TỰ ƯU TIÊN
+
+- Yêu cầu hiện tại của chủ dự án và các điều chỉnh được xác nhận sau này.
+- DOC/design/VYGO-MARKETPLACE-PRINCIPLES.md: VYGO là sàn B2B, không phải ERP.
+- Kế hoạch này: phạm vi triển khai L3, phần mới phân biệt với hiện trạng.
+- DOC/decisions/ADR-0006-admin-review-l1.md và ADR-0004: L1/L2 hiện hành.
+- DOC/VYBE_Trade_Proposal_FINAL_DaiHocDuyTan.docx, mục 3 và mục 6:
+  bằng chứng L3, vai trò Admin, lịch sử, bảo mật, lưu trữ và backup.
+- Code hiện tại là căn cứ xác định chức năng đã có, không coi mô tả cũ
+  trong README hoặc PROPOSAL-seller-verification là hiện trạng đầy đủ.
+
+Không thực hiện các yêu cầu liên hệ DFL24, mua dịch vụ, gửi email hoặc
+triển khai hạ tầng chỉ vì tài liệu tham chiếu có nhắc tới.
+
+3. CHỐT ĐÍCH TRIỂN KHAI
+
+L3 VYGO là kết luận thẩm định nâng cao dựa trên giao thương Việt Nam–EU:
+chứng từ xuất nhập khẩu thật và xác minh trực tiếp đối tác tham chiếu EU.
+Chỉ cấp sau quyết định của người có thẩm quyền, gắn với chủ thể, bằng chứng,
+phạm vi, phiên bản chính sách và thời hạn cụ thể.
+
+Theo VYBE:
+- Bằng chứng được nêu: Bill of Lading, C/O đã che giá; tham chiếu đối tác EU.
+- Admin xác minh thủ công qua tham chiếu trực tiếp.
+- Cần case thật; thiếu case thật thì demo mô phỏng có nhãn rõ.
+- Mỗi lần chuyển cấp có bằng chứng/lịch sử truy vết được và có thời hạn.
+
+Không diễn giải L3 là:
+- Bảo lãnh thanh toán, cam kết không gian lận hoặc bảo đảm mọi lô hàng.
+- Chứng nhận pháp lý do cơ quan nhà nước/tổ chức chứng nhận cấp.
+- Xác nhận đủ điều kiện xuất khẩu mọi sản phẩm tới mọi thị trường.
+- Quyền lợi tự động khi mua Member hoặc nộp nhiều chứng chỉ.
+- Kết quả tự động do OCR/AI hoặc số đơn hoàn tất quyết định.
+
+4. HIỆN TRẠNG KHI LẬP KẾ HOẠCH (TRƯỚC CODE L3)
+
+4.1. Nền tảng và tài khoản
+- React/TypeScript + ASP.NET Core + Identity + EF Core/SQL Server.
+- Buyer/Seller/Admin; JWT, refresh cookie HttpOnly, rotation, kiểm tra phiên.
+- Kiểm tra vai trò và ownership ở API/service; không nhận owner từ client.
+- Có CSRF cho các endpoint auth dùng cookie và rate limit đăng nhập.
+- Chưa có luồng MFA Admin hoàn chỉnh được xác minh trong đợt đọc này.
+
+4.2. Xác minh hiện tại
+- L1/L2 do Admin duyệt, không tự cấp sau khi upload hoặc OCR.
+- VerificationCase chứa snapshot, policy version, trạng thái và RowVersion.
+- VerificationDecision có actor, lý do, nguồn, cấp trước/sau, thời điểm.
+- Temporal Tables cho case/decision và migration tạo trigger chặn UPDATE/
+  DELETE quyết định. Cần kiểm chứng migration và quyền DB tại nơi triển khai.
+- Chặn tự duyệt; version conflict; cập nhật quyết định/cấp trong transaction.
+- Có hết hạn/thu hồi và tính lại cấp; hiện xử lý hết hạn trên các đường đọc.
+- Backend chỉ mở luồng xét L1/L2. Chưa có workflow cấp L3 thật.
+
+4.3. Tệp bằng chứng
+- PrivateAttachment có owner, MIME, kích thước, SHA-256 và thời điểm nhận.
+- File private ngoài wwwroot; kiểm tra owner/Admin khi đọc.
+- Kiểm tra định dạng nội dung/kích thước và hash khi thẩm định.
+- Mặc định lưu local; chưa coi là kho production tách biệt.
+- Chưa có antivirus/retention hoàn chỉnh theo tài liệu hiện hành.
+
+Không viết lại L1/L2, catalog, RFQ, chat, thanh toán/hoa hồng trong đợt này.
+Không sửa BusinessDocumentCheck.tsx để tự suy ra hoặc cấp L3.
+
+5. ĐIỀU KIỆN L3 THIẾT KẾ CHO VYGO
+
+5.1. Điều kiện nền
+- Seller đúng chủ thể doanh nghiệp; L1 và L2 liên quan còn hiệu lực.
+- Gian hàng/tài khoản không bị đình chỉ; không có căn cứ nền bị thu hồi.
+- L3 liên kết trực tiếp tới căn cứ L1/L2 đã duyệt, không chỉ đọc số TrustLevel.
+- Thay MST/chủ thể phải xét lại; không chuyển L3 sang pháp nhân mới.
+- Yêu cầu L2 là lựa chọn VYGO trong kế hoạch, tài liệu VYBE chưa ghi rõ
+  mọi điều kiện chuyển tiếp giữa L2 và L3.
+
+5.2. Bộ hồ sơ
+- Giao dịch thực tế: đối tác EU, thời gian, nhóm hàng, thị trường đích.
+- Chứng từ vận chuyển: Bill of Lading hoặc hồ sơ thay thế được chính sách
+  cho phép; C/O nếu chính sách loại giao dịch yêu cầu.
+- Không đánh dấu C/O là đủ cho mọi trường hợp; ngoại lệ phải có lý do và
+  quy tắc được version hóa. Giai đoạn đầu chưa hỗ trợ ngoại lệ thì báo rõ.
+- Đối tác tham chiếu: pháp nhân, quốc gia, người liên hệ, chức vụ, kênh liên
+  hệ công việc, quan hệ với giao dịch và xác nhận quyền cung cấp dữ liệu.
+- Tệp đã che giá nhưng còn đủ thông tin đối chiếu chủ thể, số chứng từ,
+  ngày, tuyến/thị trường và giao dịch; che mất căn cứ thì yêu cầu bổ sung.
+- Không yêu cầu file chứa giá gốc nếu bản che giá đã đủ thẩm định.
+
+5.3. Xác minh tham chiếu
+- Reviewer xác định kênh liên hệ từ nguồn độc lập; không chỉ tin địa chỉ
+  Seller cung cấp hoặc email có domain trông giống doanh nghiệp.
+- Ghi nguồn tìm kênh, ngày liên hệ, danh tính/vai trò người xác nhận,
+  nội dung xác nhận, giao dịch liên quan và bằng chứng kết quả.
+- Không có phản hồi, không xác minh được danh tính hoặc thông tin không
+  khớp: không đủ điều kiện duyệt; yêu cầu bổ sung hoặc từ chối có lý do.
+- Trong MVP, liên hệ thực tế ngoài hệ thống do nhân sự thực hiện. Code
+  không tự gửi thư, gọi điện hoặc dò website do người dùng cung cấp.
+- Giao dịch VYGO có thể là tài liệu hỗ trợ, nhưng đơn nội địa hoàn tất
+  không tự thay thế chứng từ XNK và tham chiếu EU của phạm vi này.
+
+5.4. Tham số chính sách cần chốt trước production
+- Số case thật và số đối tác độc lập tối thiểu: đề xuất 1 và 1 cho bản đầu.
+- Tuổi giao dịch tối đa: đề xuất 24 tháng tính tại thời điểm gửi hồ sơ.
+- Độ mới xác minh tham chiếu: đề xuất tối đa 90 ngày trước khi cấp.
+- Thời hạn L3: đề xuất tối đa 12 tháng, không vượt thời hạn căn cứ phụ thuộc.
+- Bộ chứng từ bắt buộc theo phương thức giao dịch và quy tắc ngoại lệ.
+- Thời hạn giữ tệp nháp, hồ sơ đã xét và bằng chứng chứa dữ liệu cá nhân.
+- Các số trên là đề xuất VYGO, không phải quy định có sẵn trong VYBE.
+- Chính sách chưa được cấu hình/phê duyệt: cho demo; chặn cấp L3 production.
+
+6. LUỒNG SELLER
+
+1) Hoàn tất L1/L2 theo luồng hiện có.
+2) Vào Seller > Xác minh > Đề nghị L3, không kéo dài onboarding ban đầu.
+3) Xem điều kiện; hệ thống chỉ rõ thiếu điều kiện nào và cách bổ sung.
+4) Tạo nháp, khai giao dịch, upload tệp, khai đối tác tham chiếu.
+5) Xem lại dữ liệu và xác nhận quyền cung cấp bằng chứng/thông tin đối tác.
+6) Gửi: server kiểm tra điều kiện, ownership, tệp sạch, hash và policy.
+7) Server khóa phiên bản nộp; trả mã hồ sơ, trạng thái, version.
+8) Seller theo dõi; bổ sung bằng phiên bản mới; xem lý do từ chối/thu hồi.
+9) Được duyệt: hiển thị phạm vi, hiệu lực, lịch sử phù hợp quyền xem.
+
+Nháp L3 lưu server; không lưu nội dung tệp hoặc dữ liệu liên hệ nhạy cảm
+vào localStorage. Khi lỗi, giữ form trong phiên và retry cùng request key.
+Gửi hồ sơ không tự công khai tệp hoặc nâng cấp trust.
+
+7. LUỒNG REVIEWER VÀ APPROVER
+
+Quyền mới được gán riêng qua công cụ quản trị, không tự cấp khi đăng ký:
+- L3Reviewer: nhận xử lý hồ sơ được phân công, đọc bằng chứng và ghi review.
+- L3Approver: phê duyệt/từ chối/thu hồi theo quyền, không thay kết quả liên hệ.
+- Admin tổng quát không mặc định được tải mọi bằng chứng L3.
+
+Luồng:
+1) Hàng đợi có phân trang, lọc trạng thái, người xử lý, ngày gửi.
+2) Reviewer nhận hồ sơ; ghi nguồn, checklist, xác minh tham chiếu.
+3) Reviewer yêu cầu bổ sung hoặc đề xuất đủ điều kiện để phê duyệt.
+4) Approver khác người review, khác owner, xem đúng snapshot và kết quả.
+5) Approver quyết định; server kiểm tra lại điều kiện nền/hash/version/
+   hiệu lực review/MFA/quyền/độc lập người duyệt tại thời điểm commit.
+6) Lưu decision + grant + cấp hiện tại + audit trong cùng transaction.
+
+Đề xuất production bắt buộc hai người khác nhau và MFA cho người xét duyệt.
+Chỉ có một Admin thì chưa cấp L3 thật; demo không làm tăng trust công khai.
+Nếu nhân sự ít, một tài khoản có thể có cả hai quyền nhưng không được review
+và approve cùng case. Không dùng hai tài khoản của một người để lách quy tắc.
+
+8. TRẠNG THÁI VÀ PHIÊN BẢN
+
+Workflow riêng L3:
+Draft -> Submitted -> UnderReview -> ReadyForApproval -> Approved
+UnderReview -> ChangesRequested hoặc Rejected
+ReadyForApproval -> ChangesRequested hoặc Rejected
+ChangesRequested -> phiên bản Draft mới -> Submitted
+Hồ sơ cũ được thay bằng bản mới: Superseded, giữ nguyên lịch sử.
+Seller được Withdraw trước khi có phê duyệt; không xóa chứng cứ đã nộp.
+
+Grant tách khỏi workflow: Active / Expired / Revoked / Suspended.
+Review assignment và các kết quả review tách khỏi snapshot Seller đã nộp.
+Đổi trạng thái case là thao tác có audit; không sửa dữ liệu snapshot.
+Đã Approved không sửa tại chỗ để gia hạn: tạo hồ sơ/giai đoạn xét mới.
+Mọi mutation có ExpectedVersion; submit/decision có request key + fingerprint.
+Retry cùng key/cùng payload trả cùng kết quả; khác payload thì conflict.
+
+9. DỮ LIỆU CẦN BỔ SUNG — THIẾT KẾ, CHƯA PHẢI ENTITY HIỆN CÓ
+
+Tái sử dụng VerificationCase/Decision khi phù hợp, mở rộng có chủ đích;
+không nhồi toàn bộ review, liên hệ và grant vào JSON onboarding.
+
+- L3ApplicationVersion: CaseId, Revision, SubmittedSnapshot, PolicyVersion,
+  IsDemo, ParentVersionId, SubmittedAt, hash snapshot, RowVersion.
+- L3TradeEvidence: CaseVersionId, loại chứng từ, AttachmentVersionId,
+  hash, số/ngày chứng từ, chủ thể, nhóm hàng/thị trường, mức bảo mật.
+- L3PartnerReference: dữ liệu đối tác do Seller khai, thông tin liên hệ
+  private; không trả qua public DTO hoặc trả toàn bộ trong queue list.
+- L3ReferenceCheck: ReviewerId, nguồn độc lập, phương thức/thời điểm,
+  kết quả, phạm vi xác nhận, evidence; ghi mới khi điều chỉnh kết luận.
+- L3ReviewAssignment/Review: người xử lý, checklist, nhận xét, kết luận,
+  thời điểm, version/hash của bộ bằng chứng được review.
+- VerificationGrant: CaseVersionId/DecisionId, cấp/phạm vi, ValidFrom/
+  ValidUntil, trạng thái, PolicyVersion, liên kết căn cứ L1/L2.
+- EvidenceAccessEvent: actor, case/file/version, read/download/deny,
+  thời điểm, request/trace id; không chứa file, token hoặc thông tin bí mật.
+- EvidenceStorage metadata: provider, object key/version, hash, scan state,
+  classification; không dùng public URL làm định danh file gốc.
+
+Ràng buộc: không có hai phiên bản đang xét cho cùng yêu cầu; decision gắn
+đúng snapshot; unique request key theo actor/action; reviewer != approver;
+valid-until > valid-from; foreign key giữ lịch sử không cascade-delete.
+Giá trị TrustLevel trên profile là projection từ căn cứ hợp lệ, không phải
+trường cho Admin nhập tùy ý. Migration không tự nâng Seller cũ lên L3.
+
+10. KHO TỆP VÀ BẢO MẬT
+
+10.1. Storage
+- Tạo IEvidenceStorage: local adapter cho dev/test, private object-storage
+  adapter cho staging/production; chọn một provider khi triển khai adapter.
+- Không bắt thay toàn bộ ảnh sản phẩm; chỉ tách đường đi giấy tờ/bằng chứng.
+- TLS khi truyền; mã hóa khi lưu; credential từ secret/environment.
+- Object key server sinh; không dùng tên file người dùng để tạo đường dẫn.
+- File nộp tạo version mới, không ghi đè nội dung đã được tham chiếu.
+- Download qua API kiểm tra quyền là mặc định. Signed URL nếu cần phải hạn
+  ngắn, không log token; xác định rõ giới hạn thu hồi trước khi sử dụng.
+- Production chặn bật L3 thật nếu thiếu storage/scan/audit/MFA bắt buộc.
+
+10.2. Upload và xử lý nội dung
+- Giữ allowlist PDF/JPEG/PNG; tối đa 15 MB/file theo nền hiện có.
+- Kiểm tra bytes thực tế, giới hạn số file/tổng dung lượng, tên hiển thị.
+- Tệp mới vào quarantine, quét malware trước preview/OCR/nộp hồ sơ.
+- Scan unavailable không coi là Clean; giữ Pending/Failed và cho retry.
+- Chặn tài liệu mã hóa/định dạng không hỗ trợ theo policy, trả lỗi rõ.
+- OCR/preview chạy giới hạn tài nguyên; không chạy mã trong tài liệu.
+- Không tự fetch URL do Seller nhập để tránh SSRF và truy cập mạng nội bộ.
+
+10.3. Phân loại và công khai
+- Private original: owner và reviewer/approver có quyền theo case.
+- Internal review: reviewer/approver; Seller chỉ xem phản hồi được phép.
+- Public summary: cấp, phạm vi, ngày duyệt, hết hạn, disclaimer phù hợp.
+- Không công khai người liên hệ, email, số điện thoại, file key, chứng từ gốc.
+- Bản công khai phải tạo riêng và được duyệt; không chỉ phủ CSS lên giá.
+- File response no-store/nosniff; frontend thu hồi Blob URL khi đóng.
+
+10.4. Audit và tài khoản đặc quyền
+- Giữ Temporal Tables/trigger; bổ sung audit đọc/tải/từ chối và phân quyền.
+- Tài khoản runtime DB không có quyền DDL/tắt trigger/xóa lịch sử.
+- Tài khoản migration tách khỏi runtime; secret không commit hoặc log.
+- Temporal/trigger không chống được mọi quản trị viên DB đặc quyền;
+  bảo vệ thêm bằng tách quyền và bản audit/backup ngoài quyền runtime.
+- MFA Admin có recovery an toàn, rate limit, không có endpoint bypass.
+- Step-up cho duyệt/thu hồi: bằng chứng MFA từ server, đề xuất hiệu lực
+  tối đa 10 phút, gắn session; không tin cờ mfa=true do client gửi.
+- Ghi log tuyệt đối không chứa JWT, link tải tạm, nội dung file, recovery code.
+
+11. HIỆU LỰC, THU HỒI VÀ GIA HẠN
+
+- L3 không còn hiệu lực nếu căn cứ L1/L2 phụ thuộc hết hạn/thu hồi,
+  pháp nhân thay đổi, profile bị đình chỉ hoặc chính L3 hết hạn/thu hồi.
+- Mỗi tình huống có sự kiện và lý do; không xóa quyết định đã cấp.
+- Khi hạ cấp, tính lại từ căn cứ còn hợp lệ; không mặc định luôn về L0.
+- Thêm job định kỳ tính hết hạn/nhắc hạn có idempotency và lock phù hợp.
+- Job chỉ là bổ sung: public API/matching vẫn kiểm tra hiệu lực theo thời
+  điểm đọc, không hiển thị L3 hết hạn trong lúc worker chưa chạy.
+- Quy tắc này áp dụng cả direct URL, bộ lọc, matching và cache đã tạo.
+- Nhắc trước hạn qua thông báo trong sàn; email là tích hợp sau, không tự
+  dùng consent bản tin sản phẩm làm consent marketing hoặc gửi thử thật.
+- Gia hạn cần bằng chứng/tham chiếu còn mới, không tự cộng thời gian.
+
+12. API ĐỀ XUẤT — CHƯA PHẢI ENDPOINT ĐANG CÓ
+
+Seller:
+GET  /api/v1/verification/l3/eligibility
+GET  /api/v1/verification/l3/applications             (của mình, phân trang)
+POST /api/v1/verification/l3/applications             (tạo nháp)
+GET  /api/v1/verification/l3/applications/{id}
+PUT  /api/v1/verification/l3/applications/{id}        (nháp + version)
+POST /api/v1/verification/l3/applications/{id}/submit
+POST /api/v1/verification/l3/applications/{id}/revisions
+POST /api/v1/verification/l3/applications/{id}/withdraw
+
+Reviewer/Approver:
+GET  /api/v1/admin/verification/l3                    (queue có phân trang)
+GET  /api/v1/admin/verification/l3/{id}               (kiểm tra assignment)
+POST /api/v1/admin/verification/l3/{id}/claim
+POST /api/v1/admin/verification/l3/{id}/reference-checks
+POST /api/v1/admin/verification/l3/{id}/review
+POST /api/v1/admin/verification/l3/{id}/decisions
+
+Evidence:
+POST /api/v1/verification/evidence                   (quarantine upload)
+GET  /api/v1/verification/evidence/{id}/status
+GET  /api/v1/verification/evidence/{id}/content       (owner/case permission)
+
+MFA có API riêng của auth; không nhận trạng thái MFA qua payload quyết định.
+Public tận dụng supplier DTO hiện có với summary tối thiểu, không mở file.
+Đường dẫn là thiết kế ban đầu; đổi tên phải giữ quyền và các bất biến.
+400 dữ liệu không hợp lệ; 401 chưa xác thực; 403 thiếu quyền; 404 không có
+hoặc không được biết tài nguyên; 409 conflict; 429 giới hạn; kèm traceId.
+Controller và service đều kiểm tra quyền; không chỉ ẩn nút frontend.
+
+13. GIAO DIỆN
+
+- Tái sử dụng Seller VerificationWorkspace và Admin VerificationWorkspace.
+- Bổ sung tab/khối L3, không thay layout onboarding, không viết workspace mới.
+- Seller: điều kiện -> giao dịch -> bằng chứng -> tham chiếu -> xem lại.
+- Admin: hàng đợi -> snapshot -> bằng chứng -> tham chiếu -> kết luận.
+- Chỉ hiển thị nút theo allowedActions server; backend vẫn kiểm tra lại.
+- Loading/empty/error/retry/conflict có hướng xử lý; lỗi gửi không mất form.
+- VI/EN, mobile 320/390px và desktop; bàn phím/focus/nhãn đầy đủ.
+- Theo VYGO_FE/AGENTS.md và DOC/design/form-guidelines.md về độ rộng trường;
+  dùng theme hiện có, giữ màu và bố cục gọn của hệ thống.
+- Public ghi rõ phạm vi VN–EU và disclaimer, không dùng nhãn hứa quá mức.
+
+14. DEMO VÀ PRODUCTION
+
+- Feature flag L3 tách khỏi ProductEmail và các phân hệ giao dịch.
+- Demo có IsDemo từ server, không cho client tùy ý đổi sang hồ sơ thật.
+- Demo chạy database/namespace riêng; file và kết quả gắn DEMO.
+- Demo không tăng TrustLevel production, không lọt matching/public search,
+  không gửi thư cho đối tác thật và không tạo bằng chứng xác nhận giả.
+- Thiếu case thật: nghiệm thu chức năng bằng fixture gắn DEMO; ghi rõ chưa
+  nghiệm thu vận hành cấp L3 thật, không đánh dấu tất cả đã hoàn thành.
+- Không seed L3 vào doanh nghiệp thật; không gửi email hoặc áp migration
+  vào DB thật chỉ để thử chức năng trong quá trình lập trình.
+
+15. KIỂM THỬ VÀ TIÊU CHÍ NGHIỆM THU
+
+15.1. Backend + SQL database test riêng
+- Seller A không đọc/sửa/submit hồ sơ hoặc file của Seller B.
+- Buyer/Guest không đọc tệp gốc; Admin không được phân công bị từ chối.
+- Thiếu L2/case EU/tham chiếu/tệp sạch không thể submit/approve tương ứng.
+- File thay đổi/hash lệch/version khác làm kết quả review không còn dùng được.
+- Không nhận tham chiếu tự khai thành Verified khi chưa có review.
+- Không tự duyệt, không cùng reviewer/approver, thiếu MFA bị từ chối.
+- Race giữa hai quyết định chỉ có một kết quả; retry không tạo trùng grant.
+- Retry sau commit nhưng mất response vẫn trả cùng kết quả.
+- Rollback không để cấp đã tăng mà thiếu decision/audit hoặc ngược lại.
+- Không sửa/xóa decision bằng runtime DB account; test migration và trigger.
+- L1/L2 bị thu hồi/hết hạn thì L3 không được public/matching tính là còn hiệu lực.
+- Scan lỗi, storage lỗi, malware, tệp quá lớn, MIME giả có kết quả đúng.
+- Nội dung private không lọt public DTO, queue list, log hoặc thông báo lỗi.
+- Migration nâng từ schema cũ giữ nguyên case/quyết định/tệp L1/L2.
+
+15.2. Frontend và xuyên suốt
+- Smoke mock kiểm tra form/VI/EN/mobile/lỗi retry, không thay thế E2E thật.
+- Browser + API + SQL test: Seller nộp -> Reviewer xác minh -> Approver
+  duyệt -> public hiện đúng -> thu hồi/hết hạn -> public bỏ hiệu lực.
+- Thử trực tiếp URL file, đổi tài khoản, stale form và tải lại trang.
+- Build/typecheck/lint; regression L1/L2, onboarding, supplier/matching.
+- CI có kiểm tra nghiệp vụ mới và E2E tối thiểu trên dữ liệu test riêng.
+
+15.3. Vận hành
+- HTTPS, storage private, MFA và runtime DB permissions đã kiểm chứng.
+- Backup SQL + file versions + audit và khôi phục được trên môi trường thử.
+- Đối chiếu hash sau restore, bảo đảm không có grant trỏ file bị mất.
+- Có hướng dẫn xử lý storage/scan unavailable, mất MFA, lộ credential,
+  thu hồi L3, yêu cầu sửa dữ liệu và phục hồi; không log dữ liệu nhạy cảm.
+- Retention có cấu hình, giữ hồ sơ đang tranh chấp; không xóa tự động hồ sơ
+  đã dùng ra quyết định khi chưa chốt chính sách giữ/xóa.
+- Độ bền object storage không thay thế backup/retention có kiểm chứng.
+
+16. THỨ TỰ TRIỂN KHAI VÀ ĐIỂM DỪNG NGHIỆM THU
+
+[ ] Đợt 0 — Khóa thiết kế và mapping code
+    Rà lại kế hoạch, ghi policy version, mapping field/permission, threat
+    cases và migration strategy; cập nhật ADR L3 trỏ về tài liệu này.
+    Đạt khi phân biệt được yêu cầu VYBE, lựa chọn VYGO và ngưỡng chưa chốt.
+
+[ ] Đợt 1 — Domain, schema, policy và bất biến
+    Case revision, evidence/ref-check, assignment, grant dependency, request
+    key, audit; migration không đổi cấp cũ; kiểm thử SQL về lifecycle/race.
+    Đạt khi state machine và quyền chạy được qua API test, chưa mở public L3.
+
+[ ] Đợt 2 — Bảo mật tài khoản và kho bằng chứng
+    MFA/step-up, permission reviewer/approver, storage abstraction, local
+    test + private adapter, quarantine/scan, download authorization/access log.
+    Đạt khi quyền đọc/ghi và tệp không sạch bị chặn, lỗi provider có fallback
+    an toàn, không có bypass production.
+
+[ ] Đợt 3 — Seller nộp hồ sơ L3
+    Nháp, eligibility, upload, tham chiếu, submit, bổ sung, rút, lịch sử.
+    Đạt khi reload/đổi thiết bị khôi phục dữ liệu và retry không trùng.
+
+[ ] Đợt 4 — Admin thẩm định và phê duyệt
+    Queue/claim/checklist/reference checks/approve/reject/request changes;
+    two-person review + MFA; transaction decision/grant/profile.
+    Đạt khi không thể vượt điều kiện bằng gọi API trực tiếp.
+
+[ ] Đợt 5 — Public, hết hạn, thu hồi và demo
+    Scope summary, disclaimer, matching, dependency invalidation, expiry job,
+    cache, notifications trong sàn; DEMO tách dữ liệu thật.
+    Đạt khi grant không hợp lệ biến mất khỏi mọi đường đọc, giữ lịch sử.
+
+[ ] Đợt 6 — E2E staging, phục hồi và bàn giao
+    Browser/API/SQL thật, backup/restore, quyền runtime, log, cấu hình và
+    hướng dẫn vận hành; cập nhật README/verification report theo thực tế.
+    Đạt khi có bằng chứng nghiệm thu và phân biệt rõ demo với cấp thật.
+
+Không đánh dấu đợt đạt chỉ vì build thành công. Mỗi đợt ghi lệnh, kết quả,
+giới hạn kiểm chứng và file thay đổi. Thực hiện tuần tự theo phụ thuộc;
+không chờ provider production để viết test bằng adapter giả lập.
+
+17. NGOÀI PHẠM VI VÀ QUY TẮC CHỐNG LẠC ĐỀ
+
+Không làm trong đợt này:
+- Chuyển React sang Blazor hoặc đổi Admin sang DevExpress XAF.
+- Blockchain, microservices, huấn luyện AI, tự cấp trust bằng điểm rủi ro.
+- Tích hợp hải quan/ngân hàng/ERP/e-invoice, hoặc tự xác minh chứng từ qua API
+  bên ngoài chưa được chọn và chưa có tài liệu tích hợp.
+- Tạo ví, giữ tiền Buyer, đổi cách tính hoa hồng hoặc gói Member.
+- RFQ nhiều Seller, chức năng kho/kế toán, redesign toàn bộ giao diện.
+- Tuyên bố L3 cho mọi thị trường; phạm vi đầu là VN–EU.
+- Tự động gửi thư/liên hệ đối tác thật trong các lượt code/test.
+
+Quy tắc khi code:
+1) Mỗi task phải gắn một đợt ở mục 16 và tiêu chí nghiệm thu mục 15.
+2) Không chỉ thêm số 3 vào điều kiện RequestedLevel rồi coi là hoàn thành.
+3) Không tạo quyền công khai mới cho endpoint giấy tờ L1/L2 hiện có.
+4) Không sửa lịch sử hoặc nâng cấp dữ liệu doanh nghiệp thật để demo.
+5) Phần thiếu chính sách ghi rõ, không âm thầm chọn ngưỡng trong code.
+6) Thay đổi chính sách có version và ghi lý do, không sửa ngược grant cũ.
+7) Các chức năng mở rộng phát sinh ghi backlog riêng trước khi triển khai.
+
+Nhật ký thay đổi phạm vi:
+- 16/11/2026: lập bản 1.0 trước code. Chưa triển khai tính năng L3,
+  chưa chọn provider storage/scan, chưa cấp L3 hoặc liên hệ đối tác thật.
+
+18. FILE CẦN ĐỌC KHI BẮT ĐẦU CODE
+
+Backend:
+- VYGO_BE/VYGO.Domain/Onboarding/OnboardingRecord.cs
+- VYGO_BE/VYGO.Application/Onboarding/OnboardingContracts.cs
+- VYGO_BE/VYGO.Infrastructure/Onboarding/OnboardingService.cs
+- VYGO_BE/VYGO.Infrastructure/Onboarding/CertificateVerificationPolicy.cs
+- VYGO_BE/VYGO.Infrastructure/Onboarding/CertificateVerificationService.cs
+- VYGO_BE/VYGO.Infrastructure/Persistence/OnboardingConfiguration.cs
+- VYGO_BE/VYGO.Infrastructure/Auth/AuthService.cs và AuthenticationSetup.cs
+- VYGO_BE/VYGO_BE/Controllers/OnboardingController.cs và AuthController.cs
+- VYGO_BE/VYGO.Tests/OnboardingTests.cs và AuthApiFactory.cs
+
+Frontend:
+- VYGO_FE/AGENTS.md
+- VYGO_FE/src/features/onboarding/VerificationWorkspace.tsx
+- VYGO_FE/src/features/onboarding/onboardingApi.ts
+- VYGO_FE/src/features/onboarding/BusinessDocumentCheck.tsx (OCR hỗ trợ,
+  không trở thành nơi quyết định L3)
+- VYGO_FE/src/pages/SellerWorkspace.tsx và AdminWorkspace.tsx
+- VYGO_FE/src/shared/i18n/overviewMessages.ts và onboardingMessages.ts
+
+Tài liệu này là điểm bắt đầu của đợt L3. Mã nghiệp vụ chỉ được coi là hoàn
+thiện khi đáp ứng luồng, bảo mật, quyền, dữ liệu và nghiệm thu đã nêu.
+
+19. CẬP NHẬT TRIỂN KHAI 16/11/2026
+
+Phạm vi đã được chủ dự án làm rõ: Seller và Admin, không cấp L3 cho Buyer.
+Đã có schema/migration, API, UI Seller/Admin, upload/quarantine/quét ClamAV,
+phân quyền riêng, MFA/step-up/recovery/rotation, hai người thẩm định/phê duyệt,
+retry/version/audit, grant công khai và vô hiệu hóa căn cứ. Azure Blob là
+adapter production ban đầu qua SDK chính thức; local không cấp thật.
+Migration AddL3Verification đã áp dụng vào database VYGO local sau khi
+kiểm thử. Backend cần khởi động lại; chưa bật chính sách/cấp quyền Admin.
+
+Đợt 0/1/3/4: đã có triển khai và kiểm thử tương ứng.
+Đợt 2: code storage/scanner/MFA có; chưa kiểm chứng hạ tầng ngoài thực tế.
+Đợt 5: đã có projection, dependency/expiry, thu hồi, worker opt-in. Chưa có
+nhắc trước hạn/retention/màn demo riêng; test dùng dữ liệu mô phỏng tách biệt.
+Đợt 6: đã build, backend SQL tests và browser mock smoke; chưa diễn tập
+restore production hoặc browser E2E nối API thật. Không coi là nghiệm thu
+production và chưa cấp L3 cho doanh nghiệp thật.
+
+Ngưỡng đề xuất vẫn bị chặn bằng PolicyApproved=false mặc định. Bản đầu yêu
+cầu riêng Bill of Lading và C/O khác nội dung; ngoại lệ để backlog, không
+tự suy đoán. Không tạo/gửi tham chiếu hoặc email thật trong lúc kiểm thử.
+
+Nguồn hiện hành khi tiếp tục công việc:
+- DOC/decisions/ADR-0008-l3-verification.md
+- DOC/verification/L3-VERIFICATION-2026-11-16.md
+- Các điều kiện/chưa nghiệm thu nêu trong hai file trên, không triển khai
+  lại phần core đã hoàn tất hoặc đánh dấu các phần vận hành còn thiếu là đạt.
