@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using VYGO.Api.Features.Auth.Contracts;
 using VYGO.Api.Features.Onboarding.Contracts;
 using VYGO.Api.Features.Onboarding.Models;
+using VYGO.Api.Features.Suppliers.Contracts;
 using VYGO.Api.Features.Suppliers.Models;
 using VYGO.Api.Features.Auth.Models;
 using VYGO.Api.Features.Onboarding.Services;
@@ -155,14 +156,35 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             var profile = await db.SellerProfiles.SingleAsync(x => x.OwnerUserId == seller.Id);
             Assert.Equal(3, profile.TrustLevel); Assert.Contains("VN–EU", profile.VerificationScope);
+            profile.Status = SellerProfileStatus.Published;
+            await db.SaveChangesAsync();
             Assert.Single(await db.VerificationCases.Where(x => x.OwnerId == seller.Id && x.RequestedLevel == 3).ToArrayAsync());
             var grantId = (await db.Set<L3Application>().SingleAsync(x => x.Id == granted.Id)).GrantCaseId;
             var legacy = await approver.Client.PostAsJsonAsync($"/api/v1/onboarding/admin/verification/{grantId}/decisions", new { action = "Revoke", expectedVersion = "ignored", reason = "Attempt legacy bypass", sourceNotes = "Legacy must not process L3" });
             Assert.Equal(HttpStatusCode.Conflict, legacy.StatusCode);
             await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync($"UPDATE L3Events SET Details=N'changed' WHERE ApplicationId={granted.Id}"));
         }
+        using var guest = app.CreateClient();
+        Guid publicProfileId;
+        using (var publicScope = app.Services.CreateScope())
+            publicProfileId = await publicScope.ServiceProvider.GetRequiredService<VygoDbContext>().SellerProfiles.Where(x => x.OwnerUserId == seller.Id).Select(x => x.Id).SingleAsync();
+        var publicPath = $"/api/v1/suppliers/{publicProfileId}/trust-report";
+        var publicResponse = await guest.GetAsync(publicPath);
+        Assert.Equal(HttpStatusCode.OK, publicResponse.StatusCode);
+        var publicReport = (await publicResponse.Content.ReadFromJsonAsync<SupplierTrustReport>())!;
+        var referenceCheck = Assert.Single(publicReport.Checks, x => x.Kind == "TradeReference");
+        Assert.Equal("TwoPersonReview", referenceCheck.Method);
+        Assert.Contains("Coffee exports to Germany", referenceCheck.Scope);
+        Assert.DoesNotContain(publicReport.Checks, x => x.Kind == "LegalIdentity"); // Seeded base has no manual approval record.
+        var publicBody = await publicResponse.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("contact@example.test", publicBody);
+        Assert.DoesNotContain("Test Contact", publicBody);
+        Assert.DoesNotContain(reference.Id.ToString(), publicBody);
         var revoked = await Act(approver, granted, "Revoke", new { requestKey = Guid.NewGuid(), expectedVersion = granted.Version, reason = "Reference no longer valid" });
         Assert.Equal("Revoked", revoked.State);
+        var afterRevocation = (await guest.GetFromJsonAsync<SupplierTrustReport>(publicPath))!;
+        Assert.Equal(2, afterRevocation.Level);
+        Assert.DoesNotContain(afterRevocation.Checks, x => x.Kind == "TradeReference");
         using var finalScope = app.Services.CreateScope(); var finalDb = finalScope.ServiceProvider.GetRequiredService<VygoDbContext>();
         Assert.Equal(2, (await finalDb.SellerProfiles.SingleAsync(x => x.OwnerUserId == seller.Id)).TrustLevel);
         var decision = await finalDb.VerificationDecisions.SingleAsync(x => x.CaseId == (finalDb.Set<L3Application>().Where(a => a.Id == granted.Id).Select(a => a.GrantCaseId).First()) && x.Action == "Revoke");

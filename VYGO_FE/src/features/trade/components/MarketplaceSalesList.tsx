@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import ListCount from '../../../shared/components/tables/ListCount'
@@ -60,7 +61,7 @@ export default function MarketplaceSalesList({ columns, onColumns, data, kind, s
         <button type="button" data-tone="primary" onClick={() => { void navigate(`${base}/${chosen.id}`) }}>{vi ? 'Xử lý đơn hàng' : 'Process order'}</button>
       </div>}
     </div>
-    {printError && <p role="alert" className="sales-error">{printError}</p>}
+    {printError && <ToastNotice variant="error">{printError}</ToastNotice>}
     {addingKind && <OrderSourceDialog key={addingKind} vi={vi} seller={seller} targetKind={addingKind} onClose={() => setAddingKind(null)} onSelect={sourceId => { setAddingKind(null); void navigate(`${base}?source=${encodeURIComponent(sourceId)}&kind=${addingKind}`) }} />}
     <dialog ref={searchDialog} className="list-search-dialog" aria-labelledby="marketplace-search-title" onClick={event => { if (event.target === event.currentTarget) searchDialog.current?.close() }}>
       <form onSubmit={event => { event.preventDefault(); onQuery(draft.query); onState(draft.state); onDates({ from: draft.from, to: draft.to }); onPage(1); searchDialog.current?.close() }}>

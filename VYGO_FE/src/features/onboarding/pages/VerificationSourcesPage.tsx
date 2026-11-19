@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import '../../../shared/styles/page-titles.css'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, request } from '../../../shared/api/client'
@@ -78,11 +79,11 @@ export default function VerificationSourcesPage() {
         <div className="source-editor-field" data-field-size="text"><label htmlFor="source-name">{vi ? 'Tên đơn vị cấp' : 'Issuer name'} *</label><input id="source-name" value={name} maxLength={200} minLength={2} required onChange={event => setName(event.target.value)} /></div>
         <div className="source-editor-field" data-field-size="standard"><label htmlFor="source-host">{vi ? 'Tên miền' : 'Domain'} *</label><input id="source-host" value={host} maxLength={253} required readOnly={!!editing} aria-describedby="source-host-hint" placeholder="kiemnghiemkiemchung.vn" onChange={event => setHost(event.target.value)} /><small id="source-host-hint">{vi ? 'Chỉ nhập tên miền, không có https:// hay đường dẫn. Mỗi tên miền phụ được quản lý riêng.' : 'Enter only the domain, without https:// or a path. Each subdomain is managed separately.'}</small></div>
         <label className="source-enabled"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} />{vi ? 'Cho phép sử dụng nguồn này' : 'Allow this source'}</label>
-        {error && <p className="source-error" role="alert">{error}</p>}
+        {error && <ToastNotice variant="error">{error}</ToastNotice>}
         <div className="source-editor-actions"><button type="button" onClick={() => editorDialog.current?.close()}>{vi ? 'Hủy' : 'Cancel'}</button><button type="submit" className="source-save">{busy ? (vi ? 'Đang lưu…' : 'Saving…') : (vi ? 'Lưu nguồn' : 'Save source')}</button></div>
       </fieldset>
     </form></dialog>
-    {error && !editorOpen && <p className="source-error" role="alert">{error}</p>}{notice && <p className="source-notice" role="status">{notice}</p>}
+    {error && !editorOpen && <ToastNotice variant="error">{error}</ToastNotice>}{notice && <ToastNotice variant="success">{notice}</ToastNotice>}
     <div className="sales-page list-page sales-register-page source-register-page"><section className="sales-register">
       <div className="sales-toolbar">
         <button type="button" disabled={busy || loading} onClick={() => { reset(); focusEditor() }}><OverviewIcon name="plus" size={16} />{vi ? 'Mới' : 'New'}</button>

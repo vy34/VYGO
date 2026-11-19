@@ -24,10 +24,19 @@ public sealed class SuppliersController(ISupplierService suppliers, ISupplierTra
     public async Task<SupplierFilterOptions> Filters(CancellationToken cancellationToken) => await suppliers.FiltersAsync(cancellationToken);
 
     [HttpGet("{id:guid}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Detail(Guid id, CancellationToken cancellationToken)
     {
         var profile = await suppliers.GetAsync(id, cancellationToken);
         return profile is null ? NotFound() : Ok(profile);
+    }
+
+    [HttpGet("{id:guid}/trust-report")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> TrustReport(Guid id, CancellationToken cancellationToken)
+    {
+        var report = await suppliers.TrustReportAsync(id, cancellationToken);
+        return report is null ? NotFound() : Ok(report);
     }
 
     [HttpGet("{id:guid}/video")]

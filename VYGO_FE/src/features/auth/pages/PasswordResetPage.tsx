@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -87,8 +88,8 @@ export default function PasswordResetPage() {
       <header className="auth-form-heading"><h1 id="reset-title">{resetToken ? (vi ? 'Đặt mật khẩu mới' : 'Set new password') : sent ? (vi ? 'Xác nhận mã' : 'Verify code') : (vi ? 'Quên mật khẩu' : 'Forgot password')}</h1>
         <p className="auth-description">{resetToken ? (vi ? 'Tạo mật khẩu mới để đăng nhập vào tài khoản.' : 'Create a new password to sign in to your account.') : (vi ? 'Nhận mã xác nhận qua email để đặt lại mật khẩu. Mã hết hiệu lực sau 1 phút.' : 'Receive an email code to reset your password. The code expires after 1 minute.')}</p>
       </header>
-      {notice && <p className="form-notice" role="status">{notice}</p>}
-      {error && <p className="error-banner" role="alert">{error}</p>}
+      {notice && <ToastNotice>{notice}</ToastNotice>}
+      {error && <ToastNotice variant="error">{error}</ToastNotice>}
       {!done && <form key={resetToken ? 'password' : sent ? 'code' : 'email'} onSubmit={e => { void submit(e) }}><fieldset className="form-fields" disabled={busy}>
         <div className="form-field" data-field-size="standard"><label htmlFor="reset-email">{t.email}</label><input id="reset-email" type="email" autoComplete="email" required maxLength={254} value={email} readOnly={sent} onChange={e => setEmail(e.target.value)} /></div>
         {sent && !resetToken && <>

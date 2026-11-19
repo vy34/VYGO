@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import { productExperienceApi } from '../../catalog/model/productContent'
 import YouTubeVideo from './YouTubeVideo'
@@ -31,7 +32,7 @@ export default function StorefrontVideo({ assetId, youtubeUrl, onYoutubeChange, 
       {youtubeUrl && <YouTubeVideo url={youtubeUrl} title={vi ? 'Video giới thiệu gian hàng' : 'Storefront introduction video'} />}
       {assetId && (current?.url
         ? <video key={current.url} className="storefront-video" src={current.url} controls playsInline preload="metadata" aria-label={vi ? 'Video giới thiệu gian hàng' : 'Storefront introduction video'} />
-        : current?.error ? <p role="alert">{vi ? 'Chưa tải được video.' : 'Could not load the video.'} <button type="button" className="sp-text-button" onClick={() => { setPreview(null); setAttempt(value => value + 1) }}>{vi ? 'Thử lại' : 'Retry'}</button></p>
+        : current?.error ? <ToastNotice variant="error">{vi ? 'Chưa tải được video.' : 'Could not load the video.'} <button type="button" className="sp-text-button" onClick={() => { setPreview(null); setAttempt(value => value + 1) }}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>
           : <p role="status">{vi ? 'Đang tải video xem trước…' : 'Loading video preview…'}</p>)}
       <div className="sp-video-controls">
         <input ref={input} id="storefront-video" className="sp-video-input" type="file" accept="video/mp4,.mp4" disabled={busy || !canUpload} aria-describedby="storefront-video-hint" onChange={event => { const file = event.target.files?.[0]; if (file) onUpload(file); event.target.value = '' }} />

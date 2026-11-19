@@ -30,9 +30,10 @@ import SellerWorkspace, { SellerOverview, SellerVerification, SellerAccount } fr
 import BuyerWorkspace, { BuyerOverview, BuyerNeeds, BuyerCompanyProfile } from '../features/workspace/pages/BuyerWorkspace'
 import WorkspaceAccount from '../features/workspace/components/WorkspaceAccount'
 import VerificationSourcesPage from '../features/onboarding/pages/VerificationSourcesPage'
+import { NotificationProvider } from '../shared/components/notifications/ToastNotice'
 
 export default function App() {
-  return <LocaleProvider><BrowserRouter><AuthProvider><Routes>
+  return <LocaleProvider><BrowserRouter><AuthProvider><NotificationProvider><Routes>
     <Route element={<ProtectedRoute role="Buyer" onboarding />}><Route path="buyer/onboarding" element={<BuyerOnboardingPage />} /></Route>
     <Route element={<ProtectedRoute role="Seller" onboarding />}><Route path="seller/onboarding" element={<SellerOnboardingPage />} /></Route>
     <Route element={<Layout />}>
@@ -94,5 +95,5 @@ export default function App() {
       <Route path="*" element={<MessagePage />} />
     </Route>
     {import.meta.env.DEV && <Route path="system" element={<FoundationPage />} />}
-  </Routes></AuthProvider></BrowserRouter></LocaleProvider>
+  </Routes></NotificationProvider></AuthProvider></BrowserRouter></LocaleProvider>
 }

@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { validateSellerDocuments } from '../model/validateSellerDocuments'
 import SellerDocumentsFields from '../components/SellerDocumentsFields'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -149,7 +150,7 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
     try {
       const result = await completeOnboarding(user.id, 'Seller', { ...draft, completed: false })
       saveSellerOnboarding(user, { ...draft, completed: true })
-      void navigate(next, { replace: true, state: { onboardingComplete: 'Seller', trustLevel: result.trustLevel } })
+      void navigate('/seller/profile', { replace: true, state: { onboardingComplete: 'Seller', trustLevel: result.trustLevel } })
     } catch (error) { setSubmitError(onboardingError(error, locale === 'vi')) }
     finally { setBusy(false) }
   }
@@ -178,8 +179,8 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
         {step > 0 && <p>{copy.descriptions[step]}</p>}
       </div>
         <OnboardingSaveStatus {...remoteSave} />
-        {submitError && <p className="onboarding-submit-error" role="alert">{submitError}</p>}
-        {(storageError || fileStorageError) && <p className="seller-warning" role="status">{copy.storageError}</p>}
+        {submitError && <ToastNotice variant="error">{submitError}</ToastNotice>}
+        {(storageError || fileStorageError) && <ToastNotice variant="warning">{copy.storageError}</ToastNotice>}
         <form onSubmit={event => { void submit(event) }} noValidate><fieldset disabled={busy} className="onboarding-form-fields">
           {step === 0 && <div className="seller-form-grid seller-company-grid">{companyInput('companyName', true)}{companyInput('businessType')}{companyInput('taxId')}{companyInput('foundedYear')}{companyInput('province')}{companyInput('address', true)}{companyInput('website')}{companyInput('contactEmail')}</div>}
           {step === 1 && <div className="seller-products"><div className="seller-products-heading"><h2>{copy.productTitle}</h2><button type="button" className="seller-add-product" id="seller-products" onClick={addProduct} disabled={draft.products.length >= 30}><OverviewIcon name="plus" size={18} />{copy.addProduct}</button>{error('products')}</div>

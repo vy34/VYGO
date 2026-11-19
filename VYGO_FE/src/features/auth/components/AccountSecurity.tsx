@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -36,7 +37,7 @@ export default function AccountSecurity() {
     <p>{user?.emailConfirmed ? (vi ? 'Email đã xác minh' : 'Email verified') : <Link to="/verify-email">{vi ? 'Xác minh email' : 'Verify email'}</Link>}</p>
     <p><Link to="/forgot-password">{vi ? 'Đặt lại mật khẩu qua email' : 'Reset password by email'}</Link></p>
     {loading && <p role="status">{t.checking}</p>}
-    {error && <p role="alert">{t.connectionError} <button type="button" disabled={busy} onClick={() => { setLoading(true); setError(false); setAttempt(value => value + 1) }}>{t.retry}</button></p>}
+    {error && <ToastNotice variant="error">{t.connectionError} <button type="button" disabled={busy} onClick={() => { setLoading(true); setError(false); setAttempt(value => value + 1) }}>{t.retry}</button></ToastNotice>}
     <ul>{sessions.map(session => <li key={session.id}>
       <p>{session.isCurrent ? (vi ? 'Phiên hiện tại' : 'Current session') : (vi ? 'Phiên khác' : 'Other session')} · {vi ? 'Đăng nhập' : 'Signed in'}: {new Date(session.createdAt).toLocaleString(locale)}</p>
       <p>{vi ? 'Hết hạn' : 'Expires'}: {new Date(session.expiresAt).toLocaleString(locale)}</p>

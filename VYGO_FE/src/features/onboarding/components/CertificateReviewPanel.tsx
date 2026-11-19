@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, Ref } from 'react'
 import { request } from '../../../shared/api/client'
@@ -53,7 +54,7 @@ export default function CertificateReviewPanel({ current, certificate, userId, a
       <details className="certificate-source-help"><summary>{vi ? 'Lưu ý khi tra cứu' : 'Lookup guidance'}</summary><small>{!source.lookupUrl && (vi ? 'Tên miền nguồn riêng phải có trong cấu hình nguồn tin cậy. ' : 'The issuer host must be configured as a trusted source. ')}{vi ? 'Admin thực hiện đối chiếu thủ công. Không tìm thấy hoặc lỗi tra cứu chưa phải kết luận chứng chỉ giả.' : 'Admin performs the source review manually. A missing record or lookup failure does not establish fraud.'}</small></details>
       <Link to="/admin/verification-sources" target="_blank" rel="noopener noreferrer">{vi ? 'Quản lý nguồn xác minh' : 'Manage verification sources'}<OverviewIcon name="arrow" size={14} /></Link>
     </div>}
-    {admin && sourceError && <p role="alert">{vi ? 'Chưa tải được hướng dẫn nguồn.' : 'Could not load source guidance.'} <button type="button" onClick={() => setSourceAttempt(n => n + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></p>}
+    {admin && sourceError && <ToastNotice variant="error">{vi ? 'Chưa tải được hướng dẫn nguồn.' : 'Could not load source guidance.'} <button type="button" onClick={() => setSourceAttempt(n => n + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
     {editable && source && <CertificateSourceForm ref={sourceForm}
       current={current} certificate={certificate} source={source} userId={userId} onSaved={onSaved} />}
     {admin && history.length > 0 && <details className="certificate-review-history"><summary>{vi ? 'Lịch sử đối chiếu và bằng chứng' : 'Source review history and evidence'} ({history.length})</summary>
@@ -154,7 +155,7 @@ function CertificateSourceForm({ current, certificate, source, userId, onSaved, 
       </div></div>
       <div className="verification-checks">{(vi ? ['Đã xem bản gốc, kiểm tra số chứng chỉ và thẩm quyền đơn vị cấp trên nguồn chính thức', 'Đã kiểm tra đúng doanh nghiệp / cơ sở và quan hệ với hồ sơ người bán', 'Đã kiểm tra phạm vi phù hợp sản phẩm / thị trường và trạng thái còn hiệu lực']
         : ['Original, certificate number and issuer authority checked against official source', 'Company / site identity and relationship to seller checked', 'Scope fits products / markets and certification is currently active']).map((label, index) => <label key={label}><input type="checkbox" checked={checks[index]} onChange={e => setChecks(values => values.map((v, i) => i === index ? e.target.checked : v))} />{label}</label>)}</div>
-      {error && <p role="alert">{error}</p>}
+      {error && <ToastNotice variant="error">{error}</ToastNotice>}
       <div className="certificate-source-actions"><button type="submit" disabled={busy || pendingUploads > 0}>{busy || pendingUploads ? (vi ? 'Đang lưu…' : 'Saving…') : (vi ? 'Lưu kết quả và bằng chứng' : 'Save review and evidence')}</button></div>
     </fieldset></form>
   </section>

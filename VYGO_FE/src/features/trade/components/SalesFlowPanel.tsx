@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -16,7 +17,7 @@ export function SalesFlowPanel({ doc, base, vi, onChange }: { doc: SalesDoc; bas
   const money = (n: number) => new Intl.NumberFormat(vi ? 'vi' : 'en', { style: 'currency', currency: doc.currency }).format(n)
   const choose = (action: string, caseId?: string) => { setCommand({ action, caseId }); setMessage('') }
   return <section className="sales-tab-content sales-flow">
-    {error && <p role="alert" className="sales-error">{error}</p>}
+    {error && <ToastNotice variant="error">{error}</ToastNotice>}
     {!flow && !error && <p role="status">{vi ? 'Đang đối soát…' : 'Reconciling…'}</p>}
     <div className="flow-dashboard"><div className="flow-financials">
       {doc.kind === 'Order' && doc.money && <section className="order-money-overview" aria-label={vi ? 'Tổng quan thanh toán' : 'Payment overview'}>

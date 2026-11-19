@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ApiError, getJson } from '../../../shared/api/client'
@@ -59,7 +60,7 @@ export default function WorkspacePage({ role }: { role: UserRole }) {
       <Link className="workspace-discover" to="/products"><OverviewIcon name="globe" size={17} />{copy.explore}<OverviewIcon name="arrow" size={16} /></Link>
     </header>}
     {role === 'Buyer' && <><div className="trade-actions"><Link to="/rfqs">{locale === 'vi' ? 'RFQ / Yêu cầu kết nối' : 'RFQs / Connection requests'}</Link><Link to="/buyer/matching">{locale === 'vi' ? 'Nhà cung cấp phù hợp' : 'Supplier matches'}</Link></div><MemberPanel /></>}
-    {location.state?.onboardingComplete === role && <p className="setup-success" role="status">{copy.saved}{role === 'Seller' && ` · L${location.state.trustLevel ?? 0}`}</p>}
+    {location.state?.onboardingComplete === role && <ToastNotice variant="success">{copy.saved}{role === 'Seller' && ` · L${location.state.trustLevel ?? 0}`}</ToastNotice>}
     <div className="workspace-dashboard-layout"><aside className="workspace-sidebar">
       <nav className="workspace-navigation" aria-label={copy.navigation}><Link to={base} aria-current="page"><OverviewIcon name="grid" size={18} />{copy.overview}</Link>{actions.map(item => item.to.startsWith('#')
         ? <a key={item.to} href={item.to}><OverviewIcon name={item.icon} size={18} />{item.nav}</a>

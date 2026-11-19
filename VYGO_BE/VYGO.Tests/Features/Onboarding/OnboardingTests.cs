@@ -220,6 +220,31 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/v1/onboarding/Buyer/complete", new { draft, confirmed = true, expectedVersion = saved.Onboarding.Version })).StatusCode);
     }
 
+    [Theory]
+    [InlineData("", "", true)]
+    [InlineData("5", "", true)]
+    [InlineData("", "monthly", true)]
+    [InlineData("0", "", false)]
+    [InlineData("-1", "", false)]
+    [InlineData("1000000001", "", false)]
+    [InlineData("", "invalid", false)]
+    public async Task Buyer_QuantityAndFrequencyAreOptional_ButValidateWhenProvided(string quantity, string frequency, bool valid)
+    {
+        var (client, _) = await Account("Buyer"); using var dispose = client;
+        var draft = JsonSerializer.SerializeToNode(Buyer())!;
+        draft["profile"]!["quantity"] = quantity;
+        draft["profile"]!["frequency"] = frequency;
+        var response = await client.PostAsJsonAsync("/api/v1/onboarding/Buyer/complete", new { draft, confirmed = true });
+        Assert.Equal(valid ? HttpStatusCode.OK : HttpStatusCode.BadRequest, response.StatusCode);
+        if (valid)
+        {
+            var result = (await response.Content.ReadFromJsonAsync<CompletionResponse>())!;
+            Assert.True(result.Onboarding.Completed);
+            Assert.Equal(quantity, result.Onboarding.Draft.GetProperty("profile").GetProperty("quantity").GetString());
+            Assert.Equal(frequency, result.Onboarding.Draft.GetProperty("profile").GetProperty("frequency").GetString());
+        }
+    }
+
     [Fact]
     public async Task Buyer_PersistsAcrossClients_AndCannotGrantSellerTrust()
     {

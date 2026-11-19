@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
@@ -85,9 +86,9 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <h1 id="auth-title"><OverviewIcon name="document" size={24} /><span>{heading.lead} <em>{heading.accent}</em></span></h1>
         <p className="auth-description">{registering ? t.registerIntro : t.loginIntro}</p>
       </header>
-      {navigation.reason === 'login-required' && <div className="login-required-banner" role="status">{t.loginRequiredReturn}</div>}
+      {navigation.reason === 'login-required' && <ToastNotice>{t.loginRequiredReturn}</ToastNotice>}
       {loading && <p className="form-notice" role="status">{t.sessionChecking}</p>}
-      {failure && <div className="error-banner" role="alert">{failure === 'NETWORK_ERROR' ? t.connectionError : errorText(failure)}</div>}
+      {failure && <ToastNotice variant="error">{failure === 'NETWORK_ERROR' ? t.connectionError : errorText(failure)}</ToastNotice>}
       <form onSubmit={event => { void submit(event) }} noValidate>
         <fieldset className={`form-fields${registering ? ' auth-register-fields' : ''}`} disabled={submitting || loading}>
           {registering && <fieldset className="role-picker">

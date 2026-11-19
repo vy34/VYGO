@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
@@ -34,6 +35,6 @@ export default function MemberPanel({ activation = false, presentation = 'defaul
       {activation && !data.demo && <><label className="trade-consent"><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />{vi ? 'Tôi muốn dùng thử Member mô phỏng 30 ngày, không thu phí.' : 'I want to try demo Member for 30 days, free of charge.'}</label><button type="button" className="button" disabled={!confirmed || busy} onClick={() => { void activate() }}>{busy ? (vi ? 'Đang kích hoạt…' : 'Activating…') : (vi ? 'Kích hoạt Member mô phỏng' : 'Activate demo Member')}</button></>}
       {!activation && !data.demo && presentation !== 'account' && <Link to="/plans">{vi ? 'Xem quyền lợi Member mô phỏng' : 'Explore demo Member'}</Link>}
     </> : !error && <p role="status">{vi ? 'Đang tải gói tài khoản…' : 'Loading your plan…'}</p>}
-    {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => setAttempt(a => a + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></div>}
+    {error && <ToastNotice variant="error"><p>{error}</p><button type="button" onClick={() => setAttempt(a => a + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></ToastNotice>}
   </section>
 }

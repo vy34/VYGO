@@ -239,8 +239,11 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
         Require(Text(p, "companyName").Length is >= 2 and <= 200 && Text(p, "contactName").Length is >= 2 and <= 200);
         Require(Regex.IsMatch(Text(p, "country"), "^[A-Z]{2}$") && Email(Text(p, "contactEmail")) && Website(Text(p, "website")));
         Require(BuyerCategoryPolicy.Read(p).Length > 0);
-        Require(Positive(Text(p, "quantity"), out _) && new[] { "tons", "kg", "containers" }.Contains(Text(p, "unit")));
-        Require(new[] { "once", "monthly", "quarterly", "yearly", "as-needed" }.Contains(Text(p, "frequency")));
+        foreach (var field in new[] { "quantity", "frequency", "unit" })
+            Require(Obj(p, field).ValueKind is JsonValueKind.Undefined or JsonValueKind.String);
+        Require(Text(p, "quantity") == "" || Positive(Text(p, "quantity"), out _));
+        Require((Text(p, "quantity") == "" && Text(p, "unit") == "") || new[] { "tons", "kg", "containers" }.Contains(Text(p, "unit")));
+        Require(new[] { "", "once", "monthly", "quarterly", "yearly", "as-needed" }.Contains(Text(p, "frequency")));
         Require(new[] { "0", "1", "2", "3" }.Contains(Text(p, "verificationLevel")));
         foreach (var field in new[] { "taxId", "registrationNumber", "businessAddress", "recipientName", "recipientPhone", "deliveryAddress", "postalCode", "paymentTerms", "packaging", "sampleRequirements" })
         {

@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { supplierMessages } from '../../../shared/i18n/supplierMessages'
 import { ApiError } from '../../../shared/api/client'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import { SupplierAvatar, TrustBadge } from '../components/SupplierCard'
+import { SupplierAvatar } from '../components/SupplierCard'
+import SupplierTrustReportPanel from '../components/SupplierTrustReportPanel'
+import SupplierAssessmentSummary from '../components/SupplierAssessmentSummary'
 import { suppliersApi, tagName } from '../api/suppliersApi'
-import type { Supplier } from '../api/suppliersApi'
+import type { Supplier, SupplierTrustReport } from '../api/suppliersApi'
 import SupplierProducts from '../../catalog/components/SupplierProducts'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { useSupplierChat } from '../../trade/providers/SupplierChatProvider'
@@ -29,12 +31,22 @@ export default function SupplierDetailPage() {
   const { user } = useAuth()
   const { openChat } = useSupplierChat()
   const [originalProfile, setProfile] = useState<Supplier | null>(null)
+  const refreshTrustReport = useCallback((report: SupplierTrustReport) => {
+    setProfile(current => current?.id === report.supplierId ? { ...current, trustLevel: report.level, trustReport: report } : current)
+  }, [])
   const { profile, status: translationStatus, retry: retryTranslation } = useSupplierTranslation(originalProfile, locale)
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)
-  const [selection, setSelection] = useState<{ supplierId: string; tab: ProfileTab }>({ supplierId: id, tab: 'supplier-story' })
-  const activeTab = selection.supplierId === id ? selection.tab : 'supplier-story'
-  const setActiveTab = (tab: ProfileTab) => setSelection({ supplierId: id, tab })
+  const location = useLocation()
+  const navigate = useNavigate()
+  const activeTab: ProfileTab = profileTabs.find(tab => location.hash === `#${tab}`) ?? 'supplier-story'
+  const setActiveTab = (tab: ProfileTab) => { void navigate({ pathname: location.pathname, search: location.search, hash: `#${tab}` }, { replace: true, preventScrollReset: true }) }
+
+  useEffect(() => {
+    if (status !== 'ready' || !location.hash) return
+    const frame = window.requestAnimationFrame(() => document.getElementById(activeTab)?.scrollIntoView({ block: 'start' }))
+    return () => window.cancelAnimationFrame(frame)
+  }, [status, activeTab, location.hash])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -73,11 +85,11 @@ export default function SupplierDetailPage() {
         <svg className="sd-contours" viewBox="0 0 1100 500" preserveAspectRatio="none" fill="none" aria-hidden="true">
           {[0, 1, 2, 3, 4].map(line => <path key={line} d={`M-80 ${280 + line * 26} C180 ${110 + line * 24} 300 ${580 + line * 18} 670 ${330 + line * 30} S1050 ${80 + line * 28} 1190 ${210 + line * 30}`} />)}
         </svg>
-          <a className={`sd-trust-tag level-${profile.trustLevel}`} href="#verification" onClick={() => setActiveTab('verification')} title={vi ? 'Xem phạm vi xác minh' : 'View verification scope'}>
-            <OverviewIcon name={profile.trustLevel > 0 ? 'verified' : 'document'} size={19} />
-            <strong>L{profile.trustLevel}</strong>
-            <span>{[t.L0, t.L1, t.L2, t.L3][profile.trustLevel] ?? t.L0}</span>
-          </a>
+        <a className={`sd-trust-tag level-${profile.trustLevel}`} href="#verification" onClick={event => { event.preventDefault(); setActiveTab('verification') }} title={vi ? 'Xem phạm vi xác minh' : 'View verification scope'}>
+          <OverviewIcon name={profile.trustLevel > 0 ? 'verified' : 'document'} size={19} />
+          <strong>L{profile.trustLevel}</strong>
+          <span>{[t.L0, t.L1, t.L2, t.L3][profile.trustLevel] ?? t.L0}</span>
+        </a>
         <div className="sd-identity">
           <div className="sd-brand-row"><SupplierAvatar supplier={profile} /><div>
             <span className="supplier-type">{t[profile.sellerType]}</span>
@@ -176,29 +188,8 @@ export default function SupplierDetailPage() {
           </div>
       </div>
       <div id="verification" className="sd-tab-panel" role="tabpanel" aria-labelledby="tab-verification" tabIndex={0} hidden={activeTab !== 'verification'}>
-          <section className="supplier-detail-section sd-verification">
-            <div className="sd-section-kicker"><span>05 /</span>{vi ? 'MINH BẠCH HỒ SƠ' : 'PROFILE TRANSPARENCY'}</div>
-            <h2>{t.verificationHeading}</h2>
-            <div className="sd-review-layout">
-              <div className="sd-review-level">
-                <span className="sd-review-label">{vi ? 'Cấp độ hồ sơ hiện tại' : 'Current profile level'}</span>
-                <TrustBadge level={profile.trustLevel} />
-                {profile.trustLevel === 0 && <p>{t.verificationNone}</p>}
-                {profile.trustLevel === 1 && <p>{vi ? 'L1 yêu cầu Admin đối chiếu giấy tờ cơ bản và phê duyệt hồ sơ người bán.' : 'L1 requires Admin review of basic legal documents and approval of the seller submission.'}</p>}
-                {profile.trustLevel > 1 && <p>{vi ? 'Xem phạm vi kiểm tra và bằng chứng được ghi nhận trong hồ sơ này.' : 'See the reviewed scope and evidence recorded in this profile.'}</p>}
-              </div>
-              <div className="sd-review-record">
-                <h3>{vi ? 'Thông tin đối chiếu' : 'Review record'}</h3>
-                <dl className="sd-review-facts">
-                  <div><dt>{vi ? 'Phạm vi đã kiểm tra' : 'Reviewed scope'}</dt><dd>{profile.verificationScope || (vi ? 'Chưa công bố phạm vi chi tiết.' : 'Detailed review scope has not been published.')}</dd></div>
-                  <div><dt>{t.verificationDate}</dt><dd>{profile.verifiedAt ? <time dateTime={profile.verifiedAt}>{new Intl.DateTimeFormat(locale).format(new Date(profile.verifiedAt))}</time> : t.notDeclared}</dd></div>
-                  {profile.verificationValidUntil && <div><dt>{vi ? 'Hiệu lực đến' : 'Valid until'}</dt><dd><time dateTime={profile.verificationValidUntil}>{new Intl.DateTimeFormat(locale, { timeZone: 'UTC' }).format(new Date(profile.verificationValidUntil))}</time></dd></div>}
-                </dl>
-              </div>
-            </div>
-            <div className="sd-review-note"><OverviewIcon name="shield" size={20} /><p>{t.verificationDisclaimer}</p></div>
-          </section>
-          <PublicStorefrontSections profile={profile} section="verification" />
+          <SupplierAssessmentSummary key={`assessment-${profile.id}`} profile={originalProfile ?? profile} onRefresh={refreshTrustReport} />
+          <SupplierTrustReportPanel key={profile.id} profile={originalProfile ?? profile} onRefresh={refreshTrustReport} embedded />
       </div>
 
       <div id="supplier-products" className="sd-tab-panel sd-products" role="tabpanel" aria-labelledby="tab-supplier-products" tabIndex={0} hidden={activeTab !== 'supplier-products'}>

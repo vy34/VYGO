@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { normalizeTableSearch } from '../../../shared/components/tables/tableSearch'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useState } from 'react'
@@ -121,7 +122,7 @@ export default function StorefrontCertificateEditor({ vi, cases, loading, loadEr
         </button>)}
       </div>
       {loading && <p role="status">{vi ? 'Đang cập nhật trạng thái…' : 'Updating statuses…'}</p>}
-      {loadError && <p role="alert">{vi ? 'Chưa tải được trạng thái. Vui lòng thử lại trước khi gửi.' : 'Could not load statuses. Retry before submitting.'}</p>}
+      {loadError && <ToastNotice variant="error">{vi ? 'Chưa tải được trạng thái. Vui lòng thử lại trước khi gửi.' : 'Could not load statuses. Retry before submitting.'}</ToastNotice>}
       <div className="sp-certificate-register">
       <div className="sp-certificate-toolbar" aria-label={vi ? 'Thao tác chứng nhận' : 'Certificate actions'}>
         <button type="button" disabled={busy || current.certificates.length >= 30} onClick={add}><OverviewIcon name="plus" size={17} />{vi ? 'Thêm chứng nhận' : 'Add certificate'}</button>
@@ -154,8 +155,8 @@ export default function StorefrontCertificateEditor({ vi, cases, loading, loadEr
       </>}
     </div>
     {detail && createPortal(<div className="seller-onboarding sp-certificate-modal-scope" onSubmit={event => event.stopPropagation()}><CertificateReviewDetails key={detail.certificate.id} certificate={detail.certificate} state={detail.state} cases={cases} userId={owner.id} onClose={() => setDetailId(null)} /></div>, document.body)}
-    {error && <p className="sp-credential-notice is-error" role="alert">{error}</p>}
-    {message && <p className="sp-credential-notice" role="status">{message}</p>}
+    {error && <ToastNotice variant="error">{error}</ToastNotice>}
+    {message && <ToastNotice variant="success">{message}</ToastNotice>}
     {certificate && createPortal(<div className="seller-onboarding sp-certificate-modal-scope" onSubmit={event => event.stopPropagation()}><SellerCertificateDialog key={certificate.id} initial={certificate} userId={owner.id}
       editing={current.certificates.some(c => c.id === certificate.id)} onClose={() => setCertificate(null)} onSave={value => { void save(value) }}
       onStorageError={() => setError(vi ? 'Không lưu được tệp. Vui lòng thử lại.' : 'Could not save the file. Please retry.')} /></div>, document.body)}

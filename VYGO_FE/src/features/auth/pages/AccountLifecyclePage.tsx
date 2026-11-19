@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -68,8 +69,8 @@ export default function AccountLifecyclePage({ mode }: { mode: 'verify' | 'forgo
     <section className="auth-panel auth-lifecycle" aria-labelledby="lifecycle-title">
       <header className="auth-form-heading"><h1 id="lifecycle-title">{title}</h1>
       <p className="auth-description">{mode === 'verify' ? (vi ? 'Xác minh địa chỉ email của tài khoản VYGO.' : 'Verify the email address of your VYGO account.') : (vi ? 'Bảo vệ tài khoản bằng liên kết gửi tới email đăng nhập.' : 'Secure your account using a link sent to your sign-in email.')}</p></header>
-      {notice && <p className="form-notice" role="status">{notice}</p>}
-      {error && <p className="error-banner" role="alert">{error}</p>}
+      {notice && <ToastNotice>{notice}</ToastNotice>}
+      {error && <ToastNotice variant="error">{error}</ToastNotice>}
       {!done && <form onSubmit={e => { void submit(e) }}><fieldset className="form-fields" disabled={busy}>
         <div className="form-field" data-field-size="standard"><label htmlFor="account-email">{t.email}</label><input id="account-email" type="email" autoComplete="email" required maxLength={254} value={email} readOnly={!!token} onChange={e => setEmail(e.target.value)} /></div>
         {mode === 'reset' && <>

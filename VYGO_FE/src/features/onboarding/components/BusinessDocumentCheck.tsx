@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ApiError, request } from '../../../shared/api/client'
@@ -176,7 +177,7 @@ export default function BusinessDocumentCheck({ owner, fileId, fileName, uploadi
         <div><strong>{fileName || (vi ? 'Chọn giấy đăng ký doanh nghiệp' : 'Select a business registration document')}</strong><p>{vi ? 'PDF, PNG, JPG · Tối đa 15 MB · Đọc tối đa 5 trang' : 'PDF, PNG, JPG · Up to 15 MB · Up to 5 pages'}</p></div>
         <button type="button" disabled={busy} onClick={onChoose}>{fileName ? (vi ? 'Chọn tệp khác' : 'Replace file') : (vi ? 'Chọn tài liệu' : 'Choose document')}<OverviewIcon name="arrow" size={16} /></button>
       </div>
-      {uploadError ? !fileName && <div className="business-process-notice is-attention" role="alert">{uploadError}</div>
+      {uploadError ? !fileName && <ToastNotice variant="error">{uploadError}</ToastNotice>
         : settled ? <div className={`business-process-result${matched ? ' is-matched' : ' is-attention'}`}>{content()}</div>
           : !fileName && <div className="business-process-notice" role="status">{(uploading || loading) && <span className="business-process-spinner" aria-hidden="true" />}<div><strong>{uploading ? (vi ? 'Đang tải tài liệu lên…' : 'Uploading document…') : loading ? text : (vi ? 'Sẵn sàng kiểm tra tự động' : 'Ready for automatic checking')}</strong>
             <p>{uploading || loading ? descriptions[activeStep] : (vi ? 'Chọn một tài liệu. Hệ thống sẽ tự đọc OCR, tra cứu và hiển thị kết quả tại đây.' : 'Choose a document. OCR, lookup and comparison will start automatically.')}</p></div></div>}

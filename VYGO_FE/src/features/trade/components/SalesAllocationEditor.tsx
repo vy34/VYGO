@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { salesApi, salesError } from '../api/salesApi'
 import type { SalesAllocation, SalesOption } from '../api/salesApi'
@@ -14,7 +15,7 @@ export function SalesAllocationEditor({ sourceId, target, currency, allocations,
   }, [sourceId, target, retry, vi])
   const money = (n: number) => new Intl.NumberFormat(vi ? 'vi' : 'en', { style: 'currency', currency }).format(n)
   return <section className="sales-tab-content sales-allocations">
-    {error && <p role="alert">{error} <button type="button" onClick={() => setRetry(x => x + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></p>}
+    {error && <ToastNotice variant="error">{error} <button type="button" onClick={() => setRetry(x => x + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
     {target === 'Credit' ? <><label data-field-size="standard"><span>{vi ? 'Căn cứ điều chỉnh giảm' : 'Credit basis'}</span><select value={relatedReturnId ?? ''} onChange={e => onReturnChange?.(e.target.value)}><option value="">{vi ? 'Phần chưa giao đã thống nhất đóng' : 'Agreed short-closed quantity'}</option>{options.map(o => <option key={o.id} value={o.id}>{vi ? 'Hàng trả: ' : 'Return: '}{o.number}</option>)}</select></label><p>{vi ? 'Không chọn phiếu hàng trả: chỉ được điều chỉnh lượng chưa giao mà hai bên đã xác nhận đóng. Cần số chứng từ điều chỉnh thực tế và lý do tại tab Ghi chú.' : 'Without a return, credit is limited to unshipped quantities both parties agreed to close. Record the issuer reference and reason in Notes.'}</p></> : <>
       <p>{vi ? 'Chọn hóa đơn và số tiền phân bổ. Số dư gợi ý chưa trừ các phiếu nháp đang giữ nguồn; máy chủ kiểm tra lại khi lưu.' : 'Select invoices and allocation amounts. Suggested balances exclude draft reservations; the server rechecks on save.'}</p>
       {target === 'Advance' && <p>{vi ? 'Có thể để chưa phân bổ khi chưa có hóa đơn. Sau khi xác nhận thu, phân bổ tiền cọc từ chứng từ này.' : 'Leave unallocated before invoicing. Allocate the deposit from this record after receipt confirmation.'}</p>}

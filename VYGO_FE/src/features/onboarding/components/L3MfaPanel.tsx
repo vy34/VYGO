@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../../shared/api/client'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -40,6 +41,6 @@ export default function L3MfaPanel({ onStatus }: { onStatus: (status: L3MfaStatu
       {status?.enabled && <p><button type="button" disabled={busy || !password || !code} onClick={() => { if (window.confirm(vi ? 'Đổi khóa Authenticator sẽ đăng xuất các phiên khác. Bạn cần hoàn tất thiết lập khóa mới để tiếp tục thẩm định.' : 'Changing the authenticator key signs out other sessions. You must finish setting up the new key before reviewing applications.')) void submit('rotate') }}>{vi ? 'Đổi / khôi phục ứng dụng Authenticator' : 'Change / recover authenticator app'}</button></p>}
     </form>}
     {codes.length > 0 && <div role="status"><p>{vi ? 'Lưu các mã này ở nơi an toàn. Mỗi mã dùng một lần; các mã khôi phục cũ đã hết hiệu lực.' : 'Store these codes securely. Each works once; previous recovery codes are now invalid.'}</p><pre className="l3-secret">{codes.join('\n')}</pre><button onClick={() => setCodes([])}>{vi ? 'Đã lưu, ẩn mã' : 'Saved, hide codes'}</button></div>}
-    {error && <p role="alert">{error} <button type="button" disabled={busy} onClick={() => { setError(''); setAttempt(v => v + 1) }}>{vi ? 'Tải lại trạng thái' : 'Refresh status'}</button></p>}
+    {error && <ToastNotice variant="error">{error} <button type="button" disabled={busy} onClick={() => { setError(''); setAttempt(v => v + 1) }}>{vi ? 'Tải lại trạng thái' : 'Refresh status'}</button></ToastNotice>}
   </section>
 }

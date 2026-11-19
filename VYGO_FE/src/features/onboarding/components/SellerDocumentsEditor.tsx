@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -127,15 +128,15 @@ export default function SellerDocumentsEditor({ user, onClose, onSubmitted }: {
     <section className="seller-panel seller-verification-panel" aria-labelledby="verification-editor-title">
       <div className="seller-panel-heading"><h2 id="verification-editor-title" tabIndex={-1} ref={heading}>{vi ? 'Cập nhật giấy tờ' : 'Update documents'}</h2><button className="verification-editor-close" type="button" disabled={closingDisabled} onClick={onClose} aria-label={vi ? 'Đóng form' : 'Close form'}><OverviewIcon name="close" size={20} /></button></div>
       <OnboardingSaveStatus {...remoteSave} />
-      {storageError && <p className="seller-warning" role="status">{copy.storageError}</p>}
-      {error && <p className="onboarding-submit-error" role="alert">{error}</p>}
+      {storageError && <ToastNotice variant="warning">{copy.storageError}</ToastNotice>}
+      {error && <ToastNotice variant="error">{error}</ToastNotice>}
       <form onSubmit={event => { void submit(event) }} noValidate>
         <fieldset disabled={busy} className="onboarding-form-fields">
           <SellerDocumentsFields user={user} draft={draft} errors={errors} onChange={change} onStorageError={() => setStorageError(true)} busy={busy} />
           <section className="verification-submit-selection" aria-labelledby="verification-submit-selection-title">
             <h3 id="verification-submit-selection-title">{vi ? 'Nội dung gửi lần này' : 'Documents to submit'}</h3>
             {caseState === 'loading' && <p role="status">{vi ? 'Đang tải trạng thái hồ sơ…' : 'Loading submission statuses…'}</p>}
-            {caseState === 'error' && <p role="alert">{vi ? 'Chưa tải được trạng thái hồ sơ.' : 'Could not load submission statuses.'} <button type="button" className="seller-text-button" onClick={() => { setCaseState('loading'); setCaseAttempt(value => value + 1) }}>{vi ? 'Thử lại' : 'Retry'}</button></p>}
+            {caseState === 'error' && <ToastNotice variant="error">{vi ? 'Chưa tải được trạng thái hồ sơ.' : 'Could not load submission statuses.'} <button type="button" className="seller-text-button" onClick={() => { setCaseState('loading'); setCaseAttempt(value => value + 1) }}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
             {caseState === 'ready' && <>
               <p>{legalChanged ? (vi ? 'Giấy tờ pháp lý mới sẽ được gửi xét duyệt.' : 'New legal documents will be submitted for review.') : (vi ? 'Giữ nguyên hồ sơ pháp lý đã gửi.' : 'Your existing legal submission is preserved.')}</p>
               {draft.certificates.map(certificate => {

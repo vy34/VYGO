@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { SalesDoc } from '../api/salesApi'
@@ -64,7 +65,7 @@ export default function QuotationChat({ doc, vi, onChange }: { doc: SalesDoc; vi
         return <article key={`${message.createdAt}-${index}`} className={`quotation-chat-message${own ? ' is-own' : ''}`}><div className="quotation-chat-meta"><strong>{buyer ? doc.buyerName : doc.sellerName}</strong><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString(vi ? 'vi-VN' : 'en-GB', { hour12: false })}</time></div><p>{message.message}</p></article>
       }) : <p className="quotation-chat-empty">{canChat ? (vi ? 'Chưa có tin nhắn. Bắt đầu trao đổi với đối tác tại đây.' : 'No messages yet. Start a conversation with your counterparty here.') : (vi ? 'Gửi báo giá cho khách hàng để bắt đầu trao đổi.' : 'Send the quotation to start a conversation.')}</p>}
     </div>
-    {error && <div className="sales-error" role="alert">{error}</div>}
+    {error && <ToastNotice variant="error">{error}</ToastNotice>}
     <div className="quotation-chat-compose"><label htmlFor="quotation-chat-message">{vi ? 'Tin nhắn' : 'Message'}</label><textarea id="quotation-chat-message" data-field-size="text" value={text} disabled={!canChat || sending} maxLength={3000} placeholder={vi ? 'Nhập tin nhắn cho đối tác…' : 'Write a message to your counterparty…'} onChange={event => setText(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send() } }} /><div><span>{text.length}/3000</span><button type="button" data-tone="primary" disabled={!canChat || sending || !text.trim()} onClick={() => { void send() }}>{sending ? (vi ? 'Đang gửi…' : 'Sending…') : (vi ? 'Gửi tin nhắn' : 'Send message')}</button></div></div>
   </section>
 }

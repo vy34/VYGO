@@ -8,7 +8,7 @@ using VYGO.Api.Shared.Persistence;
 
 namespace VYGO.Api.Features.Suppliers.Services;
 
-public sealed class SupplierService(VygoDbContext db, TimeProvider clock, VYGO.Api.Features.Onboarding.Contracts.IOnboardingService onboarding, VYGO.Api.Features.Catalog.Contracts.ICatalogImageProcessor images,
+public sealed partial class SupplierService(VygoDbContext db, TimeProvider clock, VYGO.Api.Features.Onboarding.Contracts.IOnboardingService onboarding, VYGO.Api.Features.Catalog.Contracts.ICatalogImageProcessor images,
     VYGO.Api.Features.Catalog.Contracts.IProductExperienceService assets) : ISupplierService
 {
     private IQueryable<SellerProfile> PublicProfiles => db.SellerProfiles.AsNoTracking().Where(x => x.Status == SellerProfileStatus.Published);
@@ -81,6 +81,7 @@ public sealed class SupplierService(VygoDbContext db, TimeProvider clock, VYGO.A
         return profile is null ? null : ToPublic(profile) with
         {
             Certificates = await CertificatesAsync(profile, cancellationToken),
+            TrustReport = await BuildTrustReport(profile, cancellationToken),
             Activity = await ActivityAsync(id, cancellationToken)
         };
     }

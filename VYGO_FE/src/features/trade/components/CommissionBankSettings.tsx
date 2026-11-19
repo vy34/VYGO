@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { commissionPaymentsApi } from '../api/commissionPaymentsApi'
 import type { CommissionBank } from '../api/commissionPaymentsApi'
@@ -21,7 +22,7 @@ function BankForm({ currency, vi }: { currency: string; vi: boolean }) {
     void commissionPaymentsApi.saveBank(currency, draft, bank?.version ?? '').then(value => { setBank(value); setSaved(true) }).catch(reason => setError(salesError(reason, vi))).finally(() => setBusy(false))
   }}>
     {loading && <p role="status">{vi ? 'Đang tải tài khoản…' : 'Loading account…'}</p>}
-    {error && <p role="alert" className="sales-error">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></p>}
+    {error && <ToastNotice variant="error">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></ToastNotice>}
     <fieldset disabled={loading || busy} className="sales-fieldset">
       {(['bankName', 'accountNumber', 'accountHolder'] as const).map(key => <label data-field-size={key === 'accountNumber' ? 'code' : 'text'} key={key}>
         <span>{key === 'bankName' ? (vi ? 'Ngân hàng' : 'Bank') : key === 'accountNumber' ? (vi ? 'Số tài khoản' : 'Account number') : (vi ? 'Chủ tài khoản' : 'Account holder')}</span>
@@ -29,7 +30,7 @@ function BankForm({ currency, vi }: { currency: string; vi: boolean }) {
       </label>)}
       <button type="submit" data-tone="primary">{busy ? (vi ? 'Đang lưu…' : 'Saving…') : (vi ? 'Lưu' : 'Save')}</button>
     </fieldset>
-    {saved && <p role="status">{vi ? 'Đã lưu tài khoản.' : 'Account saved.'}</p>}
+    {saved && <ToastNotice variant="success">{vi ? 'Đã lưu tài khoản.' : 'Account saved.'}</ToastNotice>}
   </form>
 }
 export default function CommissionBankSettings({ vi }: { vi: boolean }) {

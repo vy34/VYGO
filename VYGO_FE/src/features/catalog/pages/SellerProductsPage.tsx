@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useRef } from 'react'
@@ -114,8 +115,8 @@ export default function SellerProductsPage() {
         <button type="button" disabled={state !== 'ready' || !result || result.page <= 1} onClick={() => changePage((result?.page ?? 1) - 1)}>{locale === 'vi' ? 'Trước' : 'Previous'}</button>
         <button type="button" disabled={state !== 'ready' || !result || result.page >= result.totalPages} onClick={() => changePage((result?.page ?? 1) + 1)}>{locale === 'vi' ? 'Sau' : 'Next'}</button>
       </div>
-      {notice && <p className="profile-save-success" role="status"><OverviewIcon name="check" size={18} />{t[notice]}</p>}
-      {actionError && <div className="error-banner" role="alert">{catalogError(t, actionError)}{actionError === 'PRODUCT_CHANGED' && <button className="text-link" onClick={() => { setActionError(undefined); reload() }}>{t.loadLatest}</button>}{actionError === 'STOREFRONT_NOT_PUBLISHED' && <Link to="/seller/profile">{t.profileLink} →</Link>}</div>}
+      {notice && <ToastNotice variant="success"><OverviewIcon name="check" size={18} />{t[notice]}</ToastNotice>}
+      {actionError && <ToastNotice variant="error">{catalogError(t, actionError)}{actionError === 'PRODUCT_CHANGED' && <button className="text-link" onClick={() => { setActionError(undefined); reload() }}>{t.loadLatest}</button>}{actionError === 'STOREFRONT_NOT_PUBLISHED' && <Link to="/seller/profile">{t.profileLink} →</Link>}</ToastNotice>}
       {state === 'loading' && <div className="page-message" role="status">{t.loading}</div>}
       {state === 'ready' && result && result.items.length === 0 && <div className="directory-empty"><OverviewIcon name="sprout" size={45} /><h2>{params.has('status') || columnFilters.some(column => params.has(column.key)) ? t.empty : t.ownEmpty}</h2><p>{t.ownEmptyText}</p>{params.has('status') || columnFilters.some(column => params.has(column.key)) ? <button className="button" onClick={() => setParams({})}>{t.clear}</button> : <button className="button" disabled={locked} onClick={() => setEditor({ item: null })}>{locale === 'vi' ? 'Mới' : 'New'}</button>}</div>}
     </>}

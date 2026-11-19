@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
@@ -52,7 +53,7 @@ export default function StorefrontPhotoDialog({ initial, vi, onSave, onClose }: 
         <p id={`${id}-hint`} className="sp-photo-dialog-hint">{vi ? 'JPG, PNG, WebP · Tối đa 5 MB/ảnh.' : 'JPG, PNG, WebP · Up to 5 MB per image.'}</p>
       </div>
       {busy && <p role="status">{vi ? 'Đang xử lý ảnh…' : 'Processing image…'}</p>}
-      {error && <p className="sp-photo-dialog-error" role="alert">{error}</p>}
+      {error && <ToastNotice variant="error">{error}</ToastNotice>}
       <div className="seller-field" data-field-size="text"><label htmlFor={`${id}-caption`}>{vi ? 'Chú thích' : 'Caption'}</label><input id={`${id}-caption`} value={photo.caption} maxLength={200} onChange={event => setPhoto({ ...photo, caption: event.target.value })} /></div>
       <div className="seller-field" data-field-size="short"><label htmlFor={`${id}-date`}>{vi ? 'Ngày chụp' : 'Date taken'}</label><LocalizedDateInput id={`${id}-date`} max={new Date().toISOString().slice(0, 10)} value={photo.takenOn ?? ''} onChange={value => setPhoto({ ...photo, takenOn: value || null })} /></div>
       <footer><button type="submit" className="seller-primary" disabled={busy || !!error || !photo.dataUrl}>{vi ? 'Lưu' : 'Save'}</button><button type="button" className="seller-secondary" onClick={onClose}>{vi ? 'Hủy' : 'Cancel'}</button></footer>

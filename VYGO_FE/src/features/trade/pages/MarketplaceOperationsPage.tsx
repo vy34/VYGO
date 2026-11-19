@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import '../../../shared/styles/page-titles.css'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../auth/providers/AuthProvider'
@@ -39,7 +40,7 @@ export default function MarketplaceOperationsPage() {
       <button type="button" aria-pressed={tab === 'statements'} onClick={() => setTab('statements')}>{vi ? 'Đối soát theo kỳ' : 'Statements'}</button>
       {admin && <button type="button" aria-pressed={tab === 'bank'} onClick={() => setTab('bank')}>{vi ? 'Tài khoản nhận phí' : 'Receiving account'}</button>}
     </nav>
-    {error && <p className="sales-error" role="alert">{error}</p>}
+    {error && <ToastNotice variant="error">{error}</ToastNotice>}
     {admin && tab === 'bank' && <CommissionBankSettings vi={vi} />}
     {admin && (tab === 'policies' || tab === 'statements') && <div className="commission-seller-filter">
       <label htmlFor="commission-seller">{vi ? 'Người bán' : 'Seller'}</label>

@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
@@ -24,7 +25,7 @@ import { completeOnboarding, onboardingError, saveRemoteDraft, useOnboardingSave
 const companyFields = ['companyName', 'country', 'region', 'companySize', 'businessType', 'website', 'contactName', 'contactEmail', 'phone', 'taxId', 'registrationNumber', 'businessAddress'] as const
 const sourcingFields = ['category', 'productEmailOptIn', 'specifications', 'quantity', 'frequency', 'destination', 'incoterm', 'budget', 'currency', 'paymentTerms', 'packaging', 'sampleRequirements', 'recipientName', 'recipientPhone', 'deliveryAddress', 'postalCode'] as const
 const criteriaFields = ['verificationLevel', 'certificates', 'factoryAudit', 'traceability', 'otherCriteria'] as const
-const requiredFields = ['companyName', 'country', 'contactName', 'contactEmail', 'category', 'quantity', 'frequency', 'verificationLevel']
+const requiredFields = ['companyName', 'country', 'contactName', 'contactEmail', 'category', 'verificationLevel']
 type StringField = Exclude<keyof BuyerProfile, 'categories' | 'certificates' | 'factoryAudit' | 'traceability' | 'productEmailOptIn'>
 type ChoiceField = keyof typeof onboardingMessages.vi.choices
 
@@ -131,7 +132,7 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
         catch { invalid.website = 'invalidUrl' }
       }
     }
-    if (index === 1 && (!Number.isFinite(Number(profile.quantity)) || Number(profile.quantity) <= 0 || Number(profile.quantity) > 1_000_000_000)) invalid.quantity = 'invalidQuantity'
+    if (index === 1 && profile.quantity.trim() && (!Number.isFinite(Number(profile.quantity)) || Number(profile.quantity) <= 0 || Number(profile.quantity) > 1_000_000_000)) invalid.quantity = 'invalidQuantity'
     if (index === 1 && !copy.choices.unit.some(([value]) => value === profile.unit)) invalid.unit = 'required'
     if (index === 2 && !['0', '1', '2', '3'].includes(profile.verificationLevel)) invalid.verificationLevel = 'required'
     return invalid
@@ -167,7 +168,7 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
       await completeOnboarding(user.id, 'Buyer', { profile, step: 3, completed: false }, undefined,
         !saved.completed || emailChanged.current ? { enabled: profile.productEmailOptIn, locale } : undefined)
       saveBuyerOnboarding(user, { profile, step: 3, completed: true })
-      void navigate(next, { replace: true, state: { onboardingComplete: 'Buyer' } })
+      void navigate('/buyer/matching', { replace: true, state: { onboardingComplete: 'Buyer' } })
     } catch (error) { setSubmitError(onboardingError(error, locale === 'vi')) }
     finally { setBusy(false) }
   }
@@ -189,7 +190,7 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
   function select(key: ChoiceField, full = false) {
     return <div className={`buyer-field${full ? ' buyer-full' : ''}`} data-field-size="standard">
       {label(key)}<select id={`buyer-${key}`} name={key} value={profile[key]} required={requiredFields.includes(key)} onChange={event => update(key, event.target.value)} {...accessibility(key)}>
-        {copy.choices[key].map(([value, text]) => <option key={value} value={value} disabled={!value}>{text}</option>)}
+        {copy.choices[key].map(([value, text]) => <option key={value} value={value} disabled={!value && key !== 'frequency'}>{text}</option>)}
       </select>{fieldError(key)}
     </div>
   }
@@ -229,8 +230,8 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
           {step > 0 && <p>{copy.descriptions[step]}</p>}
         </div>
         <OnboardingSaveStatus {...remoteSave} />
-        {submitError && <p className="onboarding-submit-error" role="alert">{submitError}</p>}
-        {storageError && <p className="buyer-warning" role="status">{copy.storageError}</p>}
+        {submitError && <ToastNotice variant="error">{submitError}</ToastNotice>}
+        {storageError && <ToastNotice variant="warning">{copy.storageError}</ToastNotice>}
         <form onSubmit={event => { void submit(event) }} noValidate><fieldset disabled={busy} className="onboarding-form-fields">
           {step === 0 && <div className="buyer-form-grid">
             {input('companyName', 'text', true)}
@@ -259,11 +260,11 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
                 <span>{locale === 'vi' ? 'Tôi đồng ý nhận email giới thiệu nông sản mới phù hợp với nhu cầu.' : 'I agree to receive emails about new products matching my sourcing needs.'}</span>
               </label>
               <p id="buyer-product-email-hint">{locale === 'vi' ? 'Nhận bản tin tại email tài khoản: ' : 'Receive updates at your account email: '}<strong>{user.email}</strong>. {locale === 'vi' ? 'Tối đa một bản tổng hợp mỗi ngày. Bạn có thể bỏ chọn tại đây hoặc hủy đăng ký trong email.' : 'At most one digest per day. You can uncheck this option here or unsubscribe in any email.'}</p>
-              {emailLoadError && <p role="alert">{locale === 'vi' ? 'Chưa tải được lựa chọn nhận email.' : 'Could not load your email preference.'} <button type="button" onClick={() => { setEmailLoadError(false); setEmailAttempt(value => value + 1) }}>{locale === 'vi' ? 'Thử lại' : 'Retry'}</button></p>}
+              {emailLoadError && <ToastNotice variant="error">{locale === 'vi' ? 'Chưa tải được lựa chọn nhận email.' : 'Could not load your email preference.'} <button type="button" onClick={() => { setEmailLoadError(false); setEmailAttempt(value => value + 1) }}>{locale === 'vi' ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
             </div>
             {textarea('specifications')}
             <div className="buyer-field" data-field-size="standard">{label('quantity')}<div className="buyer-quantity">
-              <input id="buyer-quantity" name="quantity" type="number" inputMode="decimal" min="0.001" max="1000000000" step="any" required value={profile.quantity} onChange={event => update('quantity', event.target.value)} {...accessibility('quantity')} />
+              <input id="buyer-quantity" name="quantity" type="number" inputMode="decimal" min="0.001" max="1000000000" step="any" value={profile.quantity} onChange={event => update('quantity', event.target.value)} {...accessibility('quantity')} />
               <select id="buyer-unit" name="unit" aria-label={copy.unit} value={profile.unit} onChange={event => update('unit', event.target.value)} {...accessibility('unit')}>{copy.choices.unit.map(([code, text]) => <option key={code} value={code}>{text}</option>)}</select>
             </div>{fieldError('quantity')}{fieldError('unit')}</div>
             {select('frequency')}{input('destination')}{select('incoterm')}{input('budget', 'text', true)}

@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -212,10 +213,10 @@ export default function SellerProfilePage() {
       </div>
 
     </div>
-    {mediaError && <p className="error-banner" role="alert">{mediaError}</p>}
-    {avatarError && <p className="error-banner" role="alert">{avatarError}</p>}
-    {saved && <p className="profile-save-success" role="status"><OverviewIcon name="check" size={18} />{t.saved}</p>}
-    {failure && <div className="error-banner" role="alert">{failure === 'NETWORK_ERROR' ? t.errorText : errorText(failure)}{['PROFILE_CHANGED', 'PROFILE_EXISTS', 'VERSION_REQUIRED'].includes(failure) && <button type="button" className="text-link" onClick={() => setAttempt(value => value + 1)}>{t.loadLatest}</button>}</div>}
+    {mediaError && <ToastNotice variant="error">{mediaError}</ToastNotice>}
+    {avatarError && <ToastNotice variant="error">{avatarError}</ToastNotice>}
+    {saved && <ToastNotice variant="success"><OverviewIcon name="check" size={18} />{t.saved}</ToastNotice>}
+    {failure && <ToastNotice variant="error">{failure === 'NETWORK_ERROR' ? t.errorText : errorText(failure)}{['PROFILE_CHANGED', 'PROFILE_EXISTS', 'VERSION_REQUIRED'].includes(failure) && <button type="button" className="text-link" onClick={() => setAttempt(value => value + 1)}>{t.loadLatest}</button>}</ToastNotice>}
     {own?.status === 'Suspended' && <p className="error-banner" role="status">{t.PROFILE_SUSPENDED}</p>}
     <div className="sp-layout"><form id="storefront-form" className="profile-editor-form" onSubmit={event => { void submit(event) }} noValidate>
       <div className="sp-panel-navigation" role="group" aria-label={vi ? 'Nhóm thông tin gian hàng' : 'Storefront sections'}>{[{ id: 3, label: vi ? 'Trang trí' : 'Design' }, { id: 0, label: vi ? 'Thông tin' : 'Identity' }, { id: 1, label: vi ? 'Câu chuyện' : 'Story' }, { id: 4, label: vi ? 'Cung ứng' : 'Supply' }, { id: 5, label: vi ? 'Chứng nhận' : 'Credentials' }, { id: 2, label: vi ? 'Hợp tác' : 'Trade' }].map(({ label, id: index }) => <button key={index} type="button" aria-pressed={activePanel === index} aria-controls={`sp-panel-${index}`} onClick={() => setActivePanel(index)}>{label}</button>)}</div>

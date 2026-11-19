@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import RfqFormDialog from './RfqFormDialog'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
@@ -68,7 +69,7 @@ export default function OrderSourceDialog({ vi, seller, targetKind = 'Order', on
       </div>
       {kind && <>
         <label className="order-source-search" data-field-size="standard"><span>{vi ? 'Tìm chứng từ' : 'Search documents'}</span><input type="search" value={search} maxLength={200} placeholder={vi ? 'Số chứng từ hoặc đối tác' : 'Document number or partner'} onChange={event => { setSearch(event.target.value); setPage(1) }} /></label>
-        {error ? <p className="sales-error" role="alert">{error}<button type="button" onClick={() => setRetry(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></p>
+        {error ? <ToastNotice variant="error">{error}<button type="button" onClick={() => setRetry(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>
           : !data ? <p role="status">{vi ? 'Đang tải chứng từ…' : 'Loading documents…'}</p>
             : <div className="order-source-table" aria-busy={loading}><table className="column-search-table" aria-label={vi ? 'Chọn chứng từ nguồn' : 'Choose a source document'}><thead><tr><th scope="col">{kind === 'Quotation' ? (vi ? 'Số báo giá' : 'Quotation number') : (vi ? 'Số hợp đồng' : 'Contract number')}</th><th scope="col">{seller ? (vi ? 'Bên mua' : 'Buyer') : (vi ? 'Nhà cung cấp' : 'Supplier')}</th><th scope="col">{vi ? 'Giá trị' : 'Amount'}</th><th scope="col" /></tr><tr className="table-column-filters"><td>{columnInput('number', vi ? 'Tìm số chứng từ' : 'Search document number')}</td><td>{columnInput('partner', vi ? 'Tìm đối tác' : 'Search partner')}</td><td /><td><button type="button" aria-label={vi ? 'Xóa bộ lọc' : 'Clear filters'} onClick={() => { setColumns({ number: '', partner: '' }); setSearch(''); setPage(1) }}><OverviewIcon name="close" size={15} /></button></td></tr></thead>
               <tbody>{choices.map(doc => <tr key={doc.id}><td>{doc.number}</td><td>{seller ? doc.buyerName : doc.sellerName}</td><td className="sales-number">{money(doc)}</td><td><button type="button" disabled={loading} aria-label={`${vi ? 'Chọn' : 'Select'} ${doc.number}`} onClick={() => select(doc)}>{vi ? 'Chọn' : 'Select'}<OverviewIcon name="arrow" size={14} /></button></td></tr>)}

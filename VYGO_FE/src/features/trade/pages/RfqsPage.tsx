@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -230,8 +231,8 @@ function RfqEditor({ initial, copy = false, amend = false, sellerId = '', produc
   const currentProducts = products.filter(p => form.kind !== 'Sample' || p.content?.samplesAvailable)
   const tabs = [['lines', vi ? 'Chi tiết' : 'Lines'], ['delivery', vi ? 'Thông tin giao hàng' : 'Delivery'], ['terms', vi ? 'Điều kiện & ghi chú' : 'Terms & notes'], ['files', vi ? 'Tệp đính kèm' : 'Attachments']]
   return <article ref={root} className={`sales-document rfq-document-editor${readOnly ? ' is-readonly' : ''}`}>
-    {error && <div className="sales-error" role="alert">{error}</div>}
-    {loadError && <div className="sales-error" role="alert">{loadError}<button type="button" onClick={() => setLoadAttempt(a => a + 1)}>{vi ? 'Thử lại dữ liệu nguồn' : 'Retry source data'}</button></div>}
+    {error && <ToastNotice variant="error">{error}</ToastNotice>}
+    {loadError && <ToastNotice variant="error">{loadError}<button type="button" onClick={() => setLoadAttempt(a => a + 1)}>{vi ? 'Thử lại dữ liệu nguồn' : 'Retry source data'}</button></ToastNotice>}
     <form noValidate onSubmit={e => { e.preventDefault(); if (!readOnly) void save() }}><fieldset disabled={busy || readOnly} className="sales-fieldset">
       <div className="sales-header-fields">
         <Field title={vi ? 'Bên mua' : 'Buyer'} size="text"><input value={(!readOnly && user ? readBuyerOnboarding(user).profile.companyName.trim() : '') || initial?.buyerName || user?.companyName || user?.displayName || ''} readOnly /></Field>
@@ -346,7 +347,7 @@ function RfqCreateForm({ onSaved, onCancel }: { onSaved: (value: Rfq) => void; o
   const [source, setSource] = useState<Rfq>(); const [error, setError] = useState(''); const copyId = p.get('copy')
   useEffect(() => { if (!copyId) return; const c = new AbortController(); void tradeApi.detail(copyId, c.signal).then(setSource).catch(e => { if (!c.signal.aborted) setError(tradeError(e, vi)) }); return () => c.abort() }, [copyId, vi])
   if (p.get('kind') === 'Sample' || source?.kind === 'Sample') return <section className="sales-page"><h1>{vi ? 'Ngừng tạo yêu cầu mẫu' : 'Sample requests retired'}</h1><p>{vi ? 'VYGO tập trung vào báo giá và đơn hàng. Bạn có thể nêu yêu cầu kiểm nghiệm/chất lượng trong RFQ.' : 'VYGO focuses on quotes and orders. Include testing and quality requirements in an RFQ.'}</p><Link to="/buyer/rfqs/new">{vi ? 'Lập RFQ' : 'Create RFQ'}</Link><Link to="/buyer/samples">{vi ? 'Xem lịch sử mẫu cũ' : 'Historical sample requests'}</Link></section>
-  return <>{error ? <p className="sales-error" role="alert">{error}</p> : copyId && !source ? <p role="status">{vi ? 'Đang lấy dữ liệu nguồn…' : 'Loading source…'}</p> : <RfqEditor key={`${p.get('seller')}-${p.get('product')}-${copyId}-${p.get('kind')}`} initial={source} copy={!!copyId} sellerId={p.get('seller') || ''} productId={p.get('product')} sample={p.get('kind') === 'Sample'} onSaved={onSaved} onCancel={onCancel} />}</>
+  return <>{error ? <ToastNotice variant="error">{error}</ToastNotice> : copyId && !source ? <p role="status">{vi ? 'Đang lấy dữ liệu nguồn…' : 'Loading source…'}</p> : <RfqEditor key={`${p.get('seller')}-${p.get('product')}-${copyId}-${p.get('kind')}`} initial={source} copy={!!copyId} sellerId={p.get('seller') || ''} productId={p.get('product')} sample={p.get('kind') === 'Sample'} onSaved={onSaved} onCancel={onCancel} />}</>
 }
 
 function RfqDocument({ value, onChanged, base }: { value: Rfq; onChanged: (r: Rfq) => void; base: string }) {
@@ -371,7 +372,7 @@ function RfqDocument({ value, onChanged, base }: { value: Rfq; onChanged: (r: Rf
   }
   if (editor) return <RfqEditor initial={value} amend={editor === 'amend'} onSaved={r => { setEditor(null); void navigate(`${base}/${r.id}`, { replace: true }); onChanged(r) }} onCancel={() => { setEditor(null); void navigate(`${base}/${value.id}`, { replace: true }) }} />
   return <>
-    {closeError && <p className="sales-error" role="alert">{closeError}</p>}
+    {closeError && <ToastNotice variant="error">{closeError}</ToastNotice>}
     {value.kind !== 'Sample' && <p className="sales-notice">{quotationProgress(value, vi)}{value.quotationId && <> · <Link to={`/${value.isBuyer ? 'buyer' : 'seller'}/sales/${value.quotationId}`}>{vi ? 'Xem báo giá' : 'View quotation'}</Link></>}</p>}
     {confirmClose && <ConfirmDialog title={vi ? 'Ngừng nhận báo giá?' : 'Stop receiving quotations?'}
       message={vi ? 'Nhà cung cấp sẽ không thể gửi báo giá mới hoặc bản điều chỉnh. Báo giá đã gửi còn hiệu lực vẫn có thể được lựa chọn.' : 'The supplier will no longer be able to send quotations or revisions. Existing valid quotations can still be selected.'}
@@ -477,8 +478,8 @@ export default function RfqsPage({ workspace = false, samples = false, creating 
         </footer>
       </form>
     </dialog>
-    {error && <div className="sales-error" role="alert">{error}<button type="button" onClick={() => setAttempt(a => a + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></div>}
-    {printError && <div className="sales-error" role="alert">{printError}</div>}
+    {error && <ToastNotice variant="error">{error}<button type="button" onClick={() => setAttempt(a => a + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
+    {printError && <ToastNotice variant="error">{printError}</ToastNotice>}
     <section className="sales-register"><div className="sales-toolbar">{!seller && !samples && <Link to="/buyer/rfqs/new" data-tone="primary"><OverviewIcon name="plus" size={16} />{vi ? 'Mới' : 'New'}</Link>}<button type="button" disabled={!chosen} onClick={() => { if (chosen) void navigate(`${base}/${chosen.id}`) }}><OverviewIcon name="eye" size={16} />{vi ? 'Xem' : 'View'}</button>{seller && !samples && <button type="button" disabled={!canCreateQuotation} onClick={() => { if (chosen && canCreateQuotation) void navigate(`/seller/sales?rfq=${encodeURIComponent(chosen.id)}`) }}><OverviewIcon name="document" size={16} />{vi ? 'Lập báo giá' : 'Create quotation'}</button>}{!seller && !samples && <><button type="button" disabled={!chosen || chosen.status !== 'Draft'} onClick={() => { if (chosen) void navigate(`${base}/${chosen.id}?edit=1`) }}><OverviewIcon name="edit" size={16} />{vi ? 'Sửa' : 'Edit'}</button><button type="button" disabled={!chosen} onClick={() => { if (chosen) void navigate(`/buyer/rfqs/new?copy=${chosen.id}`) }}><OverviewIcon name="document" size={16} />{vi ? 'Chép dữ liệu' : 'Copy'}</button></>}<button type="button" disabled={!chosen} onClick={printSelected}><OverviewIcon name="print" size={16} />{vi ? 'In' : 'Print'}</button><button type="button" aria-haspopup="dialog" onClick={() => { setSearchDraft({ ...dates, status }); setSearchFormKey(value => value + 1); searchDialog.current?.showModal() }}><OverviewIcon name="search" size={16} />{vi ? 'Tìm' : 'Search'}</button><ListCount total={list?.totalCount} shown={list?.items.length} /><button type="button" onClick={() => setAttempt(a => a + 1)}><OverviewIcon name="refresh" size={16} />{vi ? 'Tải lại' : 'Reload'}</button></div>
       {list && <>
         <div className="sales-grid" aria-busy={loading}>
@@ -527,7 +528,7 @@ export default function RfqsPage({ workspace = false, samples = false, creating 
     {(creating || id) && <RfqFormDialog title={creating ? (vi ? 'Thêm yêu cầu báo giá' : 'New quotation request') : (vi ? 'Yêu cầu báo giá' : 'Quotation request')} onClose={() => { void navigate(base) }}>
       {creating ? <RfqCreateForm onSaved={value => { setDetail(value); setAttempt(current => current + 1); void navigate(`${base}/${value.id}`, { replace: true }) }} onCancel={() => { void navigate(base) }} />
         : detail && detail.id === id ? <RfqDocument key={`${detail.id}-${detail.version}`} value={detail} onChanged={value => { setDetail(value); setAttempt(current => current + 1) }} base={paths(seller, detail.kind === 'Sample')} />
-          : detailError ? <div className="sales-error" role="alert">{detailError}<button type="button" onClick={() => setAttempt(current => current + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></div>
+          : detailError ? <ToastNotice variant="error">{detailError}<button type="button" onClick={() => setAttempt(current => current + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>
             : <p className="rfq-loading" role="status">{vi ? 'Đang tải phiếu…' : 'Loading request…'}</p>}
     </RfqFormDialog>}
     {!error && !list && <p className="rfq-loading" role="status">{vi ? 'Đang tải chứng từ…' : 'Loading documents…'}</p>}

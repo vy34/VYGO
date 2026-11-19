@@ -3,7 +3,15 @@ import type { StorefrontContent, StorefrontCertificate } from '../model/storefro
 
 export type SupplierTag = { code: string; nameVi: string; nameEn: string }
 export type SellerType = 'Farmer' | 'Cooperative' | 'Company'
+export type PublicVerificationCheck = {
+  kind: 'LegalIdentity' | 'Certificate' | 'TradeReference'; name: string; level: number
+  subjectName: string; scope: string | null; reviewedAt: string | null; validUntil: string | null
+  method: 'AdminReview' | 'SourceCrossCheck' | 'TwoPersonReview'
+  issuer: string | null; certificateNumber: string | null; facilityAddress: string | null
+}
+export type SupplierTrustReport = { supplierId: string; supplierName: string; level: number; generatedAt: string; checks: PublicVerificationCheck[]; selfDeclaredFields: string[] }
 export type Supplier = {
+  trustReport?: SupplierTrustReport | null
   activity?: { recentInquiryCount: number; completedCount: number; recentCompletions: string[]; customers?: { name: string; avatarDataUrl?: string | null; completedCount: number; lastCompletedAt: string }[] } | null
   storefront?: StorefrontContent | null; certificates?: StorefrontCertificate[] | null
   avatarDataUrl?: string | null
@@ -30,6 +38,7 @@ export const suppliersApi = {
   list: (query: string, signal?: AbortSignal) => request<SupplierPage>(`/api/v1/suppliers?${query}`, { auth: false, signal }),
   filters: (signal?: AbortSignal) => request<SupplierFilters>('/api/v1/suppliers/filters', { auth: false, signal }),
   detail: (id: string, signal?: AbortSignal) => request<Supplier>(`/api/v1/suppliers/${encodeURIComponent(id)}`, { auth: false, signal }),
+  trustReport: (id: string, signal?: AbortSignal) => request<SupplierTrustReport>(`/api/v1/suppliers/${encodeURIComponent(id)}/trust-report`, { auth: false, signal }),
   translate: (id: string, signal: AbortSignal) => request<Supplier>(`/api/v1/suppliers/${encodeURIComponent(id)}/translation`, { auth: false, signal }),
   own: (signal?: AbortSignal) => request<OwnProfile>('/api/v1/seller/profile', { signal }),
   save: (body: SaveProfile, exists: boolean) => request<OwnProfile>('/api/v1/seller/profile', { method: exists ? 'PUT' : 'POST', body, signal: AbortSignal.timeout(120_000) }),

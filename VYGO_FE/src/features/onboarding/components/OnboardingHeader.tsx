@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
@@ -42,6 +43,6 @@ export default function OnboardingHeader({ role, beforeLogout, disabled = false 
         </nav>
       </div>
     </div>
-    {error && <p className="onboarding-header-error" role="alert">{locale === 'vi' ? 'Chưa lưu được hồ sơ hoặc đăng xuất. Dữ liệu vẫn còn trên trang; vui lòng thử lại.' : 'Could not save or sign out. Your form is preserved; please retry.'}</p>}
+    {error && <ToastNotice variant="error">{locale === 'vi' ? 'Chưa lưu được hồ sơ hoặc đăng xuất. Dữ liệu vẫn còn trên trang; vui lòng thử lại.' : 'Could not save or sign out. Your form is preserved; please retry.'}</ToastNotice>}
   </header>
 }

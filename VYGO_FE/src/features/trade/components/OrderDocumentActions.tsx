@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { actionLabel, salesApi, salesError } from '../api/salesApi'
@@ -52,6 +53,6 @@ export default function OrderDocumentActions({ doc, actions, base, vi, busy, onC
     {actions.filter(action => !stepActions.has(action) && !action.startsWith('Create:') && !['Hold', 'Close', 'Allocate'].includes(action))
       .map(action => <button type="button" key={action} data-tone={actionTone(action)} disabled={busy}
         onClick={() => onChoose(action)}>{actionLabel(action, vi, doc.kind)}</button>)}
-    {error && <span role="alert" className="sales-error">{error} <button type="button" disabled={busy} onClick={() => setRetry(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></span>}
+    {error && <ToastNotice variant="error">{error} <button type="button" disabled={busy} onClick={() => setRetry(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
   </>
 }

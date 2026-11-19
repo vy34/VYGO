@@ -5,6 +5,8 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using VYGO.Api.Features.Auth.Contracts;
+using VYGO.Api.Features.Onboarding.Contracts;
+using VYGO.Api.Features.Onboarding.Models;
 using VYGO.Api.Features.Suppliers.Contracts;
 using VYGO.Api.Features.Suppliers.Models;
 using VYGO.Api.Shared.Persistence;
@@ -40,6 +42,84 @@ public sealed class SupplierTests(AuthApiFactory factory)
         MonthlyCapacityTons = 120.5m, Categories = categories ?? ["coffee"], Markets = markets ?? ["VN", "EU"],
         IsPublished = publish, ExpectedVersion = version, AvatarDataUrl = avatar, Storefront = storefront
     };
+
+    [Fact]
+    public async Task TrustReport_UsesReviewedConclusions_AndNeverPublishesPrivateEvidence()
+    {
+        var account = await Account(); using var client = account.Client;
+        var created = await client.PostAsJsonAsync("/api/v1/seller/profile", Profile(Unique()));
+        var saved = (await created.Content.ReadFromJsonAsync<SellerProfileResponse>())!;
+        var now = DateTimeOffset.UtcNow;
+        var checkedAt = now.AddDays(-2);
+        var approvedAt = now.AddDays(-1);
+        var until = now.AddDays(20);
+        var original = new AttachmentResponse("PRIVATE_ORIGINAL_ID", "PRIVATE_SCAN.pdf", 123, "application/pdf");
+        var proof = new AttachmentResponse("PRIVATE_EVIDENCE_ID", "PRIVATE_PROOF.pdf", 456, "application/pdf");
+        var review = new CertificateReviewEvidence(Guid.NewGuid(), "cert-1", original.Id, "PRIVATE_HASH", "Verified", "ManualSource",
+            "https://private-registry.test/PRIVATE_SOURCE", "PRIVATE_RECORD", "REVIEWED-123", "Reviewed issuer", "Reviewed legal entity",
+            "Reviewed processing plant A", "Coffee packing at plant A only", "Active", now.AddDays(30), false,
+            proof, "PRIVATE_EVIDENCE_HASH", "PRIVATE_ADMIN_NOTES", true, true, true, account.Session.User.Id, checkedAt,
+            new("Read", "PRIVATE_OCR_HASH", checkedAt, new Dictionary<string, string>(), "PRIVATE_OCR_TEXT"));
+        var snapshot = JsonSerializer.Serialize(new {
+            company = new { companyName = "Reviewed legal entity", contactEmail = "PRIVATE_CONTACT@example.test" },
+            license = original, certificates = new[] { new { id = "cert-1", name = "ISO 22000", scope = "SELLER_REQUESTED_SCOPE", file = original } },
+            reference = "PRIVATE_REFERENCE_CONTACT"
+        });
+        Guid certificateCaseId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var profile = await db.SellerProfiles.SingleAsync(x => x.Id == saved.Profile.Id);
+            profile.TrustLevel = 2; profile.VerifiedAt = approvedAt; profile.VerificationValidUntil = until;
+            var basic = new VerificationCase { OwnerId = account.Session.User.Id, SellerProfileId = profile.Id, RequestedLevel = 1,
+                Status = "Approved", SnapshotJson = snapshot, CreatedAt = now.AddDays(-5) };
+            basic.Decisions.Add(new() { Action = "Approve", ActorType = "Admin", CreatedAt = approvedAt, Reason = "PRIVATE_DECISION", SourceNotes = "PRIVATE_SOURCE_NOTES" });
+            var certificate = new VerificationCase { OwnerId = account.Session.User.Id, SellerProfileId = profile.Id, RequestedLevel = 2,
+                Status = "Approved", SnapshotJson = snapshot, CertificateReviewsJson = JsonSerializer.Serialize(new[] { review }), CreatedAt = now.AddDays(-4), ValidUntil = until };
+            certificate.Decisions.Add(new() { Action = "Approve", ActorType = "Admin", CreatedAt = approvedAt, Reason = "PRIVATE_DECISION", SourceNotes = "PRIVATE_SOURCE_NOTES" });
+            certificateCaseId = certificate.Id;
+            db.AddRange(basic, certificate);
+            await db.SaveChangesAsync();
+        }
+        using var guest = factory.NewClient();
+        var endpoint = $"/api/v1/suppliers/{saved.Profile.Id}/trust-report";
+        var response = await guest.GetAsync(endpoint);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("PRIVATE_", body); Assert.DoesNotContain("SELLER_REQUESTED_SCOPE", body);
+        var report = (await response.Content.ReadFromJsonAsync<SupplierTrustReport>())!;
+        Assert.Equal(2, report.Level);
+        Assert.Equal(approvedAt.ToUnixTimeSeconds(), Assert.Single(report.Checks, x => x.Kind == "LegalIdentity").ReviewedAt!.Value.ToUnixTimeSeconds());
+        var cert = Assert.Single(report.Checks, x => x.Kind == "Certificate");
+        Assert.Equal(review.Scope, cert.Scope); Assert.Equal(review.CompanyName, cert.SubjectName);
+        Assert.Equal(review.Address, cert.FacilityAddress); Assert.Equal(review.CheckedAt, cert.ReviewedAt);
+        Assert.Equal(until, cert.ValidUntil); Assert.Contains("Capacity", report.SelfDeclaredFields);
+        var detail = (await guest.GetFromJsonAsync<SupplierResponse>($"/api/v1/suppliers/{saved.Profile.Id}"))!;
+        Assert.Equal(report.Checks.Count, detail.TrustReport!.Checks.Count);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            await db.VerificationCases.Where(x => x.Id == certificateCaseId).ExecuteUpdateAsync(x => x.SetProperty(c => c.ValidUntil, now.AddMinutes(-1)));
+        }
+        var expired = (await guest.GetFromJsonAsync<SupplierTrustReport>(endpoint))!;
+        Assert.Equal(1, expired.Level); Assert.DoesNotContain(expired.Checks, x => x.Kind == "Certificate");
+        var own = (await client.GetFromJsonAsync<SellerProfileResponse>("/api/v1/seller/profile"))!;
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/v1/seller/profile", Profile(own.Profile.DisplayName, publish: false, version: own.Version))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync(endpoint)).StatusCode);
+    }
+
+    [Fact]
+    public async Task TrustReport_L0AndMissingProfilesDoNotInventVerification()
+    {
+        var account = await Account(); using var client = account.Client;
+        var created = await client.PostAsJsonAsync("/api/v1/seller/profile", Profile(Unique()));
+        var profile = (await created.Content.ReadFromJsonAsync<SellerProfileResponse>())!;
+        using var guest = factory.NewClient();
+        var report = (await guest.GetFromJsonAsync<SupplierTrustReport>($"/api/v1/suppliers/{profile.Profile.Id}/trust-report"))!;
+        Assert.Equal(0, report.Level); Assert.Empty(report.Checks);
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync($"/api/v1/suppliers/{Guid.NewGuid()}/trust-report")).StatusCode);
+    }
 
     [Fact]
     public async Task QualityReport_UploadedFileRequiresOwnershipAndPublishedReference()

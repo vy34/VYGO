@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -110,7 +111,7 @@ export default function ProductEditor({ initial, filters, onClose, onSave, onRel
   return createPortal(<dialog ref={dialog} className="catalog-editor" aria-labelledby="catalog-editor-title" aria-describedby="catalog-editor-intro" onCancel={e => { e.preventDefault(); close() }} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close() } }}>
     <header className="catalog-editor-heading"><span className="catalog-editor-icon"><OverviewIcon name="document" size={25} /></span><div><h2 id="catalog-editor-title">{initial ? copy.modalEdit : copy.modalTitle}</h2><p id="catalog-editor-intro">{copy.modalIntro}</p></div><button className="catalog-icon-button" type="button" aria-label={t.close} disabled={saving || uploading} onClick={close}><OverviewIcon name="close" size={21} /></button></header>
     <form onSubmit={event => { void submit(event) }} noValidate><div className="catalog-editor-scroll"><fieldset className="catalog-editor-fields" disabled={saving || uploading}>
-      {failure && <div className="error-banner" role="alert">{catalogError(t, failure)}{failure === 'PRODUCT_CHANGED' && <button className="text-link" type="button" onClick={onReload}>{t.loadLatest}</button>}</div>}
+      {failure && <ToastNotice variant="error">{catalogError(t, failure)}{failure === 'PRODUCT_CHANGED' && <button className="text-link" type="button" onClick={onReload}>{t.loadLatest}</button>}</ToastNotice>}
       {!initial && <div className="catalog-editor-suggestions"><strong>{copy.suggestions}</strong><div>{copy.suggestionNames.map((name, index) => <button type="button" className="catalog-secondary" key={name} onClick={() => {
         update('nameVi', sellerOnboardingMessages.vi.suggestionNames[index])
         update('nameEn', sellerOnboardingMessages.en.suggestionNames[index])

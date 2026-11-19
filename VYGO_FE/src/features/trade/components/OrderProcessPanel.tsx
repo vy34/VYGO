@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { actionLabel, salesApi, salesError } from '../api/salesApi'
@@ -20,7 +21,7 @@ export default function OrderProcessPanel({ doc, base, vi }: { doc: SalesDoc; ba
     .map(event => ({ ...event, number: document.number, id: document.id, kind: document.kind })))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   return <section className="sales-tab-content sales-flow order-process-tab">
-    {error && <p className="sales-error" role="alert">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></p>}
+    {error && <ToastNotice variant="error">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
     {!flow && !error && <p role="status">{vi ? 'Đang tải quá trình đơn hàng…' : 'Loading order progress…'}</p>}
     {flow && <>
       <section className="flow-evidence order-process" aria-label={vi ? 'Quá trình đơn hàng' : 'Order progress'}>

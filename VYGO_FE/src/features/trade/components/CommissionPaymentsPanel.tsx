@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { commissionPaymentsApi } from '../api/commissionPaymentsApi'
@@ -31,7 +32,7 @@ function SubmitPayment({ orderId, orderNumber, bank, outstanding, vi, onClose, o
       setBusy(true); setError('')
       void commissionPaymentsApi.submit(orderId, body).then(onSaved).catch(reason => setError(salesError(reason, vi))).finally(() => setBusy(false))
     }}>
-      {error && <p className="sales-error" role="alert">{error}</p>}
+      {error && <ToastNotice variant="error">{error}</ToastNotice>}
       <p>{vi ? 'Chuyển khoản vào tài khoản dưới đây, sau đó gửi minh chứng để VYGO đối soát.' : 'Transfer to the account below, then submit proof for VYGO to reconcile.'}</p>
       <div className="commission-transfer-details">
         <div className="commission-payment-fields">
@@ -146,7 +147,7 @@ export default function CommissionPaymentsPanel({ orderId, orderNumber, currency
     {orderId && <h3>{admin ? (vi ? 'Duyệt thanh toán hoa hồng' : 'Review commission payments') : (vi ? 'Thanh toán hoa hồng VYGO' : 'Pay VYGO commission')}</h3>}
     {!admin && !orderId && <p>{vi ? 'Chọn đơn trong bảng đối soát bên dưới để mở tab Hoa hồng VYGO và thanh toán, hoặc vào ' : 'Open an order from the statement below to pay its commission, or visit '}<Link to="/seller/sales">{vi ? 'Đơn bán' : 'Sales orders'}</Link>.</p>}
     {loading && orderId && <p role="status">{vi ? 'Đang tải thanh toán…' : 'Loading payments…'}</p>}
-    {error && <p className="sales-error" role="alert">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></p>}
+    {error && <ToastNotice variant="error">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></ToastNotice>}
     {!loading && !admin && orderId && outstanding > 0 && <>
       {pending ? <p role="status" className="commission-payment-pending"><OverviewIcon name="info" size={18} />{vi ? 'Đã gửi minh chứng · Đang chờ VYGO xác nhận nhận tiền.' : 'Proof submitted · Awaiting VYGO confirmation.'}</p> : bank
         ? <button type="button" data-tone="primary" disabled={busy || !!error} onClick={() => setOpen(true)}>{vi ? 'Thanh toán hoa hồng' : 'Pay commission'}</button>
@@ -177,7 +178,7 @@ export default function CommissionPaymentsPanel({ orderId, orderNumber, currency
     {open && bank && orderId && orderNumber && <SubmitPayment orderId={orderId} orderNumber={orderNumber} bank={bank} outstanding={outstanding} vi={vi} onClose={() => setOpen(false)} onSaved={changed} />}
     {viewedPayment && <SalesActionDialog modal label={vi ? 'Chi tiết thanh toán hoa hồng' : 'Commission payment details'} busy={busy} onClose={() => setViewedPayment(null)}>
       <div className="commission-payment-detail">
-        {error && <p className="sales-error" role="alert">{error}</p>}
+        {error && <ToastNotice variant="error">{error}</ToastNotice>}
         {paymentRecord(viewedPayment, true)}
       </div>
     </SalesActionDialog>}

@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { catalogApi, productName } from '../api/catalogApi'
@@ -50,7 +51,7 @@ export default function ProductDetailPage() {
     return () => controller.abort()
   }, [id, attempt])
   if (state === 'loading') return <div className="page-message" role="status">{t.loading}</div>
-  if (state !== 'ready' || !product) return <div className="page-message"><p role="alert">{state === 'missing' ? t.missing : t.error}</p><div className="catalog-actions">{state === 'error' && <button className="button" onClick={() => setAttempt(a => a + 1)}>{t.retry}</button>}<Link className="text-link" to="/products">{t.back}</Link></div></div>
+  if (state !== 'ready' || !product) return <div className="page-message"><ToastNotice variant="error">{state === 'missing' ? t.missing : t.error}</ToastNotice><div className="catalog-actions">{state === 'error' && <button className="button" onClick={() => setAttempt(a => a + 1)}>{t.retry}</button>}<Link className="text-link" to="/products">{t.back}</Link></div></div>
   const quantity = (n: number) => `${new Intl.NumberFormat(locale).format(n)} ${catalogUnit(t, product.unit)}`
   const c = product.content ?? emptyProductContent(); const contentCopy = productContentMessages[locale]
   const media = c.media.find(m => m.assetId === selectedMedia) ?? (!product.hasImage ? c.media[0] : undefined)

@@ -52,7 +52,13 @@ public sealed record SupplierResponse(Guid Id, string DisplayName, string Seller
     StorefrontContent? Storefront = null, IReadOnlyList<StorefrontCertificate>? Certificates = null)
 {
     public SupplierActivityResponse? Activity { get; init; }
+    public SupplierTrustReport? TrustReport { get; init; }
 }
+public sealed record SupplierTrustReport(Guid SupplierId, string SupplierName, int Level, DateTimeOffset GeneratedAt,
+    IReadOnlyList<PublicVerificationCheck> Checks, IReadOnlyList<string> SelfDeclaredFields);
+public sealed record PublicVerificationCheck(string Kind, string Name, int Level, string SubjectName, string? Scope,
+    DateTimeOffset? ReviewedAt, DateTimeOffset? ValidUntil, string Method,
+    string? Issuer = null, string? CertificateNumber = null, string? FacilityAddress = null);
 public sealed record SupplierActivityResponse(int RecentInquiryCount, int CompletedCount,
     IReadOnlyList<DateTimeOffset> RecentCompletions, IReadOnlyList<SupplierCustomerResponse> Customers);
 public sealed record SupplierCustomerResponse(string Name, int CompletedCount, DateTimeOffset LastCompletedAt)
@@ -79,6 +85,7 @@ public interface ISupplierService
     Task<SupplierPage> SearchAsync(SupplierQuery query, CancellationToken cancellationToken);
     Task<SupplierFilterOptions> FiltersAsync(CancellationToken cancellationToken);
     Task<SupplierResponse?> GetAsync(Guid id, CancellationToken cancellationToken);
+    Task<SupplierTrustReport?> TrustReportAsync(Guid id, CancellationToken cancellationToken);
     Task<VYGO.Api.Features.Catalog.Contracts.ProductAssetContent?> VideoAsync(Guid id, CancellationToken cancellationToken);
     Task<VYGO.Api.Features.Catalog.Contracts.ProductAssetContent?> ReportAsync(Guid id, Guid asset, CancellationToken cancellationToken);
     Task<SellerProfileResponse?> GetOwnAsync(Guid ownerId, CancellationToken cancellationToken);

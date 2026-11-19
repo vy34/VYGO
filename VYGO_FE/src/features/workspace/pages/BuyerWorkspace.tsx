@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
@@ -32,7 +33,7 @@ export default function BuyerWorkspace() {
   return <section className="seller-studio buyer-studio" aria-label={t.buyerWorkspace}>
     <WorkspaceNavigation role="Buyer" />
     <div className="ss-layout"><div className="ss-body">
-      {location.state?.onboardingComplete === 'Buyer' && <p className="ss-saved" role="status"><OverviewIcon name="check" size={17} />{locale === 'vi' ? 'Đã lưu hồ sơ mua hàng của bạn.' : 'Your sourcing profile has been saved.'}</p>}
+      {location.state?.onboardingComplete === 'Buyer' && <ToastNotice variant="success"><OverviewIcon name="check" size={17} />{locale === 'vi' ? 'Đã lưu hồ sơ mua hàng của bạn.' : 'Your sourcing profile has been saved.'}</ToastNotice>}
       <Outlet />
     </div></div>
   </section>
@@ -86,7 +87,7 @@ export function BuyerOverview() {
         <span className="ss-metric-open" aria-hidden="true"><OverviewIcon name="arrow" size={16} /></span>
       </Link>)}</div>
       {!summary && <p className="ss-loading" role="status">{vi ? 'Đang tải thông tin mua hàng…' : 'Loading your sourcing activity…'}</p>}
-      {summary?.failed && <div className="ss-load-error" role="alert"><span>{vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}</span><button onClick={() => setAttempt(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></div>}
+      {summary?.failed && <ToastNotice variant="error"><span>{vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}</span><button onClick={() => setAttempt(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
       <div className="ss-overview-bottom">
         <section className="ss-next" aria-labelledby="buyer-next-title"><div className="ss-next-top"><span className="ss-kicker">{vi ? 'MỘT BƯỚC NHỎ HÔM NAY' : 'YOUR NEXT SMALL STEP'}</span></div>
           <h2 id="buyer-next-title">{noMatches ? (vi ? 'Mở rộng lựa chọn nguồn cung' : 'Explore more sourcing options') : hasNeeds ? (vi ? 'Tìm nguồn cung cho kế hoạch của bạn' : 'Find suppliers for your next step') : (vi ? 'Bắt đầu từ nhu cầu của bạn' : 'Start with your sourcing needs')}</h2>

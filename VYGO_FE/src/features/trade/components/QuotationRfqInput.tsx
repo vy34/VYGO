@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { tradeApi, tradeError } from '../api/tradeApi'
 import type { RfqPage } from '../api/tradeApi'
@@ -29,6 +30,6 @@ export default function QuotationRfqInput({ vi, value, disabled, onSelect }: {
       {choices.map(rfq => <option value={rfq.id} key={rfq.id}>{rfq.number || rfq.id} · {rfq.buyerName} · {rfq.subject}</option>)}
     </select></label>
     {data && <div className="quotation-rfq-pagination"><span>{!choices.length ? (vi ? 'Không có RFQ có thể lập báo giá trên trang này.' : 'No eligible RFQs on this page.') : ''} {page} / {Math.max(1, data.totalPages)}</span><button type="button" disabled={disabled || page <= 1} onClick={() => setPage(current => current - 1)}>{vi ? 'Trước' : 'Previous'}</button><button type="button" disabled={disabled || page >= data.totalPages} onClick={() => setPage(current => current + 1)}>{vi ? 'Sau' : 'Next'}</button></div>}
-    {error && <div role="alert">{error}<button type="button" disabled={disabled} onClick={() => setRetry(current => current + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></div>}
+    {error && <ToastNotice variant="error">{error}<button type="button" disabled={disabled} onClick={() => setRetry(current => current + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
   </div>
 }

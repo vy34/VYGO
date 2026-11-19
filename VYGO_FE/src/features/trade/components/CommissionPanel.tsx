@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../../shared/api/client'
@@ -24,7 +25,7 @@ export default function CommissionPanel({ orderId, orderNumber, sellerId, admin 
   }
   const money = (n: number) => new Intl.NumberFormat(vi ? 'vi' : 'en', { style: 'currency', currency: fee?.currency ?? 'VND' }).format(n)
   return <section className="sales-tab-content commission-panel order-commission">
-    {error && <p role="alert" className="sales-error">{error}<button type="button" onClick={() => setRetry(x => x + 1)}>{vi ? 'Tải lại' : 'Refresh'}</button></p>}
+    {error && <ToastNotice variant="error">{error}<button type="button" onClick={() => setRetry(x => x + 1)}>{vi ? 'Tải lại' : 'Refresh'}</button></ToastNotice>}
     {!fee && !error && <p role="status">{vi ? 'Đang tải thông tin hoa hồng…' : 'Loading commission details…'}</p>}
     {fee && <>
       {completionRequired && <p className="commission-completion-notice" role="status">{vi ? 'Đơn hàng chưa hoàn tất. VYGO cần xác nhận đã thu đủ hoa hồng; gửi minh chứng thanh toán chưa phải là hoàn tất.' : 'This order is not completed. VYGO must confirm full receipt of commission; submitting proof does not complete the order.'}</p>}

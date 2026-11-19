@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -50,11 +51,11 @@ export default function FeeStatementsPanel({ seller, admin, vi, refreshKey = 0 }
     const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.map(r => r.map(escape).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = `VYGO-fee-${s.periodTo}-${s.id}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   return <section className="sales-tab-content commission-card commission-statements" aria-label={vi ? 'Đối soát theo kỳ' : 'Commission statements'} aria-busy={loading}>
-    {error && <p role="alert" className="sales-error">{error}<button onClick={() => setRetry(x => x + 1)}>{vi ? 'Tải lại' : 'Retry'}</button></p>}
+    {error && <ToastNotice variant="error">{error}<button onClick={() => setRetry(x => x + 1)}>{vi ? 'Tải lại' : 'Retry'}</button></ToastNotice>}
 
     {admin && createOpen && <SalesActionDialog modal label={vi ? 'Tạo đối soát' : 'Create statement'} busy={busy} onClose={() => setCreateOpen(false)}>
     <form className="statement-create-form" onSubmit={event => { event.preventDefault(); if (!busy) void create() }}>
-      {createError && <p className="sales-error" role="alert">{createError}</p>}
+      {createError && <ToastNotice variant="error">{createError}</ToastNotice>}
       <fieldset className="sales-fieldset" disabled={busy}>
       <label data-field-size="short"><span>{vi ? 'Từ ngày' : 'From'}</span><LocalizedDateInput id="statement-from" required dayFirst max={to || today} value={from} onChange={setFrom} /></label>
       <label data-field-size="short"><span>{vi ? 'Đến ngày' : 'Through'}</span><LocalizedDateInput id="statement-to" required dayFirst min={from} max={today} value={to} onChange={setTo} /></label>
@@ -106,7 +107,7 @@ export default function FeeStatementsPanel({ seller, admin, vi, refreshKey = 0 }
             <div><dt>{vi ? 'Hạn trả' : 'Due date'}</dt><dd>{displayDate(selectedStatement.dueOn)}</dd></div>
           </dl>
         </div>
-        {error && <p className="sales-error" role="alert">{error}</p>}
+        {error && <ToastNotice variant="error">{error}</ToastNotice>}
         <section className="sales-register">
           <div className="sales-toolbar">
             <button type="button" onClick={() => download(selectedStatement)}><OverviewIcon name="down" size={16} />{vi ? 'Xuất CSV' : 'Export CSV'}</button>

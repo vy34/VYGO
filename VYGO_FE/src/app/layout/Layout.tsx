@@ -1,3 +1,4 @@
+import ToastNotice from '../../shared/components/notifications/ToastNotice'
 import SupplierChatProvider from '../../features/trade/providers/SupplierChatProvider'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
@@ -121,7 +122,7 @@ export default function Layout() {
         </nav>
       </div>
     </header>
-    {logoutError && <div className="error-banner" role="alert">{t.connectionError}</div>}
+    {logoutError && <ToastNotice variant="error">{t.connectionError}</ToastNotice>}
     <main className="app-main" id="main-content"><Outlet /></main>
     {isPublicPage ? <OverviewFooter /> : <footer><span>© {new Date().getFullYear()} VYGO</span><span>{t.publicFooter}</span></footer>}
   </div></SupplierChatProvider>

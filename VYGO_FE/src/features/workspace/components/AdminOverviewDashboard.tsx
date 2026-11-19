@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
@@ -147,7 +148,7 @@ export default function AdminOverviewDashboard() {
         <div className="ad-hero-tools"><button className="ad-refresh" type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}><OverviewIcon name="refresh" size={16} />{vi ? 'Làm mới dữ liệu' : 'Refresh data'}</button><div className="ad-update" role="status">{loading ? unavailable : <><span />{vi ? 'Cập nhật lúc' : 'Updated at'} {updated?.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</>}</div></div>
       </header>
     </div>
-    {failed && <div className="ad-error" role="alert"><span>{vi ? 'Một số dữ liệu chưa tải được. Vui lòng thử lại.' : 'Some data could not be loaded. Please retry.'}</span><button onClick={() => setAttempt(value => value + 1)}>{t.retry}</button></div>}
+    {failed && <ToastNotice variant="error"><span>{vi ? 'Một số dữ liệu chưa tải được. Vui lòng thử lại.' : 'Some data could not be loaded. Please retry.'}</span><button onClick={() => setAttempt(value => value + 1)}>{t.retry}</button></ToastNotice>}
     <section id="ad-summary" className="ad-summary" aria-label={vi ? 'Chỉ số tổng quan' : 'Overview metrics'} aria-busy={loading}><div className="ad-summary-caption"><span>{vi ? 'HIỆU QUẢ VẬN HÀNH' : 'OPERATIONS AT A GLANCE'}</span><span>{vi ? 'Số liệu toàn bộ thời gian' : 'All-time figures'}</span></div><div className="ad-stats">
       {stats.map(stat => <Link className="ad-stat" key={stat.label} to={stat.to}>
       <div className="ad-stat-top"><span className="ad-stat-icon"><OverviewIcon name={stat.icon} size={20} /></span><span>{stat.label}</span></div>

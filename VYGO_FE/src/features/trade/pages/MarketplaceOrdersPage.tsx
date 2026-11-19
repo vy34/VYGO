@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import '../../../shared/styles/page-titles.css'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useState } from 'react'
@@ -40,7 +41,7 @@ export default function MarketplaceOrdersPage() {
   }
   return <section className={`sales-page list-page${!id ? ' sales-register-page marketplace-orders-page' : ' marketplace-order-detail'}`}>
     <header className="sales-heading"><h1 className="workspace-page-title"><OverviewIcon name="briefcase" size={22} />{vi ? 'Đơn hàng trên sàn' : 'Marketplace orders'}</h1></header>
-    {error && <p className="sales-error" role="alert">{error}</p>}
+    {error && <ToastNotice variant="error">{error}</ToastNotice>}
     {id ? <div className="sales-toolbar"><Link to="/admin/orders">{vi ? 'Danh sách đơn' : 'Order register'}</Link><button type="button" disabled={loading} onClick={() => setRetry(x => x + 1)}><OverviewIcon name="refresh" size={16} />{vi ? 'Tải lại' : 'Reload'}</button></div> : <section className="sales-register">
       <div className="sales-toolbar">
         <button type="button" disabled={!chosen} onClick={() => { if (chosen) void navigate(`/admin/orders/${chosen.id}`) }}><OverviewIcon name="eye" size={16} />{vi ? 'Xem' : 'View'}</button>

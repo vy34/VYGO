@@ -1,3 +1,4 @@
+import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -38,7 +39,7 @@ export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; 
     return event.message || ''
   }
   return <div className="sales-tab-content sales-history">
-    {error && <p className="sales-error" role="alert">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('Thử lại', 'Retry')}</button></p>}
+    {error && <ToastNotice variant="error">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('Thử lại', 'Retry')}</button></ToastNotice>}
     {!history && !error && <p className="sales-history-caption" role="status">{t('Đang tải lịch sử các phiên bản…', 'Loading revision history…')}</p>}
     <section className="sales-history-section" aria-label={t('Các phiên bản của phiếu', 'Document revisions')}>
       <header className="sales-history-heading"><h3>{t('Các phiên bản của phiếu', 'Document revisions')}</h3><span className="sales-history-caption">{revisions.length} {t('phiên bản', 'revisions')}</span></header>
