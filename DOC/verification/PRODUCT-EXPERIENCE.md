@@ -38,7 +38,7 @@ Closing an RFQ does not unlock reviews. The new `ConfirmFulfillment` action requ
 The migration has passed integration tests on isolated test databases and was applied successfully to the local `VYGO` database on 2026-11-11 after explicit user approval. For another environment, run from the repository root:
 
 ```powershell
-dotnet ef database update --project VYGO_BE/VYGO.Infrastructure --startup-project VYGO_BE/VYGO_BE
+dotnet ef database update --project VYGO_BE/VYGO_BE --startup-project VYGO_BE/VYGO_BE
 ```
 
 Then restart the backend with the updated build. Do not expose the updated backend against the old schema.

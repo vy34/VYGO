@@ -1,7 +1,7 @@
 # Shared editorial artwork for account pages
 
 - Asset: `VYGO_FE/public/images/auth/vietnam-botanical-editorial.webp`
-- Consumer: `VYGO_FE/src/features/auth/AuthBrandStory.tsx`
+- Consumer: `VYGO_FE/src/features/auth/components/AuthBrandStory.tsx`
 - Created with the built-in imagegen tool on 2026-11-10.
 - Original dimensions: 1536 × 1024. Delivered as WebP with the generated alpha channel preserved, quality 90, alpha quality 100.
 - The illustration combines Vietnamese farmland, tropical leaves, rice and birds. Its irregular transparent silhouette blends into the page canvas without a card or photo frame.

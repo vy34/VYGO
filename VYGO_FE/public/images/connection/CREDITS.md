@@ -2,7 +2,7 @@
 
 ## World map
 
-`world-map.svg` and `src/shared/components/connectionMapData.ts` are generated from Natural Earth 1:110m country geometry, in the public domain: https://www.naturalearthdata.com/about/terms-of-use/
+`world-map.svg` and `src/features/overview/data/connectionMapData.ts` are generated from Natural Earth 1:110m country geometry, in the public domain: https://www.naturalearthdata.com/about/terms-of-use/
 Source: https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson
 Regenerate from the workspace root with `node scripts/generate-connection-map.mjs`. The map uses an equirectangular projection and illustrative connections, rather than shipping routes or live trading activity. Geometry is bundled locally, with no external map service or runtime requests.
 

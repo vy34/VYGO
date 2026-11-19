@@ -11,7 +11,7 @@ Trang `/products`, gồm cả bộ sưu tập theo `sellerId`, được thiết 
 - Thẻ ở dạng lưới cố định cao 540px, ảnh 200px, tên và tên nhà cung cấp tối đa 2 dòng. Giá/MOQ dài rút gọn, nút xem luôn giữ vị trí. Dạng danh sách có kích thước cố định riêng cho desktop/mobile.
 - Giữ tiếng Việt/Anh, lọc theo nhóm/thị trường/địa phương/cấp xác minh, sắp xếp, phân trang, trạng thái rỗng, lỗi và thử lại. Chuyển lưới/danh sách không tải lại dữ liệu sản phẩm.
 
-Thay đổi chính tại `VYGO_FE/src/pages/ProductsPage.tsx` và stylesheet riêng `product-directory.css`, được giới hạn phạm vi để không ảnh hưởng thẻ trong gian hàng và workspace.
+Thay đổi chính tại `VYGO_FE/src/features/catalog/pages/ProductsPage.tsx` và stylesheet riêng `product-directory.css`, được giới hạn phạm vi để không ảnh hưởng thẻ trong gian hàng và workspace.
 
 Kiểm chứng Chrome ẩn trên frontend/API local đang chạy:
 

@@ -12,9 +12,9 @@ await writeFile(fixture, `<!doctype html><html><body><div id="root"></div><scrip
 import React, { useState } from 'react'; import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { LocaleProvider } from '/src/shared/i18n/LocaleProvider.tsx';
-import FilterableTable from '/src/shared/components/FilterableTable.tsx';
-import MarketplaceSalesList from '/src/features/trade/MarketplaceSalesList.tsx';
-import '/src/index.css'; import '/src/pages/sales.css'; import '/src/shared/styles/list-pages.css';
+import FilterableTable from '/src/shared/components/tables/FilterableTable.tsx';
+import MarketplaceSalesList from '/src/features/trade/components/MarketplaceSalesList.tsx';
+import '/src/app/styles/base.css'; import '/src/features/trade/styles/sales.css'; import '/src/shared/styles/list-pages.css';
 const h = React.createElement;
 const rows = [['CON-001', 'Đắk Lắk', 'Đà Nẵng'], ['CON-002', 'Hà Nội', 'Đà Nẵng'], ['CON-003', 'Đắk Lắk', 'Hải Phòng']];
 function Demo() {

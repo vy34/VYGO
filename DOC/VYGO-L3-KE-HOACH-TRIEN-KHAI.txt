@@ -429,23 +429,23 @@ Nhật ký thay đổi phạm vi:
 18. FILE CẦN ĐỌC KHI BẮT ĐẦU CODE
 
 Backend:
-- VYGO_BE/VYGO.Domain/Onboarding/OnboardingRecord.cs
-- VYGO_BE/VYGO.Application/Onboarding/OnboardingContracts.cs
-- VYGO_BE/VYGO.Infrastructure/Onboarding/OnboardingService.cs
-- VYGO_BE/VYGO.Infrastructure/Onboarding/CertificateVerificationPolicy.cs
-- VYGO_BE/VYGO.Infrastructure/Onboarding/CertificateVerificationService.cs
-- VYGO_BE/VYGO.Infrastructure/Persistence/OnboardingConfiguration.cs
-- VYGO_BE/VYGO.Infrastructure/Auth/AuthService.cs và AuthenticationSetup.cs
-- VYGO_BE/VYGO_BE/Controllers/OnboardingController.cs và AuthController.cs
-- VYGO_BE/VYGO.Tests/OnboardingTests.cs và AuthApiFactory.cs
+- VYGO_BE/VYGO_BE/Features/Onboarding/Models/OnboardingRecord.cs
+- VYGO_BE/VYGO_BE/Features/Onboarding/Contracts/OnboardingContracts.cs
+- VYGO_BE/VYGO_BE/Features/Onboarding/Services/OnboardingService.cs
+- VYGO_BE/VYGO_BE/Features/Onboarding/Services/CertificateVerificationPolicy.cs
+- VYGO_BE/VYGO_BE/Features/Onboarding/Services/CertificateVerificationService.cs
+- VYGO_BE/VYGO_BE/Features/Onboarding/Persistence/OnboardingConfiguration.cs
+- VYGO_BE/VYGO_BE/Features/Auth/Services/AuthService.cs và AuthenticationSetup.cs
+- VYGO_BE/VYGO_BE/Features/Onboarding/Controllers/OnboardingController.cs và VYGO_BE/VYGO_BE/Features/Auth/Controllers/AuthController.cs
+- VYGO_BE/VYGO.Tests/Features/Onboarding/OnboardingTests.cs và VYGO_BE/VYGO.Tests/Shared/AuthApiFactory.cs
 
 Frontend:
 - VYGO_FE/AGENTS.md
-- VYGO_FE/src/features/onboarding/VerificationWorkspace.tsx
-- VYGO_FE/src/features/onboarding/onboardingApi.ts
-- VYGO_FE/src/features/onboarding/BusinessDocumentCheck.tsx (OCR hỗ trợ,
+- VYGO_FE/src/features/onboarding/components/VerificationWorkspace.tsx
+- VYGO_FE/src/features/onboarding/api/onboardingApi.ts
+- VYGO_FE/src/features/onboarding/components/BusinessDocumentCheck.tsx (OCR hỗ trợ,
   không trở thành nơi quyết định L3)
-- VYGO_FE/src/pages/SellerWorkspace.tsx và AdminWorkspace.tsx
+- VYGO_FE/src/features/workspace/pages/SellerWorkspace.tsx và AdminWorkspace.tsx
 - VYGO_FE/src/shared/i18n/overviewMessages.ts và onboardingMessages.ts
 
 Tài liệu này là điểm bắt đầu của đợt L3. Mã nghiệp vụ chỉ được coi là hoàn

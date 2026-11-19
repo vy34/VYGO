@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { prepareSalesInput } from '../VYGO_FE/src/features/trade/salesInput.ts'
+import { prepareSalesInput } from '../VYGO_FE/src/features/trade/model/salesInput.ts'
 
 // Clearing an optional native date input yields an empty string, which DateOnly? rejects.
 const cleared = { effectiveFrom: '', effectiveUntil: '', neededOn: '', exchangeRateDate: '', validUntil: '2026-11-16T02:30:00Z', lines: [] }

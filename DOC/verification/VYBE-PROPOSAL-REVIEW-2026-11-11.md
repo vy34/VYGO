@@ -62,15 +62,15 @@ Lưu ý phạm vi: proposal cho phép Admin hoàn toàn thủ công khi AI chưa
 ### A. Thiếu các điểm nối bắt buộc để đi hết P0
 
 1. **Buyer chưa gửi RFQ/yêu cầu kết nối được.** Trang chi tiết supplier hiện chỉ hiển thị thông tin và sản phẩm. Cần luồng tạo yêu cầu, người nhận, trạng thái, danh sách Buyer/Seller và kiểm tra quyền ở API.
-   - `VYGO_FE/src/pages/SupplierDetailPage.tsx:31`
+   - `VYGO_FE/src/features/suppliers/pages/SupplierDetailPage.tsx:31`
    - `VYGO_FE/src/app/App.tsx:25`
-   - `VYGO_BE/VYGO.Infrastructure/Persistence/VygoDbContext.cs:17`
+   - `VYGO_BE/VYGO_BE/Shared/Persistence/VygoDbContext.cs:17`
 2. **Matching mới là lọc danh bạ.** `BuyerSetupSummary` chỉ đưa category và mức tối thiểu vào URL. Các tiêu chí số lượng, chứng chỉ và tần suất chưa tạo ra giải thích phù hợp. `SupplierService` có thứ tự trust giảm dần nhưng không trả lý do theo nhu cầu hoặc nguồn bằng chứng của tag.
-   - `VYGO_FE/src/features/onboarding/BuyerSetupSummary.tsx:13`
-   - `VYGO_BE/VYGO.Infrastructure/Suppliers/SupplierService.cs:29`
+   - `VYGO_FE/src/features/onboarding/components/BuyerSetupSummary.tsx:13`
+   - `VYGO_BE/VYGO_BE/Features/Suppliers/Services/SupplierService.cs:29`
 3. **Member chưa có hiệu lực nghiệp vụ.** Chưa có trạng thái Member, thao tác kích hoạt mô phỏng, hạn mức Free hay quyền nâng cao trong backend. Không bắt buộc có role tên Member; điều thiếu là dữ liệu/quyền và hành vi có thể kiểm chứng.
-   - `VYGO_FE/src/pages/PlansPage.tsx:20`
-   - `VYGO_FE/src/pages/PlansPage.tsx:37`
+   - `VYGO_FE/src/features/plans/pages/PlansPage.tsx:20`
+   - `VYGO_FE/src/features/plans/pages/PlansPage.tsx:37`
 
 ### B. Kiểm tra giấy phép chưa gắn với chủ thể đang khai hồ sơ
 
@@ -78,11 +78,11 @@ Lưu ý phạm vi: proposal cho phép Admin hoàn toàn thủ công khi AI chưa
 
 Ví dụ: form khai doanh nghiệp A, upload ERC của B. Nếu thông tin trong ERC B khớp registry B, báo cáo có thể trả `Matched/100%`. `CompleteAsync` vẫn có thể cấp L1 cho hồ sơ A vì không đọc báo cáo này và không so MST/tên khai báo với giấy tờ.
 
-- `VYGO_BE/VYGO.Infrastructure/Onboarding/BusinessDocumentVerifier.cs:70`
-- `VYGO_BE/VYGO.Infrastructure/Onboarding/BusinessDocumentVerifier.cs:94`
-- `VYGO_BE/VYGO.Infrastructure/Onboarding/OnboardingService.cs:118`
-- `VYGO_BE/VYGO.Infrastructure/Onboarding/OnboardingService.cs:161`
-- `VYGO_BE/VYGO.Tests/BusinessDocumentTests.cs:138` xác nhận tra cứu độc lập với MST trên form.
+- `VYGO_BE/VYGO_BE/Features/Onboarding/Services/BusinessDocumentVerifier.cs:70`
+- `VYGO_BE/VYGO_BE/Features/Onboarding/Services/BusinessDocumentVerifier.cs:94`
+- `VYGO_BE/VYGO_BE/Features/Onboarding/Services/OnboardingService.cs:118`
+- `VYGO_BE/VYGO_BE/Features/Onboarding/Services/OnboardingService.cs:161`
+- `VYGO_BE/VYGO.Tests/Features/Onboarding/BusinessDocumentTests.cs:138` xác nhận tra cứu độc lập với MST trên form.
 
 Đề xuất: giữ kết quả “giấy tờ ↔ registry”, thêm kết quả “chủ thể khai báo ↔ giấy tờ”, hiển thị riêng từng kết luận. Theo ADR hiện tại, không nên tự biến OCR thành điều kiện cấp L1; cần xác định chính sách xử lý mismatch. Nếu nghiệm thu theo proposal gốc, phải bổ sung bước xác nhận L1 của Admin.
 
@@ -90,9 +90,9 @@ Ví dụ: form khai doanh nghiệp A, upload ERC của B. Nếu thông tin trong
 
 EF đang cấu hình các bảng thường. `VerificationDecision` có setter; không thấy Temporal Tables, trigger chặn update/delete, hoặc cơ chế lưu trữ chống sửa tương đương trong mã đã rà soát. Không có API sửa/xóa là một lớp bảo vệ ở ứng dụng, chưa đủ để kết luận lịch sử bất biến ở DB.
 
-- `VYGO_BE/VYGO.Infrastructure/Persistence/OnboardingConfiguration.cs:27`
-- `VYGO_BE/VYGO.Infrastructure/Persistence/OnboardingConfiguration.cs:37`
-- `VYGO_BE/VYGO.Domain/Onboarding/OnboardingRecord.cs:41`
+- `VYGO_BE/VYGO_BE/Features/Onboarding/Persistence/OnboardingConfiguration.cs:27`
+- `VYGO_BE/VYGO_BE/Features/Onboarding/Persistence/OnboardingConfiguration.cs:37`
+- `VYGO_BE/VYGO_BE/Features/Onboarding/Models/OnboardingRecord.cs:41`
 
 Đề xuất: bổ sung lịch sử ở DB và phân quyền tài khoản vận hành để giới hạn sửa lịch sử; kiểm chứng update/delete không thể xóa dấu vết theo mô hình quyền đã chọn. Temporal Tables cũng cần đi kèm cấu hình quyền phù hợp.
 
@@ -100,9 +100,9 @@ EF đang cấu hình các bảng thường. `VerificationDecision` có setter; k
 
 Admin lưu `request.Scope` đọc từ nguồn kiểm tra vào lịch sử chứng chỉ, nhưng `SetScope` lại xây `profile.VerificationScope` từ `certificates[].scope` trong snapshot Seller. Khi phạm vi nguồn đã duyệt khác câu chữ Seller khai, trang public vẫn hiển thị phạm vi khai báo dưới nhãn “Phạm vi đã kiểm tra”.
 
-- `VYGO_BE/VYGO.Infrastructure/Onboarding/CertificateVerificationService.cs:118`
-- `VYGO_BE/VYGO.Infrastructure/Onboarding/OnboardingService.cs:346`
-- `VYGO_FE/src/pages/SupplierDetailPage.tsx:40`
+- `VYGO_BE/VYGO_BE/Features/Onboarding/Services/CertificateVerificationService.cs:118`
+- `VYGO_BE/VYGO_BE/Features/Onboarding/Services/OnboardingService.cs:346`
+- `VYGO_FE/src/features/suppliers/pages/SupplierDetailPage.tsx:40`
 
 Đề xuất: tạo phạm vi grant từ các bản review đã xác nhận, lưu snapshot kết luận được duyệt và dùng chính kết luận đó cho public DTO. Đây là lỗi chọn nguồn dữ liệu, khác với thay đổi chính sách L1.
 
@@ -113,7 +113,7 @@ Nhóm “Các tính năng đang có” liệt kê “Matching cơ bản”, “G
 - `VYGO_FE/src/shared/i18n/plansMessages.ts:18`
 - `VYGO_FE/src/shared/i18n/plansMessages.ts:75`
 - `VYGO_FE/src/shared/i18n/plansMessages.ts:92`
-- `VYGO_FE/src/pages/PlansPage.tsx:37`
+- `VYGO_FE/src/features/plans/pages/PlansPage.tsx:37`
 
 Đề xuất: đồng bộ nội dung hai ngôn ngữ và hành động với chức năng thực tế; ghi rõ phần dự kiến cho đến khi có API/hành vi hoạt động.
 

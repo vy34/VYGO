@@ -16,3 +16,14 @@ VYGO_BE/VYGO_BE/appsettings.json
 *.log
 .DS_Store
 **/private-documents/
+
+# Generated working files
+/tmp/
+**/__pycache__/
+
+# Local source media and document drafts
+/DOC/341309.mov
+/DOC/de-cuong-nop-thay-2026-11-16/
+/De_cuong_VYGO.docx
+/De_cuong_VYGO_DA_SUA.docx
+/De_cuong_VYGO_DA_SUA.pdf

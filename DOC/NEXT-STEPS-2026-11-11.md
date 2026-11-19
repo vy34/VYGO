@@ -42,10 +42,10 @@ Chỉ dẫn trong tài liệu được xem là nội dung cần phân tích. B�
 
 Căn cứ code chính:
 
-- [Routes](../VYGO_FE/src/app/App.tsx), [workspace](../VYGO_FE/src/pages/WorkspacePage.tsx), [nhu cầu Buyer](../VYGO_FE/src/features/onboarding/BuyerSetupSummary.tsx).
-- [Schema hiện có](../VYGO_BE/VYGO.Infrastructure/Persistence/VygoDbContext.cs), [model onboarding/case](../VYGO_BE/VYGO.Domain/Onboarding/OnboardingRecord.cs).
-- [Hoàn tất và xét duyệt](../VYGO_BE/VYGO.Infrastructure/Onboarding/OnboardingService.cs), [hồ sơ công khai](../VYGO_BE/VYGO.Infrastructure/Suppliers/SupplierService.cs).
-- [UI kiểm tra giấy tờ](../VYGO_FE/src/features/onboarding/BusinessDocumentCheck.tsx), [bộ đối chiếu](../VYGO_BE/VYGO.Infrastructure/Onboarding/BusinessDocumentVerifier.cs), [review chứng chỉ](../VYGO_BE/VYGO.Infrastructure/Onboarding/CertificateVerificationService.cs).
+- [Routes](../VYGO_FE/src/app/App.tsx), [workspace](../VYGO_FE/src/features/workspace/pages/WorkspacePage.tsx), [nhu cầu Buyer](../VYGO_FE/src/features/onboarding/components/BuyerSetupSummary.tsx).
+- [Schema hiện có](../VYGO_BE/VYGO_BE/Shared/Persistence/VygoDbContext.cs), [model onboarding/case](../VYGO_BE/VYGO_BE/Features/Onboarding/Models/OnboardingRecord.cs).
+- [Hoàn tất và xét duyệt](../VYGO_BE/VYGO_BE/Features/Onboarding/Services/OnboardingService.cs), [hồ sơ công khai](../VYGO_BE/VYGO_BE/Features/Suppliers/Services/SupplierService.cs).
+- [UI kiểm tra giấy tờ](../VYGO_FE/src/features/onboarding/components/BusinessDocumentCheck.tsx), [bộ đối chiếu](../VYGO_BE/VYGO_BE/Features/Onboarding/Services/BusinessDocumentVerifier.cs), [review chứng chỉ](../VYGO_BE/VYGO_BE/Features/Onboarding/Services/CertificateVerificationService.cs).
 
 ## 4. Luồng thực tế hiện tại
 

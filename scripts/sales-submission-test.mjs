@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { salesSubmission, pendingSalesSubmission } from '../VYGO_FE/src/features/trade/salesSubmission.ts'
+import { salesSubmission, pendingSalesSubmission } from '../VYGO_FE/src/features/trade/model/salesSubmission.ts'
 
 for (const [kind, buyer, action] of [
   ['Quotation', false, 'SendQuote'], ['Order', true, 'PlaceOrder'], ['Order', false, 'Submit'],

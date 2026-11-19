@@ -2,7 +2,7 @@
 
 The homepage uses a shared visual system for the header, hero, map, solutions, trade journey, verification and FAQ. Subsequent user requests removed the join section and the two supporting trade-journey descriptions, reversed the verification columns on desktop, and restored the previous dark green/gold footer.
 
-The shared source is `VYGO_FE/src/pages/overview-theme.css`. Scoped CSS variables define VYGO brand greens, sage surfaces, white panels, borders, radii, section spacing and motion. Shared `overview-heading`, `overview-heading-accent` and `overview-panel` classes establish consistent typography and surfaces. The component styles retain their layout and interaction rules.
+The shared source is `VYGO_FE/src/app/styles/overview-theme.css`. Scoped CSS variables define VYGO brand greens, sage surfaces, white panels, borders, radii, section spacing and motion. Shared `overview-heading`, `overview-heading-accent` and `overview-panel` classes establish consistent typography and surfaces. The component styles retain their layout and interaction rules.
 
 Font definitions, responsive type sizes, weights and colors now live in `VYGO_FE/src/shared/styles/theme.css`, imported once from `main.tsx`. All component stylesheets use these shared tokens. The overview hero is capped at 48px and section headings at 36px; see [Shared theme](SHARED-THEME.md) for the current scale and validation.
 

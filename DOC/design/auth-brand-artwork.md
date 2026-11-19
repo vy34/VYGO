@@ -3,7 +3,7 @@
 Previous design, replaced by the open illustration documented in [auth-editorial-artwork.md](auth-editorial-artwork.md). This asset is retained for reference.
 
 - Asset: `VYGO_FE/public/images/auth/vietnam-farmland.webp`
-- Consumer: `VYGO_FE/src/features/auth/AuthBrandStory.tsx`
+- Consumer: `VYGO_FE/src/features/auth/components/AuthBrandStory.tsx`
 - Created with the built-in imagegen tool on 2026-11-10.
 - The landscape is AI-generated illustrative imagery, not a photograph of a verified supplier or location.
 - Delivered as WebP at the original 1536 × 1024 resolution (quality 88) for browser use.

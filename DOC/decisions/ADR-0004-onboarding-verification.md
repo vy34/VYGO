@@ -66,7 +66,7 @@ Migration: `AddOnboardingAndVerification`, `AddVerificationScope`. Đã áp dụ
 
 ## Giao diện và kiểm tra
 
-Buyer/Seller dùng chung header, hướng dẫn theo bước, thông báo đồng bộ, modal tài liệu và quy chuẩn form tại `src/shared/styles/onboarding-ui.css`. Màu/font tiếp tục lấy từ `theme.css`. Các mục có dấu * là bắt buộc; quy mô doanh nghiệp Buyer và các thông tin bổ sung có thể để trống. Chứng nhận và mã PUC/PHC không dùng làm điều kiện chặn hoàn tất L0/L1 nếu không khai báo.
+Buyer/Seller dùng chung header, hướng dẫn theo bước, thông báo đồng bộ, modal tài liệu và quy chuẩn form tại `src/features/onboarding/styles/onboarding-ui.css`. Màu/font tiếp tục lấy từ `theme.css`. Các mục có dấu * là bắt buộc; quy mô doanh nghiệp Buyer và các thông tin bổ sung có thể để trống. Chứng nhận và mã PUC/PHC không dùng làm điều kiện chặn hoàn tất L0/L1 nếu không khai báo.
 
 Kiểm tra API trong `VYGO.Tests/OnboardingTests.cs`: quyền theo vai trò/owner, lưu và hoàn tất Buyer, L0 không giấy tờ, Farmer không MST, L1 chờ Admin/idempotent, stale version, tệp giả định dạng, L2 checklist/nguồn kiểm tra/snapshot riêng, bổ sung, hết hạn/phạm vi public, thu hồi và chặn tải lại bằng chứng bị thu hồi.
 

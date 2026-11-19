@@ -33,7 +33,7 @@ Build cấu hình `L3` để tránh khóa file của API đang debug:
 ```powershell
 dotnet restore VYGO_BE/VYGO.Tests/VYGO.Tests.csproj
 dotnet build VYGO_BE/VYGO.Tests/VYGO.Tests.csproj --no-restore -c L3 -m:1 -p:UseSharedCompilation=false
-dotnet ef database update --project VYGO_BE/VYGO.Infrastructure --startup-project VYGO_BE/VYGO_BE --configuration L3 --no-build
+dotnet ef database update --project VYGO_BE/VYGO_BE --startup-project VYGO_BE/VYGO_BE --configuration L3 --no-build
 ```
 
 Sau migration, khởi động lại backend đang debug rồi refresh frontend. Không tự thay phiên debug của người dùng.

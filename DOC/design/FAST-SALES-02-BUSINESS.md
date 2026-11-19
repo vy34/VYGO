@@ -281,11 +281,11 @@ Căn cứ rà soát code ngày lập tài liệu:
 
 | File hiện có | Thực trạng | Việc cần làm |
 | --- | --- | --- |
-| `VYGO_FE/src/pages/RfqsPage.tsx` | Điều kiện giao/tiền/thanh toán ghép vào message | Thêm DTO cấu trúc; giữ message cũ nguyên văn, không parse đoán rồi coi đã xác nhận |
-| `VYGO_BE/VYGO.Application/Trade/TradeContracts.cs` | CreateRfq chủ yếu có seller, items, message | Thêm API nghiệp vụ mới, không nhét giá/đơn vào RfqActionRequest |
-| `VYGO_BE/VYGO.Domain/Trade/TradeModels.cs` | RFQ một Seller, lịch sử sự kiện | Giữ tương thích; thêm thực thể riêng, chuẩn bị tổ chức và nhân sự |
-| `VYGO_BE/VYGO.Infrastructure/Trade/TradeService.cs` | Có ConfirmFulfillment từ Responded/Closed | Giữ dưới nhãn lịch sử cũ; giao dịch mới hoàn tất theo đơn và đợt nhận |
-| `VYGO_BE/VYGO.Infrastructure/Catalog/ProductExperienceService.cs` | Điều kiện review dựa RFQ Completed | Thêm căn cứ Order/Receipt; giữ review cũ với loại bằng chứng cũ, không nâng thành mua hàng đã kiểm chứng |
+| `VYGO_FE/src/features/trade/pages/RfqsPage.tsx` | Điều kiện giao/tiền/thanh toán ghép vào message | Thêm DTO cấu trúc; giữ message cũ nguyên văn, không parse đoán rồi coi đã xác nhận |
+| `VYGO_BE/VYGO_BE/Features/Trade/Contracts/TradeContracts.cs` | CreateRfq chủ yếu có seller, items, message | Thêm API nghiệp vụ mới, không nhét giá/đơn vào RfqActionRequest |
+| `VYGO_BE/VYGO_BE/Features/Trade/Models/TradeModels.cs` | RFQ một Seller, lịch sử sự kiện | Giữ tương thích; thêm thực thể riêng, chuẩn bị tổ chức và nhân sự |
+| `VYGO_BE/VYGO_BE/Features/Trade/Services/TradeService.cs` | Có ConfirmFulfillment từ Responded/Closed | Giữ dưới nhãn lịch sử cũ; giao dịch mới hoàn tất theo đơn và đợt nhận |
+| `VYGO_BE/VYGO_BE/Features/Catalog/Services/ProductExperienceService.cs` | Điều kiện review dựa RFQ Completed | Thêm căn cứ Order/Receipt; giữ review cũ với loại bằng chứng cũ, không nâng thành mua hàng đã kiểm chứng |
 
 Không chuyển RFQ cũ thành báo giá/đơn tự động. Backfill trường chỉ có dữ liệu chắc chắn; còn lại null và cờ legacy. Không thay vai trò/xác minh L0–L3 bằng quyền duyệt thương mại. Khả năng chat/mẫu cũ tiếp tục có đường truy cập.
 

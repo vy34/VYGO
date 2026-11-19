@@ -66,7 +66,7 @@ Không tạo dữ liệu đơn/báo giá minh họa trong database thật. Khôn
 Nếu đang debug API trong Visual Studio, **khởi động lại API để nạp controller/service mới**, rồi refresh FE. Không dừng hoặc thay phiên debug của người dùng trong đợt này. Lệnh cho môi trường khác:
 
 ```powershell
-dotnet ef database update --project VYGO_BE/VYGO.Infrastructure --startup-project VYGO_BE/VYGO_BE
+dotnet ef database update --project VYGO_BE/VYGO_BE --startup-project VYGO_BE/VYGO_BE
 ```
 
 Migration đã kiểm chứng trên SQL test riêng trước khi áp dụng local. Việc nâng cấp môi trường khác cần dùng đúng cấu hình kết nối và quy trình backup của môi trường đó.

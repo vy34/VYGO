@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using VYGO.Infrastructure;
-using VYGO.Infrastructure.Auth;
+using VYGO.Api.Shared;
+using VYGO.Api.Features.Auth.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.RateLimiting;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.SignalR;
-using VYGO.Api.Realtime;
-using VYGO.Application.Trade;
+using VYGO.Api.Features.Trade.Realtime;
+using VYGO.Api.Features.Trade.Contracts;
 
 var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
 var importSuppliers = args.Contains("--import-suppliers", StringComparer.Ordinal);
@@ -31,7 +31,7 @@ builder.Services.AddProblemDetails(options =>
     options.CustomizeProblemDetails = context =>
         context.ProblemDetails.Extensions["traceId"] =
             Activity.Current?.Id ?? context.HttpContext.TraceIdentifier);
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddBackendServices(builder.Configuration);
 builder.Services.AddSessionAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddSignalR(options => {
     options.MaximumReceiveMessageSize = 8192;
@@ -101,7 +101,7 @@ var app = builder.Build();
 if (grantL3)
 {
     if (bootstrapAdmin || importSuppliers) throw new InvalidOperationException("Run provisioning commands separately.");
-    await VYGO.Infrastructure.Onboarding.L3PermissionProvisioner.RunAsync(app.Services, app.Configuration);
+    await VYGO.Api.Features.Onboarding.Services.L3PermissionProvisioner.RunAsync(app.Services, app.Configuration);
     app.Logger.LogInformation("L3 permission updated. No server started.");
     return;
 }
@@ -110,7 +110,7 @@ if (importSuppliers)
     if (!app.Environment.IsDevelopment())
         throw new InvalidOperationException("Supplier catalogue import is available only in Development.");
     if (bootstrapAdmin) throw new InvalidOperationException("Run provisioning commands separately.");
-    var result = await VYGO.Infrastructure.Suppliers.SupplierCatalogImporter.ImportAsync(app.Services,
+    var result = await VYGO.Api.Features.Suppliers.Services.SupplierCatalogImporter.ImportAsync(app.Services,
         Path.Combine(app.Environment.ContentRootPath, "Data", "supplier-catalog.json"));
     app.Logger.LogInformation("Supplier import: {Suppliers} suppliers, {Products} products added. No server started.", result.Suppliers, result.Products);
     return;

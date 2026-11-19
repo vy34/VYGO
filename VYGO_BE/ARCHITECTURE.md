@@ -1,0 +1,100 @@
+# Cách tổ chức backend VYGO
+
+Backend có **một project chạy ứng dụng**: `VYGO_BE/VYGO_BE.csproj`. Code trước đây ở `VYGO.Application`, `VYGO.Domain`, `VYGO.Infrastructure` đã được gom vào project này và chia theo chức năng. Project `VYGO.Tests` dành riêng cho kiểm thử.
+
+Mở `VYGO_BE.sln` bằng Visual Studio. Solution có hai project: `VYGO_BE` và `VYGO.Tests`; chọn `VYGO_BE` làm Startup Project.
+
+```text
+VYGO_BE/                         # Thư mục chứa solution
+  VYGO_BE.sln
+  Directory.Build.props
+  ARCHITECTURE.md
+  VYGO_BE/                       # Project ứng dụng
+    VYGO_BE.csproj
+    Program.cs                   # Khởi tạo ứng dụng, middleware, route, health
+    Features/
+      Auth/                      # Tài khoản, phiên, JWT, mật khẩu, email, CSRF
+      Catalog/                   # Sản phẩm, ảnh, đánh giá, email sản phẩm
+      Onboarding/                # Hồ sơ, giấy tờ, OCR, xác minh L1–L3, MFA L3
+      Suppliers/                 # Nhà cung cấp, gian hàng, danh mục, dịch nội dung
+      Trade/                     # Matching, RFQ, báo giá, đơn, phí, thanh toán, chat
+      Workspace/                 # Điểm vào khu vực Buyer/Seller/Admin
+      SystemHealth/              # Thông tin hệ thống và kiểm tra SQL Server
+    Shared/
+      DependencyInjection.cs     # Đăng ký service dùng trong ứng dụng
+      Persistence/
+        VygoDbContext.cs         # DbContext dùng chung
+        Migrations/              # Lịch sử migration và model snapshot
+    Data/                        # Dữ liệu import hiện có
+    Properties/                  # Launch profile Visual Studio
+    appsettings*.json            # Cấu hình ở vị trí cũ
+    private-documents/           # File local hiện có, được Git bỏ qua
+  VYGO.Tests/                    # Project kiểm thử riêng
+    Features/                    # Test chia theo chức năng tương ứng
+    Shared/AuthApiFactory.cs     # Test host và database test riêng
+```
+
+## Bên trong một chức năng
+
+| Thư mục | Trách nhiệm |
+| --- | --- |
+| `Controllers/` | Nhận HTTP request, kiểm tra quyền và gọi service |
+| `Contracts/` | DTO request/response, interface và cấu trúc trao đổi dữ liệu |
+| `Models/` | Thực thể và trạng thái nghiệp vụ, gồm model lưu database |
+| `Services/` | Xử lý nghiệp vụ, truy vấn, tích hợp ngoài và background worker |
+| `Persistence/` | Cấu hình EF cho thực thể của chức năng |
+| `Security/` | Riêng Auth: bộ lọc CSRF |
+| `Realtime/` | Riêng Trade: SignalR hub, kết nối và sự kiện chat |
+
+Chỉ tạo thư mục có code thực sự. Ví dụ Workspace hiện chỉ có controller.
+
+## Tìm code thường sửa
+
+| Muốn sửa | Bắt đầu tại |
+| --- | --- |
+| Đăng nhập, đăng ký, đặt lại mật khẩu | `VYGO_BE/Features/Auth/Controllers/AuthController.cs`, `Services/AuthService.cs` |
+| Cấu hình JWT hoặc phiên | `VYGO_BE/Features/Auth/Services/AuthenticationSetup.cs`, `JwtSettings.cs`, `TokenIssuer.cs` |
+| User, phiên và refresh token | `VYGO_BE/Features/Auth/Models/` |
+| Sản phẩm và đánh giá | `VYGO_BE/Features/Catalog/Controllers/`, `Services/` |
+| Hồ sơ nhà cung cấp/gian hàng | `VYGO_BE/Features/Suppliers/Controllers/`, `Services/SupplierService.cs` |
+| OCR và đối chiếu giấy tờ | `VYGO_BE/Features/Onboarding/Services/BusinessDocumentVerifier.cs`, `CertificateVerificationService.cs`, `LocalDocumentOcr.cs` |
+| Quy trình L3 và lưu bằng chứng | `VYGO_BE/Features/Onboarding/Services/L3Service.cs`, `L3SecurityService.cs`, `L3EvidenceStorage.cs` |
+| RFQ và matching | `VYGO_BE/Features/Trade/Services/TradeService.cs`, `RfqDocumentService.cs` |
+| Báo giá, hợp đồng, đơn và thanh toán | `VYGO_BE/Features/Trade/Services/SalesService.cs` và các file partial cùng thư mục |
+| Chat | `VYGO_BE/Features/Trade/Services/SupplierChatService.cs`, `Realtime/SupplierChatHub.cs` |
+| Thêm service vào DI | `VYGO_BE/Shared/DependencyInjection.cs` |
+| Thêm mapping EF | `VYGO_BE/Features/<chức-năng>/Persistence/`; gọi cấu hình từ `Shared/Persistence/VygoDbContext.cs` |
+| Migration | `VYGO_BE/Shared/Persistence/Migrations/` |
+
+## Quy tắc thêm code
+
+1. Chọn chức năng trước, rồi chọn loại file. Giữ controller, DTO, model, service và mapping EF của cùng nghiệp vụ trong một `Features/<tên>/`.
+2. Namespace đi theo thư mục: `VYGO.Api.Features.<Tên>.<Loại>`. Code chung dùng `VYGO.Api.Shared...`.
+3. Controller xử lý HTTP; service xử lý nghiệp vụ. Hạn chế đưa lời gọi HTTP hoặc truy cập database vào model và DTO.
+4. Đặt code trong `Shared` khi nó phục vụ nhiều chức năng. DbContext và đăng ký DI là điểm dùng chung; cấu hình bảng của một nghiệp vụ nằm trong `Persistence/` của nghiệp vụ đó.
+5. Một lớp `partial` phải giữ cùng namespace ở mọi file. Các phần của `SalesService` và `TradeService` tiếp tục nằm cùng thư mục `Features/Trade/Services/` để dễ lần theo.
+6. Test nằm trong `VYGO.Tests/Features/<chức-năng>/`, giữ namespace `VYGO.Tests` hiện có để dùng chung fixture. Không thêm package test vào project API.
+7. Thêm migration từ project `VYGO_BE`; không tạo lại các project Application/Domain/Infrastructure chỉ để thêm file mới.
+
+## Chạy và kiểm tra
+
+Chạy từ thư mục gốc repository (`E:/VYGO`):
+
+```powershell
+dotnet restore VYGO_BE/VYGO_BE.sln
+dotnet build VYGO_BE/VYGO_BE.sln -c Release
+dotnet test VYGO_BE/VYGO_BE.sln -c Release --no-build
+dotnet run --project VYGO_BE/VYGO_BE --launch-profile http
+```
+
+Test dùng `VYGO_TEST_CONNECTION` hoặc cấu hình local để tạo database test tên ngẫu nhiên. Không dùng database ứng dụng làm database test.
+
+Các lệnh EF chạy từ thư mục gốc repository:
+
+```powershell
+dotnet ef migrations add <TenMigration> --project VYGO_BE/VYGO_BE --startup-project VYGO_BE/VYGO_BE --output-dir Shared/Persistence/Migrations -- --environment Development
+dotnet ef migrations has-pending-model-changes --project VYGO_BE/VYGO_BE --startup-project VYGO_BE/VYGO_BE -- --environment Development
+dotnet ef database update --project VYGO_BE/VYGO_BE --startup-project VYGO_BE/VYGO_BE -- --environment Development
+```
+
+Assembly API vẫn là `VYGO.Api`; đường dẫn project, solution, cấu hình local, dữ liệu và tài liệu riêng tư giữ nguyên. Migration chuyển sang assembly API cùng DbContext; tên bảng, migration ID và lịch sử database không đổi. Việc gom code không yêu cầu chạy một migration mới.

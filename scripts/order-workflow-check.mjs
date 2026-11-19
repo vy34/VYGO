@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import ts from '../VYGO_FE/node_modules/typescript/lib/typescript.js'
 
-const source = await readFile(new URL('../VYGO_FE/src/features/trade/orderWorkflow.ts', import.meta.url), 'utf8')
+const source = await readFile(new URL('../VYGO_FE/src/features/trade/model/orderWorkflow.ts', import.meta.url), 'utf8')
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText
 const { orderWorkflow } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
 const order = { id: 'order', state: 'Accepted', allowedActions: ['Create:Delivery', 'Create:Payment', 'Finalize'], completedAt: null }

@@ -57,7 +57,7 @@ Khởi động lại API đang debug ở Visual Studio để nạp bản mới, 
 
 ```powershell
 dotnet test VYGO_BE/VYGO.Tests/VYGO.Tests.csproj --no-restore -m:1 -p:UseSharedCompilation=false -c Settlement
-dotnet ef database update --project VYGO_BE/VYGO.Infrastructure --startup-project VYGO_BE/VYGO_BE --configuration Settlement
+dotnet ef database update --project VYGO_BE/VYGO_BE --startup-project VYGO_BE/VYGO_BE --configuration Settlement
 npm --prefix VYGO_FE run build
 npm --prefix VYGO_FE run lint
 node scripts/sales-settlement-browser-smoke.mjs

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { changeIncotermLocation as change, hasSeparateDapPlace, initializeIncotermLocation as init, incotermLocationError } from '../VYGO_FE/src/features/trade/incotermLocation.ts'
+import { changeIncotermLocation as change, hasSeparateDapPlace, initializeIncotermLocation as init, incotermLocationError } from '../VYGO_FE/src/features/trade/model/incotermLocation.ts'
 
 const source = { destination: 'Buyer warehouse', incoterm: 'FCA', incotermPlace: 'Seller warehouse' }
 const dap = change(source, { incoterm: 'DAP' }, false)

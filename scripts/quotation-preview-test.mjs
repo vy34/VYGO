@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { quotationPreview } from '../VYGO_FE/src/features/trade/quotationPreview.ts'
+import { quotationPreview } from '../VYGO_FE/src/features/trade/model/quotationPreview.ts'
 
 const input = (currency, lines, documentDiscount = 0, fee = 0, feeTaxRate = 0) => ({ currency, lines, documentDiscount, fee, feeTaxRate })
 const line = (quantity, unitPrice, discountRate = 0, taxRate = 0, taxTreatment = 'Rate') => ({ quantity, unitPrice, discountRate, taxRate, taxTreatment })

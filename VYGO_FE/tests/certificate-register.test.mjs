@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { certificateState, certificateHistory, canSubmitCertificate } from '../src/features/suppliers/certificateRegister.ts'
+import { certificateState, certificateHistory, canSubmitCertificate } from '../src/features/suppliers/model/certificateRegister.ts'
 
 const now = Date.parse('2026-11-12T00:00:00Z')
 const certificate = { id: 'one', name: 'VietGAP', number: '123', issuer: 'Issuer', scope: 'Rice', expiry: '2027-01-01', file: { id: 'owner/file' } }

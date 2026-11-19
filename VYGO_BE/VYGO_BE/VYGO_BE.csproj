@@ -11,13 +11,15 @@
 
   <ItemGroup>
     <Content Update="Data\supplier-catalog.json" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.25.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.22" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.22" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.22" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.22">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <ProjectReference Include="..\VYGO.Application\VYGO.Application.csproj" />
-    <ProjectReference Include="..\VYGO.Infrastructure\VYGO.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

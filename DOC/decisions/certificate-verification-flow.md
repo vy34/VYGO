@@ -48,7 +48,7 @@ Các registry có tên miền chính thức được xác định trong `Certifi
 - Migration `AddCertificateReviewEvidence` thêm cột JSON lịch sử vào `VerificationCases`, mặc định `[]`; không thay đổi snapshot hoặc quyết định cũ. Các lần duyệt L2 mới phải qua điều kiện xác minh từng chứng chỉ.
 
 ```powershell
-dotnet ef database update --project VYGO_BE/VYGO.Infrastructure --startup-project VYGO_BE/VYGO_BE --configuration Release -- --environment Development
+dotnet ef database update --project VYGO_BE/VYGO_BE --startup-project VYGO_BE/VYGO_BE --configuration Release -- --environment Development
 ```
 
 Khởi động lại API sau khi áp dụng migration. Cấu hình OCR tiếp tục dùng `Documents:Ocr:ScriptPath` và `Documents:Ocr:PythonPath` hiện có.

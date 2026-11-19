@@ -1,4 +1,4 @@
-import type { OverviewIconName } from '../components/OverviewIcon'
+import type { OverviewIconName } from '../components/icons/OverviewIcon'
 
 export type GuideChapter = {
   title: string

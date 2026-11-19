@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { salesValidationError } from '../VYGO_FE/src/features/trade/salesValidationError.ts'
+import { salesValidationError } from '../VYGO_FE/src/features/trade/model/salesValidationError.ts'
 
 assert.equal(salesValidationError({ 'Lines[1].UnitPrice': ['Out of range.'] }, true),
   'Dữ liệu chưa hợp lệ. Dòng 2 · Giá báo: Out of range.')

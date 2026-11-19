@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { orderSourceEffective } from '../VYGO_FE/src/features/trade/orderSourceValidity.ts'
+import { orderSourceEffective } from '../VYGO_FE/src/features/trade/model/orderSourceValidity.ts'
 
 const now = Date.parse('2026-11-15T12:00:00Z')
 const quote = { kind: 'Quotation', validUntil: '2026-11-15T12:00:01Z' }

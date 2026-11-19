@@ -1,4 +1,4 @@
-import type { OverviewIconName } from '../components/OverviewIcon'
+import type { OverviewIconName } from '../components/icons/OverviewIcon'
 import type { SolutionId } from './solutionsMessages'
 
 export type Audience = 'all' | 'buyer' | 'seller'

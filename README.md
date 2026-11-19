@@ -13,7 +13,7 @@ Nguồn yêu cầu chính: [Đặc tả VYGO v1.0](DOC/VYGO_Dac_ta_Thiet_ke_ky_t
 Đã có:
 
 - React + TypeScript strict + Vite + React Router; giao diện Việt/Anh cho máy tính và điện thoại.
-- ASP.NET Core API, Application, Domain, Infrastructure; giữ đường dẫn project API hiện có để mở bằng Visual Studio.
+- ASP.NET Core backend gom trong project `VYGO_BE`, chia thư mục theo chức năng; test giữ project riêng. Xem [bản đồ backend](VYGO_BE/ARCHITECTURE.md).
 - EF Core SQL Server, ASP.NET Core Identity với khóa `Guid`, migrations `InitialIdentity` và `AddAuthenticationSessions`.
 - Swagger, CORS theo allowlist, lỗi ProblemDetails kèm `traceId`.
 - Đăng ký Buyer/Seller, đăng nhập, đăng xuất, giữ phiên; phân quyền Buyer/Seller/Admin ở cả API và UI.
@@ -25,7 +25,7 @@ Nguồn yêu cầu chính: [Đặc tả VYGO v1.0](DOC/VYGO_Dac_ta_Thiet_ke_ky_t
 
 Đăng ký thành công sẽ đăng nhập ngay và vào khu vực theo vai trò đã chọn. Không có tài khoản/mật khẩu mặc định. Admin được tạo bằng công cụ local riêng, không qua đăng ký công khai. Đã có hồ sơ người bán cơ bản; đã có onboarding Buyer/Seller lưu server, Admin đối chiếu và duyệt L1/L2 có bằng chứng/lịch sử. Chưa triển khai catalog sản phẩm công khai, gửi RFQ, giao dịch, OCR, xác minh email hoặc đặt lại mật khẩu. Chi tiết: [thiết kế xác thực](DOC/decisions/ADR-0002-authentication.md), [hồ sơ nhà cung cấp](DOC/decisions/ADR-0003-suppliers.md).
 
-Hai trang `/login` và `/register` dùng cùng nhận diện nền sáng, xanh VYGO và chữ Lora với trang chủ. Desktop dùng một ảnh giỏ xoài đơn giản, không ghép lớp trang trí; form đăng ký và lựa chọn vai trò xếp một cột trên mọi kích thước màn hình. Đăng ký có họ tên và tên doanh nghiệp riêng, chọn Buyer/Seller ở đầu form, giữ vai trò qua URL và đường dẫn quay lại sau xác thực. Tên doanh nghiệp bắt buộc với cả Buyer và Seller, cần 2–200 ký tự sau khi bỏ khoảng trắng đầu/cuối, được kiểm tra ở cả form và API, lưu trong tài khoản và điền sẵn khi tạo hồ sơ người bán. Nút hiện/ẩn mật khẩu dùng icon mắt có nhãn truy cập Việt/Anh. CSS tại `VYGO_FE/src/features/auth/AuthPage.css`; kiểm tra: [Giao diện xác thực](DOC/verification/AUTH-REDESIGN.md), [Tên doanh nghiệp](DOC/verification/AUTH-COMPANY-NAME.md).
+Hai trang `/login` và `/register` dùng cùng nhận diện nền sáng, xanh VYGO và chữ Lora với trang chủ. Desktop dùng một ảnh giỏ xoài đơn giản, không ghép lớp trang trí; form đăng ký và lựa chọn vai trò xếp một cột trên mọi kích thước màn hình. Đăng ký có họ tên và tên doanh nghiệp riêng, chọn Buyer/Seller ở đầu form, giữ vai trò qua URL và đường dẫn quay lại sau xác thực. Tên doanh nghiệp bắt buộc với cả Buyer và Seller, cần 2–200 ký tự sau khi bỏ khoảng trắng đầu/cuối, được kiểm tra ở cả form và API, lưu trong tài khoản và điền sẵn khi tạo hồ sơ người bán. Nút hiện/ẩn mật khẩu dùng icon mắt có nhãn truy cập Việt/Anh. CSS tại `VYGO_FE/src/features/auth/styles/AuthPage.css`; kiểm tra: [Giao diện xác thực](DOC/verification/AUTH-REDESIGN.md), [Tên doanh nghiệp](DOC/verification/AUTH-COMPANY-NAME.md).
 
 Quy tắc nhấn mạnh dùng chung cho toàn hệ thống nằm tại `VYGO_FE/src/shared/styles/emphasis.css`: tiêu đề, nút chính, nhãn form, thông tin quan trọng và trạng thái đang chọn đậm/rõ hơn; mô tả giữ độ nhẹ tương đối. Áp dụng cho trang chủ, đăng nhập/đăng ký, danh sách/chi tiết nhà cung cấp, khu vực Buyer/Seller/Admin và hồ sơ người bán. Kiểm tra: [Độ tương phản và điểm nhấn](DOC/verification/SYSTEM-EMPHASIS.md).
 
@@ -33,23 +33,30 @@ Quy tắc nhấn mạnh dùng chung cho toàn hệ thống nằm tại `VYGO_FE/
 
 ```text
 VYGO_FE/
-  src/app/                  # App shell
-  src/features/system/      # Kiểm tra kết nối
-  src/features/auth/        # Phiên đăng nhập, đăng ký, route guards
-  src/pages/                # Trang chủ và khu vực theo vai trò
+  src/app/                  # Route, layout và CSS nền của ứng dụng
+  src/features/             # Chia theo nghiệp vụ: auth, catalog, onboarding, trade...
+    <feature>/pages/        # Các màn hình của chức năng
+    <feature>/components/   # Component nghiệp vụ
+    <feature>/api/          # Gọi API
+    <feature>/model/        # Quy tắc, validation và xử lý dữ liệu
+    <feature>/styles/       # CSS riêng của chức năng
+  src/shared/components/    # Form, dialog, bảng, icon dùng chung
   src/shared/api/           # HTTP client
   src/shared/i18n/          # Từ điển Việt/Anh
+  src/shared/styles/        # Theme và quy tắc giao diện dùng chung
+  ARCHITECTURE.md           # Bản đồ tìm code và quy tắc đặt file mới
 VYGO_BE/
-  VYGO_BE/                  # API host, Controllers, cấu hình
-  VYGO.Application/         # Use cases và DTO (bước đầu có SystemInfo)
-  VYGO.Domain/              # Quy tắc, constants nghiệp vụ
-  VYGO.Infrastructure/      # Identity, EF Core, SQL Server, migrations
-  VYGO.Tests/               # xUnit integration tests, SQL Server test riêng
+  VYGO_BE/                  # Project backend duy nhất chạy ứng dụng
+    Features/               # Auth, Catalog, Onboarding, Suppliers, Trade...
+      <feature>/            # Controllers, Contracts, Models, Services, Persistence
+    Shared/                 # Đăng ký DI, DbContext và migrations
+  VYGO.Tests/               # Project test, chia thư mục theo chức năng
+  ARCHITECTURE.md           # Bản đồ backend và hướng dẫn tìm code
 DOC/
   decisions/                # Quyết định kiến trúc và nghiệp vụ còn mở
 ```
 
-Domain không phụ thuộc framework; Application phụ thuộc Domain; Infrastructure phụ thuộc Application; API là composition root.
+Backend tổ chức theo chức năng trong một project; controller gọi service, DTO và model tách trách nhiệm. Phần dùng chung ở `Shared`. Xem [ADR-0009](DOC/decisions/ADR-0009-backend-feature-folders.md).
 
 ## Yêu cầu môi trường
 
@@ -65,7 +72,7 @@ Từ thư mục gốc `E:\VYGO`, mở PowerShell:
 ```powershell
 dotnet restore .\VYGO_BE\VYGO_BE.sln
 dotnet build .\VYGO_BE\VYGO_BE.sln --no-restore
-dotnet ef database update --project .\VYGO_BE\VYGO.Infrastructure --startup-project .\VYGO_BE\VYGO_BE -- --environment Development
+dotnet ef database update --project .\VYGO_BE\VYGO_BE --startup-project .\VYGO_BE\VYGO_BE -- --environment Development
 dotnet run --project .\VYGO_BE\VYGO_BE --launch-profile http
 ```
 
@@ -189,7 +196,7 @@ Health response không chứa connection string hoặc chi tiết exception. Rea
 ```powershell
 dotnet build .\VYGO_BE\VYGO_BE.sln --configuration Release
 dotnet test .\VYGO_BE\VYGO_BE.sln --configuration Release --no-build
-dotnet ef migrations has-pending-model-changes --project .\VYGO_BE\VYGO.Infrastructure --startup-project .\VYGO_BE\VYGO_BE -- --environment Development
+dotnet ef migrations has-pending-model-changes --project .\VYGO_BE\VYGO_BE --startup-project .\VYGO_BE\VYGO_BE -- --environment Development
 Set-Location .\VYGO_FE
 npm run build
 ```

@@ -2,6 +2,8 @@
 
 Ngày: 09/11/2026. Phạm vi: bước 01 triển khai local.
 
+Cập nhật cấu trúc backend ngày 19/11/2026: [ADR-0009](ADR-0009-backend-feature-folders.md) gom code vào project API và chia thư mục theo chức năng; xem [hướng dẫn backend hiện tại](../../VYGO_BE/ARCHITECTURE.md).
+
 ## Căn cứ
 
 Đặc tả VYGO v1.0 ngày 08/11/2026, đặc biệt §4, §9, §10, §11, §16 và §18. Tài liệu VYBE Trade gốc là nguồn ý tưởng, không thay kiến trúc hiện hành.

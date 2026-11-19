@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { validateQuotation, quotationErrorTab } from '../VYGO_FE/src/features/trade/quotationValidation.ts'
+import { validateQuotation, quotationErrorTab } from '../VYGO_FE/src/features/trade/model/quotationValidation.ts'
 
 const valid = {
   currency: 'USD', exchangeRate: 25000, validUntil: '2030-01-01T00:00:00Z', paymentTerms: 'Within 10 days', destination: 'Buyer warehouse',
