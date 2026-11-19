@@ -86,8 +86,6 @@
 .overview-page :is(.solutions-heading, .journey-heading) { margin-bottom: 36px; }
 .overview-page .solutions-filters, .overview-page .solutions-filters button { border-radius: var(--overview-button-radius); }
 .overview-page .solutions-filters { background: var(--overview-tint); }
-.overview-page .solution-option { border-radius: 12px; }
-.overview-page .solution-option-icon { border-radius: 50%; }
 .overview-page .solution-photo img { filter: saturate(.82); }
 .overview-page .journey-step-number { width: 40px; height: 40px; font-family: var(--overview-serif); font-size: var(--vygo-text-input); font-weight: var(--vygo-weight-normal); }
 .overview-page .journey-controls button { border-radius: var(--overview-button-radius); }

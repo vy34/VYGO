@@ -8,9 +8,11 @@ import OverviewIcon from '../shared/components/OverviewIcon'
 import LanguageFlag from '../shared/components/LanguageFlag'
 import NotificationBell from '../shared/components/NotificationBell'
 import OverviewFooter from '../shared/components/OverviewFooter'
+import PublicPageMotion from '../shared/components/PublicPageMotion'
 import { overviewMessages } from '../shared/i18n/overviewMessages'
 import { plansMessages } from '../shared/i18n/plansMessages'
 import { guideLabels } from '../shared/i18n/guideMessages'
+import './home-header.css'
 
 export default function Layout() {
   const { locale, setLocale, t } = useLocale()
@@ -27,6 +29,31 @@ export default function Layout() {
   const copy = overviewMessages[locale]
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const headerRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const header = headerRef.current
+    const shell = header?.parentElement
+    if (!isOverview || !header || !shell) return
+
+    const updateOverlay = () => {
+      const overlay = String(window.scrollY <= 32 && !menuOpen)
+      if (header.dataset.overlay !== overlay) header.dataset.overlay = overlay
+    }
+    const updateHeight = () => {
+      shell.style.setProperty('--home-header-height', `${header.getBoundingClientRect().height}px`)
+    }
+    updateOverlay()
+    updateHeight()
+    const observer = new ResizeObserver(updateHeight)
+    observer.observe(header)
+    window.addEventListener('scroll', updateOverlay, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', updateOverlay)
+      delete header.dataset.overlay
+      shell.style.removeProperty('--home-header-height')
+    }
+  }, [isOverview, menuOpen])
   useEffect(() => { setMenuOpen(false) }, [location.pathname])
   useEffect(() => {
     const previous = window.history.scrollRestoration
@@ -52,9 +79,10 @@ export default function Layout() {
     catch { setLogoutError(true) }
     finally { setSigningOut(false) }
   }
-  return <SupplierChatProvider><div className={`shell app-shell ${sharedNavigation || isAuthPage ? 'overview-shell' : ''}${isPublicPage ? ' public-shell' : ''}${isAuthPage ? ' auth-shell' : ''}${isWorkspacePage ? ' workspace-shell' : ''}`}>
+  return <SupplierChatProvider><div className={`shell app-shell ${sharedNavigation || isAuthPage ? 'overview-shell' : ''}${isPublicPage ? ' public-shell' : ''}${isAuthPage ? ' auth-shell' : ''}${isWorkspacePage ? ' workspace-shell' : ''}${isOverview ? ' hero-header-shell' : ''}`}>
+    {isPublicPage && <PublicPageMotion />}
     <a className="skip-link" href="#main-content">{copy.skip}</a>
-    <header className="header app-header">
+    <header ref={headerRef} className="header app-header">
       <Link className="brand" to="/" aria-label="VYGO">
         <span className="brand-symbol" aria-hidden="true">V</span>
         <span><strong>VYGO</strong></span>

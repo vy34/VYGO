@@ -1,0 +1,19 @@
+/* The homepage video starts behind the navigation, without a header-sized gap. */
+.overview-shell.hero-header-shell .app-header { position: fixed; inset: 0 0 auto; }
+.hero-header-shell .app-header[data-overlay="true"] { background: transparent; border-bottom-color: transparent; backdrop-filter: none; }
+.hero-header-shell .app-header[data-overlay="true"] :is(.brand, .overview-navigation a, .nav-link, .nav-button) { color: #fffdf5; }
+.hero-header-shell .app-header[data-overlay="true"] .overview-navigation a:hover { border-bottom-color: #f0d684; color: #f0d684; }
+.hero-header-shell .app-header[data-overlay="true"] .language-switch { background: rgb(5 24 17 / .15); border-color: rgb(255 255 255 / .45); }
+.hero-header-shell .app-header[data-overlay="true"] .language-switch button { color: #fffdf5; }
+.hero-header-shell .app-header[data-overlay="true"] .language-switch button[aria-pressed="true"] { background: rgb(255 255 255 / .18); }
+.hero-header-shell .app-header[data-overlay="true"] :is(.nav-button, .overview-menu-toggle, .notification-bell) { background: rgb(5 24 17 / .2); border-color: rgb(255 255 255 / .45); color: #fffdf5; }
+.hero-header-shell .app-header[data-overlay="true"] .button-small { border-color: rgb(255 255 255 / .35); }
+.hero-header-shell .app-header[data-overlay="true"] :is(a, button):focus-visible { outline-color: #f0d684; }
+.hero-header-shell .overview-page .overview-hero { min-height: clamp(700px, 100svh, 960px); padding-top: calc(var(--home-header-height, 96px) + 64px); }
+.hero-header-shell .app-main { scroll-margin-top: var(--home-header-height, 96px); }
+@media (max-width: 720px) {
+  .hero-header-shell .overview-page .overview-hero { min-height: max(760px, 100svh); padding-top: calc(var(--home-header-height, 128px) + 48px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-header-shell .app-header { transition: background-color .2s ease, border-color .2s ease; }
+}
