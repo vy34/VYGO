@@ -6,9 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="VYGO — Kết nối nông sản Việt Nam với người mua trong nước và quốc tế." />
     <title>VYGO | Vietnam Agriculture, Global Connections</title>
+    <link rel="stylesheet" href="/startup.css" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="vygo-startup" class="vygo-startup" role="status" aria-label="VYGO — Đang tải / Loading">
+      <div class="vygo-startup__content">
+        <svg class="vygo-startup__logo" viewBox="0 0 208 72" aria-hidden="true">
+          <path class="vygo-startup__badge" d="M22 8H52Q56 8 56 12V42Q56 64 34 64H4Q0 64 0 60V30Q0 8 22 8Z" />
+          <text class="vygo-startup__stroke vygo-startup__symbol" x="28" y="47" text-anchor="middle">V</text>
+          <text class="vygo-startup__letters" x="72" y="48"><tspan class="vygo-startup__stroke" style="--stroke-delay: 240ms">V</tspan><tspan class="vygo-startup__stroke" style="--stroke-delay: 430ms">Y</tspan><tspan class="vygo-startup__stroke" style="--stroke-delay: 620ms">G</tspan><tspan class="vygo-startup__stroke" style="--stroke-delay: 810ms">O</tspan></text>
+        </svg>
+        <div class="vygo-startup__track" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+    <div id="root" inert></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

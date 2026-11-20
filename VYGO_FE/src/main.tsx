@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './app/App'
+import StartupScreen from './app/StartupScreen'
 import './app/styles/base.css'
 import './shared/styles/emphasis.css'
 import './shared/styles/theme.css'
@@ -18,6 +19,7 @@ import './shared/styles/workspace-headings.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <StartupScreen />
     <App />
   </StrictMode>,
 )
