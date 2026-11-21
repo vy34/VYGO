@@ -31,6 +31,7 @@ const buyerSections: typeof sellerSections = [
 
 const adminSections: typeof sellerSections = [
   { path: '/admin', icon: 'grid', vi: 'Tổng quan', en: 'Overview' },
+  { path: '/admin/businesses', icon: 'briefcase', vi: 'Doanh nghiệp', en: 'Businesses' },
   { path: '/admin/verification', icon: 'shield', vi: 'Thẩm định hồ sơ', en: 'Verification reviews' },
   { path: '/admin/verification-sources', icon: 'globe', vi: 'Nguồn xác minh', en: 'Verification sources' },
   { path: '/admin/orders', icon: 'request', vi: 'Đơn hàng trên sàn', en: 'Marketplace orders' },

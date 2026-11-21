@@ -22,7 +22,7 @@ export default function OrderActivityCharts({ workspace }: { workspace: 'buyer' 
   }, [months, user?.id, attempt, workspace])
   const labels: Record<string, string> = {
     AwaitingConfirmation: vi ? 'Chờ xác nhận' : 'Awaiting confirmation', InProgress: vi ? 'Đang thực hiện' : 'In progress',
-    Completed: vi ? 'Đã hoàn tất' : 'Completed', Cancelled: vi ? 'Đã hủy / Từ chối' : 'Cancelled / Declined',
+    Completed: vi ? 'Đã hoàn thành giao dịch' : 'Trade completed', Cancelled: vi ? 'Đã hủy / Từ chối' : 'Cancelled / Declined',
   }
   const highest = Math.max(1, ...data?.months.map(row => row.count) ?? [])
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)

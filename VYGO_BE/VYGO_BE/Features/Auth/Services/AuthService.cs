@@ -149,6 +149,7 @@ public sealed class AuthService(VygoDbContext db, UserManager<ApplicationUser> u
             EnsureSuccess(await users.AccessFailedAsync(user));
             throw new AuthException("INVALID_CREDENTIALS", 401);
         }
+        if (user.BusinessSuspended) throw new AuthException("BUSINESS_SUSPENDED", 403);
         EnsureSuccess(await users.ResetAccessFailedCountAsync(user));
         return await CreateSessionAsync(user, cancellationToken);
     }
@@ -173,7 +174,7 @@ public sealed class AuthService(VygoDbContext db, UserManager<ApplicationUser> u
             }
             var user = await users.FindByIdAsync(session.UserId.ToString());
             if (session.RevokedAt.HasValue || session.ExpiresAt <= now || token.ExpiresAt <= now ||
-                user is null || session.SecurityStamp != user.SecurityStamp)
+                user is null || user.BusinessSuspended || session.SecurityStamp != user.SecurityStamp)
                 throw new AuthException("SESSION_EXPIRED", 401);
 
             token.ConsumedAt = now;

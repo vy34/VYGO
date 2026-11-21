@@ -22,15 +22,21 @@ const labels: Record<string, [string, string]> = {
   AwaitingRefundConfirmation: ['Chờ người mua xác nhận hoàn tiền', 'Awaiting buyer refund confirmation'],
   Overpayment: ['Chờ hoàn tiền thu dư', 'Awaiting overpayment refund'],
   PendingDocuments: ['Có chứng từ chờ xử lý', 'Documents awaiting processing'],
-  AwaitingCompletion: ['Chờ hai bên xác nhận hoàn tất', 'Awaiting completion confirmation'],
-  AwaitingCommissionPayment: ['Chờ hoàn tất', 'Awaiting completion'],
-  AwaitingCommissionConfirmation: ['Chờ hoàn tất', 'Awaiting completion'],
-  AwaitingCommissionPolicy: ['Chờ hoàn tất', 'Awaiting completion'],
+  AwaitingCompletion: ['Chờ hai bên xác nhận hoàn thành giao dịch', 'Awaiting trade completion confirmation'],
+  AwaitingCommissionPayment: ['Đã hoàn thành giao dịch · Chờ thanh toán hoa hồng', 'Trade completed · Awaiting commission payment'],
+  AwaitingCommissionConfirmation: ['Đã hoàn thành giao dịch · Chờ VYGO xác nhận', 'Trade completed · Awaiting VYGO confirmation'],
+  AwaitingCommissionPolicy: ['Đã hoàn thành giao dịch · Chờ chính sách hoa hồng', 'Trade completed · Awaiting commission policy'],
   OnHold: ['Đang tạm dừng / Có vụ việc', 'On hold / Open dispute'],
-  Completed: ['Đã hoàn tất', 'Completed'],
+  Completed: ['Đã tất toán đơn hàng', 'Order settled'],
+  TransactionCompleted: ['Đã hoàn thành giao dịch', 'Trade completed'],
 }
 
-export function orderStatusLabel(doc: Pick<SalesDoc, 'kind' | 'workflowStatus'>, vi: boolean) {
+export function orderStatusLabel(doc: Pick<SalesDoc, 'kind' | 'workflowStatus'> & Partial<Pick<SalesDoc, 'commissionOutstanding' | 'currency' | 'isBuyer' | 'completedAt'>>, vi: boolean) {
+  if (doc.kind === 'Order' && doc.isBuyer && doc.completedAt) return labels.TransactionCompleted[vi ? 0 : 1]
+  if (doc.kind === 'Order' && doc.workflowStatus === 'AwaitingCommissionPayment' && doc.commissionOutstanding != null && doc.currency) {
+    const amount = new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency: doc.currency }).format(doc.commissionOutstanding)
+    return vi ? `Đã hoàn thành giao dịch · Còn nợ hoa hồng ${amount}` : `Trade completed · Commission outstanding ${amount}`
+  }
   return doc.kind === 'Order' && doc.workflowStatus ? labels[doc.workflowStatus]?.[vi ? 0 : 1] : undefined
 }
 

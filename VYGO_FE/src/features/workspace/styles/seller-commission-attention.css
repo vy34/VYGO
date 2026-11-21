@@ -1,0 +1,45 @@
+﻿.seller-commission-attention { grid-column: 1 / -1; min-width: 0; padding-top: 24px; border-top: 1px solid var(--ss-line, #dce3d8); color: var(--ss-forest, #204d3c); }
+.sca-heading, .sca-heading-title, .sca-heading-actions { display: flex; align-items: center; gap: 12px; }
+.sca-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px; }
+.seller-commission-attention .sca-heading h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.5; }
+.sca-heading h2::before { content: ''; width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #c7a449; }
+.sca-count { padding: 4px 10px; border-radius: 20px; background: #edf2e6; color: #617250; font-size: 11px; white-space: nowrap; }
+.seller-commission-attention .sca-refresh { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #dce3d8; border-radius: 50%; background: transparent; color: #637661; cursor: pointer; }
+.seller-commission-attention .sca-refresh:hover { background: #edf2e6; }
+.seller-commission-attention .sca-refresh:disabled { opacity: .45; cursor: default; }
+.seller-commission-attention .sca-view-all { display: inline-flex; align-items: center; gap: 9px; color: #426c52; text-decoration: none; font-size: 12px; font-weight: 500; }
+.seller-commission-attention .sca-view-all:hover { text-decoration: underline; text-underline-offset: 4px; }
+.sca-orders { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sca-orders > li { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(160px, .7fr) minmax(120px, .45fr) auto; align-items: center; gap: 24px; padding: 16px 20px; border: 1px solid #e0e6da; border-radius: 10px; background: #fffefa; }
+.sca-order { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sca-order-icon { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 11px; background: #eef3e8; color: #6b825e; }
+.sca-order > div { display: grid; gap: 4px; min-width: 0; }
+.seller-commission-attention .sca-order a { color: #204d3c; text-decoration: none; font-size: 14px; font-weight: 600; }
+.seller-commission-attention .sca-order a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.sca-partner { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7a8578; font-size: 11px; }
+.sca-status { justify-self: start; display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 6px; background: #f7f0db; color: #8a6a24; font-size: 11px; line-height: 1.5; }
+.sca-status::before { content: ''; width: 5px; height: 5px; flex-shrink: 0; border-radius: 50%; background: currentColor; }
+.sca-status[data-state='AwaitingCommissionConfirmation'] { background: #edf2ed; color: #53715d; }
+.sca-amount { display: grid; justify-items: end; gap: 4px; white-space: nowrap; }
+.sca-amount > span { color: #7a8578; font-size: 10px; }
+.sca-amount > strong { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.seller-commission-attention .sca-action { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 36px; padding: 8px 14px; border: 1px solid #205b46; border-radius: 7px; background: #205b46; color: #fffdf1; text-decoration: none; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.seller-commission-attention .sca-action:hover { background: #316d54; border-color: #316d54; }
+.seller-commission-attention :is(a, button):focus-visible { outline: 2px solid #a78c37; outline-offset: 4px; }
+.seller-commission-attention > p { margin: 0; padding: 16px 0; color: #74816d; font-size: 13px; }
+@media (max-width: 900px) {
+  .sca-orders > li { grid-template-columns: minmax(180px, 1fr) auto auto; gap: 12px 20px; }
+  .sca-status { grid-column: 1; grid-row: 2; margin-left: 52px; }
+  .sca-amount { grid-column: 2; grid-row: 1 / 3; }
+  .sca-action { grid-column: 3; grid-row: 1 / 3; }
+}
+@media (max-width: 600px) {
+  .sca-heading-title { flex-wrap: wrap; gap: 8px; }
+  .sca-count { margin-left: 18px; }
+  .sca-heading-actions { margin-left: auto; }
+  .sca-orders > li { grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 16px; }
+  .sca-order { grid-column: 1; grid-row: 1; }
+  .sca-amount { grid-column: 2; grid-row: 1; }
+  .sca-status { grid-column: 1; grid-row: 2; margin-left: 0; }
+  .sca-action { grid-column: 2; grid-row: 2; }
+}

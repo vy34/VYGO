@@ -7,6 +7,21 @@ internal static class MarketplaceConfiguration
 {
     internal static void ConfigureMarketplace(this ModelBuilder b)
     {
+        b.Entity<CommissionReminder>(e => {
+            e.HasOne<SalesDocument>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.OrderId, x.CompletedAt, x.Day }).IsUnique();
+            e.Property(x => x.Email).HasMaxLength(320); e.Property(x => x.Message).HasMaxLength(4000);
+        });
+        b.Entity<SellerOrderRestriction>(e => {
+            e.HasKey(x => x.SellerId); e.Property(x => x.Reason).HasMaxLength(1000);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.SellerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.ChangedBy).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<SellerOrderRestrictionEvent>(e => {
+            e.Property(x => x.Reason).HasMaxLength(1000); e.HasIndex(x => new { x.SellerId, x.CreatedAt });
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.SellerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.Restrict);
+        });
         b.Entity<CommissionBankAccount>(e => {
             e.HasKey(x => x.Currency); e.Property(x => x.Currency).HasMaxLength(3);
             e.Property(x => x.BankName).HasMaxLength(200); e.Property(x => x.AccountNumber).HasMaxLength(50); e.Property(x => x.AccountHolder).HasMaxLength(200);

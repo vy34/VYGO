@@ -22,7 +22,7 @@ export default function OrderGuidancePanel({ doc, base, vi, busy, onChoose, onVi
         }}>{task.action.startsWith('View') ? (vi ? 'Xem chi tiết' : 'View details') : (vi ? 'Thực hiện' : 'Take action')}</button>}
     </li>)}</ul></details>}
     {guidance.completionBlockers.length > 0 && <details>
-      <summary>{vi ? `Chưa thể hoàn tất · ${guidance.completionBlockers.length} việc cần xử lý` : `Completion blocked · ${guidance.completionBlockers.length} requirements`}</summary>
+      <summary>{vi ? `${doc.completedAt ? 'Chưa thể tất toán' : 'Chưa thể hoàn thành giao dịch'} · ${guidance.completionBlockers.length} việc cần xử lý` : `${doc.completedAt ? 'Settlement' : 'Trade completion'} blocked · ${guidance.completionBlockers.length} requirements`}</summary>
       <ul>{guidance.completionBlockers.map((task, index) => <li key={index}>{responsibleLabel(task.responsibleParty, vi)} · {orderTaskLabel(task, doc.currency, vi)}</li>)}</ul>
     </details>}
   </section>

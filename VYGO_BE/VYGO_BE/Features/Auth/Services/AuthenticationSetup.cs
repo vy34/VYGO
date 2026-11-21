@@ -60,7 +60,7 @@ public static class AuthenticationSetup
                     var active = await (from session in db.AuthSessions
                         join user in db.Users on session.UserId equals user.Id
                         where session.Id == sessionId && session.UserId == userId && session.RevokedAt == null &&
-                            session.ExpiresAt > now && session.SecurityStamp == user.SecurityStamp
+                            session.ExpiresAt > now && session.SecurityStamp == user.SecurityStamp && !user.BusinessSuspended
                         select new { user.EmailConfirmed }).SingleOrDefaultAsync(context.HttpContext.RequestAborted);
                     if (active is null) context.Fail("Session expired.");
                     else if (active.EmailConfirmed)

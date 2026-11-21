@@ -5,6 +5,7 @@ public sealed record MarketplaceOrderRow(Guid Id, Guid SellerId, Guid BuyerId, s
     string Currency, decimal OrderAmount, string State, bool OnHold, DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt)
 {
     public string? WorkflowStatus { get; init; }
+    public decimal CommissionOutstanding { get; init; }
 }
 public sealed record MarketplaceOrderPage(IReadOnlyList<MarketplaceOrderRow> Items, int Page, int TotalPages, int TotalCount);
 public sealed record MarketplaceRevenueCurrency(string Currency, decimal Received, decimal Charged, decimal Outstanding, decimal SellerCredit, decimal PendingConfirmation);

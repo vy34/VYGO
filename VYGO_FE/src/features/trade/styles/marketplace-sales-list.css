@@ -41,6 +41,7 @@
 .marketplace-sales-table .marketplace-sales-status[data-state='Expired'] { background: #fff0df; color: #934b10; }
 .marketplace-sales-table .marketplace-sales-status:is([data-state='Accepted'], [data-state='Confirmed']) { background: var(--vygo-form-heading); color: var(--vygo-brand); }
 .marketplace-sales-table .marketplace-sales-status[data-state='Completed'] { background: #e4f2e5; color: #256132; }
+.marketplace-sales-table .marketplace-sales-status[data-state='TransactionCompleted'] { background: #e4f2e5; color: #256132; }
 .marketplace-sales-table .marketplace-sales-status:is([data-state='AwaitingReceipt'], [data-state='AwaitingInspection'], [data-state='AwaitingReceiptConfirmation'], [data-state='PartiallyShipped']) { background: #eaf2fb; color: #275c8d; }
 .marketplace-sales-table .marketplace-sales-status:is([data-state='AwaitingPayment'], [data-state='AwaitingPaymentConfirmation'], [data-state='AwaitingShipmentConfirmation'], [data-state='AwaitingRefundConfirmation'], [data-state='Overpayment'], [data-state='PendingDocuments']) { background: var(--vygo-yellow-soft); color: var(--vygo-yellow-ink); }
 .marketplace-sales-table .marketplace-sales-status:is([data-state='AwaitingShipment'], [data-state='AwaitingCompletion']) { background: var(--vygo-form-heading); color: var(--vygo-brand); }

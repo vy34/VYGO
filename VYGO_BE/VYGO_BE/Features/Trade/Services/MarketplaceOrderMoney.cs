@@ -9,6 +9,7 @@ public sealed partial class SalesService
     private Task<bool> RequiresApproval(Guid org, CancellationToken ct) => Task.FromResult(false);
     private async Task RequireCommission(SalesDocument order, CancellationToken ct)
     {
+        Need(!await db.Set<SellerOrderRestriction>().AnyAsync(r => r.SellerId == order.OrganizationId && r.Blocked, ct), "SELLER_NEW_ORDERS_BLOCKED");
         await SnapshotCommission(order, ct);
         Need(db.ChangeTracker.Entries<MarketplaceCommissionAccount>().Any(x => x.Entity.OrderId == order.Id && x.State == EntityState.Added) ||
             await db.Set<MarketplaceCommissionAccount>().AnyAsync(x => x.OrderId == order.Id, ct), "COMMISSION_POLICY_REQUIRED");

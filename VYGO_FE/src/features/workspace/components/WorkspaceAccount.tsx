@@ -4,6 +4,7 @@ import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import MemberPanel from '../../trade/components/MemberPanel'
 import AccountSecurity from '../../auth/components/AccountSecurity'
+import ProductEmailRecipient from '../../catalog/components/ProductEmailRecipient'
 
 export default function WorkspaceAccount({ showSecurity = true }: { showSecurity?: boolean }) {
   const { user } = useAuth()
@@ -29,6 +30,7 @@ export default function WorkspaceAccount({ showSecurity = true }: { showSecurity
         <dl>{details.map(([label, value], index) => <div key={label} data-field-size={index === 1 || index === 3 ? 'standard' : 'text'}>
           <dt>{label}</dt><dd>{value || '—'}</dd>
         </div>)}</dl>
+        {user?.roles.includes('Buyer') && <ProductEmailRecipient />}
       </section>
       <section className="ss-account-card ss-account-membership" aria-labelledby="account-membership-title">
         <svg className="ss-account-botanical" viewBox="0 0 260 300" fill="none" aria-hidden="true">

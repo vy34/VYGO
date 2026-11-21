@@ -14,6 +14,9 @@ internal static class ProductDigestConfiguration
             e.HasKey(x => x.BuyerId);
             e.Property(x => x.Locale).HasMaxLength(2);
             e.Property(x => x.UnsubscribeToken).HasMaxLength(64);
+            e.Property(x => x.Recipient).HasMaxLength(254);
+            e.Property(x => x.PendingRecipient).HasMaxLength(254);
+            e.Property(x => x.RecipientCodeProtected).HasMaxLength(2048);
             e.HasIndex(x => x.UnsubscribeToken).IsUnique();
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
         });

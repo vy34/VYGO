@@ -1,0 +1,30 @@
+.ab-grid table { table-layout: fixed; min-width: 1100px; }
+.ab-grid :is(th, td) { overflow-wrap: anywhere; }
+.ab-grid :is(th, td):first-child:not([colspan]) { text-align: center; padding-inline: 8px; }
+.ab-grid td input[type='radio'] { width: 17px; min-width: 17px; accent-color: var(--vygo-brand); }
+.ab-grid time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ab-contact { display: block; margin-top: 5px; color: var(--vygo-muted); }
+.ab-status { color: var(--vygo-muted); }
+.ab-status[data-suspended='false'] { color: var(--vygo-brand); }
+.ab-status[data-suspended='true'] { color: var(--vygo-error); }
+.admin-business-detail > .sales-toolbar { margin-bottom: 20px; border: 1px solid var(--list-line); border-radius: 5px; }
+.ab-detail { margin-top: 20px; overflow: hidden; border: 1px solid var(--list-line); border-radius: 5px; background: var(--list-surface); }
+.ab-detail h2 { margin: 0; padding: 14px 20px; border-bottom: 1px solid var(--list-line); background: var(--list-soft); font-size: 18px; font-weight: 600; }
+.ab-detail dl { margin: 0; padding: 4px 20px 16px; }
+.ab-detail dl > div { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--list-line); }
+.ab-detail > a { display: inline-flex; margin: 0 20px 16px; }
+.ab-detail dt { color: var(--vygo-muted); }
+.ab-detail dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ab-history { margin-top: 20px; }
+.ab-history .ab-history-reason { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 220px; max-width: 480px; }
+.ab-moderation-description { padding: 18px 22px 0; }
+.sales-page.ab-moderation-dialog { width: min(640px, calc(100vw - 32px)); max-width: calc(100vw - 32px); }
+.ab-moderation-description p { margin: 10px 0 0; line-height: 1.6; }
+.ab-moderation-dialog .list-search-fields label { grid-template-columns: 80px minmax(0, 1fr); }
+.ab-moderation-dialog textarea { box-sizing: border-box; width: 480px; max-width: 100%; padding: 10px; resize: vertical; border: 1px solid var(--vygo-form-line); border-radius: 4px; color: var(--vygo-ink); background: var(--vygo-paper); font: inherit; }
+.ab-moderation-dialog small { color: var(--vygo-muted); }
+.ab-moderation-error { margin: 0 22px 18px; color: var(--vygo-error); }
+@media (max-width: 600px) {
+  .ab-detail dl > div { grid-template-columns: 1fr; gap: 6px; }
+  .ab-moderation-dialog .list-search-fields label { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}

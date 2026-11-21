@@ -17,6 +17,7 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
 {
     public string DatabaseName { get; } = $"VYGO_AuthTests_{Guid.NewGuid():N}";
     public TestAccountEmailSender AccountEmails { get; } = new();
+    public TestProductEmailVerificationSender NewsletterEmails { get; } = new();
     private string DocumentsPath => Path.Combine(Path.GetTempPath(), "VYGO-test-documents", DatabaseName);
     private readonly string connectionString;
 
@@ -44,6 +45,7 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             ["ConnectionStrings:ConnectionString"] = connectionString,
             ["Jwt:SigningKey"] = "integration-test-signing-key-not-for-production-1234567890",
             ["Auth:RateLimitPermitLimit"] = "1000"
+            , ["CommissionCollection:Enabled"] = "false"
             , ["Documents:StoragePath"] = DocumentsPath
         }));
         builder.ConfigureServices(services =>
@@ -53,6 +55,8 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             services.AddDbContext<VygoDbContext>(options => options.UseSqlServer(connectionString));
             services.RemoveAll<IAccountEmailSender>();
             services.AddSingleton<IAccountEmailSender>(AccountEmails);
+            services.RemoveAll<VYGO.Api.Features.Catalog.Services.IProductEmailVerificationSender>();
+            services.AddSingleton<VYGO.Api.Features.Catalog.Services.IProductEmailVerificationSender>(NewsletterEmails);
         });
     }
 
@@ -96,6 +100,18 @@ public sealed class TestAccountEmailSender : IAccountEmailSender
     public Task SendAsync(string email, string token, bool verification, CancellationToken ct)
     {
         Tokens[(email, verification)] = token;
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class TestProductEmailVerificationSender : VYGO.Api.Features.Catalog.Services.IProductEmailVerificationSender
+{
+    public System.Collections.Concurrent.ConcurrentDictionary<string, string> Codes { get; } = new();
+    public bool Fail { get; set; }
+    public Task SendAsync(Guid requestId, string email, string code, string locale, CancellationToken ct)
+    {
+        if (Fail) throw new VYGO.Api.Features.Catalog.Services.ProductEmailRecipientException("EMAIL_DELIVERY_UNAVAILABLE", 503);
+        Codes[email] = code;
         return Task.CompletedTask;
     }
 }

@@ -185,6 +185,9 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
+                    b.Property<bool>("BusinessSuspended")
+                        .HasColumnType("bit");
+
                     b.Property<string>("CompanyName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -244,6 +247,9 @@ namespace VYGO.Api.Shared.Persistence.Migrations
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SellerStatusBeforeSuspension")
+                        .HasColumnType("int");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
@@ -594,6 +600,33 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(2)
                         .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("PendingRecipient")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("Recipient")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<int>("RecipientCodeAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("RecipientCodeExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("RecipientCodeProtected")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<DateTimeOffset?>("RecipientCodeSentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("RecipientSendCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("RecipientSendWindowAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("UnsubscribeToken")
                         .IsRequired()
@@ -1700,6 +1733,51 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.HasIndex("PaymentId");
 
                     b.ToTable("CommissionPaymentFile");
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.CommissionReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CompletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<DateTimeOffset?>("EmailSentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId", "CompletedAt", "Day")
+                        .IsUnique();
+
+                    b.ToTable("CommissionReminder");
                 });
 
             modelBuilder.Entity("VYGO.Api.Features.Trade.Models.EInvoiceDraft", b =>
@@ -3040,6 +3118,64 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.ToTable("SalesTeamMember");
                 });
 
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SellerOrderRestriction", b =>
+                {
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Blocked")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ChangedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("SellerId");
+
+                    b.HasIndex("ChangedBy");
+
+                    b.ToTable("SellerOrderRestriction");
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SellerOrderRestrictionEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Blocked")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("SellerId", "CreatedAt");
+
+                    b.ToTable("SellerOrderRestrictionEvent");
+                });
+
             modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SupplierChatMessage", b =>
                 {
                     b.Property<long>("Id")
@@ -3115,6 +3251,45 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("SupplierConversation");
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Workspace.Models.BusinessModerationEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActorName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("BusinessUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("BusinessUserId", "CreatedAt");
+
+                    b.ToTable("BusinessModerationEvent");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -3504,6 +3679,15 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.CommissionReminder", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Trade.Models.SalesDocument", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("VYGO.Api.Features.Trade.Models.EInvoiceDraft", b =>
                 {
                     b.HasOne("VYGO.Api.Features.Trade.Models.SalesDocument", null)
@@ -3845,6 +4029,36 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SellerOrderRestriction", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ChangedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SellerOrderRestrictionEvent", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SupplierChatMessage", b =>
                 {
                     b.HasOne("VYGO.Api.Features.Trade.Models.SupplierConversation", null)
@@ -3871,6 +4085,21 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.HasOne("VYGO.Api.Features.Suppliers.Models.SellerProfile", null)
                         .WithMany()
                         .HasForeignKey("SellerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Workspace.Models.BusinessModerationEvent", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("BusinessUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

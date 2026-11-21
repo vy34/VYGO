@@ -16,7 +16,7 @@ export default function OrderDocumentActions({ doc, actions, base, vi, busy, onC
     : next?.action === 'Create:Delivery' ? (vi ? 'Giao hàng' : 'Ship goods')
     : next?.action === 'Create:Payment' ? (vi ? doc.isBuyer ? 'Tôi đã chuyển tiền' : 'Ghi nhận tiền thực nhận' : doc.isBuyer ? 'I have paid' : 'Record received funds')
     : next?.action === 'Create:Refund' ? (vi ? 'Lập phiếu hoàn tiền' : 'Create refund')
-    : next?.action === 'Finalize' ? (vi ? 'Hoàn tất đơn hàng' : 'Complete order')
+    : next?.action === 'Finalize' ? (vi ? 'Xác nhận hoàn thành giao dịch' : 'Confirm trade completion')
     : next?.action === 'ViewCommission' ? (vi ? 'Hoa hồng VYGO' : 'VYGO commission')
     : next?.code === 'PAYMENT_CONFIRMATION' ? (vi ? 'Xác nhận nhận tiền' : 'Confirm funds received')
     : next?.code === 'AWAITING_RECEIPT' ? (vi ? 'Xác nhận nhận hàng' : 'Confirm goods received')

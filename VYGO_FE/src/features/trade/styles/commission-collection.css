@@ -1,0 +1,10 @@
+.commission-collection { margin-block: 16px; padding: 16px; border: 1px solid #dce3d8; border-radius: 10px; background: #f5f8f0; }
+.commission-collection > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.commission-collection h4 { margin: 0; font-size: 14px; color: #204d3c; }
+.commission-collection header > span { padding: 4px 10px; border-radius: 6px; background: #edf1e2; color: #5e7149; font-size: 12px; }
+.commission-collection header > span[data-overdue='true'] { background: #fae9e3; color: #9e3f2a; }
+.commission-collection > p { margin: 10px 0 0; color: #68765e; font-size: 13px; line-height: 1.6; }
+.commission-collection .commission-restriction-status { color: #9e3f2a; }
+.commission-restriction-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 14px; }
+.commission-restriction-controls label { display: grid; gap: 6px; width: min(480px, 100%); font-size: 13px; }
+.commission-restriction-controls textarea { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid #cfd9c9; border-radius: 6px; background: white; font: inherit; }

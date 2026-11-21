@@ -36,11 +36,11 @@ export default function MarketplaceSalesList({ work, onWork, columns, onColumns,
   const locale = vi ? 'vi-VN' : 'en-GB'
   const money = (value: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value)
   const states = quote ? ['Draft', 'Published', 'Accepted', 'Declined', 'Closed', 'Superseded', 'Cancelled'] : contract ? ['Draft', 'ChangesRequested', 'Approved', 'Accepted', 'Closed', 'Cancelled', 'Declined'] : ['Draft', 'AwaitingSeller', 'ChangesRequested', 'Approved', 'Accepted', 'Closed', 'Cancelled', 'Declined']
-  const status = (doc: Pick<SalesDoc, 'state' | 'completedAt'> & Partial<Pick<SalesDoc, 'kind' | 'workflowStatus' | 'validUntil'>>) => {
+  const status = (doc: Pick<SalesDoc, 'state' | 'completedAt'> & Partial<Pick<SalesDoc, 'kind' | 'workflowStatus' | 'validUntil' | 'currency' | 'commissionOutstanding' | 'isBuyer'>>) => {
     if (quotationExpired(doc)) return vi ? 'Hết hiệu lực' : 'Expired'
-    const progress = doc.kind && orderStatusLabel({ kind: doc.kind, workflowStatus: doc.workflowStatus }, vi)
+    const progress = doc.kind && orderStatusLabel({ ...doc, kind: doc.kind }, vi)
     if (progress) return progress
-    if (doc.completedAt) return vi ? 'Đã hoàn tất' : 'Completed'
+    if (doc.completedAt) return vi ? 'Đã hoàn thành giao dịch' : 'Trade completed'
     if (doc.state === 'Draft') return vi ? 'Bản nháp' : 'Draft'
     if (doc.state === 'Approved') return vi ? 'Chờ đối tác xác nhận' : 'Awaiting counterparty'
     if (doc.state === 'AwaitingSeller') return vi ? 'Chờ người bán xác nhận' : 'Awaiting seller'
@@ -74,7 +74,8 @@ export default function MarketplaceSalesList({ work, onWork, columns, onColumns,
           <label data-field-size="short"><span>{vi ? 'Hiệu lực đến ngày' : 'Expiry through'}</span><LocalizedDateInput id="marketplace-expiry-to" dayFirst value={draft.to} min={draft.from || undefined} onChange={to => setDraft(value => ({ ...value, to }))} /></label></>}
           {kind === 'Order' && <label data-field-size="standard"><span>{vi ? 'Công việc cần xử lý' : 'Work to handle'}</span><select value={draft.work} onChange={event => setDraft(value => ({ ...value, work: event.target.value }))}>{[
             ['', vi ? 'Tất cả' : 'All'], ['Mine', vi ? 'Cần tôi xử lý' : 'My work'], ['Waiting', vi ? 'Chờ đối tác' : 'Waiting'],
-            ['DueSoon', vi ? 'Sắp / Đến hạn' : 'Due soon'], ['Overdue', vi ? 'Quá hạn' : 'Overdue'], ['Issues', vi ? 'Có vấn đề' : 'Issues']
+            ['DueSoon', vi ? 'Sắp / Đến hạn' : 'Due soon'], ['Overdue', vi ? 'Quá hạn' : 'Overdue'], ['Issues', vi ? 'Có vấn đề' : 'Issues'],
+            ...(seller ? [['Commission', vi ? 'Đã hoàn thành · Chờ tất toán hoa hồng' : 'Trade completed · Commission unsettled']] : [])
           ].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
           <label data-field-size="text"><span>{vi ? 'Mã giao dịch / Đối tác' : 'Reference / Partner'}</span><input type="search" maxLength={200} value={draft.query} onChange={event => setDraft(value => ({ ...value, query: event.target.value }))} /></label>
           <label data-field-size="standard"><span>{vi ? 'Trạng thái' : 'Status'}</span><select value={draft.state} onChange={event => setDraft(value => ({ ...value, state: event.target.value }))}><option value="">{vi ? 'Tất cả' : 'All'}</option>{states.map(value => <option key={value} value={value}>{status({ state: value })}</option>)}</select></label>
@@ -100,7 +101,7 @@ export default function MarketplaceSalesList({ work, onWork, columns, onColumns,
           <td>{doc.destination}</td>
           <td className="marketplace-table-number"><strong>{money(doc.total, doc.currency)}</strong>{doc.kind === 'Order' && doc.paymentSchedule?.active && <small className="marketplace-payment-deadline" data-overdue={doc.paymentSchedule.overdue > 0}>{doc.paymentSchedule.overdue > 0 ? `${vi ? 'Quá hạn' : 'Overdue'}: ${money(doc.paymentSchedule.overdue, doc.currency)}` : doc.paymentSchedule.nextDueOn ? `${vi ? 'Hạn tiếp' : 'Next due'}: ${new Date(`${doc.paymentSchedule.nextDueOn}T00:00:00`).toLocaleDateString(locale)}` : !doc.paymentSchedule.terms ? (vi ? 'Chưa xác định hạn' : 'Due date not agreed') : ''}</small>}</td>
           {contract && <td>{doc.effectiveUntil ? <time dateTime={doc.effectiveUntil}>{new Date(`${doc.effectiveUntil}T00:00:00`).toLocaleDateString(locale)}</time> : '—'}</td>}
-          <td><span className="marketplace-sales-status" data-state={quotationExpired(doc) ? 'Expired' : doc.completedAt ? 'Completed' : doc.workflowStatus || doc.state}>{status(doc)}{doc.workflowStatus !== 'OnHold' && doc.holds.some(hold => hold.active) && ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}</span></td>
+          <td><span className="marketplace-sales-status" data-state={quotationExpired(doc) ? 'Expired' : doc.isBuyer && doc.completedAt ? 'TransactionCompleted' : doc.workflowStatus || doc.state}>{status(doc)}{doc.workflowStatus !== 'OnHold' && doc.holds.some(hold => hold.active) && ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}</span></td>
 
         </tr>
       })}

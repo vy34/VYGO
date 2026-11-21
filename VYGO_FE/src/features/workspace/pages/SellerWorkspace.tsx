@@ -8,6 +8,7 @@ import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import SellerNavigation from '../components/SellerNavigation'
 import PaymentAttention from '../components/PaymentAttention'
 import OrderActivityCharts from '../components/OrderActivityCharts'
+import SellerCommissionAttention from '../components/SellerCommissionAttention'
 import type { OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { suppliersApi } from '../../suppliers/api/suppliersApi'
 import { catalogApi } from '../../catalog/api/catalogApi'
@@ -93,6 +94,7 @@ export function SellerOverview() {
     <PaymentAttention workspace="seller" compact />
     {!summary && <p className="ss-loading" role="status">{vi ? 'Đang tải thông tin gian hàng…' : 'Loading your storefront…'}</p>}
     {summary?.failed && <ToastNotice variant="error"><span>{vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}</span><button onClick={() => { setSummary(null); setAttempt(value => value + 1) }}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
+    <SellerCommissionAttention />
     <OrderActivityCharts workspace="seller" />
   </div>
 }

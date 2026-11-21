@@ -13,7 +13,7 @@ export class ApiError extends Error {
 }
 
 let accessToken: string | null = null
-let csrfToken: Promise<string> | null = null
+let csrfToken: { authorization: string | undefined; promise: Promise<string> } | null = null
 let refreshHandler: (() => Promise<void>) | null = null
 let expiredHandler: (() => void) | null = null
 let refreshing: Promise<void> | null = null
@@ -39,13 +39,20 @@ export function setAuthHandlers(refresh: () => Promise<void>, expired: () => voi
   return () => { refreshHandler = null; expiredHandler = null }
 }
 
-async function getCsrfToken(): Promise<string> {
-  csrfToken ??= fetch(`${baseUrl}/api/v1/auth/csrf`, { credentials: 'include', signal: AbortSignal.timeout(15_000) })
+async function getCsrfToken(authorization: string | undefined): Promise<string> {
+  if (csrfToken && csrfToken.authorization === authorization) return csrfToken.promise
+  // Antiforgery tokens are bound to the principal that requests them.
+  // Match the mutation's bearer header, including anonymous auth requests.
+  const promise = fetch(`${baseUrl}/api/v1/auth/csrf`, {
+    credentials: 'include', signal: AbortSignal.timeout(15_000),
+    headers: authorization ? { Authorization: authorization } : {},
+  })
     .then(async response => {
       if (!response.ok) throw new ApiError(response.status)
       return (await response.json() as { token: string }).token
-    }).catch(error => { csrfToken = null; throw error })
-  return csrfToken
+    }).catch(error => { if (csrfToken?.promise === promise) csrfToken = null; throw error })
+  csrfToken = { authorization, promise }
+  return promise
 }
 
 type RequestOptions = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; auth?: boolean; signal?: AbortSignal; responseType?: 'blob' }
@@ -56,7 +63,7 @@ export async function request<T>(path: string, options: RequestOptions = {}, ret
   if (options.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`
   if (method !== 'GET') {
     if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json'
-    headers['X-CSRF-TOKEN'] = await getCsrfToken()
+    headers['X-CSRF-TOKEN'] = await getCsrfToken(headers.Authorization)
   }
   const response = await fetch(`${baseUrl}${path}`, {
     method, headers, credentials: 'include', signal: options.signal ?? AbortSignal.timeout(15_000),

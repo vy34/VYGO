@@ -10,6 +10,7 @@ import CodeLookup from '../../../shared/components/forms/CodeLookup'
 import FeeStatementsPanel from '../components/FeeStatementsPanel'
 import CommissionBankSettings from '../components/CommissionBankSettings'
 import CommissionPaymentsPanel from '../components/CommissionPaymentsPanel'
+import CommissionCollectionPanel from '../components/CommissionCollectionPanel'
 import '../styles/sales.css'
 import '../../../shared/styles/list-pages.css'
 import '../styles/marketplace-operations.css'
@@ -59,6 +60,7 @@ export default function MarketplaceOperationsPage() {
       {seller && tab === 'policies' && <section className="sales-tab-content commission-panel commission-card commission-policy-card">{policies.map(p => <div className="sales-case commission-policy" key={p.id}><div className="commission-policy-heading"><strong className="commission-rate">{p.rate}%</strong><span className={`commission-badge${p.acceptedAt ? ' is-accepted' : ''}`}>{p.acceptedAt ? (vi ? 'Đã chấp nhận' : 'Accepted') : (vi ? 'Chờ chấp nhận' : 'Awaiting acceptance')}</span></div><p>{p.terms}</p>{!admin && !p.acceptedAt && <button data-tone="primary" disabled={busy} onClick={() => { if (window.confirm(vi ? `Chấp nhận chính sách hoa hồng ${p.rate}%?` : `Accept ${p.rate}% commission?`)) void post(`/api/v1/marketplace/commission-policies/${p.id}/accept`) }}>{vi ? 'Chấp nhận chính sách' : 'Accept policy'}</button>}</div>)}
       {admin && <><label data-field-size="short"><span>{vi ? 'Tỷ lệ hoa hồng (%)' : 'Commission rate (%)'}</span><input aria-label={vi ? 'Tỷ lệ hoa hồng' : 'Commission rate'} type="number" min="0" max="100" step="0.000001" value={rate} onChange={e => setRate(e.target.value)} /></label><label data-field-size="text"><span>{vi ? 'Điều khoản / Lý do miễn phí nếu 0%' : 'Terms / Reason for a 0% exemption'}</span><textarea maxLength={3000} value={terms} onChange={e => setTerms(e.target.value)} /></label><button data-tone="primary" disabled={busy || rate === '' || terms.trim().length < 3} onClick={() => void post('/api/v1/admin/marketplace/commission-policies', { sellerId: seller, rate: Number(rate), terms })}>{vi ? 'Đề xuất chính sách' : 'Propose policy'}</button></>}
       </section>}
+      {seller && <CommissionCollectionPanel key={seller} sellerId={seller} admin={admin} vi={vi} refreshKey={retry} />}
       {seller && tab === 'statements' && <FeeStatementsPanel key={seller} seller={seller} admin={admin} vi={vi} refreshKey={retry} />}
   </section>
 }

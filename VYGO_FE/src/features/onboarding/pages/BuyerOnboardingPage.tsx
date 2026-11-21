@@ -12,6 +12,7 @@ import type { BuyerProfile } from '../model/buyerOnboarding'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import CountryLookup from '../../../shared/components/forms/CountryLookup'
 import CategoryMultiLookup from '../../../shared/components/forms/CategoryMultiLookup'
+import ProductEmailRecipient from '../../catalog/components/ProductEmailRecipient'
 import CodeLookup from '../../../shared/components/forms/CodeLookup'
 import { countryRegion, findCountry } from '../../../shared/data/countries'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -256,10 +257,10 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
             </div>
             <div className="buyer-email-opt-in buyer-full">
               <label htmlFor="buyer-product-email"><input id="buyer-product-email" name="productEmailOptIn" type="checkbox" checked={profile.productEmailOptIn} disabled={!emailReady}
-                aria-describedby="buyer-product-email-hint" onChange={event => { emailChanged.current = true; update('productEmailOptIn', event.target.checked) }} />
+                onChange={event => { emailChanged.current = true; update('productEmailOptIn', event.target.checked) }} />
                 <span>{locale === 'vi' ? 'Tôi đồng ý nhận email giới thiệu nông sản mới phù hợp với nhu cầu.' : 'I agree to receive emails about new products matching my sourcing needs.'}</span>
               </label>
-              <p id="buyer-product-email-hint">{locale === 'vi' ? 'Nhận bản tin tại email tài khoản: ' : 'Receive updates at your account email: '}<strong>{user.email}</strong>. {locale === 'vi' ? 'Tối đa một bản tổng hợp mỗi ngày. Bạn có thể bỏ chọn tại đây hoặc hủy đăng ký trong email.' : 'At most one digest per day. You can uncheck this option here or unsubscribe in any email.'}</p>
+              <ProductEmailRecipient />
               {emailLoadError && <ToastNotice variant="error">{locale === 'vi' ? 'Chưa tải được lựa chọn nhận email.' : 'Could not load your email preference.'} <button type="button" onClick={() => { setEmailLoadError(false); setEmailAttempt(value => value + 1) }}>{locale === 'vi' ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
             </div>
             {textarea('specifications')}

@@ -8,7 +8,17 @@ public sealed partial class SalesService
     private static OrderGuidanceResponse OrderGuidance(SalesDocument order, SalesFlowResponse flow,
         OrderMoneyResponse money, PaymentScheduleResponse schedule, bool deliveryOverridden, Guid actor, IReadOnlyList<string> actions)
     {
-        if (flow.CompletedAt != null) return new("Completed", [], []);
+        if (flow.CompletedAt != null) {
+            if (actor == order.BuyerId) return new("TransactionCompleted", [], []);
+            var status = CompletedOrderStatus(flow.CommissionOutstanding, flow.CommissionPaymentPending, flow.CommissionPolicyMissing);
+            if (status == "Completed") return new("Completed", [], []);
+            var code = status == "AwaitingCommissionPolicy" ? "COMMISSION_POLICY_REQUIRED"
+                : status == "AwaitingCommissionConfirmation" ? "COMMISSION_CONFIRMATION" : "COMMISSION_PAYMENT";
+            var task = new OrderTaskResponse(code, flow.CommissionPaymentPending && !flow.CommissionPolicyMissing ? "VYGO" : "Seller",
+                "ViewCommission", order.Id, order.Number, actor == order.OrganizationId && (flow.CommissionPolicyMissing || !flow.CommissionPaymentPending),
+                flow.CommissionPolicyMissing ? null : flow.CommissionOutstanding);
+            return new("Commission", [task], [task]);
+        }
         if (order.State is "Cancelled" or "Declined" or "Superseded") return new("Stopped", [], []);
         var buyer = actor == order.BuyerId;
         var tasks = new List<OrderTaskResponse>();

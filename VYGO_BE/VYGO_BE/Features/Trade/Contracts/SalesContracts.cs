@@ -118,7 +118,9 @@ public sealed record SalesDocumentResponse(Guid Id, Guid OrganizationId, Guid Bu
     public bool BuyerPlacedOrder { get; init; }
     public bool SellerEditingProposal { get; init; }
     public Guid? RelatedReturnId { get; init; }
+    // Bilateral trade completion; WorkflowStatus includes the subsequent commission settlement.
     public DateTimeOffset? CompletedAt { get; init; }
+    public decimal CommissionOutstanding { get; init; }
     public decimal Credited { get; init; }
     public decimal Refunded { get; init; }
     public decimal Outstanding { get; init; }

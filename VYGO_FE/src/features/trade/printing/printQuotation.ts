@@ -3,6 +3,7 @@ import { paymentSchedulePrintHtml } from './printPaymentSchedule'
 import { commercialPrintStyles } from './commercialPrintStyles'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 import { stateLabel } from '../api/salesApi'
+import { orderStatusLabel } from '../model/orderStatus'
 
 /** Shared quotation layout for partner-visible quotations, orders, delivery notes and goods receipts. */
 export function quotationPrintHtml(value: SalesDoc, vi: boolean, documentKind: 'Quotation' | 'Order' | 'Delivery' | 'Receipt' = 'Quotation') {
@@ -64,7 +65,7 @@ export function quotationPrintHtml(value: SalesDoc, vi: boolean, documentKind: '
     ${quality}
     <table class="totals" aria-label="${t('Tổng hợp giá trị chứng từ', 'Document totals')}"><tbody><tr><th scope="row">${t('Tiền hàng', 'Goods amount')}</th><td>${money(goods)}</td></tr><tr><th scope="row">${t('Chi phí', 'Charges')}</th><td>${money(value.fee)}</td></tr><tr><th scope="row">${t('Tiền chiết khấu', 'Discount')}</th><td>${money(discount)}</td></tr><tr><th scope="row">${t('Tiền thuế', 'Tax')}</th><td>${money(tax)}</td></tr><tr class="grand-total"><th scope="row">${t('Tổng cộng', 'Total')}</th><td>${money(value.total)}</td></tr></tbody></table>
     <section><h2>${(order || handover ? t('Thông tin giao hàng & thanh toán', 'Delivery & payment terms') : t('Thông tin giao hàng & điều kiện báo giá', 'Delivery & quotation terms'))}</h2><dl class="terms">
-      ${handover ? field(t('Trạng thái', 'Status'), stateLabel(value.state, vi), false) : ''}
+      ${order || handover ? field(t('Trạng thái', 'Status'), orderStatusLabel(value, vi) ?? stateLabel(value.state, vi), false) : ''}
       ${field(t('Hiệu lực đến', 'Valid until'), date(value.validUntil, true), false)}
       ${field(t('Tiền tệ', 'Currency'), value.currency, false)}
       ${field(t('Phiên bản', 'Revision'), value.revision, false)}

@@ -46,6 +46,16 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
         builder.ConfigureSales();
         builder.ConfigureEInvoices();
         builder.ConfigureSupplierChat();
+        builder.Entity<VYGO.Api.Features.Workspace.Models.BusinessModerationEvent>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ActorName).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Action).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+            e.HasIndex(x => new { x.BusinessUserId, x.CreatedAt });
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.BusinessUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.Restrict);
+        });
         builder.Entity<IdentityRole<Guid>>().HasData(
             new IdentityRole<Guid> { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), Name = RoleNames.Buyer, NormalizedName = "BUYER", ConcurrencyStamp = "vygo-buyer-v1" },
             new IdentityRole<Guid> { Id = Guid.Parse("00000000-0000-0000-0000-000000000002"), Name = RoleNames.Seller, NormalizedName = "SELLER", ConcurrencyStamp = "vygo-seller-v1" },

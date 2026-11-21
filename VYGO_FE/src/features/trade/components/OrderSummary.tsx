@@ -4,11 +4,19 @@ import { Link } from 'react-router'
 export default function OrderSummary({ doc, base, vi }: { doc: SalesDoc; base: string; vi: boolean }) {
   const locale = vi ? 'vi-VN' : 'en-GB'
   const date = (value: string | null) => value ? new Date(value).toLocaleString(locale) : ''
+  const settlement = doc.workflowStatus === 'Completed' ? (vi ? 'Đã tất toán' : 'Settled')
+    : doc.workflowStatus === 'AwaitingCommissionConfirmation' ? (vi ? 'Chờ VYGO xác nhận' : 'Awaiting VYGO confirmation')
+    : doc.workflowStatus === 'AwaitingCommissionPolicy' ? (vi ? 'Chờ chính sách hoa hồng' : 'Awaiting commission policy')
+    : `${vi ? 'Còn nợ hoa hồng' : 'Commission outstanding'} ${new Intl.NumberFormat(locale, { style: 'currency', currency: doc.currency }).format(doc.commissionOutstanding ?? 0)}`
   return <>
     <div data-field-size="text"><span>{vi ? 'Bên mua' : 'Buyer'}</span><strong>{doc.buyerName}</strong></div>
     <div data-field-size="text"><span>{vi ? 'Bên bán' : 'Seller'}</span><strong>{doc.sellerName}</strong></div>
     <div data-field-size="standard"><span>{vi ? 'Loại giao dịch' : 'Market'}</span><strong>{doc.market === 'Domestic' ? (vi ? 'Nội địa' : 'Domestic') : (vi ? 'Quốc tế' : 'International')}</strong></div>
     <div data-field-size="short"><span>{vi ? 'Tiền tệ' : 'Currency'}</span><strong>{doc.currency}</strong></div>
+    {doc.completedAt && <>
+      <div data-field-size="standard"><span>{vi ? 'Giao dịch hoàn thành' : 'Trade completed'}</span><strong>{date(doc.completedAt)}</strong></div>
+      {!doc.isBuyer && <div data-field-size="standard"><span>{vi ? 'Tất toán đơn hàng' : 'Order settlement'}</span><strong>{settlement}</strong></div>}
+    </>}
     <div data-field-size="standard"><span>{vi ? 'Hạn xác nhận điều kiện' : 'Terms confirmation deadline'}</span><strong>{date(doc.validUntil)}</strong></div>
     <div data-field-size="standard"><span>{vi ? 'Điều kiện thanh toán' : 'Payment terms'}</span><strong>{doc.paymentTerms || ''}</strong></div>
     {doc.currency !== 'VND' && <>

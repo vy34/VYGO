@@ -31,7 +31,12 @@ public static class DependencyInjection
         services.AddScoped<VYGO.Api.Features.Trade.Contracts.IMarketplaceOperations, VYGO.Api.Features.Trade.Services.SalesService>();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.NoticeRetentionService>();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.PaymentScheduleReminderWorker>();
+        services.AddScoped<VYGO.Api.Features.Trade.Services.CommissionCollectionService>();
+        services.AddHttpClient<VYGO.Api.Features.Trade.Services.ICommissionReminderSender, VYGO.Api.Features.Trade.Services.CommissionReminderSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHostedService<VYGO.Api.Features.Trade.Services.CommissionCollectionWorker>();
         services.AddScoped<VYGO.Api.Features.Catalog.Services.ProductDigestService>();
+        services.AddScoped<VYGO.Api.Features.Catalog.Services.ProductEmailRecipientService>();
+        services.AddHttpClient<VYGO.Api.Features.Catalog.Services.IProductEmailVerificationSender, VYGO.Api.Features.Catalog.Services.ProductEmailVerificationSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient<VYGO.Api.Features.Catalog.Services.IProductDigestSender, VYGO.Api.Features.Catalog.Services.ResendProductDigestSender>(client => client.Timeout = TimeSpan.FromSeconds(20));
         services.AddHostedService<VYGO.Api.Features.Catalog.Services.ProductDigestWorker>();
         services.AddScoped<VYGO.Api.Features.Catalog.Contracts.ICatalogService, VYGO.Api.Features.Catalog.Services.CatalogService>();

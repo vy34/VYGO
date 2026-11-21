@@ -111,7 +111,7 @@ public sealed partial class SalesService
                 }).ToArray(),
             invoices.Sum(x => x.Total), balances.Sum(x => x.Credited), orderMoney.NetReceived, orderMoney.Outstanding, Math.Max(0, orderMoney.NetReceived - orderMoney.InvoiceApplied))
             { CanManageCases = order.State is "Accepted" or "Closed" && (actor == order.BuyerId || await Role(actor, order.OrganizationId, ct) is "Owner" or "Approver") };
-        var commission = await CompletionCommission(order, ct);
+        var commission = actor == order.BuyerId ? (Outstanding: 0m, Pending: false, MissingPolicy: false) : await CompletionCommission(order, ct);
         var bothConfirmed = order.CompletedAt != null || blockers.Count == 0 && HasCompletionConsent(order, response, true) && HasCompletionConsent(order, response, false);
         response = response with {
             CompletedAt = order.CompletedAt,

@@ -7,6 +7,14 @@ public sealed class ProductEmailSubscription
     public string Locale { get; set; } = "vi";
     public string UnsubscribeToken { get; set; } = "";
     public DateTimeOffset UpdatedAt { get; set; }
+    public string? Recipient { get; set; }
+    public string? PendingRecipient { get; set; }
+    public string? RecipientCodeProtected { get; set; }
+    public DateTimeOffset? RecipientCodeExpiresAt { get; set; }
+    public DateTimeOffset? RecipientCodeSentAt { get; set; }
+    public int RecipientCodeAttempts { get; set; }
+    public DateTimeOffset? RecipientSendWindowAt { get; set; }
+    public int RecipientSendCount { get; set; }
 }
 
 public sealed class ProductDigestItem

@@ -27,10 +27,24 @@
 .sales-action-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .sales-action-dialog .sales-action-footer { position: sticky; bottom: 0; padding: 12px 24px; border-top: 1px solid var(--vygo-form-line); background: var(--action-heading); }
 .sales-action-dialog .sales-action-footer button { min-width: 100px; min-height: 40px; margin: 0; }
+.sales-action-dialog.is-compact [data-field-size] > .localized-date-input { position: relative; box-sizing: border-box; width: min(100%, var(--vygo-field-width)); min-width: 0; height: 36px; }
+.sales-action-dialog.is-compact .localized-date-input > input[type='text'] { box-sizing: border-box; width: 100%; height: 36px; min-height: 0; padding: 6px 34px 6px 4px; border: 0; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; background: transparent; color: var(--vygo-ink); font: inherit; font-size: 14px; }
+.sales-action-dialog.is-compact .localized-date-input > input[type='text']:focus { outline: none; border-bottom-color: var(--vygo-brand); box-shadow: 0 2px 0 color-mix(in srgb, var(--vygo-brand) 15%, transparent); }
+.sales-action-dialog.is-compact .localized-date-input > .localized-date-picker { position: absolute; top: 4px; right: 0; width: 28px; height: 28px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
+.sales-action-dialog.is-compact .localized-date-input > .localized-date-button { position: absolute; top: 3px; right: 0; display: grid; place-items: center; width: 30px; min-width: 0; height: 30px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; transform: none; }
+.payment-receipt-confirm-dialog .payment-receipt-summary p { margin: 4px 0 16px; color: var(--vygo-muted); font-size: 13px; line-height: 1.6; }
+.payment-receipt-confirm-dialog .payment-receipt-summary dl { display: grid; gap: 12px; margin: 0; }
+.payment-receipt-confirm-dialog .payment-receipt-summary dl > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: baseline; gap: 10px; }
+.payment-receipt-confirm-dialog .payment-receipt-summary dt { font-size: 13px; color: var(--vygo-muted); }
+.payment-receipt-confirm-dialog .payment-receipt-summary dd { min-width: 0; margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.payment-receipt-confirm-dialog .payment-receipt-summary .payment-receipt-amount { color: var(--vygo-brand); font-size: 22px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.payment-receipt-confirm-dialog .sales-action-box form > label:not(.sales-check) { align-items: center; padding-top: 8px; padding-bottom: 20px; }
+.payment-receipt-confirm-dialog label:not(.sales-check) > span { padding-top: 0; color: var(--vygo-muted); }
 @media (max-width: 600px) {
   .sales-action-heading { padding-inline: 16px; }
   .sales-action-dialog .sales-action-box form > :not(footer), .sales-action-dialog .sales-action-footer { padding-inline: 16px; }
   .sales-action-dialog .sales-action-box form > label:not(.sales-check) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .sales-action-dialog .sales-action-box .sales-check { padding-left: 16px; }
   .sales-action-heading h2 { font-size: 16px; line-height: 1.5; }
+  .payment-receipt-confirm-dialog .payment-receipt-summary dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }

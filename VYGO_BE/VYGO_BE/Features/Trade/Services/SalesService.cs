@@ -179,7 +179,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
     }
     public async Task<SalesPage> ListAsync(Guid actor, string? kind, string? state, string? search, int page, CancellationToken ct, Guid? rfqId = null, DateTimeOffset? validUntilFrom = null, DateTimeOffset? validUntilBefore = null, bool effectiveOnly = false, SalesColumnFilters? columns = null, string? work = null)
     {
-        Need(work is null || new[] { "Mine", "Waiting", "DueSoon", "Overdue", "Issues" }.Contains(work), "FILTER_INVALID", 400);
+        Need(work is null || new[] { "Mine", "Waiting", "DueSoon", "Overdue", "Issues", "Commission" }.Contains(work), "FILTER_INVALID", 400);
         Need(kind is null || Kinds.Contains(kind), "FILTER_INVALID", 400);
         Need(state is null || States.Contains(state), "FILTER_INVALID", 400);
         Need(validUntilFrom is null || validUntilBefore is null || validUntilFrom < validUntilBefore, "FILTER_INVALID", 400);
@@ -207,7 +207,9 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             if (!string.IsNullOrWhiteSpace(columns.Destination)) { var term = columns.Destination.Trim(); q = q.Where(x => x.Destination.Contains(term)); }
         }
         if (work != null) {
-            q = q.Where(d => d.Kind == "Order" && d.CompletedAt == null && d.State != "Cancelled" && d.State != "Declined" && d.State != "Superseded");
+            var settled = FilterCompletedOrders(db.Set<SalesDocument>(), "Completed").Select(d => d.Id);
+            q = q.Where(d => d.Kind == "Order" && (d.BuyerId == actor ? d.CompletedAt == null : !settled.Contains(d.Id)) && d.State != "Cancelled" && d.State != "Declined" && d.State != "Superseded");
+            if (work == "Commission") q = q.Where(d => d.BuyerId != actor && d.CompletedAt != null);
             var candidates = await q.OrderByDescending(d => d.UpdatedAt).ThenBy(d => d.Id).Select(d => d.Id).ToArrayAsync(ct);
             var matched = new List<SalesDocumentResponse>(); var matchedCount = 0; page = Math.Max(1, page);
             foreach (var candidate in candidates) {
@@ -217,6 +219,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 var matches = work switch {
                     "Mine" => hasMyWork,
                     "Waiting" => !hasMyWork && tasks.Count > 0,
+                    "Commission" => doc.BuyerId != actor && doc.CompletedAt != null && doc.WorkflowStatus?.StartsWith("AwaitingCommission") == true,
                     "DueSoon" => doc.PaymentSchedule?.Installments.Any(i => i.Outstanding > 0 && i.DueOn >= doc.PaymentSchedule.Today && i.DueOn <= doc.PaymentSchedule.Today.AddDays(3)) == true,
                     "Overdue" => doc.PaymentSchedule?.Overdue > 0,
                     "Issues" => doc.Holds.Any(h => h.Active), _ => false
@@ -283,6 +286,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         var orderProgress = orderDocs != null ? Progress(d, orderDocs).ToDictionary(p => p.LineId) : null;
         var orderMoney = orderDocs != null ? await OrderMoney(d, ct, documents: orderDocs) : null;
         var workflowStatus = orderDocs != null && includeCompletion ? await OrderWorkflowStatus(d, orderMoney!, orderDocs, ct) : null;
+        if (d.Kind == "Order" && d.BuyerId == actor && d.CompletedAt != null && includeCompletion) workflowStatus = "TransactionCompleted";
         var schedule = orderDocs != null ? await ScheduleResponse(d, actor, orderDocs, orderMoney!, ct) : null;
         OrderOperationsResponse? operations = orderDocs != null ? OrderOperations(d, orderDocs, orderMoney!, schedule!) : null;
         DateOnly? goodsReceiptToday = null;
@@ -293,7 +297,8 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             operations = OrderOperations(shippingOrder, shippingDocs, shippingMoney, schedule);
             goodsReceiptToday = schedule.Today;
         }
-        var guidance = d.Kind == "Order" && includeCompletion ? (await FlowAsync(actor, d.Id, ct)).Guidance : null;
+        var flow = d.Kind == "Order" && includeCompletion ? await FlowAsync(actor, d.Id, ct) : null;
+        var guidance = flow?.Guidance;
         return new(d.Id, d.OrganizationId, d.BuyerId, d.RfqId, d.RootId, d.SourceId, d.Kind, d.Number, d.Revision, d.State,
             Convert.ToBase64String(d.RowVersion), parties.Buyer, parties.Seller, d.Market, d.Currency, d.ValidUntil, d.NeededOn, d.Destination, d.Incoterm, d.IncotermPlace,
             d.PaymentTerms, d.Packaging, d.Notes, role is null ? "" : d.InternalNotes, d.ExternalReference, d.Issuer, d.DocumentDiscount, d.Fee, d.FeeTaxRate,
@@ -308,7 +313,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             role is null ? [] : d.Approvals.Select(x => new SalesApprovalResponse(x.UserId, x.Position, x.Round, x.Approved, x.Active)).ToArray(),
             d.Holds.Select(x => new SalesHoldResponse(x.Id, role is null ? "Tạm dừng xử lý / Processing on hold" : x.Reason, x.Active)).ToArray(), files, availableActions)
             { ReturnTreatment = ReturnTreatment(d), OrderChanges = d.Kind == "Order" && includeCompletion ? await OrderChanges(d, actor, ct) : null, GoodsReceiptToday = goodsReceiptToday, Operations = operations, Guidance = guidance, PaymentSource = Cash(d) ? "UserRecorded" : null, CanAddAttachments = d.Kind == "Contract" && d.State is "Approved" or "Accepted" || actor == d.BuyerId && SellerRecordedPayment(d) && Posted(d), EffectiveFrom = d.EffectiveFrom, EffectiveUntil = d.EffectiveUntil, SellerAddress = sellerAddress, DeliveryMethod = d.DeliveryMethod, BuyerPlacedOrder = d.BuyerPlacedOrder, SellerEditingProposal = d.SellerEditingProposal, Money = orderMoney, WorkflowStatus = workflowStatus, RfqRevision = d.RfqRevision, RfqChanged = d.Kind == "Quotation" && await db.Rfqs.AnyAsync(x => x.Id == d.RfqId && x.Revision != d.RfqRevision, ct),
-                RelatedReturnId = d.RelatedReturnId, CompletedAt = d.CompletedAt, Credited = balance.Credited, Refunded = balance.Refunded, Outstanding = balance.Outstanding, Unallocated = balance.Unallocated,
+                RelatedReturnId = d.RelatedReturnId, CompletedAt = d.CompletedAt, CommissionOutstanding = flow?.CommissionOutstanding ?? 0, Credited = balance.Credited, Refunded = balance.Refunded, Outstanding = balance.Outstanding, Unallocated = balance.Unallocated,
                 PaymentScheduleTerms = ScheduleTerms(d), PaymentDate = d.PaymentDate, GoodsReceivedOn = d.GoodsReceivedOn,
                 PaymentApplications = PaymentScheduleCalculator.Read<PaymentApplicationInput[]>(d.PaymentApplicationsJson) ?? [],
                 PaymentSchedule = schedule,

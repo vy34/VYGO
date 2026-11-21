@@ -83,13 +83,15 @@ public sealed partial class SalesWorkflowTests
     {
         var f = await CommissionDue();
         var seller = await Call(s => s.GetAsync(f.Seller, f.Order.Id, default));
-        Assert.DoesNotContain(seller.Guidance!.CompletionBlockers, t => t.Code.StartsWith("COMMISSION"));
+        var fee = Assert.Single(seller.Guidance!.CompletionBlockers, t => t.Code == "COMMISSION_PAYMENT");
+        Assert.True(fee.CanAct); Assert.Equal("Seller", fee.ResponsibleParty); Assert.Equal(500m, fee.Amount);
         Assert.Equal(500, (await Flow(f.Seller, f.Order.Id)).CommissionOutstanding);
         var bank = await TestCommissionBank(f.Admin);
         await Market(s => s.SubmitCommissionPaymentAsync(f.Seller, f.Order.Id,
             new(Guid.NewGuid(), 500, "GUIDANCE-" + Guid.NewGuid(), bank.Version, [CommissionProof()]), default));
         seller = await Call(s => s.GetAsync(f.Seller, f.Order.Id, default));
-        Assert.DoesNotContain(seller.Guidance!.CompletionBlockers, t => t.Code.StartsWith("COMMISSION"));
+        var confirmation = Assert.Single(seller.Guidance!.CompletionBlockers, t => t.Code == "COMMISSION_CONFIRMATION");
+        Assert.False(confirmation.CanAct); Assert.Equal("VYGO", confirmation.ResponsibleParty);
         Assert.True((await Flow(f.Seller, f.Order.Id)).CommissionPaymentPending);
 
         var delivery = (await Flow(f.Buyer, f.Order.Id)).Documents.Single(d => d.Kind == "Delivery");

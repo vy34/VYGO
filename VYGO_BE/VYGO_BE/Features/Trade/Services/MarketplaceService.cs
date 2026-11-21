@@ -16,16 +16,16 @@ public sealed partial class SalesService : IMarketplaceService
     private async Task<MarketplaceOrderRow> MarketplaceProgressRow(SalesDocument d, CancellationToken ct)
     {
         var view = await GetAsync(d.OrganizationId, d.Id, ct);
-        return MarketplaceRow(d) with { CompletedAt = view.CompletedAt, WorkflowStatus = view.WorkflowStatus };
+        return MarketplaceRow(d) with { CompletedAt = view.CompletedAt, WorkflowStatus = view.WorkflowStatus, CommissionOutstanding = view.CommissionOutstanding };
     }
 
     public async Task<MarketplaceOrderPage> OrdersAsync(Guid admin, string? search, string? state, int page, CancellationToken ct, MarketplaceOrderColumnFilters? columns = null)
     {
         await RequireMarketplaceAdmin(admin, ct);
-        Need(page is >= 1 and <= 10000 && (search?.Length ?? 0) <= 200 && state is null or "Accepted" or "Closed" or "Completed" or "OnHold" or "AwaitingSeller" or "Approved" or "Declined" or "Cancelled", "FILTER_INVALID", 400);
+        Need(page is >= 1 and <= 10000 && (search?.Length ?? 0) <= 200 && state is null or "Accepted" or "Closed" or "Completed" or "TransactionCompleted" or "AwaitingCommissionPolicy" or "AwaitingCommissionPayment" or "AwaitingCommissionConfirmation" or "OnHold" or "AwaitingSeller" or "Approved" or "Declined" or "Cancelled", "FILTER_INVALID", 400);
         var query = MarketplaceOrders;
         if (!string.IsNullOrWhiteSpace(search)) { var value = search.Trim(); query = query.Where(x => x.Number.Contains(value) || x.SellerName.Contains(value) || x.BuyerName.Contains(value)); }
-        if (state == "Completed") query = query.Where(x => x.CompletedAt != null);
+        if (state is "Completed" or "TransactionCompleted" or "AwaitingCommissionPolicy" or "AwaitingCommissionPayment" or "AwaitingCommissionConfirmation") query = FilterCompletedOrders(query, state);
         else if (state == "OnHold") query = query.Where(x => x.Holds.Any(h => h.Active));
         else if (state != null) query = query.Where(x => x.State == state && x.CompletedAt == null);
         if (columns is not null)

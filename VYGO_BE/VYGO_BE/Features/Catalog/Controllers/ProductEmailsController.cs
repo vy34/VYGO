@@ -7,7 +7,7 @@ namespace VYGO.Api.Features.Catalog.Controllers;
 
 [ApiController, Route("api/v1/product-emails")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class ProductEmailsController(ProductDigestService service) : ControllerBase
+public sealed class ProductEmailsController(ProductDigestService service, ProductEmailRecipientService recipients) : ControllerBase
 {
     private Guid Buyer => Guid.Parse(User.FindFirst("sub")!.Value);
 
@@ -23,6 +23,18 @@ public sealed class ProductEmailsController(ProductDigestService service) : Cont
 
     [HttpGet("history"), Authorize(Roles = UserRoles.Buyer)]
     public async Task<IActionResult> History(CancellationToken ct) => Ok(await service.HistoryAsync(Buyer, ct));
+
+    private async Task<IActionResult> ChangeRecipient(Func<Task<ProductEmailSettings>> action)
+    {
+        try { return Ok(await action()); }
+        catch (ProductEmailRecipientException e) { return StatusCode(e.Status, new { errorCode = e.Code }); }
+    }
+    [HttpPost("recipient"), Authorize(Roles = UserRoles.Buyer)]
+    public Task<IActionResult> RequestRecipient(ChangeProductEmailRecipient request, CancellationToken ct) => ChangeRecipient(() => recipients.RequestAsync(Buyer, request, ct));
+    [HttpPost("recipient/confirm"), Authorize(Roles = UserRoles.Buyer)]
+    public Task<IActionResult> ConfirmRecipient(ConfirmProductEmailRecipient request, CancellationToken ct) => ChangeRecipient(() => recipients.ConfirmAsync(Buyer, request.Code, ct));
+    [HttpDelete("recipient"), Authorize(Roles = UserRoles.Buyer)]
+    public Task<IActionResult> CancelRecipient(CancellationToken ct) => ChangeRecipient(() => recipients.CancelAsync(Buyer, ct));
 
     // GET only shows a confirmation: mail security scanners must not unsubscribe recipients.
     [HttpGet("unsubscribe/{token}"), AllowAnonymous]

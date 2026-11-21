@@ -53,7 +53,7 @@ public sealed partial class SalesWorkflowTests
         order = await Act(f.Buyer, view, "Finalize");
         order = await Act(f.Seller, order, "Finalize");
         Assert.NotNull(order.CompletedAt);
-        Assert.Equal("Completed", order.WorkflowStatus);
+        Assert.Equal("AwaitingCommissionPayment", order.WorkflowStatus);
         Assert.Equal(500, (await Flow(f.Seller, order.Id)).CommissionOutstanding);
         await Market(s => s.CollectCommissionAsync(admin, order.Id, new() { RequestKey = Guid.NewGuid(), Amount = 500, Reference = "FEE-" + Guid.NewGuid(), Issuer = "VYGO bank" }, default));
         order = await Call(s => s.GetAsync(f.Seller, order.Id, default));

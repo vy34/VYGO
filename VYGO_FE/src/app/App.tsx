@@ -9,6 +9,7 @@ import { LocaleProvider } from '../shared/i18n/LocaleProvider'
 import HomePage from '../features/overview/pages/HomePage'
 import MessagePage from '../features/system/pages/MessagePage'
 import AdminWorkspace, { AdminOverview, AdminVerification, AdminAccount } from '../features/workspace/pages/AdminWorkspace'
+import AdminBusinessesPage from '../features/workspace/pages/AdminBusinessesPage'
 import Layout from './layout/Layout'
 import SuppliersPage from '../features/suppliers/pages/SuppliersPage'
 import SupplierDetailPage from '../features/suppliers/pages/SupplierDetailPage'
@@ -84,6 +85,8 @@ export default function App() {
       </Route></Route>
       <Route element={<ProtectedRoute role="Admin" />}><Route path="admin" element={<AdminWorkspace />}>
         <Route index element={<AdminOverview />} />
+        <Route path="businesses" element={<AdminBusinessesPage />} />
+        <Route path="businesses/:id" element={<AdminBusinessesPage />} />
         <Route path="verification" element={<AdminVerification />} />
         <Route path="verification-sources" element={<VerificationSourcesPage />} />
         <Route path="commissions" element={<MarketplaceOperationsPage />} />

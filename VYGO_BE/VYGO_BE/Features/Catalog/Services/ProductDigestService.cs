@@ -14,6 +14,9 @@ namespace VYGO.Api.Features.Catalog.Services;
 public sealed record ProductEmailSettings(bool Enabled, string Locale, string[] Categories)
 {
     public int SendHourVietnam { get; init; } = 9;
+    public string? Recipient { get; init; }
+    public string? PendingRecipient { get; init; }
+    public DateTimeOffset? VerificationExpiresAt { get; init; }
 }
 public sealed record SaveProductEmailSettings(bool Enabled, string Locale);
 public sealed record ProductEmailHistory(Guid Id, DateOnly Day, string State, int Attempts, DateTimeOffset? SentAt, string? ErrorCode, int ProductCount);
@@ -45,8 +48,10 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
     {
         var subscription = await db.Set<ProductEmailSubscription>().AsNoTracking().SingleOrDefaultAsync(x => x.BuyerId == buyer, ct);
         var interests = await Interests([buyer], ct);
+        var email = subscription?.Recipient ?? await db.Users.Where(u => u.Id == buyer).Select(u => u.Email).SingleOrDefaultAsync(ct);
         return new(subscription?.Enabled ?? false, subscription?.Locale ?? "vi", interests[buyer].Order().ToArray())
-            { SendHourVietnam = configuration.GetValue("ProductEmail:SendHourVietnam", 9) };
+            { SendHourVietnam = configuration.GetValue("ProductEmail:SendHourVietnam", 9), Recipient = email,
+                PendingRecipient = subscription?.PendingRecipient, VerificationExpiresAt = subscription?.RecipientCodeExpiresAt };
     }
 
     public async Task<ProductEmailSettings> SaveSettingsAsync(Guid buyer, SaveProductEmailSettings request, CancellationToken ct)
@@ -77,7 +82,7 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
         subscription.Enabled = request.Enabled; subscription.Locale = request.Locale; subscription.UpdatedAt = now;
     }
 
-    private static string Token() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+    internal static string Token() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
 
     public async Task<bool> UnsubscribeAsync(string token, CancellationToken ct)
     {
@@ -93,7 +98,7 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
 
     private Task CancelQueuedAsync(Guid buyer, CancellationToken ct) => CancelQueuedAsync(db, buyer, ct);
 
-    private static async Task CancelQueuedAsync(VygoDbContext db, Guid buyer, CancellationToken ct)
+    internal static async Task CancelQueuedAsync(VygoDbContext db, Guid buyer, CancellationToken ct)
     {
         await db.Set<ProductDigestItem>().Where(x => x.BuyerId == buyer && x.State == "Pending")
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Cancelled"), ct);
@@ -107,7 +112,7 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
         if (product.FirstPublishedAt != null) return;
         product.FirstPublishedAt = Now;
         var buyerRole = await db.Roles.Where(x => x.NormalizedName == "BUYER").Select(x => x.Id).SingleAsync(ct);
-        var buyers = await db.Set<ProductEmailSubscription>().Where(x => x.Enabled && x.BuyerId != product.Seller.OwnerUserId
+        var buyers = await db.Set<ProductEmailSubscription>().Where(x => x.Enabled && x.PendingRecipient == null && x.BuyerId != product.Seller.OwnerUserId
             && db.UserRoles.Any(r => r.UserId == x.BuyerId && r.RoleId == buyerRole)).Select(x => x.BuyerId).ToArrayAsync(ct);
         // Bound SQL IN clauses for large subscriber lists.
         foreach (var chunk in buyers.Chunk(500))
@@ -138,13 +143,13 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
         foreach (var buyer in buyers)
         {
             var subscription = await db.Set<ProductEmailSubscription>().AsNoTracking().SingleOrDefaultAsync(x => x.BuyerId == buyer && x.Enabled, ct);
-            if (subscription is null) { await CancelQueuedAsync(buyer, ct); continue; }
+            if (subscription is null || subscription.PendingRecipient != null) { await CancelQueuedAsync(buyer, ct); continue; }
             var items = await db.Set<ProductDigestItem>().Where(x => x.BuyerId == buyer && x.State == "Pending" && x.DigestId == null && x.CreatedAt < midnight)
                 .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).Take(100).ToListAsync(ct);
             var ids = items.Select(x => x.ProductId).ToArray();
             var products = await Visible.AsNoTracking().Where(x => ids.Contains(x.Id)).Include(x => x.Seller).ToListAsync(ct);
             foreach (var item in items.Where(x => products.All(p => p.Id != x.ProductId))) item.State = "Cancelled";
-            var email = await db.Users.Where(x => x.Id == buyer).Select(x => x.Email).SingleAsync(ct);
+            var email = subscription.Recipient ?? await db.Users.Where(x => x.Id == buyer).Select(x => x.Email).SingleAsync(ct);
             if (products.Count == 0 || string.IsNullOrWhiteSpace(email)) { await db.SaveChangesAsync(ct); continue; }
             var digest = new ProductEmailDigest { BuyerId = buyer, Day = day, Recipient = email, SubscriptionToken = subscription.UnsubscribeToken, NextAttemptAt = now };
             digest.PayloadJson = Render(products, subscription, email);
@@ -160,40 +165,54 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
             .OrderBy(x => x.NextAttemptAt).Take(100).ToListAsync(ct);
         foreach (var digest in due)
         {
-            var subscription = await db.Set<ProductEmailSubscription>().AsNoTracking().SingleOrDefaultAsync(x => x.BuyerId == digest.BuyerId, ct);
-            var email = await db.Users.Where(x => x.Id == digest.BuyerId).Select(x => x.Email).SingleOrDefaultAsync(ct);
-            var items = await db.Set<ProductDigestItem>().Where(x => x.DigestId == digest.Id).ToListAsync(ct);
-            var ids = items.Select(x => x.ProductId).ToArray();
-            var visible = await Visible.CountAsync(x => ids.Contains(x.Id), ct);
-            // Never alter a request after an ambiguous attempt: that would invalidate the provider's idempotency key.
-            if (subscription?.Enabled != true || subscription.UnsubscribeToken != digest.SubscriptionToken || email != digest.Recipient || visible != ids.Length || items.Any(x => x.State != "Pending"))
-            {
-                digest.State = "Cancelled"; digest.ErrorCode = "NO_LONGER_ELIGIBLE";
-                foreach (var item in items) item.State = "Cancelled";
-                await db.SaveChangesAsync(ct); continue;
+            await db.Database.OpenConnectionAsync(ct);
+            var locked = false;
+            var resource = "VYGO.ProductEmailRecipient:" + digest.BuyerId.ToString("N");
+            try {
+                await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r = sp_getapplock @Resource={resource}, @LockMode='Exclusive', @LockOwner='Session', @LockTimeout=15000; IF @r < 0 THROW 51001, 'Product email busy', 1;", ct);
+                locked = true;
+                // Recipient changes can cancel a digest after the initial due query.
+                await db.Entry(digest).ReloadAsync(ct);
+                if (digest.State is not ("Pending" or "Retry") || digest.NextAttemptAt > Now) continue;
+                var subscription = await db.Set<ProductEmailSubscription>().AsNoTracking().SingleOrDefaultAsync(x => x.BuyerId == digest.BuyerId, ct);
+                var email = subscription?.Recipient ?? await db.Users.Where(x => x.Id == digest.BuyerId).Select(x => x.Email).SingleOrDefaultAsync(ct);
+                var items = await db.Set<ProductDigestItem>().Where(x => x.DigestId == digest.Id).ToListAsync(ct);
+                var ids = items.Select(x => x.ProductId).ToArray();
+                var visible = await Visible.CountAsync(x => ids.Contains(x.Id), ct);
+                // Never alter a request after an ambiguous attempt: that would invalidate the provider's idempotency key.
+                if (subscription?.Enabled != true || subscription.PendingRecipient != null || subscription.UnsubscribeToken != digest.SubscriptionToken || email != digest.Recipient || visible != ids.Length || items.Any(x => x.State != "Pending"))
+                {
+                    digest.State = "Cancelled"; digest.ErrorCode = "NO_LONGER_ELIGIBLE";
+                    foreach (var item in items) item.State = "Cancelled";
+                    await db.SaveChangesAsync(ct); continue;
+                }
+                if (digest.FirstAttemptAt is { } first && Now - first >= TimeSpan.FromHours(23))
+                {
+                    digest.State = "Unknown"; digest.ErrorCode = "IDEMPOTENCY_WINDOW_EXPIRED";
+                    await db.SaveChangesAsync(ct); continue;
+                }
+                digest.FirstAttemptAt ??= Now; digest.Attempts++; digest.State = "Retry";
+                digest.NextAttemptAt = Now.AddMinutes(Math.Min(180, Math.Pow(2, Math.Min(digest.Attempts, 8))));
+                await db.SaveChangesAsync(ct);
+                try
+                {
+                    digest.ProviderId = await sender.SendAsync(digest.Id, digest.PayloadJson, ct);
+                    digest.State = "Sent"; digest.SentAt = Now; digest.ErrorCode = null;
+                    foreach (var item in items) item.State = "Sent";
+                }
+                catch (ProductEmailSendException ex)
+                {
+                    digest.ErrorCode = ex.Code;
+                    if (!ex.Retryable) digest.State = "Failed";
+                }
+                catch (HttpRequestException) { digest.ErrorCode = "PROVIDER_UNAVAILABLE"; }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { digest.ErrorCode = "PROVIDER_TIMEOUT"; }
+                await db.SaveChangesAsync(ct);
             }
-            if (digest.FirstAttemptAt is { } first && Now - first >= TimeSpan.FromHours(23))
-            {
-                digest.State = "Unknown"; digest.ErrorCode = "IDEMPOTENCY_WINDOW_EXPIRED";
-                await db.SaveChangesAsync(ct); continue;
+            finally {
+                if (locked) await db.Database.ExecuteSqlInterpolatedAsync($"EXEC sp_releaseapplock @Resource={resource}, @LockOwner='Session';", CancellationToken.None);
+                await db.Database.CloseConnectionAsync();
             }
-            digest.FirstAttemptAt ??= Now; digest.Attempts++; digest.State = "Retry";
-            digest.NextAttemptAt = Now.AddMinutes(Math.Min(180, Math.Pow(2, Math.Min(digest.Attempts, 8))));
-            await db.SaveChangesAsync(ct);
-            try
-            {
-                digest.ProviderId = await sender.SendAsync(digest.Id, digest.PayloadJson, ct);
-                digest.State = "Sent"; digest.SentAt = Now; digest.ErrorCode = null;
-                foreach (var item in items) item.State = "Sent";
-            }
-            catch (ProductEmailSendException ex)
-            {
-                digest.ErrorCode = ex.Code;
-                if (!ex.Retryable) digest.State = "Failed";
-            }
-            catch (HttpRequestException) { digest.ErrorCode = "PROVIDER_UNAVAILABLE"; }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { digest.ErrorCode = "PROVIDER_TIMEOUT"; }
-            await db.SaveChangesAsync(ct);
         }
     }
 
