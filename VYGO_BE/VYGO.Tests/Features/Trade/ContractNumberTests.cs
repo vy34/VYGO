@@ -9,6 +9,7 @@ public sealed partial class SalesWorkflowTests
     {
         RequestKey = Guid.NewGuid(), NumberReservationKey = numberKey, RfqId = rfq, SourceId = quote.Id, Kind = "Contract",
         Currency = "VND", Market = "Domestic", EffectiveFrom = DateOnly.FromDateTime(DateTime.UtcNow),
+        EffectiveUntil = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(1),
         PaymentTerms = "On delivery", Destination = "Warehouse",
         Lines = [new() { SourceLineId = quote.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = 1, UnitPrice = 1000, TaxTreatment = "NotDeclared" }]
     };

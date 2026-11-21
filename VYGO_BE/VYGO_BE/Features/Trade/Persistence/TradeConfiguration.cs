@@ -26,7 +26,7 @@ internal static class TradeConfiguration
             e.Property(x => x.Status).HasMaxLength(20); e.Property(x => x.RowVersion).IsRowVersion();
             e.Property(x => x.RequestFingerprint).HasMaxLength(64).IsFixedLength();
             e.Property(x => x.Number).HasMaxLength(40);
-            e.HasIndex(x => new { x.BuyerId, x.Number }).IsUnique().HasFilter("[Number] <> N''");
+            e.HasIndex(x => x.Number).IsUnique().HasFilter("[Number] <> N''");
             e.HasIndex(x => new { x.BuyerId, x.RequestKey }).IsUnique();
             e.HasIndex(x => new { x.BuyerId, x.CreatedAt }); e.HasIndex(x => new { x.SellerProfileId, x.CreatedAt });
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);

@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<VYGO.Api.Features.Trade.Contracts.IMarketplaceService, VYGO.Api.Features.Trade.Services.SalesService>();
         services.AddScoped<VYGO.Api.Features.Trade.Contracts.IMarketplaceOperations, VYGO.Api.Features.Trade.Services.SalesService>();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.NoticeRetentionService>();
+        services.AddHostedService<VYGO.Api.Features.Trade.Services.PaymentScheduleReminderWorker>();
         services.AddScoped<VYGO.Api.Features.Catalog.Services.ProductDigestService>();
         services.AddHttpClient<VYGO.Api.Features.Catalog.Services.IProductDigestSender, VYGO.Api.Features.Catalog.Services.ResendProductDigestSender>(client => client.Timeout = TimeSpan.FromSeconds(20));
         services.AddHostedService<VYGO.Api.Features.Catalog.Services.ProductDigestWorker>();

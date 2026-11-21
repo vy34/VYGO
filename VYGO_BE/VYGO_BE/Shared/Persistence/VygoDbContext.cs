@@ -44,6 +44,7 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
         builder.ConfigureProductDigests();
         builder.ConfigureTrade();
         builder.ConfigureSales();
+        builder.ConfigureEInvoices();
         builder.ConfigureSupplierChat();
         builder.Entity<IdentityRole<Guid>>().HasData(
             new IdentityRole<Guid> { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), Name = RoleNames.Buyer, NormalizedName = "BUYER", ConcurrencyStamp = "vygo-buyer-v1" },

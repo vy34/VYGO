@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Trade.Models;
 
@@ -35,17 +36,22 @@ public sealed partial class SalesService
         return order.Lines.OrderBy(x => x.Position).Select(line =>
         {
             decimal Qty(string kind) => posted.Where(x => x.Kind == kind).SelectMany(x => x.Lines).Where(x => Root(x) == line.Id).Sum(x => x.Quantity);
+            var replacementReturned = posted.Where(x => x.Kind == "Return" && ReturnTreatment(x) == "Replacement").SelectMany(x => x.Lines).Where(x => Root(x) == line.Id).Sum(x => x.Quantity);
+            var acknowledged = posted.Where(d => d.Kind == "Delivery" && d.GoodsReceivedOn != null && !posted.Any(r => r.Kind == "Receipt" && r.SourceId == d.Id))
+                .SelectMany(d => d.Lines).Where(x => Root(x) == line.Id).Sum(x => x.Quantity);
             var shipping = posted.Where(x => x.Kind == "Delivery" || x.Kind == "Issue" && x.SourceId == order.Id || x.Kind == "Receipt" && docs.Any(i => i.Id == x.SourceId && i.Kind == "Invoice" && i.SourceId == order.Id))
                 .SelectMany(x => x.Lines).Where(x => Root(x) == line.Id).Sum(x => x.Quantity);
-            decimal accepted = 0;
+            var directReturns = posted.Where(x => x.Kind == "Return" && docs.Any(d => d.Id == x.SourceId && d.Kind == "Delivery" && d.GoodsReceivedOn != null))
+                .SelectMany(x => x.Lines).Where(x => Root(x) == line.Id).Sum(x => x.Quantity);
+            decimal accepted = Math.Max(0, acknowledged - directReturns);
             foreach (var receipt in posted.Where(x => x.Kind == "Receipt").SelectMany(x => x.Lines).Where(x => Root(x) == line.Id))
             {
                 var returned = posted.Where(x => x.Kind == "Return").SelectMany(x => x.Lines).Where(x => x.SourceLineId == receipt.Id).Sum(x => x.Quantity);
                 var inspected = posted.Where(x => x.Kind == "Inspection").SelectMany(x => x.Lines).Where(x => x.SourceLineId == receipt.Id).Sum(x => x.AcceptedQuantity);
-                accepted += Math.Min(receipt.AcceptedQuantity + inspected, Math.Max(0, receipt.Quantity - returned));
+                accepted += Math.Min(receipt.AcceptedQuantity + inspected + (RejectedGoodsAccepted(order, receipt.Id) ? receipt.RejectedQuantity : 0), Math.Max(0, receipt.Quantity - returned));
             }
             var unshippedCredits = posted.Where(x => x.Kind == "Credit" && x.RelatedReturnId == null).SelectMany(x => x.Lines).Where(x => Root(x) == line.Id).Sum(x => x.Quantity);
-            return new SalesOrderProgress(line.Id, line.Name, line.Unit, line.Quantity, shipping, Qty("Receipt"), accepted, Qty("Return"), line.ClosedQuantity, Qty("Invoice") - unshippedCredits);
+            return new SalesOrderProgress(line.Id, line.Name, line.Unit, line.Quantity, shipping - replacementReturned, Qty("Receipt") + acknowledged - replacementReturned, accepted, Qty("Return"), line.ClosedQuantity, Qty("Invoice") - unshippedCredits) { ReplacementReturned = replacementReturned };
         }).ToArray();
     }
 
@@ -88,6 +94,10 @@ public sealed partial class SalesService
         if (docs.Any(x => x.Id != order.Id && x.Kind is not ("Invoice" or "Issue" or "Credit" or "Receipt" or "Inspection") && x.State is "Draft" or "PendingApproval" or "Approved")) blockers.Add("PENDING_DOCUMENTS");
         if (lines.Any(x => x.Shipped + x.Closed != x.Ordered)) blockers.Add("UNFULFILLED_QUANTITY");
         var orderMoney = await OrderMoney(order, ct);
+        if (lines.Any(l => l.Received + l.Closed < l.Ordered && l.Shipped > l.Received)) blockers.Add("AWAITING_RECEIPT");
+        if (lines.Any(l => l.Received - l.RefundedQuantity > l.Accepted)) blockers.Add("AWAITING_INSPECTION");
+        if (order.PaymentScheduleProposalJson.Length > 0) blockers.Add("PAYMENT_SCHEDULE_PROPOSAL_PENDING");
+        if (PendingOrderChange(order) != null) blockers.Add("ORDER_CHANGE_PENDING");
         if (orderMoney.Outstanding > 0) blockers.Add("OUTSTANDING_BALANCE");
         if (orderMoney.Overpaid > 0) blockers.Add("OVERPAYMENT_REQUIRES_REFUND");
 
@@ -96,16 +106,20 @@ public sealed partial class SalesService
             if (Visible(d, actor, await Role(actor, d.OrganizationId, ct))) visible.Add(await GetDocumentAsync(actor, d.Id, ct, false));
         var response = new SalesFlowResponse(order.Id, order.CompletedAt, visible, lines, blockers,
             cases.Select(c => new SalesCaseResponse(c.Id, c.State, c.Reason, c.Resolution, c.ProposedByBuyer, c.CreatedAt,
-                c.State == "Resolved" ? [] : c.State == "Proposed" && c.ProposedByBuyer != (actor == order.BuyerId) ? ["Accept", "Reject"] : ["Propose"])).ToArray(),
+                c.State == "Resolved" ? [] : c.State == "Proposed" && c.ProposedByBuyer != (actor == order.BuyerId) ? ["Accept", "Reject"] : ["Propose"]) {
+                    PriceReduction = CaseProposal(order, c.Id).PriceReduction, AcceptRejectedGoods = CaseProposal(order, c.Id).AcceptRejectedGoods
+                }).ToArray(),
             invoices.Sum(x => x.Total), balances.Sum(x => x.Credited), orderMoney.NetReceived, orderMoney.Outstanding, Math.Max(0, orderMoney.NetReceived - orderMoney.InvoiceApplied))
             { CanManageCases = order.State is "Accepted" or "Closed" && (actor == order.BuyerId || await Role(actor, order.OrganizationId, ct) is "Owner" or "Approver") };
         var commission = await CompletionCommission(order, ct);
         var bothConfirmed = order.CompletedAt != null || blockers.Count == 0 && HasCompletionConsent(order, response, true) && HasCompletionConsent(order, response, false);
-        return response with {
-            CompletedAt = commission.MissingPolicy || commission.Outstanding > 0 ? null : order.CompletedAt,
-            CompletionConfirmedByMe = (order.CompletedAt == null || commission.MissingPolicy || commission.Outstanding > 0) && blockers.Count == 0 && (order.CompletedAt != null || HasCompletionConsent(order, response, actor == order.BuyerId)),
+        response = response with {
+            CompletedAt = order.CompletedAt,
+            CompletionConfirmedByMe = order.CompletedAt == null && blockers.Count == 0 && (order.CompletedAt != null || HasCompletionConsent(order, response, actor == order.BuyerId)),
             BothCompletionConfirmed = bothConfirmed, CommissionOutstanding = commission.Outstanding, CommissionPaymentPending = commission.Pending, CommissionPolicyMissing = commission.MissingPolicy
         };
+        var schedule = PaymentScheduleCalculator.Calculate(order, docs, lines, orderMoney, Now);
+        return response with { Guidance = OrderGuidance(order, response, orderMoney, schedule, DeliveryPaymentOverridden(order), actor, await Actions(order, actor, ct)) };
     }
 
     private async Task<(decimal Outstanding, bool Pending, bool MissingPolicy)> CompletionCommission(SalesDocument order, CancellationToken ct)
@@ -113,7 +127,7 @@ public sealed partial class SalesService
         var account = await db.Set<MarketplaceCommissionAccount>().SingleOrDefaultAsync(x => x.OrderId == order.Id, ct);
         var paid = await db.Set<MarketplaceCommissionReceipt>().Where(x => x.OrderId == order.Id).SumAsync(x => x.Amount, ct);
         var pending = await db.Set<CommissionPayment>().AnyAsync(x => x.OrderId == order.Id && x.State == "Pending", ct);
-        return (Math.Max(0, (account?.Charge ?? 0) - paid), pending, account == null);
+        return (order.CompletedAt == null ? 0 : Math.Max(0, (account?.Charge ?? 0) - paid), pending, account == null);
     }
 
     private static string CompletionEvidence(SalesFlowResponse flow) => Fingerprint(new { flow.Lines, flow.Invoiced, flow.Credited, flow.Paid, flow.Outstanding, flow.Unallocated,
@@ -130,11 +144,6 @@ public sealed partial class SalesService
     {
         var flow = await FlowAsync(actor, order.Id, ct);
         Need(flow.CompletionBlockers.Count == 0, "ORDER_NOT_READY:" + string.Join(",", flow.CompletionBlockers));
-        if (actor != order.BuyerId)
-        {
-            Need(!flow.CommissionPolicyMissing, "COMMISSION_POLICY_REQUIRED", 400);
-            Need(flow.CommissionOutstanding == 0, "COMMISSION_PAYMENT_REQUIRED", 409);
-        }
         // A prior consent is valid only for the exact current evidence set, including cash and case history.
         // Exclude the order version itself: recording the first consent necessarily updates it.
         var evidence = CompletionEvidence(flow);
@@ -142,7 +151,6 @@ public sealed partial class SalesService
         if (flow.CompletionConfirmedByMe) return;
         Event(order, actor, "FinalizeConsent", evidence, true);
         if (!prior) { Event(order, actor, "FinalizeRequested", reason); return; }
-        if (flow.CommissionOutstanding > 0 || flow.CommissionPolicyMissing) { Event(order, actor, "AwaitingCommission", reason); return; }
         CompleteOrder(order, flow, actor, reason);
     }
 
@@ -157,7 +165,7 @@ public sealed partial class SalesService
             if (line.ProductId is { } productId && purchasedCategories.TryGetValue(productId, out var category))
                 line.PurchasedCategoryCode = category;
             var progress = flow.Lines.Single(x => x.LineId == line.Id);
-            line.CompletedAcceptedQuantity = Math.Max(0, progress.Shipped - progress.Returned);
+            line.CompletedAcceptedQuantity = Math.Max(0, progress.Shipped - progress.RefundedQuantity);
         }
         Event(order, actor, "Completed", reason);
     }
@@ -189,11 +197,25 @@ public sealed partial class SalesService
         {
             var item = await db.Set<SalesCase>().SingleOrDefaultAsync(x => x.Id == r.CaseId && x.OrderId == id, ct);
             Need(item != null && item.State != "Resolved", "CASE_NOT_FOUND", 404);
-            if (r.Action == "Propose") { item!.Resolution = r.Message.Trim(); item.ProposedByBuyer = buyer; item.State = "Proposed"; }
+            if (r.Action == "Propose") {
+                Need(r.PriceReduction >= 0 && r.PriceReduction <= order.Total && PaymentScheduleCalculator.Round(r.PriceReduction, order.Currency) == r.PriceReduction, "AMOUNT_OUT_OF_RANGE", 400);
+                item!.Resolution = r.Message.Trim(); item.ProposedByBuyer = buyer; item.State = "Proposed";
+                Event(order, actor, "CaseSettlementProposed", JsonSerializer.Serialize(new CaseSettlement(item.Id, r.PriceReduction, r.AcceptRejectedGoods)));
+            }
             else
             {
                 Need(r.Action is "Accept" or "Reject" && item!.State == "Proposed" && item.ProposedByBuyer != buyer, "CASE_COUNTERPARTY_REQUIRED", 403);
-                if (r.Action == "Accept") { item!.State = "Resolved"; item.ResolvedAt = Now; foreach (var h in order.Holds.Where(x => x.CaseId == item.Id)) h.Active = false; }
+                if (r.Action == "Accept") {
+                    var settlement = CaseProposal(order, item!.Id);
+                    Need(settlement.PriceReduction <= (await OrderMoney(order, ct)).Expected, "AMOUNT_OUT_OF_RANGE", 400);
+                    Event(order, actor, "CaseSettlementAccepted", JsonSerializer.Serialize(settlement));
+                    if (settlement.AcceptRejectedGoods) {
+                        var docs = await OrderDocuments(order, ct);
+                        foreach (var line in docs.Where(d => d.Kind == "Receipt" && Posted(d)).SelectMany(d => d.Lines).Where(l => l.RejectedQuantity > 0 && !RejectedGoodsAccepted(order, l.Id)))
+                            Event(order, actor, "CaseQualityAccepted", line.Id.ToString());
+                    }
+                    item.State = "Resolved"; item.ResolvedAt = Now; foreach (var h in order.Holds.Where(x => x.CaseId == item.Id)) h.Active = false;
+                }
                 else item!.State = "Open";
             }
             Event(order, actor, "Case" + r.Action, r.Message.Trim());

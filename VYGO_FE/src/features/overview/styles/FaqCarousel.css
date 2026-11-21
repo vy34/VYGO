@@ -1,26 +1,4 @@
 .faq-section {
-  /* Keep the FAQ in the same palette as verification and the company profile. */
-  --overview-brand: #204d3c;
-  --overview-ink: #293f34;
-  --overview-accent: #49644c;
-  --overview-muted: #687467;
-  --overview-subtle: #657658;
-  --overview-paper: #f8f6ed;
-  --overview-soft: #f1f4eb;
-  --overview-tint: #e9efdf;
-  --overview-line: #dce3d6;
-  --overview-line-strong: #879772;
-  --overview-panel-shadow: 0 3px 0 #edf0e5, 0 12px 26px rgb(32 77 60 / 4%);
-  --vygo-brand: #204d3c;
-  --vygo-brand-hover: #31634c;
-  --vygo-accent: #49644c;
-  --vygo-muted: #687467;
-  --vygo-subtle: #657658;
-  --vygo-line: #dce3d6;
-  --vygo-line-strong: #879772;
-  --vygo-tint: #e9efdf;
-  --vygo-yellow: #b59d5d;
-  --vygo-paper: #fffdf1;
   position: relative;
   overflow: clip;
   padding: 52px 0;
@@ -45,7 +23,7 @@
 .faq-carousel:focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: 13px; }
 .faq-paper-stack { position: relative; height: 100%; isolation: isolate; }
 
-.faq-viewport { position: relative; height: 100%; overflow: hidden; border: 1px solid var(--overview-line); border-radius: 2px; background: radial-gradient(ellipse at 82% 50%, #edf0e5 0, transparent 55%), var(--overview-paper); touch-action: pan-y pinch-zoom; box-shadow: 0 18px 30px color-mix(in srgb, var(--vygo-accent) 4.71%, transparent); }
+.faq-viewport { position: relative; height: 100%; overflow: hidden; border: 1px solid var(--overview-line); border-radius: 2px; background: radial-gradient(ellipse at 82% 50%, var(--overview-soft) 0, transparent 55%), var(--overview-paper); touch-action: pan-y pinch-zoom; box-shadow: 0 18px 30px color-mix(in srgb, var(--vygo-accent) 4.71%, transparent); }
 .faq-viewport::before { content: ''; position: absolute; z-index: 1; top: 23px; bottom: 23px; left: 14px; width: 5px; pointer-events: none; background: radial-gradient(circle, var(--vygo-tint) 2px, transparent 2.4px) center top / 5px 17px repeat-y; }
 .faq-track { display: flex; align-items: stretch; min-height: 100%; }
 .faq-track[data-animate="true"] { transition: transform .45s cubic-bezier(.22, .61, .36, 1); }

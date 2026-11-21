@@ -51,7 +51,7 @@ public sealed partial class SalesWorkflowTests
     public async Task Advance_IsCountedOnce_AndOneAllocationCanSettleMultipleInvoices()
     {
         var f = await Seed(); var order = await Order(f);
-        var advance = await Create(f.Buyer, CashInput(f.Rfq, order, "Advance", 10000));
+        var advance = await CashWithEvidence(f.Buyer, CashInput(f.Rfq, order, "Advance", 10000));
         await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Buyer, advance, "Confirm"));
         advance = await Act(f.Seller, advance, "Confirm"); Assert.Equal(10000, advance.Unallocated);
         var i1 = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice", 4)), "Confirm");
@@ -92,7 +92,7 @@ public sealed partial class SalesWorkflowTests
             Lines = [new() { SourceLineId = x.Invoice.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = 2, UnitPrice = 1000, TaxTreatment = "NotDeclared" }] };
         var credit = await Act(f.Seller, await Create(f.Seller, creditInput), "Confirm"); Assert.Equal(2000, credit.Total);
         Assert.Contains("OVERPAYMENT_REQUIRES_REFUND", (await Flow(f.Seller, x.Order.Id)).CompletionBlockers);
-        var refund = await Create(f.Seller, CashInput(f.Rfq, payment, "Refund", 2000, [new() { InvoiceId = x.Invoice.Id, Amount = 2000 }]));
+        var refund = await CashWithEvidence(f.Seller, CashInput(f.Rfq, payment, "Refund", 2000, [new() { InvoiceId = x.Invoice.Id, Amount = 2000 }]));
         await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Seller, refund, "Confirm"));
         Assert.Equal(10000, (await Call(s => s.GetAsync(f.Buyer, x.Invoice.Id, default))).Paid);
         refund = await Act(f.Buyer, refund, "Confirm");
@@ -104,9 +104,9 @@ public sealed partial class SalesWorkflowTests
     public async Task Refund_UnallocatedDeposit_ReservesCash_AndCannotBeConfirmedBySeller()
     {
         var f = await Seed(); var order = await Order(f);
-        var advance = await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, order, "Advance", 1000)), "Confirm");
-        var refund = await Create(f.Seller, CashInput(f.Rfq, advance, "Refund", 700));
-        await Error("REFUND_EXCEEDS_PAYMENT", () => Create(f.Seller, CashInput(f.Rfq, advance, "Refund", 400)));
+        var advance = await Act(f.Seller, await CashWithEvidence(f.Seller, CashInput(f.Rfq, order, "Advance", 1000)), "Confirm");
+        var refund = await CashWithEvidence(f.Seller, CashInput(f.Rfq, advance, "Refund", 700));
+        await Error("REFUND_EXCEEDS_PAYMENT", () => CashWithEvidence(f.Seller, CashInput(f.Rfq, advance, "Refund", 400)));
         await Act(f.Buyer, refund, "Confirm"); Assert.Equal(300, (await Call(s => s.GetAsync(f.Seller, advance.Id, default))).Unallocated);
     }
 
@@ -184,7 +184,7 @@ public sealed partial class SalesWorkflowTests
         var f = await Seed(); var order = await Order(f);
         var a = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice", 4)), "Confirm");
         var b = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice", 6)), "Confirm");
-        var advance = await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, order, "Advance", 1000)), "Confirm");
+        var advance = await Act(f.Seller, await CashWithEvidence(f.Seller, CashInput(f.Rfq, order, "Advance", 1000)), "Confirm");
         async Task<bool> Try(Guid invoice)
         { try { await Allocate(f.Seller, advance, new SalesAllocationInput { InvoiceId = invoice, Amount = 1000 }); return true; } catch (TradeException e) { Assert.Equal("REQUEST_CHANGED", e.Code); return false; } }
         Assert.Single(await Task.WhenAll(Try(a.Id), Try(b.Id)), x => x);
@@ -243,9 +243,9 @@ public sealed partial class SalesWorkflowTests
         var f = await Seed(); var order = await Order(f);
         var a = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice", 4)), "Confirm");
         var b = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice", 6)), "Confirm");
-        var advance = await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, order, "Advance", 10000)), "Confirm");
+        var advance = await Act(f.Seller, await CashWithEvidence(f.Seller, CashInput(f.Rfq, order, "Advance", 10000)), "Confirm");
         advance = await Allocate(f.Seller, advance, new SalesAllocationInput { InvoiceId = a.Id, Amount = 4000 });
-        var refund = await Create(f.Seller, CashInput(f.Rfq, advance, "Refund", 2000, [new() { InvoiceId = a.Id, Amount = 2000 }])); await Act(f.Buyer, refund, "Confirm");
+        var refund = await CashWithEvidence(f.Seller, CashInput(f.Rfq, advance, "Refund", 2000, [new() { InvoiceId = a.Id, Amount = 2000 }])); await Act(f.Buyer, refund, "Confirm");
         advance = await Call(s => s.GetAsync(f.Seller, advance.Id, default)); Assert.Equal(6000, advance.Unallocated);
         advance = await Allocate(f.Seller, advance, new SalesAllocationInput { InvoiceId = b.Id, Amount = 6000 }); Assert.Equal(0, advance.Unallocated);
         Assert.Equal(2000, (await Call(s => s.GetAsync(f.Buyer, a.Id, default))).Paid); Assert.Equal(6000, (await Call(s => s.GetAsync(f.Buyer, b.Id, default))).Paid);
@@ -255,9 +255,9 @@ public sealed partial class SalesWorkflowTests
     public async Task FullyRefundedDeposit_ReleasesAdvanceBudgetWithoutReusingItsBankReference()
     {
         var f = await Seed(); var order = await Order(f);
-        var advance = await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, order, "Advance", 10000)), "Confirm");
-        var refund = await Create(f.Seller, CashInput(f.Rfq, advance, "Refund", 10000)); await Act(f.Buyer, refund, "Confirm");
-        var next = await Create(f.Seller, new() { RequestKey = Guid.NewGuid(), RfqId = f.Rfq, SourceId = order.Id, Kind = "Advance", PaidAmount = 10000, Issuer = "Company bank statement", ExternalReference = "NEW-BANK-TRANSFER-002" });
+        var advance = await Act(f.Seller, await CashWithEvidence(f.Seller, CashInput(f.Rfq, order, "Advance", 10000)), "Confirm");
+        var refund = await CashWithEvidence(f.Seller, CashInput(f.Rfq, advance, "Refund", 10000)); await Act(f.Buyer, refund, "Confirm");
+        var next = await CashWithEvidence(f.Seller, new() { RequestKey = Guid.NewGuid(), RfqId = f.Rfq, SourceId = order.Id, Kind = "Advance", PaidAmount = 10000, Issuer = "Company bank statement", ExternalReference = "NEW-BANK-TRANSFER-002" });
         next = await Act(f.Seller, next, "Confirm"); Assert.Equal(10000, next.Unallocated);
     }
 

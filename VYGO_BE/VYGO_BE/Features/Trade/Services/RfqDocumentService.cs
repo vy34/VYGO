@@ -15,11 +15,11 @@ public sealed partial class TradeService
         "DECLARE @r int; EXEC @r = sp_getapplock @Resource=N'VYGO:SalesWorkflow', @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r < 0 THROW 51001, 'Workflow busy', 1;", ct);
     private Task<int> UsedRfq(Guid buyer, DateTimeOffset start, DateTimeOffset end, CancellationToken ct) =>
         db.Rfqs.CountAsync(x => x.BuyerId == buyer && x.Status != "Draft" && (x.SubmittedAt != null || x.Number == "") && (x.SubmittedAt ?? x.CreatedAt) >= start && (x.SubmittedAt ?? x.CreatedAt) < end, ct);
-    private async Task<string> NextRfqNumber(Guid buyer, CancellationToken ct)
+    private async Task<string> NextRfqNumber(CancellationToken ct)
     {
         // Callers hold the account/workflow transaction lock so concurrent requests cannot share a number.
         var next = await db.Database.SqlQueryRaw<long>(
-            "SELECT COALESCE(MAX(TRY_CONVERT(bigint, [Number])), 0) + CAST(1 AS bigint) AS [Value] FROM [Rfqs] WHERE [BuyerId] = {0}", buyer).SingleAsync(ct);
+            "SELECT COALESCE(MAX(TRY_CONVERT(bigint, [Number])), 0) + CAST(1 AS bigint) AS [Value] FROM [Rfqs]").SingleAsync(ct);
         return next.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
     private IReadOnlyList<string> RfqActions(Rfq r, Guid actor)
@@ -131,7 +131,7 @@ public sealed partial class TradeService
             var seller = await db.SellerProfiles.SingleOrDefaultAsync(x => x.Id == request.SellerId && x.Status == SellerProfileStatus.Published, ct);
             Require(seller is not null, "SELLER_UNAVAILABLE", 404); Require(seller!.OwnerUserId != owner, "SELF_RFQ_FORBIDDEN", 403);
             r = new Rfq { BuyerId = owner, SellerProfileId = seller.Id, Seller = seller, BuyerName = await BuyerCompanyName(owner, ct), SellerName = seller.DisplayName,
-                Kind = request.Kind, RequestKey = request.RequestKey, Number = await NextRfqNumber(owner, ct), Status = "Draft", CreatedAt = Now, UpdatedAt = Now };
+                Kind = request.Kind, RequestKey = request.RequestKey, Number = await NextRfqNumber(ct), Status = "Draft", CreatedAt = Now, UpdatedAt = Now };
             db.Add(r);
         }
         Require(request.Items.All(x => x.Quantity >= 0 && decimal.Round(x.Quantity, 3) == x.Quantity), "RFQ_ITEMS_INVALID");

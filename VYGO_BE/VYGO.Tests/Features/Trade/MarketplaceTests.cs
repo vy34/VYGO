@@ -35,26 +35,31 @@ public sealed partial class SalesWorkflowTests
         using var guest = factory.NewClient(); Assert.Equal(System.Net.HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/v1/admin/marketplace/orders")).StatusCode);
     }
     [Fact]
-    public async Task Commission_CountsDepositsOnce_AdjustsRefunds_AndKeepsSellerFeePaymentsSeparate()
+    public async Task Commission_CountsDepositsOnceAfterCompletion_AndReconcilesRefundsAfterRecompletion()
     {
         var f = await Seed(); var admin = await Admin(); await Policy(admin, f.Seller, 5); var order = await Order(f);
-        var pending = await Create(f.Buyer, CashInput(f.Rfq, order, "Advance", 4000));
-        Assert.Equal(0, (await Market(s => s.CommissionAsync(admin, order.Id, default))).Charge);
-        var deposit = await Act(f.Seller, pending, "Confirm");
-        var fee = await Market(s => s.CommissionAsync(admin, order.Id, default)); Assert.Equal(4000, fee.ActualCollected); Assert.Equal(200, fee.Charge);
-        var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice")), "Confirm");
-        deposit = await Allocate(f.Seller, deposit, new SalesAllocationInput { InvoiceId = invoice.Id, Amount = 4000 });
-        fee = await Market(s => s.CommissionAsync(admin, order.Id, default)); Assert.Equal(200, fee.Charge); Assert.Single(fee.Entries);
-        var payment = await DeclaredPayment(f.Buyer, new() { RequestKey = Guid.NewGuid(), RfqId = f.Rfq, SourceId = invoice.Id, Kind = "Payment", PaidAmount = 6000, Issuer = "Company bank statement", ExternalReference = "BALANCE-002" }); await Act(f.Seller, payment, "Confirm");
-        fee = await Market(s => s.CommissionAsync(admin, order.Id, default)); Assert.Equal(10000, fee.ActualCollected); Assert.Equal(500, fee.Outstanding);
+        var deposit = await Act(f.Seller, await DeclaredPayment(f.Buyer, ScheduledCash(f.Rfq, order, 4000)), "Confirm");
+        var fee = await Market(s => s.CommissionAsync(admin, order.Id, default));
+        Assert.Equal(4000, fee.ActualCollected); Assert.Equal(0, fee.Charge); Assert.Empty(fee.Entries);
+        await Act(f.Seller, await DeclaredPayment(f.Buyer, ScheduledCash(f.Rfq, order, 6000)), "Confirm");
+        order = await GoodsCompletedWithCommission(f.Seller, f.Buyer, order);
+        fee = await Market(s => s.CommissionAsync(admin, order.Id, default));
+        Assert.Equal(10000, fee.ActualCollected); Assert.Equal(500, fee.Outstanding); Assert.Single(fee.Entries);
         var request = new CommissionReceiptRequest { RequestKey = Guid.NewGuid(), Amount = 500, Issuer = "VYGO bank", Reference = Guid.NewGuid().ToString() };
-        fee = await Market(s => s.CollectCommissionAsync(admin, order.Id, request, default)); Assert.Equal(500, fee.Paid); Assert.Equal(0, fee.Outstanding);
+        fee = await Market(s => s.CollectCommissionAsync(admin, order.Id, request, default));
+        Assert.Equal(500, fee.Paid); Assert.Equal(0, fee.Outstanding);
         Assert.Single((await Market(s => s.CollectCommissionAsync(admin, order.Id, request, default))).Receipts);
-        Assert.Equal(10000, (await Call(s => s.GetAsync(f.Buyer, invoice.Id, default))).Paid);
-        var refund = await Create(f.Seller, CashInput(f.Rfq, deposit, "Refund", 2000, [new() { InvoiceId = invoice.Id, Amount = 2000 }]));
-        Assert.Equal(500, (await Market(s => s.CommissionAsync(f.Seller, order.Id, default))).Charge);
-        await Act(f.Buyer, refund, "Confirm"); fee = await Market(s => s.CommissionAsync(f.Seller, order.Id, default));
-        Assert.Equal(8000, fee.ActualCollected); Assert.Equal(400, fee.Charge); Assert.Equal(100, fee.SellerCredit); Assert.Contains(fee.Entries, e => e.ChargeChange == -100);
+        var delivery = (await Flow(f.Buyer, order.Id)).Documents.Single(d => d.Kind == "Delivery");
+        await Act(f.Seller, await Create(f.Buyer, Input(f.Rfq, delivery, "Return", 2)), "Confirm");
+        var refund = await CashWithEvidence(f.Seller, CashInput(f.Rfq, deposit, "Refund", 2000));
+        await Act(f.Buyer, refund, "Confirm");
+        fee = await Market(s => s.CommissionAsync(f.Seller, order.Id, default));
+        Assert.Equal(8000, fee.ActualCollected); Assert.Equal(0, fee.Charge); Assert.Equal(500, fee.SellerCredit);
+        order = await Call(s => s.GetAsync(f.Buyer, order.Id, default));
+        order = await Act(f.Buyer, order, "Finalize");
+        await Act(f.Seller, order, "Finalize");
+        fee = await Market(s => s.CommissionAsync(f.Seller, order.Id, default));
+        Assert.Equal(400, fee.Charge); Assert.Equal(100, fee.SellerCredit);
         await Error("MARKETPLACE_ADMIN_REQUIRED", () => Market(s => s.CommissionAsync(f.Buyer, order.Id, default)));
         await Error("MARKETPLACE_ADMIN_REQUIRED", () => Market(s => s.CollectCommissionAsync(f.Seller, order.Id, request, default)));
     }
@@ -66,26 +71,30 @@ public sealed partial class SalesWorkflowTests
         await Error("COMMISSION_POLICY_REQUIRED", () => Act(f.Seller, order, "Submit"));
         using (var scope = factory.Services.CreateScope()) await scope.ServiceProvider.GetRequiredService<VygoDbContext>().Set<VYGO.Api.Features.Trade.Models.SalesDocument>().Where(x => x.Id == order.Id).ExecuteUpdateAsync(x => x.SetProperty(d => d.State, "Accepted"));
         order = await Call(s => s.GetAsync(f.Seller, order.Id, default));
-        await Act(f.Seller, await Create(f.Seller, CashInput(f.Rfq, order, "Advance", 1000)), "Confirm");
+        await Act(f.Seller, await CashWithEvidence(f.Seller, CashInput(f.Rfq, order, "Advance", 1000)), "Confirm");
         var missing = await Market(s => s.CommissionAsync(admin, order.Id, default)); Assert.Null(missing.Rate); Assert.Equal(1000, missing.ActualCollected); Assert.Equal(0, missing.Charge);
         var p = await Market(s => s.ProposePolicyAsync(admin, new() { SellerId = f.Seller, Rate = 3, Terms = "Separate marketplace commission on net actual receipts" }, default));
         await Error("COMMISSION_POLICY_REQUIRED", () => Market(s => s.AdoptPolicyAsync(f.Seller, order.Id, Guid.NewGuid(), default)));
         await Error("COMMISSION_POLICY_NOT_FOUND", () => Market(s => s.AcceptPolicyAsync(f.Buyer, p.Id, default)));
         await Market(s => s.AcceptPolicyAsync(f.Seller, p.Id, default));
-        var key = Guid.NewGuid(); var fee = await Market(s => s.AdoptPolicyAsync(f.Seller, order.Id, key, default)); Assert.Equal(3, fee.Rate); Assert.Equal(30, fee.Charge);
-        Assert.Single((await Market(s => s.AdoptPolicyAsync(f.Seller, order.Id, key, default))).Entries);
+        var key = Guid.NewGuid(); var fee = await Market(s => s.AdoptPolicyAsync(f.Seller, order.Id, key, default)); Assert.Equal(3, fee.Rate); Assert.Equal(0, fee.Charge);
+        Assert.Empty((await Market(s => s.AdoptPolicyAsync(f.Seller, order.Id, key, default))).Entries);
         await Policy(admin, f.Seller, 8); Assert.Equal(3, (await Market(s => s.CommissionAsync(admin, order.Id, default))).Rate);
         await Error("COMMISSION_RATE_LOCKED", () => Market(s => s.AdoptPolicyAsync(f.Seller, order.Id, Guid.NewGuid(), default)));
     }
     [Fact]
-    public async Task Commission_MultiInvoicePayment_AllocatesRevenueToCorrectOrder()
+    public async Task Commission_TwoCompletedOrdersHaveSeparateReceiptsAndFees()
     {
         var f = await Seed(); var admin = await Admin(); await Policy(admin, f.Seller, 10);
         var quote = await Quote(f); var contract = await Approved(f.Seller, await Create(f.Seller, Input(f.Rfq, quote, "Contract"))); contract = await Act(f.Buyer, contract, "Accept");
         var a = await Approved(f.Seller, await Create(f.Seller, Input(f.Rfq, contract, "Order", 4))); a = await Act(f.Buyer, a, "Accept");
         var b = await Approved(f.Seller, await Create(f.Seller, Input(f.Rfq, contract, "Order", 6))); b = await Act(f.Buyer, b, "Accept");
-        var ia = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, a, "Invoice", 4)), "Confirm"); var ib = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, b, "Invoice", 6)), "Confirm");
-        var payment = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, ia, "Payment", 10000, [new() { InvoiceId = ia.Id, Amount = 4000 }, new() { InvoiceId = ib.Id, Amount = 6000 }])); await Act(f.Seller, payment, "Confirm");
-        Assert.Equal(400, (await Market(s => s.CommissionAsync(admin, a.Id, default))).Charge); Assert.Equal(600, (await Market(s => s.CommissionAsync(admin, b.Id, default))).Charge);
+        await Act(f.Seller, await DeclaredPayment(f.Buyer, ScheduledCash(f.Rfq, a, 4000)), "Confirm");
+        await Act(f.Seller, await DeclaredPayment(f.Buyer, ScheduledCash(f.Rfq, b, 6000)), "Confirm");
+        await GoodsCompletedWithCommission(f.Seller, f.Buyer, a);
+        Assert.Equal(400, (await Market(s => s.CommissionAsync(admin, a.Id, default))).Charge);
+        Assert.Equal(0, (await Market(s => s.CommissionAsync(admin, b.Id, default))).Charge);
+        await GoodsCompletedWithCommission(f.Seller, f.Buyer, b);
+        Assert.Equal(600, (await Market(s => s.CommissionAsync(admin, b.Id, default))).Charge);
     }
 }

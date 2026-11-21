@@ -40,29 +40,45 @@ public sealed partial class SalesService
         return (await OrderMoney(order, ct)).NetReceived;
     }
 
+    private async Task SyncCommissionAccount(SalesDocument order, MarketplaceCommissionAccount account, string reason, CancellationToken ct)
+    {
+        var actual = order.CompletedAt == null ? 0 : await CollectedForOrder(order, ct);
+        var fee = Math.Round(actual * account.Rate / 100, order.Currency == "VND" ? 0 : 2, MidpointRounding.AwayFromZero);
+        if (account.CollectedBase == actual && account.Charge == fee) return;
+        db.Add(new MarketplaceCommissionEntry { OrderId = order.Id, BaseChange = actual - account.CollectedBase, ChargeChange = fee - account.Charge,
+            Reason = reason, CreatedAt = Now });
+        account.CollectedBase = actual; account.Charge = fee; account.UpdatedAt = Now;
+    }
+
     private async Task SyncCommissions(SalesDocument changed, CancellationToken ct)
     {
         var accounts = await (from account in db.Set<MarketplaceCommissionAccount>() join o in db.Set<SalesDocument>() on account.OrderId equals o.Id
             where o.OrganizationId == changed.OrganizationId && o.BuyerId == changed.BuyerId && o.Currency == changed.Currency select account).ToArrayAsync(ct);
         foreach (var account in accounts)
         {
-            var order = await Full.SingleAsync(x => x.Id == account.OrderId, ct); var actual = await CollectedForOrder(order, ct);
-            var fee = Math.Round(actual * account.Rate / 100, order.Currency == "VND" ? 0 : 2, MidpointRounding.AwayFromZero);
-            if (account.CollectedBase == actual && account.Charge == fee) continue;
-            db.Add(new MarketplaceCommissionEntry { OrderId = order.Id, BaseChange = actual - account.CollectedBase, ChargeChange = fee - account.Charge,
-                Reason = $"{changed.Kind} {changed.Number} / {changed.Id}", CreatedAt = Now });
-            account.CollectedBase = actual; account.Charge = fee; account.UpdatedAt = Now;
+            var order = await Full.SingleAsync(x => x.Id == account.OrderId, ct);
+            await SyncCommissionAccount(order, account, $"{changed.Kind} {changed.Number} / {changed.Id}", ct);
         }
     }
     public async Task<CommissionResponse> CommissionAsync(Guid actor, Guid id, CancellationToken ct)
     {
+        await using var tx = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(ct) : null;
+        if (tx != null) await Lock(ct);
         var order = await Full.SingleOrDefaultAsync(x => x.Id == id && x.Kind == "Order", ct); Need(order != null, "SALES_NOT_FOUND", 404);
         await CommissionAccess(actor, order!, ct);
         var account = await db.Set<MarketplaceCommissionAccount>().SingleOrDefaultAsync(x => x.OrderId == id, ct);
+        if (account != null) {
+            await SyncCommissionAccount(order!, account, order!.CompletedAt == null
+                ? "Chưa hoàn tất đơn: chưa phát sinh hoa hồng / Commission deferred until order completion"
+                : $"Order {order.Number}", ct);
+            await db.SaveChangesAsync(ct);
+        }
         var entries = await db.Set<MarketplaceCommissionEntry>().Where(x => x.OrderId == id).OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).Select(x => new CommissionEntryResponse(x.BaseChange, x.ChargeChange, x.Reason, x.CreatedAt)).ToArrayAsync(ct);
         var receipts = await db.Set<MarketplaceCommissionReceipt>().Where(x => x.OrderId == id).OrderBy(x => x.CreatedAt).Select(x => new CommissionReceiptResponse(x.Amount, x.Reference, x.Issuer, x.CreatedAt)).ToArrayAsync(ct);
         var paid = receipts.Sum(x => x.Amount); var charge = account?.Charge ?? 0;
-        return new(id, order!.Currency, account?.Rate, await CollectedForOrder(order, ct), charge, paid, Math.Max(0, charge - paid), Math.Max(0, paid - charge), entries, receipts);
+        var result = new CommissionResponse(id, order!.Currency, account?.Rate, await CollectedForOrder(order, ct), charge, paid, Math.Max(0, charge - paid), Math.Max(0, paid - charge), entries, receipts) { OrderCompleted = order.CompletedAt != null };
+        if (tx != null) await tx.CommitAsync(ct);
+        return result;
     }
     public async Task<CommissionResponse> AdoptPolicyAsync(Guid seller, Guid id, Guid key, CancellationToken ct)
     {
@@ -83,6 +99,7 @@ public sealed partial class SalesService
         await using var tx = await db.Database.BeginTransactionAsync(ct); await Lock(ct);
         var payload = new { feeReceipt = id, request = r }; var replay = await Replay(admin, r.RequestKey, payload, ct); if (replay != null) return await CommissionAsync(admin, id, ct);
         var order = await Full.SingleOrDefaultAsync(x => x.Id == id && x.Kind == "Order", ct); Need(order != null, "SALES_NOT_FOUND", 404);
+        Need(order!.CompletedAt != null, "COMMISSION_ORDER_NOT_COMPLETED");
         var account = await db.Set<MarketplaceCommissionAccount>().SingleOrDefaultAsync(x => x.OrderId == id, ct); Need(account != null, "COMMISSION_POLICY_REQUIRED");
         await SyncCommissions(order!, ct);
         var paid = await db.Set<MarketplaceCommissionReceipt>().Where(x => x.OrderId == id).SumAsync(x => x.Amount, ct);

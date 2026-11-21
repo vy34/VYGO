@@ -59,6 +59,7 @@ public sealed partial class SalesWorkflowTests
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             var saved = await db.Set<SalesDocument>().SingleAsync(x => x.Id == contract.Id);
             saved.ValidUntil = DateTimeOffset.UtcNow.AddDays(-1);
+            if (openEnded) saved.EffectiveUntil = null; // Existing contracts may have no end date.
             await db.SaveChangesAsync();
         }
         var loaded = await Call(s => s.GetAsync(f.Seller, contract.Id, default));
@@ -79,18 +80,45 @@ public sealed partial class SalesWorkflowTests
         }
     }
 
-    [Fact]
-    public async Task ContractDraft_CanOmitDates_ButCannotBeSentWithoutAnEffectiveDate()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ContractDates_AreRequiredWhenSaving(bool missingStart, bool missingEnd)
     {
         var f = await Seed(); var quote = await Quote(f);
         var input = Input(f.Rfq, quote, "Contract");
-        var draft = await Create(f.Seller, new SaveSalesRequest
+        await Error("CONTRACT_DATES_INVALID", () => Create(f.Seller, new SaveSalesRequest
         {
             RequestKey = Guid.NewGuid(), RfqId = f.Rfq, SourceId = quote.Id, Kind = "Contract",
             Currency = input.Currency, Market = input.Market, ValidUntil = input.ValidUntil,
-            Destination = input.Destination, PaymentTerms = input.PaymentTerms, Lines = input.Lines
-        });
-        Assert.Null(draft.EffectiveFrom);
-        await Error("CONTRACT_DATES_INVALID", () => Act(f.Seller, draft, "Submit"));
+            Destination = input.Destination, PaymentTerms = input.PaymentTerms, Lines = input.Lines,
+            EffectiveFrom = missingStart ? null : input.EffectiveFrom,
+            EffectiveUntil = missingEnd ? null : input.EffectiveUntil
+        }));
+    }
+
+    [Fact]
+    public async Task ContractDates_MissingEndCannotBeSavedOrSubmitted()
+    {
+        var f = await Seed(); var quote = await Quote(f);
+        var input = Input(f.Rfq, quote, "Contract");
+        var contract = await Create(f.Seller, input);
+        await Error("CONTRACT_DATES_INVALID", () => Call(s => s.SaveAsync(f.Seller, contract.Id, new SaveSalesRequest
+        {
+            RequestKey = Guid.NewGuid(), ExpectedVersion = contract.Version,
+            RfqId = f.Rfq, SourceId = quote.Id, Kind = "Contract", Currency = input.Currency, Market = input.Market,
+            Destination = input.Destination, PaymentTerms = input.PaymentTerms, Lines = input.Lines,
+            EffectiveFrom = input.EffectiveFrom, EffectiveUntil = null
+        }, default)));
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var saved = await db.Set<SalesDocument>().SingleAsync(x => x.Id == contract.Id);
+            saved.EffectiveUntil = null;
+            await db.SaveChangesAsync();
+        }
+        var legacy = await Call(s => s.GetAsync(f.Seller, contract.Id, default));
+        await Error("CONTRACT_DATES_INVALID", () => Act(f.Seller, legacy, "Submit"));
     }
 }

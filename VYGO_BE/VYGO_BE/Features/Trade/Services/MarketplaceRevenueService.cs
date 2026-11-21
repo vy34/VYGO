@@ -18,7 +18,7 @@ public sealed partial class SalesService
         var received = await ledger.GroupBy(x => x.Currency).Select(g => new { Currency = g.Key, Amount = g.Sum(x => x.Amount) }).ToArrayAsync(ct);
         var accounts = await (from account in db.Set<MarketplaceCommissionAccount>().AsNoTracking()
                               join order in db.Set<SalesDocument>() on account.OrderId equals order.Id
-                              select new { order.Currency, account.Charge,
+                              select new { order.Currency, Charge = order.CompletedAt == null ? 0 : account.Charge,
                                   Paid = db.Set<MarketplaceCommissionReceipt>().Where(r => r.OrderId == order.Id).Sum(r => (decimal?)r.Amount) ?? 0 }).ToArrayAsync(ct);
         var pending = await (from payment in db.Set<CommissionPayment>().AsNoTracking()
                              where payment.State == "Pending"

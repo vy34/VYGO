@@ -25,7 +25,7 @@ public sealed partial class SalesService : IMarketplaceService
         Need(page is >= 1 and <= 10000 && (search?.Length ?? 0) <= 200 && state is null or "Accepted" or "Closed" or "Completed" or "OnHold" or "AwaitingSeller" or "Approved" or "Declined" or "Cancelled", "FILTER_INVALID", 400);
         var query = MarketplaceOrders;
         if (!string.IsNullOrWhiteSpace(search)) { var value = search.Trim(); query = query.Where(x => x.Number.Contains(value) || x.SellerName.Contains(value) || x.BuyerName.Contains(value)); }
-        if (state == "Completed") query = query.Where(x => x.CompletedAt != null && db.Set<MarketplaceCommissionAccount>().Any(a => a.OrderId == x.Id && a.Charge <= (db.Set<MarketplaceCommissionReceipt>().Where(r => r.OrderId == x.Id).Sum(r => (decimal?)r.Amount) ?? 0)));
+        if (state == "Completed") query = query.Where(x => x.CompletedAt != null);
         else if (state == "OnHold") query = query.Where(x => x.Holds.Any(h => h.Active));
         else if (state != null) query = query.Where(x => x.State == state && x.CompletedAt == null);
         if (columns is not null)

@@ -2,13 +2,13 @@
 .sales-document-loading { padding: 20px 24px; min-height: 180px; background: var(--rfq-form-surface); font-size: 13px; }
 .sales-document-loading > p { margin: 0; color: var(--vygo-muted); }
 .sales-page.quotation-form-dialog { height: min(760px, calc(100dvh - 40px)); }
-.quotation-form-dialog .rfq-form-dialog-content { scrollbar-width: none; }
+.quotation-form-dialog .rfq-form-dialog-content { display: flex; flex-direction: column; scrollbar-width: none; }
 .quotation-form-dialog .rfq-form-dialog-content::-webkit-scrollbar { display: none; }
-.quotation-form-dialog .quotation-document { display: flex; flex-direction: column; min-height: 100%; background: var(--rfq-form-surface); }
+.quotation-form-dialog .quotation-document { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 100%; background: var(--rfq-form-surface); }
 .quotation-document > h2 { display: none; }
 .quotation-document > .sales-toolbar { order: 3; position: sticky; bottom: 0; z-index: 2; justify-content: flex-end; padding: 12px 24px; border-top: 1px solid var(--vygo-form-line); border-bottom: 0; background: var(--rfq-form-heading); }
 .quotation-document.is-editing > .sales-toolbar { display: none; }
-.quotation-document > form { display: flex; flex-direction: column; flex: 1; }
+.quotation-document > form { display: flex; flex-direction: column; flex: 1; margin: 0; }
 .quotation-document > form > .sales-fieldset { display: flex; flex-direction: column; flex: 1; }
 .quotation-rfq-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px; border-bottom: 1px solid var(--vygo-form-line); }
 .quotation-rfq-picker > label { display: grid; grid-template-columns: 130px minmax(0, 320px); gap: 10px; align-items: center; max-width: 100%; }
@@ -40,7 +40,8 @@
 .quotation-form-dialog .quotation-document :is(input, select, textarea):disabled { background: transparent; }
 .quotation-form-dialog .quotation-document .localized-datetime-input > input[type='text'] { border: 0; padding-right: 36px; }
 .quotation-form-dialog .quotation-document .localized-datetime-input > input[aria-invalid='true'] { border-bottom: 1px solid var(--vygo-error); }
-.quotation-form-dialog .sales-tabs { position: sticky; top: var(--quotation-header-height, 0px); z-index: 2; padding: 8px 24px 0; background: var(--rfq-form-heading); }
+.quotation-form-dialog .sales-tabs { position: sticky; top: var(--quotation-header-height, 0px); z-index: 2; padding: 8px 24px 1px; overflow-y: hidden; scrollbar-width: none; background: var(--rfq-form-heading); }
+.quotation-form-dialog .sales-tabs::-webkit-scrollbar { display: none; }
 .quotation-form-dialog [data-quotation-field] { scroll-margin-top: calc(var(--quotation-header-height, 0px) + var(--quotation-tabs-height, 0px) + 8px); }
 .quotation-form-dialog .sales-line-tools { padding: 8px 24px; background: var(--rfq-form-surface); }
 .quotation-form-dialog .sales-line-tools button { min-height: 30px; padding: 5px 10px; font-size: 13px; }
@@ -66,6 +67,15 @@
 .quotation-form-dialog .sales-footer-actions button { min-height: 36px; }
 .quotation-form-dialog .sales-action-box { margin: 12px 24px; }
 .quotation-form-dialog .sales-attachments { min-width: 0; width: 100%; max-width: 100%; }
+.sales-attachments-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.sales-attachments-heading h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.sales-attachments-heading > span { color: var(--vygo-muted); font-size: 12px; }
+.sales-attachments-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 20px; border: 1px dashed var(--vygo-form-line); border-radius: 8px; background: var(--rfq-form-heading); text-align: center; color: var(--vygo-muted); }
+.sales-attachments-empty strong { font-size: 14px; font-weight: 500; color: var(--vygo-ink); }
+.sales-attachments-empty p { margin: 0; font-size: 13px; line-height: 1.6; }
+.sales-attachments .sales-attachment-list { overflow-x: auto; }
+.quotation-form-dialog .sales-attachments table { min-width: 520px; }
+.quotation-form-dialog .sales-attachments .rfq-attachment-name > button { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--vygo-brand); text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .sales-attachments .sales-attachment-sharing { margin: 0 0 12px; font-size: 13px; }
 .sales-attachment-list { position: relative; min-width: 0; max-width: 100%; contain: inline-size; }
 .sales-attachment-list th:nth-child(2) { width: 90px; }
@@ -168,4 +178,23 @@
   .quotation-form-dialog .is-editing .quotation-totals { position: static; }
   .quotation-form-dialog .is-editing .sales-header-fields { position: static; max-height: none; overflow: visible; }
   .quotation-form-dialog .is-editing .sales-tabs { top: 0; }
+}
+
+/* Cash dates use the same underlined calendar control as the contract forms. */
+.quotation-form-dialog .payment-document .sales-header-fields .localized-date-input { position: relative; width: min(100%, var(--vygo-field-width)); min-width: 0; height: 36px; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; }
+.quotation-form-dialog .payment-document .sales-header-fields .localized-date-input input { border: 0; padding-right: 36px; }
+.quotation-form-dialog .payment-document .localized-date-input > input[type='text'] { width: 100%; max-width: none; height: 35px; }
+.quotation-form-dialog .payment-document .localized-date-input > .localized-date-picker { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
+.quotation-form-dialog .payment-document .localized-date-input > button { position: absolute; top: 3px; right: 0; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; background: transparent; transform: none; }
+
+/* Keep goods in the left column of the shared totals panel. */
+.quotation-summary dl { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 340px); column-gap: 32px; width: 692px; }
+.quotation-summary dl > div { grid-column: 2; min-width: 0; }
+.quotation-summary dl > div:first-child { grid-column: 1; grid-row: 1 / 5; align-self: start; }
+@media (max-width: 767px) {
+  .quotation-summary { flex-direction: column; gap: 8px; }
+  .quotation-summary dl { width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; }
+  .quotation-summary dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .quotation-summary dt { overflow-wrap: anywhere; }
+  .quotation-summary dd { overflow-wrap: anywhere; }
 }

@@ -61,7 +61,8 @@ public sealed partial class SalesService : IMarketplaceOperations
     {
         var lines = JsonSerializer.Deserialize<FeeStatementLine[]>(row.SnapshotJson) ?? [];
         var ids = lines.Select(x => x.OrderId).ToArray(); decimal dueNow = 0;
-        foreach (var account in await db.Set<MarketplaceCommissionAccount>().Where(x => ids.Contains(x.OrderId)).ToArrayAsync(ct)) {
+        foreach (var account in await (from a in db.Set<MarketplaceCommissionAccount>() join o in db.Set<SalesDocument>() on a.OrderId equals o.Id
+            where ids.Contains(a.OrderId) && o.CompletedAt != null select a).ToArrayAsync(ct)) {
             var paid = await db.Set<MarketplaceCommissionReceipt>().Where(x => x.OrderId == account.OrderId).SumAsync(x => x.Amount, ct);
             dueNow += Math.Max(0, account.Charge - paid);
         }
@@ -84,7 +85,9 @@ public sealed partial class SalesService : IMarketplaceOperations
         var from = new DateTimeOffset(r.PeriodFrom.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var until = new DateTimeOffset(r.PeriodTo.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var accounts = await (from a in db.Set<MarketplaceCommissionAccount>() join o in db.Set<SalesDocument>() on a.OrderId equals o.Id
-            where o.OrganizationId == r.SellerId && o.Currency == r.Currency select new { Account = a, o.Number }).ToArrayAsync(ct);
+            where o.OrganizationId == r.SellerId && o.Currency == r.Currency select new { Account = a, Order = o, o.Number }).ToArrayAsync(ct);
+        foreach (var a in accounts) await SyncCommissionAccount(a.Order, a.Account, "Đối soát phí theo đơn hoàn tất / Completed-order commission reconciliation", ct);
+        await db.SaveChangesAsync(ct);
         var lines = new List<FeeStatementLine>();
         foreach (var a in accounts) {
             var entries = await db.Set<MarketplaceCommissionEntry>().Where(x => x.OrderId == a.Account.OrderId && x.CreatedAt < until).ToArrayAsync(ct);

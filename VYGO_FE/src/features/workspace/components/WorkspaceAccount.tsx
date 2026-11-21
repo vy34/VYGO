@@ -5,7 +5,7 @@ import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import MemberPanel from '../../trade/components/MemberPanel'
 import AccountSecurity from '../../auth/components/AccountSecurity'
 
-export default function WorkspaceAccount() {
+export default function WorkspaceAccount({ showSecurity = true }: { showSecurity?: boolean }) {
   const { user } = useAuth()
   const { locale, t } = useLocale()
   const vi = locale === 'vi'
@@ -23,7 +23,7 @@ export default function WorkspaceAccount() {
         <p>{vi ? 'Thông tin đăng nhập và quyền lợi tài khoản.' : 'Your account information and membership benefits.'}</p>
       </div>
     </header>
-    <AccountSecurity />
+    {showSecurity && <AccountSecurity />}
     <div className="ss-account-grid">
       <section className="ss-account-card ss-account-details" aria-label={vi ? 'Thông tin tài khoản' : 'Account details'}>
         <dl>{details.map(([label, value], index) => <div key={label} data-field-size={index === 1 || index === 3 ? 'standard' : 'text'}>

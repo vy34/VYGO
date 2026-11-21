@@ -36,6 +36,12 @@ public sealed class SalesDocument
     public string Incoterm { get; set; } = "";
     public string IncotermPlace { get; set; } = "";
     public string PaymentTerms { get; set; } = "";
+    public string PaymentScheduleJson { get; set; } = "";
+    public string PaymentScheduleProposalJson { get; set; } = "";
+    public int PaymentScheduleRevision { get; set; }
+    public string PaymentApplicationsJson { get; set; } = "";
+    public DateOnly? PaymentDate { get; set; }
+    public DateOnly? GoodsReceivedOn { get; set; }
     public string Packaging { get; set; } = "";
     public string Notes { get; set; } = "";
     public string InternalNotes { get; set; } = "";

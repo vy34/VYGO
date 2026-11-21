@@ -4,7 +4,7 @@ import type { SalesKind } from '../api/salesApi'
 import { actionTone } from '../model/actionTone'
 import '../styles/sales-document-actions.css'
 
-const additionalActions = new Set(['Create:Invoice', 'Create:Credit', 'Create:Contract', 'Allocate', 'Create:Advance', 'Cancel', 'Close', 'Hold', 'Finalize'])
+const additionalActions = new Set(['Create:Contract', 'Create:Advance', 'Cancel', 'Close', 'Hold', 'Finalize'])
 
 export default function SalesDocumentActions({ actions, kind, buyer, vi, busy, onChoose }: {
   actions: string[]; kind: SalesKind; buyer: boolean; vi: boolean; busy: boolean; onChoose: (action: string) => void
@@ -13,7 +13,7 @@ export default function SalesDocumentActions({ actions, kind, buyer, vi, busy, o
   const menu = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState({ left: 0, top: 0, maxHeight: 320 })
-  const available = actions.filter(action => !['Create:Issue', 'Create:Receipt'].includes(action))
+  const available = actions.filter(action => !['Create:Issue', 'Create:Receipt', 'Create:Invoice', 'Create:Credit', 'Allocate'].includes(action))
   const secondary = available.filter(action => additionalActions.has(action) || kind === 'Order' && action.startsWith('Create:') || buyer && kind === 'Quotation' && action === 'Accept')
     .sort((a, b) => Number(a === 'Cancel') - Number(b === 'Cancel'))
   const primary = available.filter(action => !secondary.includes(action))
@@ -21,8 +21,6 @@ export default function SalesDocumentActions({ actions, kind, buyer, vi, busy, o
     'Create:Delivery': ['Giao hàng', 'Ship goods'],
     'Create:Payment': ['Ghi nhận thanh toán', 'Record payment'],
     'Create:Advance': ['Ghi nhận tiền cọc', 'Record deposit'],
-    'Create:Invoice': ['Hóa đơn tham chiếu', 'Invoice reference'],
-    'Create:Credit': ['Điều chỉnh giảm', 'Credit reference'],
     'Create:Contract': ['Hợp đồng', 'Contract'],
     Hold: ['Tạm dừng đơn hàng', 'Put order on hold'],
     Close: ['Đóng phần còn lại', 'Close remainder'],

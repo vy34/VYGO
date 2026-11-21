@@ -1,0 +1,23 @@
+import type { SalesDoc } from '../api/salesApi'
+import { Link } from 'react-router'
+
+export default function OrderSummary({ doc, base, vi }: { doc: SalesDoc; base: string; vi: boolean }) {
+  const locale = vi ? 'vi-VN' : 'en-GB'
+  const date = (value: string | null) => value ? new Date(value).toLocaleString(locale) : ''
+  return <>
+    <div data-field-size="text"><span>{vi ? 'Bên mua' : 'Buyer'}</span><strong>{doc.buyerName}</strong></div>
+    <div data-field-size="text"><span>{vi ? 'Bên bán' : 'Seller'}</span><strong>{doc.sellerName}</strong></div>
+    <div data-field-size="standard"><span>{vi ? 'Loại giao dịch' : 'Market'}</span><strong>{doc.market === 'Domestic' ? (vi ? 'Nội địa' : 'Domestic') : (vi ? 'Quốc tế' : 'International')}</strong></div>
+    <div data-field-size="short"><span>{vi ? 'Tiền tệ' : 'Currency'}</span><strong>{doc.currency}</strong></div>
+    <div data-field-size="standard"><span>{vi ? 'Hạn xác nhận điều kiện' : 'Terms confirmation deadline'}</span><strong>{date(doc.validUntil)}</strong></div>
+    <div data-field-size="standard"><span>{vi ? 'Điều kiện thanh toán' : 'Payment terms'}</span><strong>{doc.paymentTerms || ''}</strong></div>
+    {doc.currency !== 'VND' && <>
+      <div data-field-size="short"><span>{vi ? 'Tỷ giá VND / 1 ngoại tệ' : 'VND per currency unit'}</span><strong>{doc.exchangeRate?.toLocaleString(locale) ?? ''}</strong></div>
+      <div data-field-size="short"><span>{vi ? 'Ngày tỷ giá' : 'Rate date'}</span><strong>{doc.exchangeRateDate ? new Date(`${doc.exchangeRateDate}T00:00:00`).toLocaleDateString(locale) : ''}</strong></div>
+      <div data-field-size="text"><span>{vi ? 'Nguồn tỷ giá tham chiếu' : 'Reference rate source'}</span><strong>{doc.exchangeRateSource || ''}</strong></div>
+    </>}
+    <div data-field-size="code"><span>{vi ? 'Số tham chiếu ERP / ngân hàng' : 'ERP / bank reference'}</span><strong>{doc.externalReference || ''}</strong></div>
+    <div data-field-size="text"><span>{vi ? 'Đơn vị phát hành / nguồn xác nhận' : 'Issuer / confirmation source'}</span><strong>{doc.issuer || ''}</strong></div>
+    <div data-field-size="standard"><span>{vi ? 'Chứng từ nguồn' : 'Source'}</span><strong>{doc.sources?.length ? doc.sources.map((source, index) => <span key={source.id}>{index > 0 && ', '}<Link to={`${base}/${source.id}`}>{source.number}</Link></span>) : doc.sourceId ? <Link to={`${base}/${doc.sourceId}`}>{vi ? 'Xem chứng từ nguồn' : 'View source'}</Link> : <Link to={`${base.replace('/sales', '/requests')}/${doc.rfqId}`}>RFQ</Link>}</strong></div>
+  </>
+}

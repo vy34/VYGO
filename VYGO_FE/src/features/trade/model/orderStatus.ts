@@ -1,6 +1,15 @@
 import type { SalesDoc } from '../api/salesApi'
 
 const labels: Record<string, [string, string]> = {
+  AwaitingOrderAgreement: ['Chờ thống nhất điều chỉnh đơn', 'Awaiting order amendment agreement'],
+  AwaitingDeposit: ['Chờ nhận đủ tiền cọc / trả trước', 'Awaiting required advance'],
+  DepositOverdue: ['Quá hạn tiền cọc / trả trước', 'Advance overdue'],
+  PaymentOverdue: ['Quá hạn thanh toán', 'Payment overdue'],
+  PaymentNotDue: ['Chờ thanh toán · Chưa đến hạn', 'Awaiting payment · Not due'],
+  AwaitingScheduleAgreement: ['Chờ thống nhất lịch thanh toán', 'Awaiting schedule agreement'],
+  Paid: ['Đã thanh toán đủ', 'Paid in full'],
+  Received: ['Đã nhận đủ hàng', 'Goods received'],
+  PaymentScheduleMissing: ['Chưa thống nhất hạn thanh toán', 'Payment deadline not agreed'],
   AwaitingShipment: ['Chờ người bán giao hàng', 'Awaiting seller shipment'],
   AwaitingShipmentConfirmation: ['Chờ người bán xác nhận giao hàng', 'Awaiting shipment confirmation'],
   PartiallyShipped: ['Đã giao một phần · Chờ giao tiếp', 'Partially shipped · Awaiting remainder'],
@@ -24,3 +33,5 @@ const labels: Record<string, [string, string]> = {
 export function orderStatusLabel(doc: Pick<SalesDoc, 'kind' | 'workflowStatus'>, vi: boolean) {
   return doc.kind === 'Order' && doc.workflowStatus ? labels[doc.workflowStatus]?.[vi ? 0 : 1] : undefined
 }
+
+export const orderProgressLabel = (status: string, vi: boolean) => labels[status]?.[vi ? 0 : 1] ?? status

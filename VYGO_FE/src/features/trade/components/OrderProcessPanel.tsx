@@ -1,4 +1,5 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
+import { paymentScheduleEventText } from '../model/paymentSchedule'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { actionLabel, salesApi, salesError } from '../api/salesApi'
@@ -15,9 +16,9 @@ export default function OrderProcessPanel({ doc, base, vi }: { doc: SalesDoc; ba
       if (!controller.signal.aborted) setFlow(value)
     }).catch(reason => { if (!controller.signal.aborted) setError(salesError(reason, vi)) })
     return () => controller.abort()
-  }, [doc.id, doc.version, vi, retry])
+  }, [doc, vi, retry])
   const timeline = (flow?.documents ?? []).flatMap(document => document.events
-    .filter(event => !['Create', 'Save', 'ClosedFrom', 'FinalizeConsent', 'CloseConsent'].includes(event.action))
+    .filter(event => !['Create', 'Save', 'ClosedFrom', 'FinalizeConsent', 'CloseConsent', 'GoodsReceiptRecorded'].includes(event.action))
     .map(event => ({ ...event, number: document.number, id: document.id, kind: document.kind })))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   return <section className="sales-tab-content sales-flow order-process-tab">
@@ -32,7 +33,7 @@ export default function OrderProcessPanel({ doc, base, vi }: { doc: SalesDoc; ba
             <div className="order-process-content">
               <div className="order-process-title"><strong>{actionLabel(event.action, vi, event.kind)}</strong>{index === timeline.length - 1 && <span className="order-process-latest">{vi ? 'Mới nhất' : 'Latest'}</span>}</div>
               <div className="order-process-meta"><time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleDateString(vi ? 'vi-VN' : 'en-GB')} · {new Date(event.createdAt).toLocaleTimeString(vi ? 'vi-VN' : 'en-GB', { hour12: false })}</time><Link to={`${base}/${event.id}`} aria-label={`${vi ? 'Xem chứng từ' : 'View document'} ${event.number}`}>{event.number}</Link></div>
-              {event.message.trim() && <p className="order-process-message">{event.message}</p>}
+              {event.message.trim() && <p className="order-process-message">{paymentScheduleEventText(event.action, event.message, doc.currency, vi)}</p>}
             </div>
           </li>)}
         </ol>}

@@ -25,6 +25,7 @@ public sealed record SalesNumberResponse(Guid RequestKey, string Number);
 
 public sealed class SaveSalesRequest
 {
+    [RegularExpression("^(Refund|Replacement)$")] public string ReturnTreatment { get; init; } = "Refund";
     public Guid? NumberReservationKey { get; init; }
     public Guid RequestKey { get; init; }
     public string ExpectedVersion { get; init; } = "";
@@ -49,6 +50,9 @@ public sealed class SaveSalesRequest
     [StringLength(3)] public string Incoterm { get; init; } = "";
     [StringLength(300)] public string IncotermPlace { get; init; } = "";
     [StringLength(1000)] public string PaymentTerms { get; init; } = "";
+    public PaymentScheduleTerms? PaymentScheduleTerms { get; init; }
+    public DateOnly? PaymentDate { get; init; }
+    [MaxLength(100)] public PaymentApplicationInput[] PaymentApplications { get; init; } = [];
     [StringLength(1000)] public string Packaging { get; init; } = "";
     [StringLength(3000)] public string Notes { get; init; } = "";
     [StringLength(3000)] public string InternalNotes { get; init; } = "";
@@ -65,13 +69,16 @@ public sealed class SaveSalesRequest
 }
 public sealed class SalesActionRequest
 {
+    [MaxLength(100)] public GoodsReceiptInput[]? ReceiptLines { get; init; }
     public Guid RequestKey { get; init; }
     [Required] public string ExpectedVersion { get; init; } = "";
-    [Required, RegularExpression("^(Submit|Approve|Return|Unapprove|Publish|SendQuote|PlaceOrder|ConfirmOrder|ProposeChange|Accept|Decline|RequestChange|Confirm|SubmitPayment|SubmitDocument|Cancel|Close|Reopen|Hold|Release|Revise|Message|Finalize)$")]
+    [Required, RegularExpression("^(Submit|Approve|Return|Unapprove|Publish|SendQuote|PlaceOrder|ConfirmOrder|ProposeChange|Accept|Decline|RequestChange|Confirm|SubmitPayment|SubmitDocument|Cancel|Close|Reopen|Hold|Release|Revise|Message|Finalize|AcknowledgeDelivery|ReturnPayment)$")]
     public string Action { get; init; } = "";
     [StringLength(3000)] public string Message { get; init; } = "";
     public Guid? HoldId { get; init; }
+    public DateOnly? OccurredOn { get; init; }
 }
+public sealed record GoodsReceiptInput(Guid LineId, decimal Quantity, decimal AcceptedQuantity, decimal RejectedQuantity);
 public sealed record SalesLineResponse(Guid Id, Guid? SourceLineId, Guid? ProductId, string Name, string Unit, string Specifications,
     string Lot, string Warehouse, decimal Quantity, decimal AcceptedQuantity, decimal RejectedQuantity,
     decimal UnitPrice, decimal DiscountRate, string TaxTreatment, decimal TaxRate, decimal Discount, decimal Net, decimal Tax, decimal Total,
@@ -123,7 +130,24 @@ public sealed record SalesDocumentResponse(Guid Id, Guid OrganizationId, Guid Bu
     public string ExchangeRateSource { get; init; } = "";
     public OrderMoneyResponse? Money { get; init; }
     public string? WorkflowStatus { get; init; }
+    public OrderGuidanceResponse? Guidance { get; init; }
+    public OrderOperationsResponse? Operations { get; init; }
+    public OrderChangeResponse? OrderChanges { get; init; }
+    public string ReturnTreatment { get; init; } = "Refund";
+    // Existing settlement documents are user declarations, including seller-confirmed receipts.
+    public string? PaymentSource { get; init; }
+    public PaymentScheduleTerms? PaymentScheduleTerms { get; init; }
+    public PaymentScheduleResponse? PaymentSchedule { get; init; }
+    public DateOnly? PaymentDate { get; init; }
+    public DateOnly? GoodsReceivedOn { get; init; }
+    public DateOnly? GoodsReceiptToday { get; init; }
+    public IReadOnlyList<PaymentApplicationInput> PaymentApplications { get; init; } = [];
 }
+public sealed record OrderTaskResponse(string Code, string ResponsibleParty, string? Action, Guid DocumentId,
+    string DocumentNumber, bool CanAct, decimal? Amount = null, string? Item = null, decimal? Quantity = null, string? Unit = null, string? Detail = null);
+public sealed record OrderGuidanceResponse(string Stage, IReadOnlyList<OrderTaskResponse> Tasks, IReadOnlyList<OrderTaskResponse> CompletionBlockers);
+public sealed record OrderOperationsResponse(string Fulfillment, string Payment, bool CanShip, decimal BeforeDeliveryOutstanding,
+    decimal Due, decimal Overdue, decimal Pending, DateOnly? NextDueOn);
 public sealed record OrderMoneyResponse(decimal Expected, decimal DeclaredPending, decimal Received, decimal Refunded, decimal NetReceived,
     decimal Outstanding, decimal Overpaid, decimal InvoiceApplied);
 public sealed record SalesSourceResponse(Guid Id, string Number, int Revision, Guid RfqId, string Kind);
@@ -141,16 +165,26 @@ public sealed class AllocateSalesRequest
     [Required] public string ExpectedVersion { get; init; } = "";
     [Required, MinLength(1), MaxLength(100)] public SalesAllocationInput[] Allocations { get; init; } = [];
 }
-public sealed record SalesCaseResponse(Guid Id, string State, string Reason, string Resolution, bool ProposedByBuyer, DateTimeOffset CreatedAt, IReadOnlyList<string> AllowedActions);
+public sealed record SalesCaseResponse(Guid Id, string State, string Reason, string Resolution, bool ProposedByBuyer, DateTimeOffset CreatedAt, IReadOnlyList<string> AllowedActions)
+{
+    public decimal PriceReduction { get; init; }
+    public bool AcceptRejectedGoods { get; init; }
+}
 public sealed class SalesCaseRequest
 {
+    [Range(typeof(decimal), "0", "1000000000000000")] public decimal PriceReduction { get; init; }
+    public bool AcceptRejectedGoods { get; init; }
     public Guid RequestKey { get; init; }
     [Required] public string ExpectedVersion { get; init; } = "";
     public Guid? CaseId { get; init; }
     [RegularExpression("^(Open|Propose|Accept|Reject)$")] public string Action { get; init; } = "Open";
     [Required, StringLength(3000, MinimumLength = 3)] public string Message { get; init; } = "";
 }
-public sealed record SalesOrderProgress(Guid LineId, string Name, string Unit, decimal Ordered, decimal Shipped, decimal Received, decimal Accepted, decimal Returned, decimal Closed, decimal Invoiced);
+public sealed record SalesOrderProgress(Guid LineId, string Name, string Unit, decimal Ordered, decimal Shipped, decimal Received, decimal Accepted, decimal Returned, decimal Closed, decimal Invoiced)
+{
+    public decimal ReplacementReturned { get; init; }
+    public decimal RefundedQuantity => Returned - ReplacementReturned;
+}
 public sealed record SalesFlowResponse(Guid OrderId, DateTimeOffset? CompletedAt, IReadOnlyList<SalesDocumentResponse> Documents, IReadOnlyList<SalesOrderProgress> Lines,
     IReadOnlyList<string> CompletionBlockers, IReadOnlyList<SalesCaseResponse> Cases, decimal Invoiced, decimal Credited, decimal Paid, decimal Outstanding, decimal Unallocated)
 {
@@ -160,6 +194,7 @@ public sealed record SalesFlowResponse(Guid OrderId, DateTimeOffset? CompletedAt
     public decimal CommissionOutstanding { get; init; }
     public bool CommissionPaymentPending { get; init; }
     public bool CommissionPolicyMissing { get; init; }
+    public OrderGuidanceResponse? Guidance { get; init; }
 }
 public sealed record SalesPage(IReadOnlyList<SalesDocumentResponse> Items, int Page, int TotalPages, int TotalCount);
 public sealed record SalesTeamResponse(Guid OrganizationId, Guid UserId, string Name, string Role, bool Accepted, bool Active);
@@ -172,9 +207,14 @@ public sealed class SalesTeamRequest
 }
 public interface ISalesService
 {
+    Task<BuyerOrderActivityResponse> BuyerOrderActivityAsync(Guid actor, int months, CancellationToken ct);
+    Task<BuyerOrderActivityResponse> SellerOrderActivityAsync(Guid actor, int months, CancellationToken ct);
+    Task<IReadOnlyList<PaymentAttentionResponse>> PaymentAttentionAsync(Guid actor, string workspace, CancellationToken ct);
+    Task<SalesDocumentResponse> OrderChangeAsync(Guid actor, Guid id, OrderChangeCommand request, CancellationToken ct);
+    Task<SalesDocumentResponse> PaymentScheduleAsync(Guid actor, Guid id, PaymentScheduleCommand request, CancellationToken ct);
     Task<SalesNumberResponse> ReserveQuotationNumberAsync(Guid actor, ReserveQuotationNumberRequest request, CancellationToken ct);
     Task<SalesNumberResponse> ReserveContractNumberAsync(Guid actor, ReserveContractNumberRequest request, CancellationToken ct);
-    Task<SalesPage> ListAsync(Guid actor, string? kind, string? state, string? search, int page, CancellationToken ct, Guid? rfqId = null, DateTimeOffset? validUntilFrom = null, DateTimeOffset? validUntilBefore = null, bool effectiveOnly = false, SalesColumnFilters? columns = null);
+    Task<SalesPage> ListAsync(Guid actor, string? kind, string? state, string? search, int page, CancellationToken ct, Guid? rfqId = null, DateTimeOffset? validUntilFrom = null, DateTimeOffset? validUntilBefore = null, bool effectiveOnly = false, SalesColumnFilters? columns = null, string? work = null);
     Task<SalesDocumentResponse> GetAsync(Guid actor, Guid id, CancellationToken ct);
     Task<IReadOnlyList<SalesRevisionResponse>> HistoryAsync(Guid actor, Guid id, CancellationToken ct);
     Task<SalesDocumentResponse> SaveAsync(Guid actor, Guid? id, SaveSalesRequest request, CancellationToken ct);

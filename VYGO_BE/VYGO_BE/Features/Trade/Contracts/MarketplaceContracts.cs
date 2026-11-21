@@ -50,4 +50,7 @@ public sealed record CommissionPolicyResponse(Guid Id, Guid SellerId, decimal Ra
 public sealed record CommissionEntryResponse(decimal BaseChange, decimal ChargeChange, string Reason, DateTimeOffset CreatedAt);
 public sealed record CommissionReceiptResponse(decimal Amount, string Reference, string Issuer, DateTimeOffset CreatedAt);
 public sealed record CommissionResponse(Guid OrderId, string Currency, decimal? Rate, decimal ActualCollected, decimal Charge, decimal Paid, decimal Outstanding, decimal SellerCredit,
-    IReadOnlyList<CommissionEntryResponse> Entries, IReadOnlyList<CommissionReceiptResponse> Receipts);
+    IReadOnlyList<CommissionEntryResponse> Entries, IReadOnlyList<CommissionReceiptResponse> Receipts)
+{
+    public bool OrderCompleted { get; init; }
+}

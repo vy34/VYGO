@@ -107,6 +107,7 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
         }
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprintBody)));
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        await LockRfqWorkflow(ct);
         await LockAccount(buyer, ct);
         var existing = await db.Rfqs.Include(x => x.Events).SingleOrDefaultAsync(x => x.BuyerId == buyer && x.RequestKey == request.RequestKey, ct);
         if (existing is not null)
@@ -138,7 +139,7 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
         }
         var rfq = new Rfq { BuyerId = buyer, SellerProfileId = seller.Id, Seller = seller, BuyerName = await BuyerCompanyName(buyer, ct),
             SellerName = seller.DisplayName, RequestKey = request.RequestKey, RequestFingerprint = fingerprint,
-            Kind = request.Kind, Status = "Open", Subject = request.Subject.Trim(), Message = request.Message.Trim(), ItemsJson = JsonSerializer.Serialize(items), TermsJson = request.Terms is null ? "" : JsonSerializer.Serialize(request.Terms), CreatedAt = Now, UpdatedAt = Now, SubmittedAt = Now, Number = await NextRfqNumber(buyer, ct) };
+            Kind = request.Kind, Status = "Open", Subject = request.Subject.Trim(), Message = request.Message.Trim(), ItemsJson = JsonSerializer.Serialize(items), TermsJson = request.Terms is null ? "" : JsonSerializer.Serialize(request.Terms), CreatedAt = Now, UpdatedAt = Now, SubmittedAt = Now, Number = await NextRfqNumber(ct) };
         await ValidateRfqSubmission(rfq, ct);
         db.Rfqs.Add(rfq);
         Snapshot(rfq);

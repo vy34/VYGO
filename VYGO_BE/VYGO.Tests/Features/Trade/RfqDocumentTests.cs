@@ -139,7 +139,7 @@ public sealed class RfqDocumentTests(AuthApiFactory factory)
     {
         var buyer = await Account("Buyer"); using var b = buyer.Client; var seller = await Account("Seller"); using var s = seller.Client; var sid = await Seller(s);
         var initial = new SaveRfqDraftRequest { SellerId = sid, RequestKey = Guid.NewGuid() };
-        var draft = await Read(await b.PostAsJsonAsync("/api/v1/rfqs/drafts", initial)); Assert.Equal("Draft", draft.Status); Assert.Equal("1", draft.Number);
+        var draft = await Read(await b.PostAsJsonAsync("/api/v1/rfqs/drafts", initial)); Assert.Equal("Draft", draft.Status); Assert.True(long.Parse(draft.Number) > 0);
         Assert.Equal(draft.Id, (await Read(await b.PostAsJsonAsync("/api/v1/rfqs/drafts", initial))).Id);
         Assert.Empty(draft.Versions); Assert.Equal(0, (await b.GetFromJsonAsync<MembershipResponse>("/api/v1/membership"))!.RfqUsed);
         Assert.Equal(HttpStatusCode.NotFound, (await s.GetAsync($"/api/v1/rfqs/{draft.Id}")).StatusCode);
@@ -151,23 +151,30 @@ public sealed class RfqDocumentTests(AuthApiFactory factory)
         Assert.Empty((await s.GetFromJsonAsync<RfqPage>("/api/v1/rfqs"))!.Items);
     }
     [Fact]
-    public async Task ShortNumbersAreSequential_UniqueUnderConcurrency_AndContinueFromTheMaximum()
+    public async Task ShortNumbersAreGlobal_UniqueAcrossConcurrentBuyers_AndContinueFromTheMaximum()
     {
         var buyer = await Account("Buyer"); using var b = buyer.Client;
         var seller = await Account("Seller"); using var s = seller.Client; var sid = await Seller(s);
+        var otherBuyer = await Account("Buyer"); using var other = otherBuyer.Client;
         var input = Input(sid);
         var first = await Read(await b.PostAsJsonAsync("/api/v1/rfqs/drafts", input));
-        Assert.Equal("1", first.Number);
+        var start = long.Parse(first.Number);
         Assert.Equal(first.Number, (await Read(await b.PostAsJsonAsync("/api/v1/rfqs/drafts", input))).Number);
-        var parallel = await Task.WhenAll(Enumerable.Range(0, 3).Select(async _ =>
-            await Read(await b.PostAsJsonAsync("/api/v1/rfqs/drafts", Input(sid)))));
-        Assert.Equal(new[] { "2", "3", "4" }, parallel.Select(x => x.Number).OrderBy(x => x).ToArray());
+        var parallel = await Task.WhenAll(Enumerable.Range(0, 4).Select(async i =>
+            i % 2 == 0
+                ? await Read(await b.PostAsJsonAsync("/api/v1/rfqs/drafts", Input(sid)))
+                : await Read(await other.PostAsJsonAsync("/api/v1/rfqs", new CreateRfqRequest {
+                    SellerId = sid, RequestKey = Guid.NewGuid(), Subject = "Concurrent RFQ", Message = "Please quote these goods.",
+                    Items = [new() { Name = "Coffee", Quantity = 3, Unit = "tons", Specifications = "Grade A" }], Terms = Input(sid).Terms
+                }))));
+        Assert.Equal(Enumerable.Range(1, 4).Select(i => start + i), parallel.Select(x => long.Parse(x.Number)).OrderBy(x => x));
+        var maximum = start + 100;
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            await db.Rfqs.Where(x => x.Id == first.Id).ExecuteUpdateAsync(update => update.SetProperty(x => x.Number, "99"));
+            await db.Rfqs.Where(x => x.Id == first.Id).ExecuteUpdateAsync(update => update.SetProperty(x => x.Number, maximum.ToString()));
         }
-        Assert.Equal("100", (await Read(await b.PostAsJsonAsync("/api/v1/rfqs/drafts", Input(sid)))).Number);
+        Assert.Equal((maximum + 1).ToString(), (await Read(await other.PostAsJsonAsync("/api/v1/rfqs/drafts", Input(sid)))).Number);
     }
     [Fact]
     public async Task ColumnFiltersCombineBeforePagination_AndRespectDocumentOwnership()

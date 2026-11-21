@@ -6,10 +6,11 @@ namespace VYGO.Tests;
 public sealed partial class SalesWorkflowTests
 {
     private static CommissionProofInput CommissionProof() => new("transfer.pdf", "application/pdf", "%PDF-1.4 commission transfer"u8.ToArray());
-    private async Task<(Guid Seller, Guid Buyer, Guid Admin, SalesDocumentResponse Order)> CommissionDue()
+    private async Task<(Guid Seller, Guid Buyer, Guid Admin, SalesDocumentResponse Order)> CommissionDue(bool completed = true)
     {
         var f = await Seed(); var admin = await Admin(); await Policy(admin, f.Seller, 5); var order = await Order(f);
         var payment = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", 10000)); await Act(f.Seller, payment, "Confirm");
+        if (completed) order = await GoodsCompletedWithCommission(f.Seller, f.Buyer, order);
         return (f.Seller, f.Buyer, admin, order);
     }
     private Task<CommissionBankResponse> SetCommissionBank(Guid admin, string version = "", string number = "123456789") => Market(s => s.SaveCommissionBankAsync(admin, "VND", new() { BankName = "VYGO test bank", AccountNumber = number, AccountHolder = "VYGO TEST", ExpectedVersion = version }, default));
@@ -89,14 +90,14 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Fact]
-    public async Task CommissionPayment_AmountRecheckedWhenRefundReducesCommission()
+    public async Task CommissionPayment_ReviewIsBlockedWhenRefundReopensOrder()
     {
         var f = await CommissionDue(); var bank = await TestCommissionBank(f.Admin);
         var payment = await Market(s => s.SubmitCommissionPaymentAsync(f.Seller, f.Order.Id, new(Guid.NewGuid(), 500, "TX-" + Guid.NewGuid(), bank.Version, [CommissionProof()]), default));
         var cash = (await Flow(f.Buyer, f.Order.Id)).Documents.Single(d => d.Kind == "Payment");
-        var refund = await Create(f.Seller, CashInput(f.Order.RfqId, cash, "Refund", 2000)); await Act(f.Buyer, refund, "Confirm");
-        await Error("COMMISSION_RECEIPT_EXCEEDS_DUE", () => Market(s => s.ReviewCommissionPaymentAsync(f.Admin, payment.Id, new() { RequestKey = Guid.NewGuid(), Reference = "RX-" + Guid.NewGuid() }, default)));
-        Assert.Equal(400, (await Market(s => s.CommissionAsync(f.Seller, f.Order.Id, default))).Outstanding);
+        var refund = await CashWithEvidence(f.Seller, CashInput(f.Order.RfqId, cash, "Refund", 2000)); await Act(f.Buyer, refund, "Confirm");
+        await Error("COMMISSION_ORDER_NOT_COMPLETED", () => Market(s => s.ReviewCommissionPaymentAsync(f.Admin, payment.Id, new() { RequestKey = Guid.NewGuid(), Reference = "RX-" + Guid.NewGuid() }, default)));
+        Assert.Equal(0, (await Market(s => s.CommissionAsync(f.Seller, f.Order.Id, default))).Outstanding);
         Assert.Equal("Pending", Assert.Single(await Market(s => s.CommissionPaymentsAsync(f.Admin, f.Order.Id, null, true, default))).State);
     }
 }

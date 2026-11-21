@@ -24,6 +24,8 @@ public sealed partial class SalesWorkflowTests
         var delivery = await Create(f.Seller, Input(f.Rfq, order, "Delivery"));
         await Check("AwaitingShipmentConfirmation");
         delivery = await Act(f.Seller, delivery, "Confirm");
+        await Check("AwaitingReceipt");
+        await Act(f.Buyer, delivery, "AcknowledgeDelivery");
         await Check("AwaitingPayment");
         var payment = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", 10000));
         await Check("AwaitingPaymentConfirmation");
@@ -43,6 +45,9 @@ public sealed partial class SalesWorkflowTests
     {
         var f = await Seed(); var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery", 4)), "Confirm");
+        order = await Call(s => s.GetAsync(f.Seller, order.Id, default));
+        Assert.Equal("AwaitingReceipt", order.WorkflowStatus);
+        await Act(f.Buyer, delivery, "AcknowledgeDelivery");
         order = await Call(s => s.GetAsync(f.Seller, order.Id, default));
         Assert.Equal("PartiallyShipped", order.WorkflowStatus);
         order = await Act(f.Seller, order, "Hold", "Delivery delayed");

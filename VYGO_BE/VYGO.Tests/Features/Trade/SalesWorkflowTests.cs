@@ -29,13 +29,13 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
         await db.SaveChangesAsync(); return (seller.Id, buyer.Id, rfq.Id);
     }
     private static SaveSalesRequest Input(Guid rfq, SalesDocumentResponse? source = null, string kind = "Quotation", decimal? quantity = null, Guid? key = null,
-        DateOnly? effectiveFrom = null, DateOnly? effectiveUntil = null) => new()
+        DateOnly? effectiveFrom = null, DateOnly? effectiveUntil = null, PaymentScheduleTerms? schedule = null) => new()
     {
         RfqId = rfq, Kind = kind, SourceId = source?.Id, RequestKey = key ?? Guid.NewGuid(), Currency = "VND", Market = "Domestic",
         ValidUntil = DateTimeOffset.UtcNow.AddDays(7), Destination = "Binh Duong warehouse", PaymentTerms = "30% deposit, balance on receipt", ExternalReference = $"ERP-{Guid.NewGuid():N}", Issuer = "External ERP",
         EffectiveFrom = kind == "Contract" ? effectiveFrom ?? DateOnly.FromDateTime(DateTime.UtcNow) : null,
-        EffectiveUntil = kind == "Contract" ? effectiveUntil : null,
-        PaidAmount = kind == "Payment" ? 100 : 0, InternalNotes = "PRIVATE COST AND MARGIN",
+        EffectiveUntil = kind == "Contract" ? effectiveUntil ?? (effectiveFrom ?? DateOnly.FromDateTime(DateTime.UtcNow)).AddYears(1) : null,
+        PaidAmount = kind == "Payment" ? 100 : 0, InternalNotes = "PRIVATE COST AND MARGIN", PaymentScheduleTerms = schedule,
         Lines = [new() { SourceLineId = source?.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = quantity ?? source?.Lines[0].Quantity ?? 10, UnitPrice = 1000,
             TaxTreatment = "NotDeclared", AcceptedQuantity = kind == "Receipt" ? quantity ?? source!.Lines[0].Quantity : 0 }]
     };

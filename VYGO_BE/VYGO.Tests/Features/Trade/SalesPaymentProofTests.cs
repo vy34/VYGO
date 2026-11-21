@@ -5,6 +5,45 @@ namespace VYGO.Tests;
 
 public sealed partial class SalesWorkflowTests
 {
+    private async Task<SalesDocumentResponse> CashWithEvidence(Guid actor, SaveSalesRequest input)
+    {
+        var cash = await Create(actor, input);
+        await Call(s => s.UploadAsync(actor, cash.Id, "transfer-proof.pdf", "application/pdf", true, "%PDF-1.4 settlement proof"u8.ToArray(), default));
+        return await Call(s => s.GetAsync(actor, cash.Id, default));
+    }
+
+    [Theory]
+    [InlineData("Advance", true, "SubmitDocument")]
+    [InlineData("Advance", false, "Confirm")]
+    [InlineData("Payment", false, "Confirm")]
+    [InlineData("Refund", false, "SubmitDocument")]
+    [InlineData("Refund", true, "Confirm")]
+    public async Task CashSubmission_RequiresSharedEvidence(string kind, bool buyer, string action)
+    {
+        var f = await Seed(); var order = await Order(f);
+        var source = kind == "Refund"
+            ? await Act(f.Seller, await CashWithEvidence(f.Seller, CashInput(f.Rfq, order, "Advance", 100)), "Confirm")
+            : order;
+        var actor = buyer ? f.Buyer : f.Seller;
+        // Refunds originate with the seller; the buyer confirms the same evidence.
+        var owner = kind == "Refund" ? f.Seller : actor;
+        var cash = await Create(owner, CashInput(f.Rfq, source, kind, 50));
+        await Error("PAYMENT_EVIDENCE_REQUIRED", () => Act(actor, cash, action));
+        Assert.Equal("Draft", (await Call(s => s.GetAsync(owner, cash.Id, default))).State);
+        if (!buyer || kind == "Refund") {
+            await Call(s => s.UploadAsync(owner, cash.Id, "internal.pdf", "application/pdf", false, "%PDF-1.4 internal"u8.ToArray(), default));
+            cash = await Call(s => s.GetAsync(owner, cash.Id, default));
+            await Error("PAYMENT_EVIDENCE_REQUIRED", () => Act(actor, cash, action));
+        }
+        var proof = await Call(s => s.UploadAsync(owner, cash.Id, "proof.pdf", "application/pdf", true, "%PDF-1.4 shared"u8.ToArray(), default));
+        cash = await Call(s => s.DeleteFileAsync(owner, cash.Id, proof.Id, default));
+        await Error("PAYMENT_EVIDENCE_REQUIRED", () => Act(actor, cash, action));
+        await Call(s => s.UploadAsync(owner, cash.Id, "proof.pdf", "application/pdf", true, "%PDF-1.4 shared"u8.ToArray(), default));
+        cash = await Call(s => s.GetAsync(actor, cash.Id, default));
+        var result = await Act(actor, cash, action);
+        Assert.Equal(action == "Confirm" ? "Confirmed" : "Approved", result.State);
+    }
+
     // Settlement fixtures follow the buyer declaration / seller receipt flow.
     private async Task<SalesDocumentResponse> DeclaredPayment(Guid buyer, SaveSalesRequest input)
     {
@@ -15,12 +54,15 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Fact]
-    public async Task PaymentProof_OnlyBuyerDeclares_RequiresEvidence_OnlySellerConfirms()
+    public async Task PaymentProof_BuyerDeclarationRequiresEvidence_OnlySellerConfirms_SellerCanRecordActualReceipt()
     {
         var f = await Seed(); var order = await Order(f);
         var sellerOrder = await Call(s => s.GetAsync(f.Seller, order.Id, default));
-        Assert.DoesNotContain("Create:Payment", sellerOrder.AllowedActions);
-        await Error("PAYMENT_BUYER_REQUIRED", () => Create(f.Seller, CashInput(f.Rfq, order, "Payment", 100)));
+        Assert.Contains("Create:Payment", sellerOrder.AllowedActions);
+        var actual = await Create(f.Seller, CashInput(f.Rfq, order, "Payment", 50));
+        Assert.Contains("Confirm", actual.AllowedActions);
+        Assert.DoesNotContain("SubmitPayment", actual.AllowedActions);
+        await Act(f.Seller, actual, "Cancel");
         var input = new SaveSalesRequest { RequestKey = Guid.NewGuid(), RfqId = f.Rfq, SourceId = order.Id, Kind = "Payment", PaidAmount = 100, Currency = "VND" };
         var payment = await Create(f.Buyer, input);
         Assert.Contains("SubmitPayment", payment.AllowedActions);

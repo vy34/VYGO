@@ -35,7 +35,7 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Fact]
-    public async Task Buyer_CompletesPaidShipmentWithoutReceipt_AndCannotCreateReceipt()
+    public async Task Buyer_MustAcknowledgePaidShipment_WithoutManuallyCreatingReceipt()
     {
         var f = await Seed(); var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
@@ -50,6 +50,8 @@ public sealed partial class SalesWorkflowTests
         Assert.DoesNotContain("RECEIPT_OR_INSPECTION_PENDING", beforePayment.CompletionBlockers);
         Assert.Equal(0, beforePayment.Lines[0].Received);
         await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", order.Total)), "Confirm");
+        await Error("ORDER_NOT_READY:AWAITING_RECEIPT", () => Act(f.Buyer, order, "Finalize"));
+        await Act(f.Buyer, delivery, "AcknowledgeDelivery", "");
         order = await Act(f.Buyer, await Call(s => s.GetAsync(f.Buyer, order.Id, default)), "Finalize");
         Assert.Null(order.CompletedAt);
         order = await Act(f.Seller, order, "Finalize");
@@ -74,12 +76,15 @@ public sealed partial class SalesWorkflowTests
         Assert.Contains("Cancel", receipt.AllowedActions);
         Assert.DoesNotContain("Edit", receipt.AllowedActions);
         Assert.DoesNotContain("Confirm", receipt.AllowedActions);
-        Assert.Equal("AwaitingPayment", (await Call(s => s.GetAsync(f.Buyer, order.Id, default))).WorkflowStatus);
+        Assert.Equal("AwaitingReceipt", (await Call(s => s.GetAsync(f.Buyer, order.Id, default))).WorkflowStatus);
         await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", order.Total)), "Confirm");
+        Assert.Contains("AWAITING_RECEIPT", (await Flow(f.Buyer, order.Id)).CompletionBlockers);
+        await Act(f.Buyer, receipt, "Cancel");
+        await Act(f.Buyer, delivery, "AcknowledgeDelivery");
         Assert.Empty((await Flow(f.Buyer, order.Id)).CompletionBlockers);
-        order = await Act(f.Buyer, order, "Finalize");
+        order = await Act(f.Buyer, await Call(s => s.GetAsync(f.Buyer, order.Id, default)), "Finalize");
         order = await Act(f.Seller, order, "Finalize");
         Assert.NotNull(order.CompletedAt);
-        Assert.Equal("Cancelled", (await Act(f.Buyer, receipt, "Cancel")).State);
+        Assert.Equal("Cancelled", (await Call(s => s.GetAsync(f.Buyer, receipt.Id, default))).State);
     }
 }

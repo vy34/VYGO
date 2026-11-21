@@ -1,4 +1,5 @@
 import type { SalesDoc } from '../api/salesApi'
+import { paymentSchedulePrintHtml } from './printPaymentSchedule'
 import { commercialPrintStyles } from './commercialPrintStyles'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 import { stateLabel } from '../api/salesApi'
@@ -78,6 +79,7 @@ export function quotationPrintHtml(value: SalesDoc, vi: boolean, documentKind: '
       ${handover && value.issuer ? field(t('Đơn vị phát hành', 'Issuer'), value.issuer) : ''}
       ${value.currency !== 'VND' ? field(t('Tỷ giá tham chiếu VND', 'Reference VND exchange rate'), [value.exchangeRate, value.currency, date(value.exchangeRateDate), value.exchangeRateSource].filter(Boolean).join(' · ')) : ''}
     </dl></section>
+    ${paymentSchedulePrintHtml(value, vi)}
     ${value.notes?.trim() ? `<section class="notes"><strong>${t('Ghi chú gửi đối tác', 'Notes to counterparty')}</strong><p>${esc(value.notes)}</p></section>` : ''}
     <section class="signatures" aria-label="${t('Chữ ký', 'Signatures')}"><div><strong>${(handover ? t('Người giao hàng', 'Delivered by') : order ? t('Đại diện bên mua', 'Buyer representative') : t('Người lập báo giá', 'Prepared by'))}</strong><em>${t('(Ký, ghi rõ họ tên)', '(Signature and full name)')}</em><div class="signature-space"></div>${order || handover ? `<div class="signature-name">${esc(handover ? value.sellerName : value.buyerName)}</div>` : ''}</div><div><strong>${handover ? t('Người nhận hàng', 'Received by') : t('Đại diện bên bán', 'Seller representative')}</strong><em>${t('(Ký, ghi rõ họ tên)', '(Signature and full name)')}</em><div class="signature-space"></div><div class="signature-name">${esc(handover ? value.buyerName : value.sellerName)}</div></div></section>
   </main></body></html>`

@@ -20,12 +20,13 @@ public sealed partial class SalesWorkflowTests
         await Error("SOURCE_UNAVAILABLE", () => Create(f.Seller, Input(f.Rfq, delivery, "Issue")));
         var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, delivery, "Invoice")), "Confirm");
         await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, invoice, "Payment", invoice.Total)), "Confirm");
+        await Act(f.Buyer, delivery, "AcknowledgeDelivery");
         var flow = await Flow(f.Seller, order.Id);
         Assert.Empty(flow.CompletionBlockers);
         Assert.DoesNotContain(flow.Documents, d => d.Kind == "Issue");
         Assert.Equal(10, flow.Lines[0].Shipped);
-        Assert.Equal(0, flow.Lines[0].Accepted);
-        order = await Act(f.Seller, order, "Finalize");
+        Assert.Equal(10, flow.Lines[0].Accepted);
+        order = await Act(f.Seller, await Call(s => s.GetAsync(f.Seller, order.Id, default)), "Finalize");
         order = await Act(f.Buyer, order, "Finalize");
         Assert.NotNull(order.CompletedAt);
     }

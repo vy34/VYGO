@@ -64,7 +64,7 @@ export default function App() {
         <Route path="samples" element={<RfqsPage key="samples" workspace="buyer" samples />} />
         <Route path="samples/:id" element={<RfqsPage key="sample-history" workspace="buyer" samples />} />
         <Route path="notices" element={<Navigate to="/buyer?notifications=1" replace />} />
-        <Route path="account" element={<WorkspaceAccount />} />
+        <Route path="account" element={<WorkspaceAccount showSecurity={false} />} />
         <Route path="rfqs/new" element={<NewRfqPage />} />
       </Route></Route>
       <Route element={<ProtectedRoute />}><Route path="rfqs" element={<RfqsPage />} /><Route path="rfqs/:id" element={<RfqsPage />} /></Route>

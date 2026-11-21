@@ -50,6 +50,7 @@ public sealed partial class SalesWorkflowTests
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             var a = await db.Set<MarketplaceCommissionAccount>().SingleAsync(x => x.OrderId == orderA.Id); a.Charge = 50;
             var b = await db.Set<MarketplaceCommissionAccount>().SingleAsync(x => x.OrderId == orderB.Id); b.Charge = 200;
+            foreach (var order in await db.Set<SalesDocument>().Where(x => x.Id == orderA.Id || x.Id == orderB.Id).ToArrayAsync()) order.CompletedAt = DateTimeOffset.UtcNow;
             var usd = await db.Set<SalesDocument>().SingleAsync(x => x.Id == orderUsd.Id); usd.Currency = "USD";
             for (var i = 0; i < 105; i++) db.Add(new MarketplaceCommissionReceipt { OrderId = orderA.Id, ActorId = admin, Amount = 1, CreatedAt = from, Issuer = "Revenue fixture", Reference = Guid.NewGuid().ToString() });
             db.Add(new MarketplaceCommissionReceipt { OrderId = orderUsd.Id, ActorId = admin, Amount = 7, CreatedAt = before, Issuer = "Revenue fixture", Reference = Guid.NewGuid().ToString() });

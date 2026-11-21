@@ -11,6 +11,10 @@ const kinds: Record<string, [string, string]> = {
   Return: ['Trả hàng', 'Goods return'], Credit: ['Điều chỉnh giảm', 'Credit'], Refund: ['Hoàn tiền', 'Refund'],
 }
 const actions: Record<string, [string, string]> = {
+  OrderChangeProposed: ['Có đề xuất điều chỉnh đơn', 'Order amendment proposed'],
+  OrderChangeAccepted: ['Đã chấp thuận điều chỉnh đơn', 'Order amendment accepted'],
+  OrderChangeRejected: ['Đã từ chối điều chỉnh đơn', 'Order amendment rejected'],
+  OrderChangeWithdrawn: ['Đã rút điều chỉnh đơn', 'Order amendment withdrawn'],
   RemoveAttachment: ['Đã xóa tệp đính kèm', 'Attachment removed'],
   Created: ['Có chứng từ mới cần xử lý', 'New document awaiting action'],
   Submit: ['Yêu cầu mới', 'New request'], Revise: ['Đã điều chỉnh', 'Revised'], Respond: ['Có phản hồi mới', 'New response'],

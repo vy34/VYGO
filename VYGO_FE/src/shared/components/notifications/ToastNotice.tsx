@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocale } from '../../i18n/LocaleProvider'
 import OverviewIcon from '../icons/OverviewIcon'
+import NoticeDialog from '../dialogs/NoticeDialog'
 import './toast-notice.css'
 
 const Viewport = createContext<HTMLDivElement | null>(null)
@@ -55,7 +56,7 @@ export default function ToastNotice({ children, variant = 'info', onDismiss, dur
   const { locale } = useLocale()
   const [dismissedContent, setDismissedContent] = useState<string | null>(null)
   const [paused, setPaused] = useState(false)
-  const timeout = duration ?? (variant === 'success' ? 6000 : 0)
+  const timeout = variant === 'success' ? duration ?? 6000 : 0
   const contentKey = noticeText(children)
 
   useEffect(() => {
@@ -68,7 +69,12 @@ export default function ToastNotice({ children, variant = 'info', onDismiss, dur
   const titles = locale === 'vi'
     ? { success: 'Thành công', info: 'Thông báo', warning: 'Cần chú ý', error: 'Có lỗi xảy ra' }
     : { success: 'Success', info: 'Notification', warning: 'Attention', error: 'Something went wrong' }
-  return createPortal(<div className={`vygo-toast vygo-toast-${variant}`} role={variant === 'error' || variant === 'warning' ? 'alert' : 'status'}
+  if (variant !== 'success') return createPortal(
+    <NoticeDialog key={contentKey} message={children} title={titles[variant]} variant={variant}
+      onAcknowledge={() => { setDismissedContent(contentKey); onDismiss?.() }} />,
+    document.body,
+  )
+  return createPortal(<div className={`vygo-toast vygo-toast-${variant}`} role="status"
     onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
     onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false) }}>
     <span className="vygo-toast-icon" aria-hidden="true"><OverviewIcon name={variant === 'success' ? 'check' : 'info'} size={18} /></span>

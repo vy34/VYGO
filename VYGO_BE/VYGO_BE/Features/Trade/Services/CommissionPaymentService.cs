@@ -76,6 +76,7 @@ public sealed partial class SalesService
         var previous = await db.Set<CommissionPayment>().SingleOrDefaultAsync(x => x.SellerId == seller && x.RequestKey == r.RequestKey, ct);
         if (previous != null) { Need(previous.Fingerprint == fingerprint, "REQUEST_KEY_REUSED"); return await CommissionPaymentResponse(previous, ct); }
         var order = await Full.SingleOrDefaultAsync(x => x.Id == id && x.Kind == "Order" && x.OrganizationId == seller, ct); Need(order != null, "SALES_NOT_FOUND", 404);
+        Need(order!.CompletedAt != null, "COMMISSION_ORDER_NOT_COMPLETED");
         var bank = await db.Set<CommissionBankAccount>().SingleOrDefaultAsync(x => x.Currency == order!.Currency, ct); Need(bank != null, "COMMISSION_BANK_NOT_CONFIGURED", 400);
         Need(Convert.ToBase64String(bank!.RowVersion) == r.BankVersion, "COMMISSION_BANK_CHANGED");
         await SyncCommissions(order!, ct); await db.SaveChangesAsync(ct);
@@ -106,6 +107,7 @@ public sealed partial class SalesService
         if (r.Action == "Confirm")
         {
             var order = await Full.SingleAsync(x => x.Id == payment.OrderId, ct);
+            Need(order.CompletedAt != null, "COMMISSION_ORDER_NOT_COMPLETED");
             await SyncCommissions(order, ct); await db.SaveChangesAsync(ct);
             var fee = await CommissionAsync(admin, order.Id, ct);
             Need(payment.Amount <= fee.Outstanding, "COMMISSION_RECEIPT_EXCEEDS_DUE");

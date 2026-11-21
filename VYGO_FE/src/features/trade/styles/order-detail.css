@@ -1,13 +1,39 @@
 /* Order reading layout: payment overview, tab content, then actions. */
 .order-action-status { color: var(--vygo-muted); font-size: 13px; line-height: 1.5; margin-right: auto; }
+.quotation-form-dialog .order-document:not(.is-editing) .sales-header-fields > div[data-field-size] > strong { width: min(100%, var(--vygo-field-width)); overflow-wrap: anywhere; }
 .sales-flow h4, .order-cost-breakdown > h4 { font-size: 14px; font-weight: 700; }
 .order-document:not(.is-editing) .order-money-overview { margin-bottom: 20px; padding: 0 0 18px; border-bottom: 1px solid var(--vygo-form-line); }
-.sales-flow .order-money-primary { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0; }
+.sales-flow .order-money-primary, .sales-tab-content .order-money-primary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; width: 100%; max-width: 560px; margin: 0; }
+.order-money-overview .order-payment-status { margin: 0 0 12px; font-size: 16px; }
+.order-payment-status[data-paid='true'] { color: var(--vygo-brand); }
+.order-money-overview .order-payment-note { margin: 10px 0; color: var(--vygo-muted); font-size: 13px; }
+.order-payment-details > summary { cursor: pointer; color: var(--vygo-brand); font-size: 14px; }
 .order-money-primary > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; min-width: 0; padding: 8px 0; }
 .order-money-primary > div:last-child { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--vygo-form-line); }
 .order-money-primary dt { margin: 0; color: var(--vygo-muted); font-size: 13px; }
 .order-money-primary dd { margin: 0; color: var(--vygo-brand); font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .order-money-primary > div:last-child dd { font-size: 20px; }
+.sales-tab-content .order-money-primary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: none; }
+.order-money-overview .order-money-primary > div { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 0; border: 0; border-radius: 0; background: transparent; }
+.order-money-overview .order-money-primary > div:last-child { margin: 0; padding: 8px 0; border: 0; background: transparent; }
+.order-money-overview .order-money-primary dd { text-align: left; font-size: 22px; line-height: 1.3; }
+.order-money-overview .order-money-primary > div:last-child dd { font-size: 22px; }
+.order-money-overview .order-payment-status { padding: 0; background: transparent; font-size: 16px; }
+.order-payment-progress { margin-top: 14px; }
+.order-payment-progress > div { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--vygo-muted); font-size: 12px; }
+.order-payment-progress progress { display: block; appearance: none; width: 100%; height: 6px; border: 0; border-radius: 6px; overflow: hidden; background: #e1e9e2; accent-color: var(--vygo-brand); }
+.order-payment-progress progress::-webkit-progress-bar { background: #e1e9e2; }
+.order-payment-progress progress::-webkit-progress-value { background: var(--vygo-brand); border-radius: 6px; }
+.order-payment-progress progress::-moz-progress-bar { background: var(--vygo-brand); }
+.order-payment-next { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 14px 0 0; font-size: 13px; line-height: 1.6; }
+.order-payment-next > span { color: var(--vygo-muted); }
+.order-payment-terms > h4 { margin: 0 0 10px; font-size: 14px; }
+.order-payment-terms { margin-top: 20px; }
+@media (max-width: 600px) {
+  .sales-tab-content .order-money-primary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .order-money-overview .order-money-primary > div, .order-money-overview .order-money-primary > div:last-child { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; }
+  .order-money-overview .order-money-primary dd, .order-money-overview .order-money-primary > div:last-child dd { text-align: right; font-size: 18px; }
+}
 .order-money-breakdown { margin-top: 12px; }
 .flow-dashboard .order-money-breakdown > h4 { margin: 16px 0 10px; }
 .sales-flow .order-money-breakdown dl { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0 0; }

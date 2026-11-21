@@ -1,4 +1,5 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
+import { paymentScheduleEventText } from '../model/paymentSchedule'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -36,7 +37,7 @@ export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; 
       return source ? <Link to={`${base}/${source.id}`}>{t('Phiên bản', 'Revision')} {source.revision} · {source.number}</Link> : actionLabel(event.action, vi, doc?.kind)
     }
     if (event.action === 'OwnerAuthorized' && event.message === 'Owner authorized publication') return t('Chủ doanh nghiệp xác nhận phát hành báo giá.', 'The organization owner authorized quotation publication.')
-    return event.message || ''
+    return paymentScheduleEventText(event.action, event.message, doc?.currency ?? 'VND', vi)
   }
   return <div className="sales-tab-content sales-history">
     {error && <ToastNotice variant="error">{error} <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('Thử lại', 'Retry')}</button></ToastNotice>}

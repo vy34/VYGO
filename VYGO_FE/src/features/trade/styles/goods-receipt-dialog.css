@@ -1,0 +1,40 @@
+.sales-page.sales-action-dialog.goods-receipt-dialog {
+  /* Match RFQ and order forms, including inherited table and button surfaces. */
+  --sales-border: var(--vygo-form-line);
+  --sales-head: var(--action-heading);
+  --vygo-trade-paper: var(--action-surface);
+  --vygo-trade-soft: var(--action-heading);
+  --vygo-trade-line: var(--vygo-form-line);
+  --vygo-trade-line-strong: var(--vygo-form-line);
+  width: min(1040px, calc(100vw - 32px));
+}
+.sales-page.goods-receipt-dialog > .sales-action-heading > button { width: 32px; min-height: 32px; margin-left: auto; padding: 5px; border: 0; background: transparent; }
+.goods-receipt-dialog > .goods-receipt-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 24px 0; box-shadow: none; font-size: 13px; }
+.goods-receipt-form > p { margin: 0; overflow-wrap: anywhere; }
+.goods-receipt-form > label { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: start; gap: 10px; min-width: 0; }
+.goods-receipt-form > label > :is(textarea, .localized-date-input) { box-sizing: border-box; width: min(100%, var(--vygo-field-width)); }
+.goods-receipt-dialog .goods-receipt-form :is(input:not([type='date']), textarea) { box-sizing: border-box; min-height: 36px; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; background: transparent; color: var(--vygo-ink); font: inherit; }
+.goods-receipt-dialog .goods-receipt-form :is(input, textarea):focus { border-bottom-color: var(--vygo-brand); box-shadow: 0 2px 0 color-mix(in srgb, var(--vygo-brand) 15%, transparent); }
+.goods-receipt-form .localized-date-input { position: relative; min-width: 0; height: 36px; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; }
+.goods-receipt-dialog .goods-receipt-form .localized-date-input > input[type='text'] { width: 100%; height: 35px; min-height: 0; padding-right: 36px; border: 0; }
+.goods-receipt-dialog .goods-receipt-form .localized-date-picker { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
+.goods-receipt-dialog .goods-receipt-form .localized-date-input > button { position: absolute; top: 3px; right: 0; display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; transform: none; }
+.goods-receipt-form > .sales-grid { min-width: 0; border: 1px solid var(--sales-border); border-radius: 6px; }
+.goods-receipt-form .sales-grid table { min-width: 860px; table-layout: fixed; }
+.goods-receipt-form .sales-grid :is(th, td) { box-sizing: border-box; padding: 8px; border-right: 0; vertical-align: middle; font-size: 13px; font-weight: 400; }
+.goods-receipt-form .sales-grid th { white-space: normal; }
+.goods-receipt-form .sales-grid tbody tr:nth-child(even) { background: transparent; }
+.goods-receipt-form .sales-grid tbody tr:last-child td { border-bottom: 0; }
+.goods-receipt-form .sales-grid :is(th, td):first-child { overflow-wrap: anywhere; }
+.goods-receipt-form .sales-grid :is(th, td):nth-child(2) { width: 120px; text-align: right; font-variant-numeric: tabular-nums; }
+.goods-receipt-form .sales-grid :is(th, td):nth-child(n+3) { width: calc(var(--vygo-field-width-short) + 18px); }
+.goods-receipt-form .sales-grid td input { box-sizing: border-box; width: var(--vygo-field-width-short); text-align: right; font-variant-numeric: tabular-nums; }
+.goods-receipt-dialog .goods-receipt-form > label > textarea { min-height: 72px; }
+.goods-receipt-form > .sales-action-footer { z-index: 1; margin-inline: -24px; }
+.goods-receipt-dialog > .goods-receipt-form .sales-action-footer button { min-height: 36px; font-size: 13px; }
+@media (max-width: 600px) {
+  .goods-receipt-dialog > .goods-receipt-form { padding: 16px 16px 0; }
+  .goods-receipt-form > label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .goods-receipt-form > .sales-action-footer { margin-inline: -16px; }
+  .goods-receipt-form > .sales-action-footer button { flex: 1 1 100%; min-width: 0; }
+}

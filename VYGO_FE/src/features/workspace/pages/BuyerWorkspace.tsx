@@ -1,4 +1,6 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
+import PaymentAttention from '../components/PaymentAttention'
+import OrderActivityCharts from '../components/OrderActivityCharts'
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
@@ -10,7 +12,7 @@ import { buyerCategories, readBuyerOnboarding } from '../../onboarding/model/buy
 import { onboardingMessages } from '../../../shared/i18n/onboardingMessages'
 import { findCountry } from '../../../shared/data/countries'
 import { tradeApi } from '../../trade/api/tradeApi'
-import type { Matching, Membership, RfqPage } from '../../trade/api/tradeApi'
+import type { Matching, RfqPage } from '../../trade/api/tradeApi'
 import '../styles/seller-workspace.css'
 import '../styles/buyer-workspace.css'
 
@@ -39,7 +41,7 @@ export default function BuyerWorkspace() {
   </section>
 }
 
-type Summary = { requests?: RfqPage; matching?: Matching; membership?: Membership; failed: boolean }
+type Summary = { requests?: RfqPage; matching?: Matching; failed: boolean }
 
 export function BuyerOverview() {
   const { user } = useAuth()
@@ -50,57 +52,33 @@ export function BuyerOverview() {
   useEffect(() => {
     const controller = new AbortController()
     setSummary(null)
-    void Promise.allSettled([tradeApi.list(1, controller.signal, { kind: 'Quotation' }), tradeApi.matching(controller.signal), tradeApi.membership(controller.signal)]).then(([requests, matching, membership]) => {
+    void Promise.allSettled([tradeApi.list(1, controller.signal, { kind: 'Quotation' }), tradeApi.matching(controller.signal)]).then(([requests, matching]) => {
       if (controller.signal.aborted) return
       setSummary({
         requests: requests.status === 'fulfilled' ? requests.value : undefined,
         matching: matching.status === 'fulfilled' ? matching.value : undefined,
-        membership: membership.status === 'fulfilled' ? membership.value : undefined,
-        failed: requests.status === 'rejected' || matching.status === 'rejected' || membership.status === 'rejected',
+        failed: requests.status === 'rejected' || matching.status === 'rejected',
       })
     })
     return () => controller.abort()
   }, [attempt, user?.id])
-  const profile = user ? readBuyerOnboarding(user).profile : null
-  const copy = onboardingMessages[locale]
-  const category = (profile ? buyerCategories(profile).map(value => copy.choices.category.find(([code]) => code === value)?.[1] ?? value).join(', ') : '') || copy.empty
   const stats = [
     { to: '/buyer/matching', icon: 'search' as const, count: summary?.matching?.totalCount, label: vi ? 'Nhà cung cấp phù hợp' : 'Matching suppliers', note: vi ? 'Theo nhu cầu đã lưu' : 'Based on your saved needs' },
     { to: '/buyer/requests', icon: 'handshake' as const, count: summary?.requests?.totalCount, label: vi ? 'Mua hàng (RFQ)' : 'Purchasing (RFQ)', note: vi ? 'Báo giá & đặt hàng' : 'Quotations & orders' },
   ]
-  const hasNeeds = !!profile && buyerCategories(profile).length > 0
-  const noMatches = summary?.matching?.totalCount === 0
-  const recent = summary?.requests?.items ?? []
-  const responded = recent.filter(request => request.isBuyer && (request.status === 'Responded' || request.events?.some(e => e.actorRole === 'Seller')))
-  const membership = summary?.membership
-  const remaining = membership ? Math.max(0, membership.rfqLimit - membership.rfqUsed) : undefined
-  const unavailable = !summary ? (vi ? 'Đang tải…' : 'Loading…') : (vi ? 'Chưa tải được thông tin' : 'Information unavailable')
-  const format = (value: number) => new Intl.NumberFormat(locale).format(value)
-  const frequency = copy.choices.frequency.find(([code]) => code === profile?.frequency)?.[1]
   return <>
     <h1 className="sr-only">{vi ? 'Tổng quan người mua' : 'Buyer overview'}</h1>
-    <div className="ss-overview buyer-overview">
+    <div className="ss-overview ss-overview--payments buyer-overview">
       <div className="ss-metrics" aria-busy={!summary}>{stats.map(stat => <Link key={stat.to} to={stat.to} className="ss-metric">
         <span className="ss-metric-icon"><OverviewIcon name={stat.icon} size={20} /></span>
         <strong>{stat.count === undefined ? '—' : new Intl.NumberFormat(locale).format(stat.count)}</strong>
         <span className="ss-metric-label">{stat.label}</span><small>{stat.note}</small>
         <span className="ss-metric-open" aria-hidden="true"><OverviewIcon name="arrow" size={16} /></span>
       </Link>)}</div>
+      <PaymentAttention workspace="buyer" compact />
       {!summary && <p className="ss-loading" role="status">{vi ? 'Đang tải thông tin mua hàng…' : 'Loading your sourcing activity…'}</p>}
       {summary?.failed && <ToastNotice variant="error"><span>{vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}</span><button onClick={() => setAttempt(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
-      <div className="ss-overview-bottom">
-        <section className="ss-next" aria-labelledby="buyer-next-title"><div className="ss-next-top"><span className="ss-kicker">{vi ? 'MỘT BƯỚC NHỎ HÔM NAY' : 'YOUR NEXT SMALL STEP'}</span></div>
-          <h2 id="buyer-next-title">{noMatches ? (vi ? 'Mở rộng lựa chọn nguồn cung' : 'Explore more sourcing options') : hasNeeds ? (vi ? 'Tìm nguồn cung cho kế hoạch của bạn' : 'Find suppliers for your next step') : (vi ? 'Bắt đầu từ nhu cầu của bạn' : 'Start with your sourcing needs')}</h2>
-          <p>{noMatches ? (vi ? 'Chưa có nguồn cung đáp ứng tiêu chí. Điều chỉnh nhu cầu hoặc khám phá thêm nhà cung cấp.' : 'No suppliers meet your criteria yet. Adjust your needs or explore more suppliers.') : hasNeeds ? (vi ? 'Khám phá nguồn cung theo nhu cầu đã lưu và kết nối để nhận báo giá.' : 'Explore suppliers for your saved needs and connect for a quotation.') : (vi ? 'Lưu ngành hàng và khối lượng bạn cần để tìm nguồn cung phù hợp.' : 'Save your category and volume to find suitable suppliers.')}</p>
-          <div className="buyer-next-actions"><Link className="buyer-next-primary" to={noMatches || !hasNeeds ? '/buyer/onboarding?edit=1&next=%2Fbuyer' : '/buyer/matching'}>{noMatches ? (vi ? 'Điều chỉnh nhu cầu' : 'Adjust sourcing needs') : hasNeeds ? (vi ? 'Xem nguồn cung phù hợp' : 'View supplier matches') : (vi ? 'Hoàn thiện nhu cầu' : 'Complete sourcing needs')}<OverviewIcon name="arrow" size={17} /></Link>{noMatches && <Link to="/suppliers">{vi ? 'Xem tất cả nhà cung cấp' : 'Browse all suppliers'}<OverviewIcon name="arrow" size={15} /></Link>}</div>
-        </section>
-        <section className="ss-shortcuts" aria-label={vi ? 'Công cụ mua hàng' : 'Sourcing tools'}>
-          <Link to="/buyer/needs"><span className="ss-shortcut-icon"><OverviewIcon name="request" size={20} /></span><span><span className="ss-attention-label">{vi ? 'Nhu cầu của bạn' : 'Your sourcing needs'}</span><strong>{category}</strong><small>{[profile?.quantity ? `${profile.quantity} ${copy.choices.unit.find(([code]) => code === profile.unit)?.[1] ?? profile.unit}` : '', profile?.frequency ? frequency || profile.frequency : '', profile?.verificationLevel && profile.verificationLevel !== '0' ? `L${profile.verificationLevel}+` : ''].filter(Boolean).join(' · ') || copy.empty}</small><span className="ss-attention-action">{vi ? 'Xem nhu cầu' : 'View needs'}<OverviewIcon name="arrow" size={14} /></span></span></Link>
-          <Link className="buyer-response-link" to={responded.length ? `/buyer/requests/${responded[0].id}` : '/buyer/requests'}><span className="ss-shortcut-icon"><OverviewIcon name="handshake" size={20} /></span><span><span className="ss-attention-label">{vi ? 'Phản hồi từ nhà cung cấp' : 'Supplier responses'}</span><strong>{summary?.requests ? (vi ? `${format(responded.length)} phản hồi` : `${format(responded.length)} responses`) : '—'}</strong><small>{summary?.requests ? (vi ? `Trong ${format(recent.length)} yêu cầu gần đây` : `Across ${format(recent.length)} recent requests`) : unavailable}</small><span className="ss-attention-action">{vi ? 'Xem yêu cầu' : 'View requests'}<OverviewIcon name="arrow" size={14} /></span></span></Link>
-          <Link className="buyer-quota-link" to="/buyer/account"><span className="ss-shortcut-icon"><OverviewIcon name="award" size={20} /></span><span><span className="ss-attention-label">{vi ? 'Lượt RFQ còn lại' : 'RFQs remaining'}</span><strong>{membership ? `${format(remaining!)} / ${format(membership.rfqLimit)}` : '—'}</strong><small>{membership ? remaining === 0 ? (vi ? 'Đã hết lượt trong kỳ này' : 'Allowance used for this period') : membership.demo ? 'Member · DEMO' : (vi ? 'Gói Free' : 'Free plan') : unavailable}</small><span className="ss-attention-action">{vi ? 'Xem gói sử dụng' : 'View your plan'}<OverviewIcon name="arrow" size={14} /></span></span></Link>
-          <Link to="/products"><span className="ss-shortcut-icon"><OverviewIcon name="sprout" size={20} /></span><span><span className="ss-attention-label">{vi ? 'Khám phá nguồn hàng' : 'Explore products'}</span><strong>{vi ? 'Sản phẩm Việt Nam' : 'Vietnamese products'}</strong><small>{vi ? 'Tìm sản phẩm cho kế hoạch mua hàng' : 'Find products for your sourcing plans'}</small><span className="ss-attention-action">{vi ? 'Khám phá sản phẩm' : 'Browse products'}<OverviewIcon name="arrow" size={14} /></span></span></Link>
-        </section>
-      </div>
+      <OrderActivityCharts workspace="buyer" />
     </div>
   </>
 }

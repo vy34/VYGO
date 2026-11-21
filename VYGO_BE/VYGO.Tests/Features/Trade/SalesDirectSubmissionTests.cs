@@ -13,7 +13,7 @@ public sealed partial class SalesWorkflowTests
     public async Task SentAdvanceAndRefund_RequireCounterpartyConfirmation_AndRetryWithoutDuplicates()
     {
         var f = await Seed(); var order = await Order(f);
-        var advance = await Create(f.Buyer, CashInput(f.Rfq, order, "Advance", 1000));
+        var advance = await CashWithEvidence(f.Buyer, CashInput(f.Rfq, order, "Advance", 1000));
         Assert.Contains("SubmitDocument", advance.AllowedActions);
         await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Buyer, advance, "Confirm"));
         var advanceVersion = advance.Version; var key = Guid.NewGuid();
@@ -23,7 +23,7 @@ public sealed partial class SalesWorkflowTests
         var seller = await Call(s => s.GetAsync(f.Seller, advance.Id, default));
         Assert.Contains("Confirm", seller.AllowedActions);
         advance = await Act(f.Seller, seller, "Confirm");
-        var refund = await Create(f.Seller, CashInput(f.Rfq, advance, "Refund", 700));
+        var refund = await CashWithEvidence(f.Seller, CashInput(f.Rfq, advance, "Refund", 700));
         refund = await Act(f.Seller, refund, "SubmitDocument", "");
         Assert.Equal("Approved", refund.State);
         await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Seller, refund, "Confirm"));

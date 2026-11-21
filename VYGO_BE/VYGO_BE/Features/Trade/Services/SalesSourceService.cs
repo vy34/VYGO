@@ -22,7 +22,7 @@ public sealed partial class SalesService
             .Where(x => db.Entry(x).State != EntityState.Deleted).DistinctBy(x => x.Id).ToArray();
     }
     private static bool Compatible(SalesDocument a, SalesDocument b) => a.OrganizationId == b.OrganizationId && a.BuyerId == b.BuyerId &&
-        a.Currency == b.Currency && a.Market == b.Market && a.PaymentTerms == b.PaymentTerms && a.Destination == b.Destination &&
+        a.Currency == b.Currency && a.Market == b.Market && a.PaymentTerms == b.PaymentTerms && a.PaymentScheduleJson == b.PaymentScheduleJson && a.Destination == b.Destination &&
         a.DeliveryMethod == b.DeliveryMethod && a.Incoterm == b.Incoterm && a.IncotermPlace == b.IncotermPlace && a.Packaging == b.Packaging && a.NeededOn == b.NeededOn && a.FeeTaxRate == b.FeeTaxRate;
 
     public async Task<IReadOnlyList<SalesDocumentResponse>> CompatibleQuotesAsync(Guid actor, Guid sourceId, CancellationToken ct)
@@ -59,7 +59,7 @@ public sealed partial class SalesService
             Need((await Actions(source, actor, ct)).Contains("Create:" + d.Kind), "SOURCE_UNAVAILABLE");
             if (source.Kind == "Quotation") Need(await db.Rfqs.AnyAsync(x => x.Id == source.RfqId && x.Revision == source.RfqRevision, ct), "RFQ_REVISION_CHANGED");
             if (d.BuyerPlacedOrder && !d.SellerEditingProposal) {
-                d.DeliveryMethod = source.DeliveryMethod; d.PaymentTerms = source.PaymentTerms; d.Incoterm = source.Incoterm; d.IncotermPlace = source.IncotermPlace; d.Packaging = source.Packaging;
+                d.DeliveryMethod = source.DeliveryMethod; d.PaymentTerms = source.PaymentTerms; d.PaymentScheduleJson = source.PaymentScheduleJson; d.Incoterm = source.Incoterm; d.IncotermPlace = source.IncotermPlace; d.Packaging = source.Packaging;
                 Need(d.Lines.Where(x => x.SourceLineId != null).All(l => !idsFor(source).Contains(l.SourceLineId!.Value) || source.Lines.Any(o => o.Id == l.SourceLineId && o.Specifications == l.Specifications && o.UnitPrice == l.UnitPrice && o.TaxRate == l.TaxRate && o.TaxTreatment == l.TaxTreatment && (l.TaxCode.Length == 0 || o.TaxCode.Length == 0 || o.TaxCode == l.TaxCode) && o.DiscountRate == l.DiscountRate)), "SOURCE_PRICE_MISMATCH", 400);
                 foreach (var line in d.Lines.Where(l => l.SourceLineId != null)) {
                     var original = source.Lines.SingleOrDefault(l => l.Id == line.SourceLineId);

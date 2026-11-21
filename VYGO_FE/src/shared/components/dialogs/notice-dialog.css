@@ -3,6 +3,12 @@
 .vygo-notice-dialog > header { padding: 8px 16px; border-bottom: 1px solid var(--vygo-form-line); background: var(--rfq-form-heading, var(--vygo-soft)); color: var(--vygo-brand); font-size: 13px; font-weight: 600; }
 .vygo-notice-message { display: flex; align-items: center; gap: 12px; min-height: 70px; padding: 16px 20px; }
 .vygo-notice-message > svg { flex-shrink: 0; color: var(--vygo-brand); }
-.vygo-notice-message > p { margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.vygo-notice-body { min-width: 0; margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.vygo-notice-body p { margin: 0; }
+.vygo-notice-body > svg { display: none; }
+.vygo-notice-body button, .vygo-notice-body a { color: var(--vygo-brand); font: inherit; }
+.vygo-notice-body button { margin-top: 8px; padding: 6px 12px; border: 1px solid var(--vygo-form-line); border-radius: 5px; background: var(--vygo-paper); cursor: pointer; }
+.vygo-notice-error > header, .vygo-notice-error > .vygo-notice-message > svg { color: #a23434; }
+.vygo-notice-warning > header, .vygo-notice-warning > .vygo-notice-message > svg { color: #936817; }
 .vygo-notice-dialog > footer { display: flex; flex-direction: row; justify-content: flex-end; margin: 0; padding: 0 16px 12px; border: 0; }
 .sales-page.vygo-notice-dialog > footer > button { min-width: 84px; min-height: 32px; padding: 6px 16px; border: 1px solid var(--vygo-form-line); border-radius: 5px; background: var(--vygo-paper); color: var(--vygo-brand); font-size: 13px; }
