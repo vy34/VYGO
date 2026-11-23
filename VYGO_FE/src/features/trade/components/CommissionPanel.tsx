@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
@@ -12,7 +13,7 @@ type Fee = { orderCompleted: boolean; currency: string; rate: number | null; act
 export default function CommissionPanel({ orderId, orderNumber, sellerId, admin = false, vi, autoPay, onAutoPayHandled, onOrderChanged, completionRequired = false }: { orderId: string; orderNumber?: string; sellerId: string; admin?: boolean; vi: boolean; autoPay?: boolean; onAutoPayHandled?: () => void; onOrderChanged?: () => void; completionRequired?: boolean }) {
   const [fee, setFee] = useState<Fee | null>(null); const [policies, setPolicies] = useState<Policy[]>([]); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [retry, setRetry] = useState(0)
   const [rate, setRate] = useState(''); const [terms, setTerms] = useState('')
-  const key = useRef({ body: '', key: crypto.randomUUID() }); const prefix = admin ? '/api/v1/admin/marketplace' : '/api/v1/marketplace'
+  const key = useRef({ body: '', key: randomUuid() }); const prefix = admin ? '/api/v1/admin/marketplace' : '/api/v1/marketplace'
   useEffect(() => {
     const c = new AbortController()
     void Promise.all([request<Fee>(`${prefix}/orders/${orderId}/commission`, { signal: c.signal }), request<Policy[]>(admin ? `${prefix}/sellers/${sellerId}/commission-policies` : `${prefix}/commission-policies`, { signal: c.signal })]).then(([f, p]) => { if (!c.signal.aborted) { setFee(f); setPolicies(p); setError('') } }).catch(e => { if (!c.signal.aborted) setError(salesError(e, vi)) })
@@ -20,7 +21,7 @@ export default function CommissionPanel({ orderId, orderNumber, sellerId, admin 
   }, [orderId, sellerId, prefix, admin, retry, vi])
   async function run(path: string, body: object, keyed = false) {
     if (busy) return
-    const value = JSON.stringify({ path, body }); if (key.current.body !== value) key.current = { body: value, key: crypto.randomUUID() }
+    const value = JSON.stringify({ path, body }); if (key.current.body !== value) key.current = { body: value, key: randomUuid() }
     setBusy(true); setError('')
     try { await request(path, { method: 'POST', body: keyed ? { ...body, requestKey: key.current.key } : body }); setRetry(x => x + 1); onOrderChanged?.() } catch (e) { setError(salesError(e, vi)) } finally { setBusy(false) }
   }

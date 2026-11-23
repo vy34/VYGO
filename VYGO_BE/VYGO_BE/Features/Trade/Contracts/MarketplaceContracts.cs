@@ -21,6 +21,7 @@ public interface IMarketplaceService
     Task<CommissionBankResponse?> CommissionBankAsync(Guid actor, string currency, CancellationToken ct);
     Task<CommissionBankResponse> SaveCommissionBankAsync(Guid admin, string currency, CommissionBankRequest request, CancellationToken ct);
     Task<IReadOnlyList<CommissionPaymentResponse>> CommissionPaymentsAsync(Guid actor, Guid? order, Guid? seller, bool admin, CancellationToken ct);
+    Task<CommissionOrderPage> CommissionOrdersAsync(Guid actor, CommissionOrderFilter filters, bool admin, CancellationToken ct);
     Task<CommissionPaymentQueueResponse> PendingCommissionPaymentsAsync(Guid admin, CancellationToken ct);
     Task<CommissionPaymentResponse> SubmitCommissionPaymentAsync(Guid seller, Guid order, CommissionPaymentInput request, CancellationToken ct);
     Task<CommissionPaymentResponse> ReviewCommissionPaymentAsync(Guid admin, Guid payment, CommissionPaymentReview request, CancellationToken ct);

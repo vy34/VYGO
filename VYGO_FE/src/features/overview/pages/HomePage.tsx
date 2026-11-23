@@ -11,8 +11,6 @@ import FaqCarousel from '../components/FaqCarousel'
 import TrustShowcase from '../components/TrustShowcase'
 import HeroBackdrop from '../components/HeroBackdrop'
 import { overviewMessages } from '../../../shared/i18n/overviewMessages'
-import '../styles/overview.css'
-import '../../../app/styles/overview-theme.css'
 import '../styles/HeroBackdrop.css'
 
 export default function HomePage() {

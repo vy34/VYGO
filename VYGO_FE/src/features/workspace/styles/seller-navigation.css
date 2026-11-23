@@ -3,7 +3,8 @@
 /* The leaf keeps the same brand colors on every page and interaction state. */
 .ss-menu-sprout { display: grid; place-items: center; flex-shrink: 0; width: 56px; height: 56px; border-radius: 50% 50% 14% 50%; background: #eee9cf; color: #204d3c; }
 /* The menu floats over the page; toggling it never resizes the content column. */
-.ss-tabs { box-sizing: border-box; position: absolute; top: var(--ss-menu-offset); right: 0; width: 200px; max-width: calc(100vw - 32px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 7px; border: 1px solid var(--ss-line); border-radius: 15px; background: var(--vygo-paper); box-shadow: 0 12px 32px #204d3c14; }
+.ss-tabs { box-sizing: border-box; position: absolute; top: var(--ss-menu-offset); right: 0; width: 200px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; margin: 0; padding: 7px; border: 1px solid var(--ss-line); border-radius: 15px; background: var(--vygo-paper); box-shadow: 0 12px 32px #204d3c14; }
+.ss-tabs::-webkit-scrollbar { display: none; }
 .ss-tabs[hidden] { display: none; }
 .ss-tabs a { box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 58px; padding: 17px 8px; border-radius: 9px; color: var(--ss-muted); font-size: 13px; line-height: 20px; font-weight: 500; text-decoration: none; }
 .ss-tabs a span { min-width: 0; overflow-wrap: anywhere; }
@@ -18,8 +19,4 @@
   .ss-menu-toggle { width: auto; }
   .ss-menu-sprout { width: 48px; height: 48px; }
   .ss-tabs a { font-size: 12px; }
-}
-/* Anchor the menu to the bottom on short viewports. */
-@media (height <= 700px) {
-  .ss-tabs { position: fixed; top: auto; right: 16px; bottom: 16px; }
 }

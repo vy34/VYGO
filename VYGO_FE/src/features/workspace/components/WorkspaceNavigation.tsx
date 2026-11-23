@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -36,6 +36,7 @@ const adminSections: typeof sellerSections = [
   { path: '/admin/verification-sources', icon: 'globe', vi: 'Nguồn xác minh', en: 'Verification sources' },
   { path: '/admin/orders', icon: 'request', vi: 'Đơn hàng trên sàn', en: 'Marketplace orders' },
   { path: '/admin/commissions', icon: 'list', vi: 'Hoa hồng & đối soát', en: 'Commission & statements' },
+  { path: '/admin/banking', icon: 'briefcase', vi: 'Đối soát ngân hàng', en: 'Bank reconciliation' },
   { path: '/admin/account', icon: 'briefcase', vi: 'Tài khoản', en: 'Account' },
 ]
 
@@ -46,6 +47,7 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
   const [openPath, setOpenPath] = useState<string | null>(null)
   const root = useRef<HTMLElement>(null)
   const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLElement>(null)
   const visible = !!user?.roles.includes(role)
   const open = visible && openPath === pathname
   const vi = locale === 'vi'
@@ -53,6 +55,60 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
   const sections = role === 'Admin' ? adminSections : seller ? sellerSections : buyerSections
   const navigationId = `ss-${role.toLowerCase()}-navigation`
   const roleName = role === 'Admin' ? (vi ? 'quản trị' : 'admin') : vi ? (seller ? 'người bán' : 'người mua') : (seller ? 'seller' : 'buyer')
+
+  useLayoutEffect(() => {
+    if (!open) return
+    const element = menu.current
+    const trigger = button.current
+    if (!element || !trigger) return
+    const position = () => {
+      const viewport = window.visualViewport
+      const viewportTop = viewport?.offsetTop ?? 0
+      const viewportLeft = viewport?.offsetLeft ?? 0
+      const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight)
+      const viewportRight = viewportLeft + (viewport?.width ?? window.innerWidth)
+      const rect = trigger.getBoundingClientRect()
+      if (rect.bottom <= viewportTop || rect.top >= viewportBottom) {
+        setOpenPath(null)
+        return
+      }
+      const gap = 8, inset = 12
+      const below = Math.max(0, viewportBottom - rect.bottom - gap - inset)
+      const above = Math.max(0, rect.top - viewportTop - gap - inset)
+      const fullHeight = element.scrollHeight + element.offsetHeight - element.clientHeight
+      const openBelow = below >= Math.min(fullHeight, 240) || below >= above
+      const available = openBelow ? below : above
+      const height = Math.min(fullHeight, available)
+      Object.assign(element.style, {
+        position: 'fixed',
+        top: `${openBelow ? rect.bottom + gap : rect.top - gap - height}px`,
+        left: `${Math.max(viewportLeft + inset, Math.min(rect.right - element.offsetWidth, viewportRight - element.offsetWidth - inset))}px`,
+        right: 'auto',
+        bottom: 'auto',
+        maxHeight: `${available}px`,
+      })
+    }
+    position()
+    const onScroll = (event: Event) => {
+      if (!(event.target instanceof Node) || !element.contains(event.target)) position()
+    }
+    const observer = new ResizeObserver(position)
+    observer.observe(trigger)
+    const header = document.querySelector('.app-header')
+    if (header) observer.observe(header)
+    window.addEventListener('resize', position)
+    window.addEventListener('scroll', onScroll, true)
+    window.visualViewport?.addEventListener('resize', position)
+    window.visualViewport?.addEventListener('scroll', position)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', onScroll, true)
+      window.visualViewport?.removeEventListener('resize', position)
+      window.visualViewport?.removeEventListener('scroll', position)
+      for (const property of ['position', 'top', 'left', 'right', 'bottom', 'max-height']) element.style.removeProperty(property)
+    }
+  }, [open, vi])
 
   useEffect(() => {
     if (!open) return
@@ -73,6 +129,6 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
   if (!visible) return null
   return <aside ref={root} className="seller-navigation">
     <button ref={button} type="button" className="ss-menu-toggle" aria-expanded={open} aria-controls={navigationId} aria-label={open ? (vi ? `Thu gọn menu ${roleName}` : `Collapse ${roleName} menu`) : (vi ? `Mở menu ${roleName}` : `Open ${roleName} menu`)} title={open ? (vi ? 'Thu gọn menu' : 'Collapse menu') : (vi ? 'Mở menu' : 'Open menu')} onClick={() => setOpenPath(open ? null : pathname)}><span className="ss-menu-sprout"><OverviewIcon name="sprout" size={28} /></span></button>
-    <nav id={navigationId} className="ss-tabs" hidden={!open} aria-label={vi ? `Chức năng ${roleName}` : `${roleName} navigation`}>{sections.map(section => <NavLink key={section.path} to={section.path} end={section.path === `/${role.toLowerCase()}`} onClick={() => setOpenPath(null)}><OverviewIcon name={section.icon} size={18} /><span>{vi ? section.vi : section.en}</span></NavLink>)}</nav>
+    <nav ref={menu} id={navigationId} className="ss-tabs" hidden={!open} aria-label={vi ? `Chức năng ${roleName}` : `${roleName} navigation`}>{sections.map(section => <NavLink key={section.path} to={section.path} end={section.path === `/${role.toLowerCase()}`} onClick={() => setOpenPath(null)}><OverviewIcon name={section.icon} size={18} /><span>{vi ? section.vi : section.en}</span></NavLink>)}</nav>
   </aside>
 }

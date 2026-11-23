@@ -1,9 +1,9 @@
 .sales-page > .sales-navigation { margin-bottom: 24px; padding: 0; border-bottom: 1px solid var(--vygo-form-line); background: transparent; }
 .sales-navigation-primary { display: flex; flex-wrap: wrap; gap: 24px; }
-.sales-page .sales-navigation-primary > button { min-height: 46px; margin-bottom: -1px; padding: 12px 2px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--vygo-muted); font-size: 14px; }
-.sales-page .sales-navigation-primary > button[aria-pressed='true'] { border-bottom-color: var(--vygo-brand); background: transparent; color: var(--vygo-brand); font-weight: 600; }
+.sales-page > .sales-navigation .sales-navigation-primary > button { min-height: 46px; margin-bottom: -1px; padding: 12px 2px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--vygo-muted); font-size: 14px; }
+.sales-page > .sales-navigation .sales-navigation-primary > button[aria-pressed='true'] { border-bottom-color: var(--vygo-brand); background: transparent; color: var(--vygo-brand); font-weight: 600; }
 .sales-navigation button:focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: 3px; }
 @media (width <= 600px) {
   .sales-navigation-primary { gap: 20px; }
-  .sales-page .sales-navigation-primary > button { font-size: 13px; }
+  .sales-page > .sales-navigation .sales-navigation-primary > button { font-size: 13px; }
 }

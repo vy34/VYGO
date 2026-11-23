@@ -187,11 +187,11 @@
   font-size: 13px;
 }
 .list-page .sales-pagination button { min-height: 32px; padding: 5px 10px; }
-.list-page:is(.rfq-document-page, .sales-register-page) .sales-grid :is(th, td) { padding-block: 8px; }
-.list-page:is(.rfq-document-page, .sales-register-page) .sales-grid .list-column-filters td { height: 30px; padding-block: 0; }
-.list-page:is(.rfq-document-page, .sales-register-page) .sales-grid .list-column-filters td > input { min-height: 28px; padding-block: 3px; }
-.list-page:is(.rfq-document-page, .sales-register-page) .sales-grid td input[type='radio'] { min-height: 17px; height: 17px; margin: 0; vertical-align: middle; }
-.list-page:is(.rfq-document-page, .sales-register-page) .sales-pagination { padding-block: 6px; }
+.list-page:is(.rfq-document-page, .sales-register-page, .commission-workspace) .sales-grid :is(th, td) { padding-block: 8px; }
+.list-page:is(.rfq-document-page, .sales-register-page, .commission-workspace) .sales-grid .list-column-filters td { height: 30px; padding-block: 0; }
+.list-page:is(.rfq-document-page, .sales-register-page, .commission-workspace) .sales-grid .list-column-filters td > input { min-height: 28px; padding-block: 3px; }
+.list-page:is(.rfq-document-page, .sales-register-page, .commission-workspace) .sales-grid td input[type='radio'] { min-height: 17px; height: 17px; margin: 0; vertical-align: middle; }
+.list-page:is(.rfq-document-page, .sales-register-page, .commission-workspace) .sales-pagination { padding-block: 6px; }
 .catalog-management .seller-products-table :is(th, td) { padding-block: 8px; }
 .seller-studio .catalog-management { max-width: 1280px; margin-inline: auto; }
 .catalog-management .seller-products-table input[type='radio'] { min-height: 17px; height: 17px; }

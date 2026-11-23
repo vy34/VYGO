@@ -20,12 +20,17 @@ public sealed class RfqNumberMigrationTests
         {
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            await db.GetService<IMigrator>().MigrateAsync("20261117024909_PasswordResetCodes");
+            Assert.Equal(factory.DatabaseName, db.Database.GetDbConnection().Database);
             var seller = new ApplicationUser { Id = Guid.NewGuid(), UserName = Guid.NewGuid().ToString(), DisplayName = "Seller" };
             var buyer = new ApplicationUser { Id = Guid.NewGuid(), UserName = Guid.NewGuid().ToString(), DisplayName = "Buyer" };
             var other = new ApplicationUser { Id = Guid.NewGuid(), UserName = Guid.NewGuid().ToString(), DisplayName = "Other" };
             var profile = new SellerProfile { OwnerUserId = seller.Id, DisplayName = "Seller", Status = SellerProfileStatus.Published };
             db.AddRange(seller, buyer, other); db.Add(profile);
+            await db.SaveChangesAsync();
+            // Seed current auth entities before removing columns required by their current EF mapping.
+            // RFQs are inserted only after the downgrade so duplicates exercise the historical index.
+            await db.GetService<IMigrator>().MigrateAsync("20261117024909_PasswordResetCodes");
+            db.ChangeTracker.Clear();
             Rfq Document(Guid owner, int day, string number) => new() {
                 BuyerId = owner, SellerProfileId = profile.Id, RequestKey = Guid.NewGuid(), Number = number,
                 Status = "Open", Revision = 2, Subject = "Keep subject",

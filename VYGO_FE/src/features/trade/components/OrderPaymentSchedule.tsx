@@ -1,9 +1,12 @@
 import { Link } from 'react-router'
+import { useState } from 'react'
+import BankPaymentDialog from '../../banking/components/BankPaymentDialog'
 import type { SalesDoc } from '../api/salesApi'
 import { paymentTriggerLabel } from '../model/paymentSchedule'
 import '../styles/payment-schedule.css'
 
 export default function OrderPaymentSchedule({ doc, base, vi }: { doc: SalesDoc; base: string; vi: boolean }) {
+  const [payingKey, setPayingKey] = useState<string | null>(null)
   const schedule = doc.paymentSchedule
   const money = (amount: number) => new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency: doc.currency }).format(amount)
   const date = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString(vi ? 'vi-VN' : 'en-GB')
@@ -14,24 +17,42 @@ export default function OrderPaymentSchedule({ doc, base, vi }: { doc: SalesDoc;
       {schedule.active && schedule.due > 0 && <p className="payment-schedule-due" data-overdue={schedule.overdue > 0}>{vi ? 'Cần thanh toán đến hạn' : 'Payment due'}: <strong>{money(schedule.due)}</strong>{schedule.overdue > 0 && <> · {vi ? 'Quá hạn' : 'Overdue'}: {money(schedule.overdue)}</>}</p>}
       {schedule.deliveryPaymentOverridden && <p className="payment-schedule-warning">{vi ? 'Đã được phép giao ngoại lệ. Nghĩa vụ thanh toán vẫn giữ nguyên.' : 'Delivery exception authorized. Payment obligations remain unchanged.'}</p>}
       {schedule.beforeDeliveryOutstanding > 0 && <p className="payment-schedule-warning">{vi ? 'Cần nhận thêm trước khi giao' : 'Required before shipment'}: <strong>{money(schedule.beforeDeliveryOutstanding)}</strong></p>}
-      <ol className="payment-installments">{schedule.installments.map((row, index) => {
+      <div className="payment-installments-scroll" role="region" aria-label={vi ? 'Bảng các đợt thanh toán' : 'Payment installments table'} tabIndex={0}>
+      <table className="payment-installments-table">
+        <thead><tr>
+          <th scope="col">{vi ? 'Đợt thanh toán' : 'Installment'}</th>
+          <th scope="col">{vi ? 'Hạn / điều kiện thanh toán' : 'Due date / terms'}</th>
+          <th scope="col" className="payment-installment-money">{vi ? 'Số tiền' : 'Amount'}</th>
+          <th scope="col" className="payment-installment-money">{vi ? 'Đã trả' : 'Paid'}</th>
+          <th scope="col" className="payment-installment-money">{vi ? 'Còn lại' : 'Remaining'}</th>
+          <th scope="col">{vi ? 'Trạng thái' : 'Status'}</th>
+        </tr></thead>
+        <tbody>{schedule.installments.map((row, index) => {
         const available = Math.min(Math.max(0, row.outstanding - row.pending), Math.max(0, (doc.money?.outstanding ?? 0) - (doc.money?.declaredPending ?? 0)))
         const term = schedule.terms?.lines.find(line => line.id === row.lineId)
-        const timing = row.dueOn ? `${vi ? 'Hạn thanh toán' : 'Due'}: ${date(row.dueOn)}` : `${paymentTriggerLabel(row.trigger, vi)}${term?.days ? ` + ${term.days} ${vi ? 'ngày' : 'days'}` : ''}`
+        const timing = row.dueOn ? date(row.dueOn) : `${paymentTriggerLabel(row.trigger, vi)}${term?.days ? ` + ${term.days} ${vi ? 'ngày' : 'days'}` : ''}`
         const settled = row.outstanding <= 0
-        const state = settled ? (vi ? 'Đã trả đủ' : 'Paid') : !schedule.active ? (vi ? 'Dự kiến' : 'Planned') : row.overdueDays > 0 ? `${vi ? 'Quá hạn' : 'Overdue'} ${row.overdueDays} ${vi ? 'ngày' : 'days'}` : row.pending >= row.outstanding ? (vi ? 'Chờ xác nhận' : 'Awaiting confirmation') : row.dueOn && row.dueOn <= schedule.today ? (vi ? 'Đến hạn' : 'Due') : (vi ? 'Chưa đến hạn' : 'Not due')
-        return <li key={row.key} className="payment-installment" data-settled={settled} data-overdue={schedule.active && row.overdueDays > 0 && !settled}>
-          <span className="payment-installment-step" aria-hidden="true">{settled ? '✓' : index + 1}</span>
-          <div className="payment-installment-content">
-            <header><strong>{row.label}</strong><span className="payment-installment-state">{state}</span></header>
-            <p className="payment-installment-timing">{timing}{row.requiredBeforeDelivery && !settled && <> · {vi ? 'Cần trả đủ trước khi giao hàng' : 'Required before shipment'}</>}</p>
-            <div className="payment-installment-amounts"><span>{vi ? 'Số tiền' : 'Amount'} <strong>{money(row.amount)}</strong></span>{!settled && <><span>{vi ? 'Đã trả' : 'Paid'} <strong>{money(row.received)}</strong></span><span>{vi ? 'Còn lại' : 'Remaining'} <strong>{money(row.outstanding)}</strong></span></>}</div>
-            {row.pending > 0 && <p className="payment-installment-pending">{vi ? 'Chờ người bán xác nhận' : 'Awaiting seller confirmation'}: <strong>{money(row.pending)}</strong></p>}
-            {schedule.active && available > 0 && doc.allowedActions.includes('Create:Payment') && <Link className="payment-installment-action" to={`${base}?source=${doc.id}&kind=Payment&installmentKey=${encodeURIComponent(row.key)}&amount=${available}`}>{vi ? doc.isBuyer ? 'Tôi đã chuyển tiền' : 'Ghi nhận tiền đã nhận' : doc.isBuyer ? 'I have paid' : 'Record received funds'}</Link>}
+        const canPay = schedule.active && !!row.dueOn && available > 0 && doc.allowedActions.includes('Create:Payment')
+          && !doc.completedAt && !doc.holds.some(hold => hold.active) && !schedule.proposal
+        return <tr key={row.key} className="payment-installment" data-settled={settled} data-overdue={schedule.active && row.overdueDays > 0 && !settled}>
+          <th scope="row">
+            <span className="payment-installment-name">{index + 1}. {row.label}</span>
             {row.receipts.length > 0 && <div className="payment-installment-receipts">{row.receipts.map((receipt, receiptIndex) => <span key={`${receipt.documentId}-${receiptIndex}`}>{receipt.documentId ? <Link to={`${base}/${receipt.documentId}`}>{receipt.number}</Link> : (vi ? 'Khoản thu trước đây' : 'Previous receipt')}{receipt.paidOn ? ` · ${date(receipt.paidOn)}` : ''}</span>)}</div>}
-          </div>
-        </li>
-      })}</ol>
+          </th>
+          <td className="payment-installment-timing">{timing}{row.requiredBeforeDelivery && !settled && <small>{vi ? 'Cần trả đủ trước khi giao hàng' : 'Required before shipment'}</small>}</td>
+          <td className="payment-installment-money">{money(row.amount)}</td>
+          <td className="payment-installment-money">{money(row.received)}</td>
+          <td className="payment-installment-money"><strong>{money(row.outstanding)}</strong></td>
+          <td>{settled ? <strong className="payment-installment-paid">{vi ? 'Đã thanh toán' : 'Paid'}</strong>
+            : row.pending >= row.outstanding ? <span>{vi ? 'Chờ xác nhận' : 'Awaiting confirmation'}</span>
+            : doc.currency === 'VND' ? <button type="button" className="payment-installment-pay" data-tone="primary" disabled={!canPay}
+              title={!row.dueOn ? (vi ? 'Chờ mốc thanh toán theo điều kiện đã chốt' : 'Waiting for the agreed payment milestone') : undefined}
+              onClick={() => setPayingKey(row.key)}>{vi ? 'Thanh toán' : 'Pay'}</button>
+            : canPay ? <Link className="payment-installment-action" to={`${base}?source=${doc.id}&kind=Payment&installmentKey=${encodeURIComponent(row.key)}&amount=${available}`}>{vi ? 'Ghi nhận thanh toán' : 'Record payment'}</Link> : '—'}</td>
+        </tr>
+      })}</tbody></table>
+      </div>
     </>}
+    {payingKey && <BankPaymentDialog doc={doc} installmentKey={payingKey} vi={vi} onClose={() => setPayingKey(null)} />}
   </section>
 }

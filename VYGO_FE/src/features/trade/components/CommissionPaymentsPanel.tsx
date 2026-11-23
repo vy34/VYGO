@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -14,19 +15,19 @@ import '../styles/commission-payments.css'
 
 const money = (value: number, currency: string, vi: boolean) => new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency }).format(value)
 
-function SubmitPayment({ orderId, orderNumber, bank, outstanding, vi, onClose, onSaved }: {
+export function SubmitPayment({ orderId, orderNumber, bank, outstanding, vi, onClose, onSaved }: {
   orderId: string; orderNumber: string; bank: CommissionBank; outstanding: number; vi: boolean; onClose: () => void; onSaved: () => void
 }) {
   const [amount, setAmount] = useState(String(outstanding)); const [files, setFiles] = useState<File[]>([])
   const [busy, setBusy] = useState(false); const [error, setError] = useState('')
-  const command = useRef({ payload: '', key: crypto.randomUUID() })
+  const command = useRef({ payload: '', key: randomUuid() })
   const transferMemo = `VYGO HH ${orderNumber}`
   return <SalesActionDialog modal label={vi ? 'Thanh toán hoa hồng VYGO' : 'Pay VYGO commission'} busy={busy} onClose={onClose}>
     <form className="commission-payment-form" onSubmit={event => {
       event.preventDefault(); if (busy) return
       if (!files.length) { setError(vi ? 'Bắt buộc đính kèm minh chứng chuyển khoản.' : 'Attach transfer evidence.'); return }
       const payload = JSON.stringify({ amount, version: bank.version, files: files.map(file => [file.name, file.size, file.lastModified]) })
-      if (command.current.payload !== payload) command.current = { payload, key: crypto.randomUUID() }
+      if (command.current.payload !== payload) command.current = { payload, key: randomUuid() }
       const body = new FormData(); body.append('requestKey', command.current.key); body.append('amount', amount); body.append('bankVersion', bank.version)
       files.forEach(file => body.append('files', file))
       setBusy(true); setError('')
@@ -80,7 +81,7 @@ export default function CommissionPaymentsPanel({ orderId, orderNumber, currency
   const [selected, setSelected] = useState('')
   const [filters, setFilters] = useState({ order: '', seller: '', currency: '', state: '' })
   const [page, setPage] = useState(1)
-  const command = useRef({ payload: '', key: crypto.randomUUID() })
+  const command = useRef({ payload: '', key: randomUuid() })
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
@@ -117,7 +118,7 @@ export default function CommissionPaymentsPanel({ orderId, orderNumber, currency
   }
   async function review(payment: CommissionPayment, action: 'Confirm' | 'Reject', reference: string, note: string) {
     if (busy) return
-    const payload = JSON.stringify({ id: payment.id, action, reference, note }); if (command.current.payload !== payload) command.current = { payload, key: crypto.randomUUID() }
+    const payload = JSON.stringify({ id: payment.id, action, reference, note }); if (command.current.payload !== payload) command.current = { payload, key: randomUuid() }
     setBusy(true); setError('')
     try { await commissionPaymentsApi.review(payment.id, action, reference, note, command.current.key); changed() }
     catch (reason) { setError(salesError(reason, vi)) } finally { setBusy(false) }
@@ -145,7 +146,6 @@ export default function CommissionPaymentsPanel({ orderId, orderNumber, currency
     </details>
   return <section className="commission-payments-panel">
     {orderId && <h3>{admin ? (vi ? 'Duyệt thanh toán hoa hồng' : 'Review commission payments') : (vi ? 'Thanh toán hoa hồng VYGO' : 'Pay VYGO commission')}</h3>}
-    {!admin && !orderId && <p>{vi ? 'Chọn đơn trong bảng đối soát bên dưới để mở tab Hoa hồng VYGO và thanh toán, hoặc vào ' : 'Open an order from the statement below to pay its commission, or visit '}<Link to="/seller/sales">{vi ? 'Đơn bán' : 'Sales orders'}</Link>.</p>}
     {loading && orderId && <p role="status">{vi ? 'Đang tải thanh toán…' : 'Loading payments…'}</p>}
     {error && <ToastNotice variant="error">{error} <button type="button" onClick={() => setRetry(value => value + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></ToastNotice>}
     {!loading && !admin && orderId && outstanding > 0 && <>
@@ -174,6 +174,7 @@ export default function CommissionPaymentsPanel({ orderId, orderNumber, currency
       </tr>)}{!loading && !pageRows.length && <tr><td colSpan={7}>{vi ? 'Không có thanh toán phù hợp.' : 'No matching payments.'}</td></tr>}</tbody></table></div>
       <div className="sales-pagination"><span>{filtered.length} {vi ? 'phiếu' : 'payments'} · {currentPage} / {totalPages}</span><button type="button" disabled={loading || currentPage <= 1} onClick={() => { setPage(currentPage - 1); setSelected('') }}>{vi ? 'Trước' : 'Previous'}</button><button type="button" disabled={loading || currentPage >= totalPages} onClick={() => { setPage(currentPage + 1); setSelected('') }}>{vi ? 'Sau' : 'Next'}</button></div>
     </section>}
+    {!admin && !orderId && <p className="commission-payment-help">{vi ? 'Chọn đơn trong mục Hoa hồng chờ tất toán để thanh toán, hoặc vào ' : 'Select an order under Commission awaiting settlement to pay, or visit '}<Link to="/seller/sales">{vi ? 'Đơn bán' : 'Sales orders'}</Link>.</p>}
     {!loading && rows.length === 100 && <p>{vi ? 'Hiển thị tối đa 100 phiếu, ưu tiên phiếu chờ xác nhận. Mở từng đơn để xem lịch sử riêng.' : 'Up to 100 records, pending first. Open an order for its history.'}</p>}
     {open && bank && orderId && orderNumber && <SubmitPayment orderId={orderId} orderNumber={orderNumber} bank={bank} outstanding={outstanding} vi={vi} onClose={() => setOpen(false)} onSaved={changed} />}
     {viewedPayment && <SalesActionDialog modal label={vi ? 'Chi tiết thanh toán hoa hồng' : 'Commission payment details'} busy={busy} onClose={() => setViewedPayment(null)}>

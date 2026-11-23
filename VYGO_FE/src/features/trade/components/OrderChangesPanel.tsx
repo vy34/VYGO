@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import { useRef, useState } from 'react'
 import type { SalesDoc } from '../api/salesApi'
 import { salesApi, salesError } from '../api/salesApi'
@@ -26,7 +27,7 @@ export default function OrderChangesPanel({ doc, vi, onChange }: { doc: SalesDoc
     if (busy) return
     const body = { action, ...(action === 'Propose' ? { destination, neededOn: neededOn || null, reason, lines } : {}) }
     const payload = JSON.stringify({ ...body, id: doc.id, version: doc.version })
-    if (command.current.payload !== payload) command.current = { payload, key: crypto.randomUUID() }
+    if (command.current.payload !== payload) command.current = { payload, key: randomUuid() }
     setBusy(true); setError('')
     try { onChange(await salesApi.orderChange(doc, { ...body, requestKey: command.current.key })); setEditing(false) }
     catch (e) { setError(salesError(e, vi)) }

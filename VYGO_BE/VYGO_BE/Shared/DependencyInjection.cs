@@ -21,6 +21,20 @@ public static class DependencyInjection
                 "Configure ConnectionStrings:ConnectionString in appsettings, user-secrets or environment variables.");
 
         services.AddDbContext<VygoDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddScoped<VYGO.Api.Features.Trade.Services.SalesService>();
+        services.AddScoped<VYGO.Api.Features.Banking.Services.BankAccountService>();
+        services.AddScoped<VYGO.Api.Features.Banking.Services.BankWebhookService>();
+        services.AddHttpClient<VYGO.Api.Features.Banking.Contracts.IBankHubClient, VYGO.Api.Features.Banking.Services.SePayBankHubClient>(client => {
+            client.BaseAddress = new Uri((configuration["BankHub:BaseUrl"] ?? "https://bankhub-api.sepay.vn/v1/").TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(15);
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddHostedService<VYGO.Api.Features.Banking.Services.BankHubWorker>();
+        if (configuration.GetValue<bool>("BankHub:Enabled")) {
+            foreach (var key in new[] { "ClientId", "ClientSecret", "IpnApiKey", "EventSecretKey", "CompletionRedirectUri" })
+                if (string.IsNullOrWhiteSpace(configuration["BankHub:" + key])) throw new InvalidOperationException("Configure BankHub:" + key + " before enabling bank automation.");
+            if (!Uri.TryCreate(configuration["BankHub:CompletionRedirectUri"], UriKind.Absolute, out var redirect) || redirect.Scheme != "https")
+                throw new InvalidOperationException("BankHub:CompletionRedirectUri must be an HTTPS URL of this frontend.");
+        }
         services.AddScoped<ISupplierService, SupplierService>();
         services.AddSingleton<Microsoft.Extensions.Caching.Memory.IMemoryCache>(_ => new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions { SizeLimit = 500 }));
         services.AddHttpClient<ISupplierTranslationService, GoogleSupplierTranslationService>(client => client.Timeout = TimeSpan.FromSeconds(20));

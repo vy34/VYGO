@@ -1,6 +1,9 @@
 import { request } from '../../../shared/api/client'
 
 export type CommissionBank = { currency: string; bankName: string; accountNumber: string; accountHolder: string; version: string }
+export type CommissionOrderState = 'Unpaid' | 'PartiallyPaid' | 'Pending' | 'AwaitingPolicy' | 'Settled'
+export type CommissionOrder = { orderId: string; orderNumber: string; buyerName: string; currency: string; completedAt: string; charge: number | null; paid: number; outstanding: number | null; state: CommissionOrderState }
+export type CommissionOrderFilters = { number: string; buyer: string; currency: string; state: string }
 export type CommissionPayment = {
   id: string; orderId: string; orderNumber: string; sellerId: string; sellerName: string; amount: number; currency: string; reference: string
   bankName: string; accountNumber: string; accountHolder: string; transferMemo: string; state: 'Pending' | 'Confirmed' | 'Rejected'
@@ -8,6 +11,7 @@ export type CommissionPayment = {
 }
 const path = '/api/v1/marketplace/commission-payments'
 export const commissionPaymentsApi = {
+  orders: (page: number, filters: CommissionOrderFilters, signal?: AbortSignal) => request<{ items: CommissionOrder[]; page: number; totalPages: number; totalCount: number }>(`${path}/orders?${new URLSearchParams({ ...filters, page: String(page) })}`, { signal }),
   pending: (signal?: AbortSignal) => request<{ pendingCount: number; payments: CommissionPayment[] }>(`${path}/pending`, { signal }),
   bank: (currency: string, signal?: AbortSignal) => request<CommissionBank | null>(`${path}/bank/${currency}`, { signal }),
   saveBank: (currency: string, bank: Omit<CommissionBank, 'currency' | 'version'>, expectedVersion: string) => request<CommissionBank>(`${path}/bank/${currency}`, { method: 'PUT', body: { ...bank, expectedVersion } }),

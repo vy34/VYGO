@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import { useRef, useState } from 'react'
 import type { GoodsReceiptInput, SalesDoc } from '../api/salesApi'
 import { salesApi, salesError } from '../api/salesApi'
@@ -23,7 +24,7 @@ export default function GoodsReceiptDialog({ delivery, vi, onClose, onReceived }
       event.preventDefault(); event.stopPropagation(); if (busy || !valid) return
       const receiptLines = rows.filter(r => r.quantity > 0)
       const payload = JSON.stringify({ id: delivery.id, version: delivery.version, date, message, receiptLines })
-      if (command.current.payload !== payload) command.current = { payload, key: crypto.randomUUID() }
+      if (command.current.payload !== payload) command.current = { payload, key: randomUuid() }
       setBusy(true); setError('')
       void salesApi.act(delivery, 'AcknowledgeDelivery', message, command.current.key, undefined, date, receiptLines)
         .then(onReceived).catch(e => setError(salesError(e, vi))).finally(() => setBusy(false))

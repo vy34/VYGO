@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
@@ -53,7 +54,7 @@ export default function L3Workspace({ admin = false }: { admin?: boolean }) {
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url) }, [preview])
   const canLeave = () => !unsaved || window.confirm(vi ? 'Bạn có nội dung chưa lưu. Bỏ nội dung này để mở hồ sơ khác?' : 'You have unsaved entries. Discard them to open another application?')
   function accept(value: L3Detail) { setDetail(value); setDraft(value.draft); setReview(value.review ?? emptyReview); setReason(''); setUntil('') }
-  function keyFor(value: unknown) { const fingerprint = JSON.stringify(value); let key = keys.current.get(fingerprint); if (!key) { key = crypto.randomUUID(); keys.current.set(fingerprint, key) } return key }
+  function keyFor(value: unknown) { const fingerprint = JSON.stringify(value); let key = keys.current.get(fingerprint); if (!key) { key = randomUuid(); keys.current.set(fingerprint, key) } return key }
   async function act(action: string, row?: L3Row) {
     if (busy) return
     if ((action === 'Create' || row) && !canLeave()) return

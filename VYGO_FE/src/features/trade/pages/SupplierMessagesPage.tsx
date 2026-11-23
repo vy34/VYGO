@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
@@ -166,7 +167,7 @@ export default function SupplierMessagesPage({ embedded = false, activeView = tr
     const sentTarget = targetKey
     setSending(true); setError('')
     clearTimeout(typingStop.current); type(threadId, false); nearBottom.current = true
-    if (commands.current.get(threadId)?.text !== text) commands.current.set(threadId, { text, key: crypto.randomUUID() })
+    if (commands.current.get(threadId)?.text !== text) commands.current.set(threadId, { text, key: randomUuid() })
     try {
       const message = await supplierChatApi.send(threadId, text, commands.current.get(threadId)!.key)
       setThread(previous => previous?.id === threadId ? { ...previous, messages: mergeMessages(previous.messages, [message]) } : previous)

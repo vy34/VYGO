@@ -13,6 +13,9 @@ import PublicPageMotion from './PublicPageMotion'
 import { overviewMessages } from '../../shared/i18n/overviewMessages'
 import { plansMessages } from '../../shared/i18n/plansMessages'
 import { guideLabels } from '../../shared/i18n/guideMessages'
+// Shared navigation must be styled even when the lazy homepage is never loaded.
+import '../../features/overview/styles/overview.css'
+import '../styles/overview-theme.css'
 import './home-header.css'
 
 export default function Layout() {

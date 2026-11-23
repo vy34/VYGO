@@ -14,7 +14,7 @@ export default function OrderDocumentActions({ doc, actions, base, vi, busy, onC
   const waiting = tasks[0]
   const primaryLabel = next?.action === 'ConfirmOrder' ? (vi ? 'Xác nhận đơn hàng' : 'Confirm order')
     : next?.action === 'Create:Delivery' ? (vi ? 'Giao hàng' : 'Ship goods')
-    : next?.action === 'Create:Payment' ? (vi ? doc.isBuyer ? 'Tôi đã chuyển tiền' : 'Ghi nhận tiền thực nhận' : doc.isBuyer ? 'I have paid' : 'Record received funds')
+    : next?.action === 'Create:Payment' ? (vi ? 'Thanh toán' : 'Pay')
     : next?.action === 'Create:Refund' ? (vi ? 'Lập phiếu hoàn tiền' : 'Create refund')
     : next?.action === 'Finalize' ? (vi ? 'Xác nhận hoàn thành giao dịch' : 'Confirm trade completion')
     : next?.action === 'ViewCommission' ? (vi ? 'Hoa hồng VYGO' : 'VYGO commission')
@@ -26,8 +26,7 @@ export default function OrderDocumentActions({ doc, actions, base, vi, busy, onC
     {!next && waiting && <span className="order-action-status" role="status">{responsibleLabel(waiting.responsibleParty, vi)} · {orderTaskLabel(waiting, doc.currency, vi)}</span>}
     {next?.action && <button type="button" data-tone="primary" disabled={busy} onClick={() => {
       if (next.action === 'Create:Payment' && next.documentId === doc.id) {
-        const installment = doc.paymentSchedule?.installments.find(row => row.outstanding > row.pending && (row.requiredBeforeDelivery || row.dueOn && row.dueOn <= doc.paymentSchedule!.today))
-        void navigate(`${base}?${new URLSearchParams({ source: doc.id, kind: 'Payment', ...(installment ? { installmentKey: installment.key, amount: String(installment.outstanding - installment.pending) } : {}) })}`)
+        void navigate(`${base}/${doc.id}?tab=payment`)
       }
       else if (next.documentId !== doc.id) void navigate(next.action?.startsWith('Create:') ? `${base}?source=${next.documentId}&kind=${next.action.slice(7)}` : `${base}/${next.documentId}`)
       else if (next.action === 'ViewCommission') onCommission()

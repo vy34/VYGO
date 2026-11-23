@@ -9,6 +9,7 @@ import SellerNavigation from '../components/SellerNavigation'
 import PaymentAttention from '../components/PaymentAttention'
 import OrderActivityCharts from '../components/OrderActivityCharts'
 import SellerCommissionAttention from '../components/SellerCommissionAttention'
+import WorkspaceAccount from '../components/WorkspaceAccount'
 import type { OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { suppliersApi } from '../../suppliers/api/suppliersApi'
 import { catalogApi } from '../../catalog/api/catalogApi'
@@ -107,4 +108,6 @@ export function SellerVerification() {
   return <div className="ss-verification"><header className="ss-page-heading" data-l3-navigation><div><h1>{locale === 'vi' ? 'Hồ sơ xác minh' : 'Verification'}</h1><p>{locale === 'vi' ? 'Theo dõi tiến độ thẩm định và bổ sung giấy tờ tại một nơi.' : 'Track review progress and manage supporting documents in one place.'}</p></div><button type="button" className="verification-update-action" aria-expanded={documentsOpen} aria-controls="verification-document-editor" onClick={() => { setLevel('base'); setDocumentsOpen(true) }}><OverviewIcon name="edit" size={16} />{locale === 'vi' ? 'Cập nhật giấy tờ' : 'Update documents'}</button></header><nav className="verification-tabs" data-l3-navigation aria-label={locale === 'vi' ? 'Cấp xác minh' : 'Verification level'}><button type="button" aria-pressed={level === 'base'} onClick={() => setLevel('base')}>L1 / L2</button><button type="button" aria-pressed={level === 'l3'} onClick={() => setLevel('l3')}>L3 · VN–EU</button></nav>{level === 'l3' ? <L3Workspace key={user?.id} /> : <VerificationWorkspace showUpdateAction={false} documentsOpen={documentsOpen} onDocumentsClose={() => setDocumentsOpen(false)} />}</div>
 }
 
-export { default as SellerAccount } from '../components/WorkspaceAccount'
+export function SellerAccount() {
+  return <WorkspaceAccount showBanking />
+}

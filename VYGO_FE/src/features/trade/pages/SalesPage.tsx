@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { salesSubmission, pendingSalesSubmission } from '../model/salesSubmission'
 import { useSupplierChat } from '../providers/SupplierChatProvider'
@@ -36,6 +37,7 @@ import type { PendingSalesFile } from '../components/SalesAttachments'
 import { actionTone } from '../model/actionTone'
 import { quotationPreview } from '../model/quotationPreview'
 import { quotationExpired } from '../model/quotationValidity'
+import { contractExpired } from '../model/contractValidity'
 import QuotationRfqInput from '../components/QuotationRfqInput'
 import { quotationErrorTab, validateQuotation } from '../model/quotationValidation'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
@@ -66,7 +68,7 @@ const unitLabel = (unit: string, vi: boolean) => vi ? ({ kg: 'kg', tons: 'Tấn'
 const registerKind = (kind: SalesKind) => kind === 'Quotation' || kind === 'Contract' ? kind : 'Order'
 function draft(d?: SalesDoc, kind?: SalesKind): SalesInput {
   const cash = isCash(kind ?? d?.kind ?? 'Quotation')
-  return { returnTreatment: d?.returnTreatment ?? 'Refund', exchangeRate: d?.exchangeRate ?? null, exchangeRateDate: d?.exchangeRateDate ?? null, exchangeRateSource: d?.exchangeRateSource ?? '', additionalSourceIds: kind ? [] : d?.sources?.filter(s => s.id !== d.sourceId).map(s => s.id) ?? [], relatedReturnId: kind ? null : d?.relatedReturnId, allocations: kind ? [] : d?.allocations ?? [], requestKey: crypto.randomUUID(), expectedVersion: kind ? '' : d?.version ?? '', kind: kind ?? d?.kind ?? 'Quotation', rfqId: d?.rfqId ?? '', sourceId: kind ? d?.id ?? null : d?.sourceId ?? null,
+  return { returnTreatment: d?.returnTreatment ?? 'Refund', exchangeRate: d?.exchangeRate ?? null, exchangeRateDate: d?.exchangeRateDate ?? null, exchangeRateSource: d?.exchangeRateSource ?? '', additionalSourceIds: kind ? [] : d?.sources?.filter(s => s.id !== d.sourceId).map(s => s.id) ?? [], relatedReturnId: kind ? null : d?.relatedReturnId, allocations: kind ? [] : d?.allocations ?? [], requestKey: randomUuid(), expectedVersion: kind ? '' : d?.version ?? '', kind: kind ?? d?.kind ?? 'Quotation', rfqId: d?.rfqId ?? '', sourceId: kind ? d?.id ?? null : d?.sourceId ?? null,
     paymentScheduleTerms: !cash && ['Quotation', 'Contract', 'Order'].includes(kind ?? d?.kind ?? 'Quotation') ? d?.paymentScheduleTerms ?? null : null,
     paymentDate: cash ? kind ? null : d?.paymentDate ?? null : null, paymentApplications: cash && !kind ? d?.paymentApplications ?? [] : [],
     effectiveFrom: kind === 'Contract' ? dayTime(new Date().toISOString()).slice(0, 10) : kind ? null : d?.effectiveFrom ?? null, effectiveUntil: kind ? null : d?.effectiveUntil ?? null,
@@ -139,7 +141,7 @@ export default function SalesPage() {
   const numberKeys = useRef(new Map<string, string>())
   const [validityDates, setValidityDates] = useState(defaultValidityDates)
   const [parties, setParties] = useState({ buyer: '', seller: '' })
-  const command = useRef({ body: '', key: crypto.randomUUID() })
+  const command = useRef({ body: '', key: randomUuid() })
   const viRef = useRef(vi)
   useEffect(() => { viRef.current = vi }, [vi])
   const rfqId = params.get('rfq'); const sourceId = params.get('source'); const newKind = params.get('kind') as SalesKind | null
@@ -157,7 +159,7 @@ export default function SalesPage() {
     return () => window.clearTimeout(timer)
   }, [doc?.kind, doc?.validUntil, isNew])
   const awaitingDocument = documentRequested && (loadedKey !== loadKey || !doc && !editing)
-  const keyFor = (body: unknown) => { const value = JSON.stringify(body); if (command.current.body !== value) command.current = { body: value, key: crypto.randomUUID() }; return command.current.key }
+  const keyFor = (body: unknown) => { const value = JSON.stringify(body); if (command.current.body !== value) command.current = { body: value, key: randomUuid() }; return command.current.key }
   const money = (value: number, currency = doc?.currency ?? input?.currency ?? 'VND') => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value)
   useEffect(() => {
     pendingSaved.current = null; setPendingFiles([]); setUploadingFile('')
@@ -171,7 +173,7 @@ export default function SalesPage() {
         else if (value.kind === 'Payment' && !value.isBuyer) setTab('files')
         else if (editRequested && value.allowedActions.includes('Edit')) { beginInput(draft(value)); setEditing(true) }
         else if (value.kind === 'Order') {
-          setTab(!value.isBuyer && (requestedTab === 'commission' || value.workflowStatus?.startsWith('AwaitingCommission')) ? 'commission' : requestedTab === 'flow' ? 'delivery' : 'lines')
+          setTab(!value.isBuyer && (requestedTab === 'commission' || value.workflowStatus?.startsWith('AwaitingCommission')) ? 'commission' : requestedTab === 'payment' ? 'payment' : requestedTab === 'flow' ? 'delivery' : 'lines')
           const requestedAction: unknown = routeLocation.state?.salesAction
           if (typeof requestedAction === 'string') {
             if (value.allowedActions.includes(requestedAction) && value.state !== 'Cancelled') {
@@ -209,7 +211,7 @@ export default function SalesPage() {
         }
         if (newKind === 'Contract') {
           const numberKey = `Contract:${sourceId}`
-          const reservationKey = numberKeys.current.get(numberKey) ?? crypto.randomUUID()
+          const reservationKey = numberKeys.current.get(numberKey) ?? randomUuid()
           numberKeys.current.set(numberKey, reservationKey)
           const reservation = await salesApi.reserveContractNumber(sourceId, reservationKey, c.signal)
           value.numberReservationKey = reservation.requestKey
@@ -228,7 +230,7 @@ export default function SalesPage() {
           return
         }
         const value = draft(); value.rfqId = rfq.id
-        const reservationKey = numberKeys.current.get(rfq.id) ?? crypto.randomUUID()
+        const reservationKey = numberKeys.current.get(rfq.id) ?? randomUuid()
         numberKeys.current.set(rfq.id, reservationKey)
         const reservation = await salesApi.reserveQuotationNumber(rfq.id, reservationKey, c.signal)
         value.numberReservationKey = reservation.requestKey
@@ -270,11 +272,13 @@ export default function SalesPage() {
     const onFocus = () => { void refresh() }
     const timer = window.setInterval(onFocus, 5000)
     window.addEventListener('focus', onFocus)
+    window.addEventListener('vygo:bank-payment', onFocus)
     document.addEventListener('visibilitychange', onFocus)
     return () => {
       controller.abort()
       window.clearInterval(timer)
       window.removeEventListener('focus', onFocus)
+      window.removeEventListener('vygo:bank-payment', onFocus)
       document.removeEventListener('visibilitychange', onFocus)
     }
   }, [id, doc, isNew, editing, busy, action, pendingFiles.length, awaitingDocument])
@@ -406,7 +410,7 @@ export default function SalesPage() {
       try {
         for (const file of files) {
           setUploadingFile(file.name)
-          await salesApi.upload(doc.id, file, isCash(doc.kind) || doc.isBuyer || shared, crypto.randomUUID())
+          await salesApi.upload(doc.id, file, isCash(doc.kind) || doc.isBuyer || shared, randomUuid())
           const updated = await salesApi.get(doc.id)
           setDoc(updated)
         }
@@ -415,7 +419,7 @@ export default function SalesPage() {
       return
     }
     if (!editing && doc) { beginInput(draft(doc)); setEditing(true) }
-    setPendingFiles(current => [...current, ...files.map(file => ({ id: crypto.randomUUID(), file, shared: isCash(input?.kind ?? doc?.kind ?? kind) || !!doc?.isBuyer || shared }))])
+    setPendingFiles(current => [...current, ...files.map(file => ({ id: randomUuid(), file, shared: isCash(input?.kind ?? doc?.kind ?? kind) || !!doc?.isBuyer || shared }))])
     setError('')
   }
   async function removeAttachment(file: { id: string }) {
@@ -552,7 +556,7 @@ export default function SalesPage() {
       if (rfq.isBuyer || !rfq.allowedActions?.includes('CreateQuotation')) {
         setError(vi ? 'RFQ này không còn cho phép lập báo giá.' : 'This RFQ is no longer available for a quotation.'); return
       }
-      const reservationKey = numberKeys.current.get(rfq.id) ?? crypto.randomUUID()
+      const reservationKey = numberKeys.current.get(rfq.id) ?? randomUuid()
       numberKeys.current.set(rfq.id, reservationKey)
       const reservation = await salesApi.reserveQuotationNumber(rfq.id, reservationKey)
       const value = draft()
@@ -593,7 +597,15 @@ export default function SalesPage() {
     {error && !documentDialog && !awaitingDocument && <ToastNotice variant="error">{error}<button type="button" onClick={() => setAttempt(x => x + 1)}>{vi ? 'Tải lại' : 'Reload'}</button></ToastNotice>}
     {awaitingDocument ? <SalesDocumentFrame modal title={newKind && salesKinds.includes(newKind) ? kindLabel(newKind, vi) : rfqId || directNewQuotation ? kindLabel('Quotation', vi) : (vi ? 'Chứng từ giao dịch' : 'Transaction document')} onClose={() => { void navigate(base) }}>
       <section className="sales-document-loading" aria-busy={loadedKey !== loadKey}>
-        {loadedKey === loadKey && error ? <ToastNotice variant="error">{error}<button type="button" onClick={() => setAttempt(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>
+        {loadedKey === loadKey && error ? <ToastNotice variant="error" onDismiss={() => {
+          setError('')
+          if (newKind && salesKinds.includes(newKind)) {
+            setKind(registerKind(newKind))
+            setValidityDates(newKind === 'Contract' ? { from: '', to: '' } : defaultValidityDates())
+            setPage(1)
+          }
+          void navigate(base, { replace: true })
+        }}>{error}<button type="button" onClick={() => setAttempt(value => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>
           : <p role="status">{vi ? 'Đang tải thông tin chứng từ…' : 'Loading document details…'}</p>}
       </section>
     </SalesDocumentFrame> : documentRequested && (doc || editing) ? <SalesDocumentFrame modal={documentDialog} title={isNew ? `${vi ? 'Thêm' : 'New'} ${kindLabel(currentKind, vi).toLocaleLowerCase(locale)}` : `${kindLabel(currentKind, vi)} · ${doc?.number ?? ''}`} onClose={closeQuotation}><article className={`sales-document${documentDialog ? ' quotation-document' : ''}${currentKind === 'Contract' ? ' contract-document' : ''}${currentKind === 'Order' ? ' order-document' : ''}${currentKind === 'Delivery' ? ' delivery-document' : ''}${currentKind === 'Issue' ? ' issue-document' : ''}${currentKind === 'Receipt' ? ' receipt-document' : ''}${isCash(currentKind) ? ' payment-document' : ''}${editing ? ' is-editing' : ''}`}>
@@ -660,8 +672,8 @@ export default function SalesPage() {
           {isCash(currentKind) && <>{field(vi ? 'Số tiền' : 'Amount', 'paidAmount', 'number', 'short')}<label data-field-size="short"><span>{vi ? 'Ngày chuyển / nhận tiền' : 'Transfer / receipt date'}</span><LocalizedDateInput id="cash-payment-date" value={input.paymentDate ?? ''} dayFirst onChange={value => update('paymentDate', value || null)} /></label></>}
         </> : doc?.kind === 'Order' ? <OrderSummary doc={doc} base={base} vi={vi} /> : doc && <>
           <div><span>{vi ? 'Bên mua' : 'Buyer'}</span><strong>{doc.buyerName}</strong></div><div><span>{vi ? 'Bên bán' : 'Seller'}</span><strong>{doc.sellerName}</strong></div>
-          {doc.paymentDate && <div><span>{vi ? 'Ngày chuyển / nhận tiền' : 'Transfer / receipt date'}</span><strong>{new Date(`${doc.paymentDate}T00:00:00`).toLocaleDateString(locale)}</strong></div>}{doc.goodsReceivedOn && <div><span>{vi ? 'Đã nhận hàng ngày' : 'Goods received on'}</span><strong>{new Date(`${doc.goodsReceivedOn}T00:00:00`).toLocaleDateString(locale)}</strong></div>}{doc.paymentSource === 'UserRecorded' && <div><span>{vi ? 'Nguồn thanh toán' : 'Payment source'}</span><strong>{vi ? 'Người dùng ghi nhận · Xác nhận thủ công' : 'User recorded · Manual confirmation'}</strong></div>}
-          <div><span>{vi ? 'Ngày lập' : 'Created'}</span><strong>{new Date(doc.createdAt).toLocaleString(locale)}</strong></div><div><span>{vi ? 'Trạng thái' : 'Status'}</span><strong>{doc.kind === 'Payment' ? paymentStatusLabel(doc.state, vi, doc.events.some(event => event.action === 'Create' && event.actorId !== doc.buyerId)) : orderStatusLabel(doc, vi) ?? stateLabel(doc.state, vi)}{doc.workflowStatus !== 'OnHold' && doc.holds.some(h => h.active) ? (vi ? ' · Đang treo' : ' · On hold') : ''}</strong></div>
+          {doc.paymentDate && <div><span>{vi ? 'Ngày chuyển / nhận tiền' : 'Transfer / receipt date'}</span><strong>{new Date(`${doc.paymentDate}T00:00:00`).toLocaleDateString(locale)}</strong></div>}{doc.goodsReceivedOn && <div><span>{vi ? 'Đã nhận hàng ngày' : 'Goods received on'}</span><strong>{new Date(`${doc.goodsReceivedOn}T00:00:00`).toLocaleDateString(locale)}</strong></div>}{doc.paymentSource === 'SePayBankHub' && <div><span>{vi ? 'Nguồn thanh toán' : 'Payment source'}</span><strong>{vi ? 'Ngân hàng xác nhận tự động · SePay Bank Hub' : 'Automatically confirmed by bank · SePay Bank Hub'}</strong></div>}{doc.paymentSource === 'UserRecorded' && <div><span>{vi ? 'Nguồn thanh toán' : 'Payment source'}</span><strong>{vi ? 'Người dùng ghi nhận · Xác nhận thủ công' : 'User recorded · Manual confirmation'}</strong></div>}
+          <div><span>{vi ? 'Ngày lập' : 'Created'}</span><strong>{new Date(doc.createdAt).toLocaleString(locale)}</strong></div><div><span>{vi ? 'Trạng thái' : 'Status'}</span><strong>{doc.kind === 'Payment' ? paymentStatusLabel(doc.state, vi, doc.events.some(event => event.action === 'Create' && event.actorId !== doc.buyerId)) : contractExpired(doc) ? (vi ? 'Hết hiệu lực' : 'Expired') : orderStatusLabel(doc, vi) ?? stateLabel(doc.state, vi)}{doc.workflowStatus !== 'OnHold' && doc.holds.some(h => h.active) ? (vi ? ' · Đang treo' : ' · On hold') : ''}</strong></div>
           {currentKind === 'Contract' && <>
             <div><span>{vi ? 'Số hợp đồng VYGO' : 'VYGO contract number'}</span><strong>{doc.number}</strong></div>
             <div><span>{vi ? 'Diễn giải hợp đồng' : 'Contract description'}</span><strong>{doc.notes || ''}</strong></div>
@@ -709,7 +721,7 @@ export default function SalesPage() {
 
         {tab === 'history' && <SalesHistory doc={doc} team={team} vi={vi} />}
         {tab === 'commission' && doc?.kind === 'Order' && doc.organizationId === user?.id && !editing && <CommissionPanel orderId={doc.id} orderNumber={doc.number} sellerId={doc.organizationId} vi={vi} completionRequired={doc.workflowStatus?.startsWith('AwaitingCommission')} autoPay={autoPayCommission} onAutoPayHandled={() => setAutoPayCommission(false)} onOrderChanged={() => { void salesApi.get(doc.id).then(setDoc).catch(reason => setError(salesError(reason, vi))) }} />}
-        {tab === 'payment' && ['Quotation', 'Contract', 'Order'].includes(currentKind) && <div className="sales-tab-content">{!editing && doc?.kind === 'Order' ? <><OrderPaymentOverview key={`payment-${doc.id}`} doc={doc} vi={vi} /><OrderPaymentSchedule key={`schedule-${doc.id}-${doc.version}`} doc={doc} base={base} vi={vi} /><section className="order-payment-terms"><h4>{vi ? 'Điều kiện lịch thanh toán' : 'Payment schedule terms'}</h4><PaymentScheduleEditor value={input?.paymentScheduleTerms ?? doc?.paymentScheduleTerms} onChange={value => setInput(current => current ? { ...current, paymentScheduleTerms: value, paymentTerms: paymentScheduleDescription(value, vi) } : current)} currency={input?.currency ?? doc?.currency ?? 'VND'} total={quotationAmounts?.total ?? doc?.total} vi={vi} readOnly={!editing || !!lockedPrice} showTemplates={false} /></section></> : <PaymentScheduleEditor value={input?.paymentScheduleTerms ?? doc?.paymentScheduleTerms} onChange={value => setInput(current => current ? { ...current, paymentScheduleTerms: value, paymentTerms: paymentScheduleDescription(value, vi) } : current)} currency={input?.currency ?? doc?.currency ?? 'VND'} total={quotationAmounts?.total ?? doc?.total} vi={vi} readOnly={!editing || !!lockedPrice} showTemplates={false} />}</div>}
+        {tab === 'payment' && ['Quotation', 'Contract', 'Order'].includes(currentKind) && <div className="sales-tab-content">{!editing && doc?.kind === 'Order' ? <><OrderPaymentOverview key={`payment-${doc.id}`} doc={doc} vi={vi} /><OrderPaymentSchedule key={`schedule-${doc.id}`} doc={doc} base={base} vi={vi} /><section className="order-payment-terms"><h4>{vi ? 'Điều kiện lịch thanh toán' : 'Payment schedule terms'}</h4><PaymentScheduleEditor value={input?.paymentScheduleTerms ?? doc?.paymentScheduleTerms} onChange={value => setInput(current => current ? { ...current, paymentScheduleTerms: value, paymentTerms: paymentScheduleDescription(value, vi) } : current)} currency={input?.currency ?? doc?.currency ?? 'VND'} total={quotationAmounts?.total ?? doc?.total} vi={vi} readOnly={!editing || !!lockedPrice} showTemplates={false} /></section></> : <PaymentScheduleEditor value={input?.paymentScheduleTerms ?? doc?.paymentScheduleTerms} onChange={value => setInput(current => current ? { ...current, paymentScheduleTerms: value, paymentTerms: paymentScheduleDescription(value, vi) } : current)} currency={input?.currency ?? doc?.currency ?? 'VND'} total={quotationAmounts?.total ?? doc?.total} vi={vi} readOnly={!editing || !!lockedPrice} showTemplates={false} />}</div>}
         {tab === 'flow' && doc && doc.kind !== 'Order' && !editing && <SalesFlowPanel key={`${doc.id}-${doc.version}-${locale}`} doc={doc} base={base} vi={vi} onChange={setDoc} />}
         {tab === 'process' && doc?.kind === 'Order' && !editing && <>
           <div className="sales-tab-content"><OrderChangesPanel key={`change-${doc.id}-${doc.version}`} doc={doc} vi={vi} onChange={setDoc} /></div>

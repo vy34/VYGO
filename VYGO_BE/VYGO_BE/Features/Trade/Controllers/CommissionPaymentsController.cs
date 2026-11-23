@@ -22,6 +22,8 @@ public sealed class CommissionPaymentsController(IMarketplaceService marketplace
     public Task<IActionResult> SaveBank(string currency, CommissionBankRequest r, CancellationToken ct) => Run(() => marketplace.SaveCommissionBankAsync(Actor, currency, r, ct));
     [HttpGet]
     public Task<IActionResult> List([FromQuery] Guid? orderId, [FromQuery] Guid? sellerId, CancellationToken ct) => Run(() => marketplace.CommissionPaymentsAsync(Actor, orderId, sellerId, User.IsInRole(UserRoles.Admin), ct));
+    [HttpGet("orders")]
+    public Task<IActionResult> Orders([FromQuery] CommissionOrderFilter filters, CancellationToken ct) => Run(() => marketplace.CommissionOrdersAsync(Actor, filters, User.IsInRole(UserRoles.Admin), ct));
     [HttpGet("pending"), Authorize(Roles = UserRoles.Admin)]
     public Task<IActionResult> Pending(CancellationToken ct) => Run(() => marketplace.PendingCommissionPaymentsAsync(Actor, ct));
     [HttpPost("orders/{order:guid}"), Authorize(Roles = UserRoles.Seller), Consumes("multipart/form-data"), RequestSizeLimit(50_100_000), RequestFormLimits(MultipartBodyLengthLimit = 50_100_000)]

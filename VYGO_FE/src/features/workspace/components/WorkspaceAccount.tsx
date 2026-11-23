@@ -1,15 +1,20 @@
-import { Link } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import MemberPanel from '../../trade/components/MemberPanel'
-import AccountSecurity from '../../auth/components/AccountSecurity'
 import ProductEmailRecipient from '../../catalog/components/ProductEmailRecipient'
+import ReceivingBankAccounts from '../../banking/components/ReceivingBankAccounts'
 
-export default function WorkspaceAccount({ showSecurity = true }: { showSecurity?: boolean }) {
+export default function WorkspaceAccount({ showBanking = false }: { showBanking?: boolean }) {
   const { user } = useAuth()
   const { locale, t } = useLocale()
   const vi = locale === 'vi'
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (showBanking && hash === '#banking') document.getElementById('banking')?.scrollIntoView({ block: 'start' })
+  }, [showBanking, hash])
   const details = [
     [t.displayName, user?.displayName],
     [t.accountEmail, user?.email],
@@ -24,7 +29,6 @@ export default function WorkspaceAccount({ showSecurity = true }: { showSecurity
         <p>{vi ? 'Thông tin đăng nhập và quyền lợi tài khoản.' : 'Your account information and membership benefits.'}</p>
       </div>
     </header>
-    {showSecurity && <AccountSecurity />}
     <div className="ss-account-grid">
       <section className="ss-account-card ss-account-details" aria-label={vi ? 'Thông tin tài khoản' : 'Account details'}>
         <dl>{details.map(([label, value], index) => <div key={label} data-field-size={index === 1 || index === 3 ? 'standard' : 'text'}>
@@ -52,6 +56,7 @@ export default function WorkspaceAccount({ showSecurity = true }: { showSecurity
           </Link>
         </div>
       </section>
+      {showBanking && <ReceivingBankAccounts />}
     </div>
   </div>
 }

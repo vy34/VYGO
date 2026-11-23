@@ -80,16 +80,15 @@ export default function AdminOverviewDashboard() {
     const before = new Date(); before.setHours(0, 0, 0, 0); before.setDate(before.getDate() + 1)
     const from = new Date(before); from.setDate(from.getDate() - 30)
     void Promise.allSettled([
-      loadOrders(controller.signal),
-      getJson<VerificationCase[]>('/api/v1/onboarding/admin/verification', controller.signal),
-      getJson<RevenueSnapshot>(`/api/v1/admin/marketplace/revenue?${new URLSearchParams({ from: from.toISOString(), before: before.toISOString() })}`, controller.signal),
-      commissionPaymentsApi.pending(controller.signal),
+      loadOrders(controller.signal).then(value => { if (!controller.signal.aborted) setOrders(value) }),
+      getJson<VerificationCase[]>('/api/v1/onboarding/admin/verification', controller.signal)
+        .then(value => { if (!controller.signal.aborted) setCases(value) }),
+      getJson<RevenueSnapshot>(`/api/v1/admin/marketplace/revenue?${new URLSearchParams({ from: from.toISOString(), before: before.toISOString() })}`, controller.signal)
+        .then(value => { if (!controller.signal.aborted) setRevenue(value) }),
+      commissionPaymentsApi.pending(controller.signal)
+        .then(value => { if (!controller.signal.aborted) setPendingCommission(value.pendingCount) }),
     ]).then(([orderResult, caseResult, revenueResult, commissionResult]) => {
       if (controller.signal.aborted) return
-      if (orderResult.status === 'fulfilled') setOrders(orderResult.value)
-      if (caseResult.status === 'fulfilled') setCases(caseResult.value)
-      if (revenueResult.status === 'fulfilled') setRevenue(revenueResult.value)
-      if (commissionResult.status === 'fulfilled') setPendingCommission(commissionResult.value.pendingCount)
       setFailed(orderResult.status === 'rejected' || caseResult.status === 'rejected' || revenueResult.status === 'rejected' || commissionResult.status === 'rejected')
       setUpdated(new Date()); setLoading(false)
     })

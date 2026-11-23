@@ -11,8 +11,6 @@ export default function StartupScreen() {
     const previousOverflow = document.documentElement.style.overflow
     root.inert = true
     document.documentElement.style.overflow = 'hidden'
-    let minimumElapsed = false
-    let pageLoaded = document.readyState === 'complete'
     let leaving = false
     let removalTimer: number | undefined
 
@@ -24,23 +22,13 @@ export default function StartupScreen() {
       document.documentElement.style.overflow = previousOverflow
       removalTimer = window.setTimeout(() => overlay.remove(), reducedMotion ? 100 : 450)
     }
-    const onLoad = () => {
-      pageLoaded = true
-      if (minimumElapsed) dismiss()
-    }
-    const minimumTimer = window.setTimeout(() => {
-      minimumElapsed = true
-      if (pageLoaded) dismiss()
-    }, reducedMotion ? 100 : 1750)
-    // Slow media or external resources must never leave the app blocked.
-    const maximumTimer = window.setTimeout(dismiss, reducedMotion ? 500 : 4500)
-    window.addEventListener('load', onLoad, { once: true })
+    // React has committed the page or its loading state. Reveal it on the next
+    // frame instead of holding it behind a timer or waiting for unrelated media.
+    const frame = window.requestAnimationFrame(dismiss)
 
     return () => {
-      window.clearTimeout(minimumTimer)
-      window.clearTimeout(maximumTimer)
+      window.cancelAnimationFrame(frame)
       window.clearTimeout(removalTimer)
-      window.removeEventListener('load', onLoad)
       document.documentElement.style.overflow = previousOverflow
       root.inert = false
     }

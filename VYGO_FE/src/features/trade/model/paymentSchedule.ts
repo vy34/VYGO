@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import type { PaymentScheduleLine, PaymentScheduleTerms } from '../api/salesApi'
 
 export const paymentScheduleChoices = (vi: boolean) => [
@@ -20,7 +21,7 @@ export const paymentTriggerLabel = (trigger: string, vi: boolean) => ({
 
 export function paymentScheduleTemplate(template: string, vi: boolean): PaymentScheduleTerms {
   const line = (label: string, amountType: PaymentScheduleLine['amountType'], value: number, trigger: PaymentScheduleLine['trigger'], days: number, requiredBeforeDelivery = false): PaymentScheduleLine =>
-    ({ id: crypto.randomUUID(), label, amountType, value, trigger, days, dueOn: null, requiredBeforeDelivery })
+    ({ id: randomUuid(), label, amountType, value, trigger, days, dueOn: null, requiredBeforeDelivery })
   const balance = vi ? 'Phần còn lại' : 'Balance'
   const lines = template === 'advance' ? [line(vi ? 'Trả trước toàn bộ' : 'Full advance', 'Balance', 0, 'OrderConfirmed', 3, true)]
     : template === 'receipt' ? [line(vi ? 'Thanh toán khi nhận hàng' : 'Payment on receipt', 'Balance', 0, 'EachReceipt', 0)]

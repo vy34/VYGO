@@ -7,8 +7,6 @@
   --vygo-trade-selected: var(--vygo-tint);
   width: 100%;
 }
-.commission-workspace > .sales-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 0; padding: 4px 72px 22px 0; border: 0; border-radius: 0; background: transparent; }
-.commission-workspace > .sales-heading h1 { margin: 0; font-family: var(--vygo-page-title-font); font-size: var(--vygo-page-title-size); line-height: var(--vygo-page-title-leading); letter-spacing: var(--vygo-page-title-tracking); }
 .commission-workspace > .commission-toolbar { justify-content: flex-start; gap: 4px; margin-bottom: 16px; padding: 4px 8px; border: 1px solid var(--sales-border); border-radius: 5px; background: var(--list-soft); }
 .commission-workspace :is(button, .commission-toolbar a) { font-size: 13px; border-radius: 8px; }
 .commission-workspace button[data-tone='primary'] { color: var(--vygo-paper); border-color: var(--vygo-brand); background: var(--vygo-brand); }
@@ -28,8 +26,17 @@
 .commission-workspace .commission-bank-settings { max-width: 760px; }
 .commission-workspace .commission-bank-settings label { margin-block: 8px; }
 .commission-workspace .commission-bank-form button[type='submit'] { display: flex; margin: 14px 0 0 auto; }
-.commission-workspace .commission-menu { margin-bottom: 12px; border-bottom: 1px solid var(--sales-border); }
-.commission-workspace .commission-menu > button { font-family: var(--vygo-font-sans); font-size: var(--vygo-text-md); border-radius: 0; }
+.commission-workspace > .commission-payments-panel { margin-top: 0; }
+.commission-ledger-panel { min-width: 0; }
+.sales-page .commission-ledger-grid table { min-width: 1240px; table-layout: fixed; }
+.commission-ledger-grid :is(th, td) { overflow-wrap: anywhere; }
+.commission-ledger-grid :is(th, td):first-child:not([colspan]) { padding-inline: 8px; text-align: center; }
+.commission-ledger-grid .sales-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.commission-ledger-state { display: inline-block; padding: 3px 8px; border-radius: 5px; background: var(--vygo-yellow-soft); color: var(--vygo-yellow-ink); font-size: var(--vygo-text-sm); }
+.commission-ledger-state:is([data-state='Pending'], [data-state='Settled']) { background: var(--vygo-form-heading); color: var(--vygo-brand); }
+.commission-ledger-history { padding: 0 20px; }
+.sales-page.sales-action-dialog:has(> .commission-ledger-history) { width: min(1000px, calc(100vw - 32px)); }
+.commission-payment-help { margin: 12px 0 0; color: var(--vygo-muted); font-size: var(--vygo-text-sm); line-height: 1.7; }
 .commission-workspace .commission-select-hint { padding: 20px; border: 1px dashed var(--sales-border); border-radius: 5px; color: var(--vygo-muted); font-size: 13px; }
 .commission-policy-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .commission-rate { color: var(--vygo-brand); font-family: var(--vygo-font-serif); font-size: 30px; line-height: 1.3; }
@@ -81,7 +88,7 @@
 .sales-action-dialog .statement-create-form .sales-action-footer { padding: 12px 24px; }
 .sales-action-dialog .statement-create-form .sales-action-footer > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 100px; }
 .statement-overdue { padding: 2px 6px; border-radius: 4px; color: var(--vygo-error); background: var(--vygo-error-soft); font-size: 11px; }
-.commission-statements-grid table { min-width: 1064px; table-layout: fixed; }
+.sales-page .commission-statements-grid table { min-width: 1064px; table-layout: fixed; }
 .list-page .commission-statements-grid tbody td { padding-block: 8px; }
 .commission-statements-grid :is(th, td):first-child:not([colspan]) { text-align: center; padding-inline: 8px; }
 .commission-statements-grid td input[type='radio'] { width: 17px; min-width: 17px; accent-color: var(--vygo-brand); }

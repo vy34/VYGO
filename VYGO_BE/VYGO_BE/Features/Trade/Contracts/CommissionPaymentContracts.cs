@@ -1,6 +1,18 @@
 using System.ComponentModel.DataAnnotations;
 namespace VYGO.Api.Features.Trade.Contracts;
 
+public sealed class CommissionOrderFilter
+{
+    public string? Number { get; init; }
+    public string? Buyer { get; init; }
+    public string? Currency { get; init; }
+    public string? State { get; init; }
+    public int Page { get; init; } = 1;
+}
+public sealed record CommissionOrderRow(Guid OrderId, string OrderNumber, string BuyerName, string Currency,
+    DateTimeOffset CompletedAt, decimal? Charge, decimal Paid, decimal? Outstanding, string State);
+public sealed record CommissionOrderPage(IReadOnlyList<CommissionOrderRow> Items, int Page, int TotalPages, int TotalCount);
+
 public sealed record CommissionBankResponse(string Currency, string BankName, string AccountNumber, string AccountHolder, string Version);
 public sealed class CommissionBankRequest
 {

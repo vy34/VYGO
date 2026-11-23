@@ -153,6 +153,7 @@ app.Use(async (context, next) =>
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<SupplierChatHub>("/api/v1/chat/hub", options => options.CloseOnAuthenticationExpiration = true);
+app.MapHub<VYGO.Api.Features.Banking.Realtime.BankPaymentsHub>("/api/v1/banking/hub", options => options.CloseOnAuthenticationExpiration = true);
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {   
     Predicate = _ => false,

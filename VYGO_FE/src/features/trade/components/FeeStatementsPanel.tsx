@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
@@ -24,14 +25,14 @@ export default function FeeStatementsPanel({ seller, admin, vi, refreshKey = 0 }
   const selectedStatement = rows.find(row => row.id === selectedId)
   const money = (amount: number, currency: string) => new Intl.NumberFormat(vi ? 'vi' : 'en', { style: 'currency', currency }).format(amount)
   const today = new Date().toISOString().slice(0, 10); const [from, setFrom] = useState(today.slice(0, 8) + '01'); const [to, setTo] = useState(today); const [due, setDue] = useState(today); const [currency, setCurrency] = useState('VND')
-  const command = useRef({ value: '', key: crypto.randomUUID() }); const path = '/api/v1/marketplace/operations/statements'
+  const command = useRef({ value: '', key: randomUuid() }); const path = '/api/v1/marketplace/operations/statements'
   useEffect(() => { const c = new AbortController(); setLoading(true); void request<Statement[]>(`${path}/${seller}`, { signal: c.signal }).then(value => { if (!c.signal.aborted) { setRows(value); setError('') } }).catch(e => { if (!c.signal.aborted) setError(salesError(e, vi)) }).finally(() => { if (!c.signal.aborted) setLoading(false) }); return () => c.abort() }, [seller, retry, vi, refreshKey])
   const validPeriod = !!from && !!to && !!due && from <= to && to <= today && due >= to
   async function create() {
     if (busy || !validPeriod) return
     setCreateError('')
     const body = { sellerId: seller, currency, periodFrom: from, periodTo: to, dueOn: due }; const value = JSON.stringify(body)
-    if (command.current.value !== value) command.current = { value, key: crypto.randomUUID() }
+    if (command.current.value !== value) command.current = { value, key: randomUuid() }
     setBusy(true); try { await request(path, { method: 'POST', body: { ...body, requestKey: command.current.key } }); setCreateOpen(false); setRetry(x => x + 1) } catch (e) { setCreateError(salesError(e, vi)) } finally { setBusy(false) }
   }
   const displayDate = (value: string) => vi ? value.split('-').reverse().join('/') : value

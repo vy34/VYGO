@@ -64,7 +64,7 @@ export default function PaymentAttention({ workspace, compact = false }: { works
       </button>)}</div>
       <div className="payment-attention-details">
       <h3>{labels[active]} ({filtered.length})</h3>
-      {active === 'Pending' && <p className="payment-attention-help">{buyer ? (vi ? 'Khoản đã khai báo được tách riêng; hãy theo dõi xác nhận của người bán.' : 'Declared amounts are listed separately; follow the seller’s confirmation.') : (vi ? 'Mở đơn để kiểm tra chứng từ và xác nhận số tiền thực nhận.' : 'Open the order to review evidence and confirm the amount received.')}</p>}
+      {active === 'Pending' && buyer && <p className="payment-attention-help">{vi ? 'Khoản đã khai báo được tách riêng; hãy theo dõi xác nhận của người bán.' : 'Declared amounts are listed separately; follow the seller’s confirmation.'}</p>}
       {filtered.length === 0 ? <p className="payment-attention-empty">{vi ? 'Không có khoản thanh toán trong nhóm này.' : 'No payments in this group.'}</p> : <ul>{filtered.map(row => <li key={`${row.orderId}:${row.installmentKey}:${row.status}`}>
         <Link to={`/${workspace}/sales/${row.orderId}`}><span><strong>{row.orderNumber}</strong><span>{row.partnerName} · {row.label}</span></span>
           <span className="payment-attention-amount"><strong>{money(row.amount, row.currency)}</strong><span>{row.status === 'Overdue' ? `${vi ? 'Quá hạn' : 'Overdue'} ${row.overdueDays} ${vi ? 'ngày' : 'days'} · ` : ''}{row.dueOn ? `${vi ? 'Hạn' : 'Due'}: ${new Date(`${row.dueOn}T00:00:00`).toLocaleDateString(locale)}` : (vi ? 'Chưa xác định hạn' : 'Due date not set')}</span><small>{active === 'Pending' && !buyer ? (vi ? 'Kiểm tra và xác nhận' : 'Review and confirm') : (vi ? 'Mở đơn hàng' : 'Open order')} →</small></span></Link>

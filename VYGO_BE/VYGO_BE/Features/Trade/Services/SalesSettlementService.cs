@@ -13,6 +13,12 @@ public sealed partial class SalesService
     {
         if (d.Kind is "Receipt" or "Inspection" or "Delivery" or "Return") return;
         if (d.Kind == "Payment" && (string.IsNullOrWhiteSpace(d.ExternalReference) || string.IsNullOrWhiteSpace(d.Issuer))) return;
+        if (d.Kind is "Payment" or "Advance") {
+            var referenceId = d.ExternalReference;
+            Need(!await (from t in db.Set<VYGO.Api.Features.Banking.Models.BankTransaction>()
+                join r in db.Set<VYGO.Api.Features.Banking.Models.BankPaymentRequest>() on t.PaymentRequestId equals r.Id
+                where r.SellerId == d.OrganizationId && t.TransactionId == referenceId && t.AllocatedAmount > 0 select t.Id).AnyAsync(ct), "BANK_TRANSACTION_ALREADY_ALLOCATED");
+        }
         var cashIn = d.Kind is "Payment" or "Advance"; var issuer = d.Issuer.ToUpperInvariant(); var reference = d.ExternalReference.ToUpperInvariant();
         Need(!await db.Set<SalesDocument>().AnyAsync(x => x.Id != d.Id && x.OrganizationId == d.OrganizationId &&
             (cashIn ? x.Kind == "Payment" || x.Kind == "Advance" : x.Kind == d.Kind) &&

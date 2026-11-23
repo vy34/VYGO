@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -46,7 +47,7 @@ export default function QuotationChat({ doc, vi, onChange }: { doc: SalesDoc; vi
     if (!message || message.length > 3000 || sending || !canChat) return
     setSending(true); setError('')
     try {
-      if (command.current?.text !== message) command.current = { text: message, key: crypto.randomUUID(), document: await salesApi.get(doc.id) }
+      if (command.current?.text !== message) command.current = { text: message, key: randomUuid(), document: await salesApi.get(doc.id) }
       // Retain the exact request after a lost response so retries cannot duplicate a message.
       const value = await salesApi.act(command.current.document, 'Message', message, command.current.key)
       onChange(value); setText(''); command.current = null

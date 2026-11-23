@@ -16,7 +16,8 @@ export default function OrderGuidancePanel({ doc, base, vi, busy, onChoose, onVi
       <span><strong>{responsibleLabel(task.responsibleParty, vi)}</strong> · {orderTaskLabel(task, doc.currency, vi)}</span>
       {task.documentId !== doc.id ? <Link to={task.action?.startsWith('Create:') && task.canAct ? `${base}?source=${task.documentId}&kind=${task.action.slice(7)}` : `${base}/${task.documentId}`}>{task.action?.startsWith('Create:') && task.canAct ? (vi ? 'Thực hiện' : 'Take action') : task.documentNumber}</Link>
         : task.canAct && task.action && <button type="button" disabled={busy} onClick={() => {
-          if (task.action === 'ViewCommission') onView('commission')
+          if (task.action === 'Create:Payment') onView('payment')
+          else if (task.action === 'ViewCommission') onView('commission')
           else if (task.action === 'ViewProgress' || task.action === 'ViewCase') onView(doc.kind === 'Order' ? 'delivery' : 'flow')
           else if (task.action) onChoose(task.action)
         }}>{task.action.startsWith('View') ? (vi ? 'Xem chi tiết' : 'View details') : (vi ? 'Thực hiện' : 'Take action')}</button>}

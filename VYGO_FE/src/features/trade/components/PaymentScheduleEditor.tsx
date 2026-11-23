@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import { useId } from 'react'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
 import type { PaymentScheduleLine, PaymentScheduleTerms } from '../api/salesApi'
@@ -25,7 +26,6 @@ export default function PaymentScheduleEditor({ value, onChange, currency, total
         <option value="Asia/Ho_Chi_Minh">{vi ? 'Việt Nam (UTC+7)' : 'Vietnam (UTC+7)'}</option><option value="UTC">UTC</option>
         {!['Asia/Ho_Chi_Minh', 'UTC'].includes(value.timeZoneId) && <option value={value.timeZoneId}>{value.timeZoneId}</option>}
       </select></label>
-      <p className="payment-schedule-help">{vi ? 'Tính theo ngày lịch, hết hạn vào cuối ngày theo múi giờ đã chọn. Tiền trả trước/cọc trong lịch này được trừ vào tiền hàng. Ngày ở mẫu có thể điều chỉnh trước khi gửi.' : 'Calendar days, due at the end of the selected timezone’s day. Advances in this schedule count toward the order. Adjust template dates before sending.'}</p>
       <div className="payment-schedule-lines" role="region" aria-label={vi ? 'Các đợt thanh toán' : 'Payment installments'} tabIndex={0}>
       {value.lines.map((line, index) => <fieldset key={line.id} className="payment-schedule-line">
         <legend>{vi ? 'Đợt' : 'Installment'} {index + 1}</legend>
@@ -39,7 +39,7 @@ export default function PaymentScheduleEditor({ value, onChange, currency, total
         <label className="payment-schedule-trigger" data-field-size="standard"><span>{vi ? 'Mốc tính hạn' : 'Due trigger'}</span><select disabled={readOnly} value={line.trigger} onChange={event => update(index, { trigger: event.target.value as PaymentScheduleLine['trigger'], dueOn: null, days: 0, requiredBeforeDelivery: false })}>
           {['OrderConfirmed', 'FullReceipt', 'EachReceipt', 'FixedDate'].map(trigger => <option key={trigger} value={trigger}>{paymentTriggerLabel(trigger, vi)}</option>)}
         </select></label>
-        <fieldset disabled={readOnly} className="payment-schedule-due">{line.trigger === 'FixedDate' ? <label data-field-size="short" htmlFor={`${id}-${line.id}-due-on`}><span>{vi ? 'Ngày đến hạn' : 'Due date'}</span><LocalizedDateInput id={`${id}-${line.id}-due-on`} required dayFirst value={line.dueOn ?? ''} onChange={date => update(index, { dueOn: date || null })} /></label>
+        <fieldset disabled={readOnly} className="payment-schedule-timing">{line.trigger === 'FixedDate' ? <label data-field-size="short" htmlFor={`${id}-${line.id}-due-on`}><span>{vi ? 'Ngày đến hạn' : 'Due date'}</span><LocalizedDateInput id={`${id}-${line.id}-due-on`} required dayFirst value={line.dueOn ?? ''} onChange={date => update(index, { dueOn: date || null })} /></label>
           : <label data-field-size="short"><span>{vi ? 'Sau số ngày' : 'Days after'}</span><input required type="number" min={0} max={3650} step={1} value={line.days} onChange={event => update(index, { days: Number(event.target.value) })} /></label>}</fieldset>
         </div>
         <div className="payment-schedule-line-footer">
@@ -48,7 +48,7 @@ export default function PaymentScheduleEditor({ value, onChange, currency, total
         {!readOnly && index < value.lines.length - 1 && <button type="button" aria-label={`${vi ? 'Xóa đợt' : 'Remove installment'} ${index + 1}`} onClick={() => onChange({ ...value, lines: value.lines.filter((_, i) => i !== index) })}>{vi ? 'Xóa đợt' : 'Remove installment'}</button>}
       </div></fieldset>)}
       </div>
-      {!readOnly && value.lines.length < 12 && <button type="button" aria-describedby={`${id}-balance`} onClick={() => onChange({ ...value, lines: [...value.lines.slice(0, -1), { id: crypto.randomUUID(), label: vi ? 'Đợt thanh toán' : 'Installment', amountType: 'Percentage', value: 10, trigger: 'OrderConfirmed', days: 7, dueOn: null, requiredBeforeDelivery: false }, value.lines[value.lines.length - 1]] })}>{vi ? 'Thêm đợt' : 'Add installment'}</button>}
+      {!readOnly && value.lines.length < 12 && <button type="button" aria-describedby={`${id}-balance`} onClick={() => onChange({ ...value, lines: [...value.lines.slice(0, -1), { id: randomUuid(), label: vi ? 'Đợt thanh toán' : 'Installment', amountType: 'Percentage', value: 10, trigger: 'OrderConfirmed', days: 7, dueOn: null, requiredBeforeDelivery: false }, value.lines[value.lines.length - 1]] })}>{vi ? 'Thêm đợt' : 'Add installment'}</button>}
       <p id={`${id}-balance`} className="payment-schedule-help">{vi ? 'Đợt cuối nhận phần còn lại và chênh lệch làm tròn. Đổi lịch sau chốt đơn cần bên còn lại chấp thuận.' : 'The last installment receives the balance and rounding remainder. Changes after order acceptance require counterparty approval.'}</p>
       {total != null && assigned > total && <p role="alert">{vi ? 'Tổng các đợt vượt giá trị đơn.' : 'Installments exceed the order amount.'}</p>}
     </>}

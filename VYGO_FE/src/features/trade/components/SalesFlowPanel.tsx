@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import OrderFulfillment from './OrderFulfillment'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
@@ -11,7 +12,7 @@ export function SalesFlowPanel({ doc, base, vi, onChange }: { doc: SalesDoc; bas
   const [command, setCommand] = useState<{ action: string; caseId?: string } | null>(null); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false)
   const [priceReduction, setPriceReduction] = useState(0)
   const [acceptRejectedGoods, setAcceptRejectedGoods] = useState(false)
-  const request = useRef({ payload: '', key: crypto.randomUUID() })
+  const request = useRef({ payload: '', key: randomUuid() })
   useEffect(() => {
     const c = new AbortController(); setFlow(null); setError('')
     void salesApi.flow(doc.id, c.signal).then(value => { if (!c.signal.aborted) { setFlow(value); setError('') } }).catch(e => { if (!c.signal.aborted) setError(salesError(e, vi)) })
@@ -36,7 +37,7 @@ export function SalesFlowPanel({ doc, base, vi, onChange }: { doc: SalesDoc; bas
       {flow.canManageCases && flow.orderId === doc.id && !command && <button type="button" onClick={() => choose('Open')}>{vi ? 'Mở vụ việc / Khiếu nại' : 'Open a dispute'}</button>}
       {command && <div className="sales-action-box"><p>{vi ? 'Vụ việc giữ đơn ở trạng thái treo cho đến khi hai bên thống nhất phương án. Tải bằng chứng tại tab Tệp đính kèm của đơn hàng.' : 'A dispute holds the order until both parties accept a resolution. Add evidence in the order Attachments tab.'}</p>{command.action === 'Propose' && <><label data-field-size="short"><span>{vi ? 'Số tiền giảm (nếu có)' : 'Price reduction (optional)'}</span><input type="number" min={0} max={doc.money?.expected ?? doc.total} step={doc.currency === 'VND' ? 1 : 0.01} value={priceReduction} onChange={e => setPriceReduction(Number(e.target.value))} /></label><label className="sales-check"><input type="checkbox" checked={acceptRejectedGoods} onChange={e => setAcceptRejectedGoods(e.target.checked)} /><span>{vi ? 'Chấp nhận phần hàng không đạt đã ghi nhận, theo phương án này' : 'Accept recorded rejected goods under this resolution'}</span></label><p>{vi ? 'Giảm giá chỉ có hiệu lực khi đối tác chấp thuận. Nếu đã trả dư, khoản hoàn tiền được xử lý riêng.' : 'The reduction applies only after counterparty acceptance. Refund overpayments separately.'}</p></>}
       <label data-field-size="text"><span>{vi ? 'Nội dung / Phương án' : 'Reason / Resolution'}</span><textarea minLength={3} maxLength={3000} value={message} onChange={e => setMessage(e.target.value)} /></label><button type="button" disabled={busy || message.trim().length < 3} onClick={() => {
-        const payload = JSON.stringify({ id: doc.id, version: doc.version, ...command, message, priceReduction, acceptRejectedGoods }); if (request.current.payload !== payload) request.current = { payload, key: crypto.randomUUID() }
+        const payload = JSON.stringify({ id: doc.id, version: doc.version, ...command, message, priceReduction, acceptRejectedGoods }); if (request.current.payload !== payload) request.current = { payload, key: randomUuid() }
         setBusy(true); void salesApi.dispute(doc, command.action, message, request.current.key, command.caseId, command.action === 'Propose' ? { priceReduction, acceptRejectedGoods } : undefined).then(value => { onChange(value); setCommand(null); setRetry(x => x + 1) }).catch(e => setError(salesError(e, vi))).finally(() => setBusy(false))
       }}>{busy ? '…' : vi ? 'Xác nhận thao tác' : 'Confirm action'}</button><button type="button" disabled={busy} onClick={() => setCommand(null)}>{vi ? 'Hủy' : 'Cancel'}</button></div>}
     </>}

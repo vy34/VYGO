@@ -8,7 +8,8 @@ import { catalogApi } from '../api/catalogApi'
 import type { ProductPage } from '../api/catalogApi'
 import { SupplierAvatar, TrustBadge } from '../../suppliers/components/SupplierCard'
 import { suppliersApi, tagName } from '../../suppliers/api/suppliersApi'
-import type { Supplier, SupplierFilters } from '../../suppliers/api/suppliersApi'
+import type { Supplier } from '../../suppliers/api/suppliersApi'
+import { useSupplierFilters } from '../../suppliers/hooks/useSupplierFilters'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { ApiError } from '../../../shared/api/client'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -22,11 +23,11 @@ export default function ProductsPage() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState(params.get('q') ?? '')
-  const [filters, setFilters] = useState<SupplierFilters | null>(null)
   const [result, setResult] = useState<ProductPage | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [failure, setFailure] = useState<string>()
   const [attempt, setAttempt] = useState(0)
+  const { filters, error: filterError } = useSupplierFilters(attempt)
   const [filterOpen, setFilterOpen] = useState(false)
   const [sellerContext, setSellerContext] = useState<{ id: string; supplier: Supplier | null } | null>(null)
   const sellerId = params.get('sellerId') ?? ''
@@ -57,8 +58,8 @@ export default function ProductsPage() {
   useEffect(() => {
     const controller = new AbortController()
     setState('loading')
-    void Promise.all([catalogApi.list(requestQuery, controller.signal), suppliersApi.filters(controller.signal)])
-      .then(([products, metadata]) => { if (!controller.signal.aborted) { setResult(products); setFilters(metadata); setState('ready') } })
+    void catalogApi.list(requestQuery, controller.signal)
+      .then(products => { if (!controller.signal.aborted) { setResult(products); setState('ready') } })
       .catch(error => { if (!controller.signal.aborted) { setState('error'); setFailure(error instanceof ApiError ? error.code : undefined) } })
     return () => controller.abort()
   }, [requestQuery, attempt])
@@ -96,7 +97,7 @@ export default function ProductsPage() {
       <aside className="directory-sidebar"><header className="directory-introduction"><h1>{copy.title}</h1><p>{copy.intro}</p></header>
         {seller && <div className="catalog-seller-context"><SupplierAvatar supplier={seller} /><div><span>{copy.collection}</span><Link to={`/suppliers/${seller.id}`} title={seller.displayName}>{seller.displayName}</Link><p><OverviewIcon name="pin" size={13} />{seller.province}<TrustBadge level={seller.trustLevel} /></p></div></div>}
         {sellerId && <Link className="catalog-all-sources" to="/products">{copy.all}<OverviewIcon name="arrow" size={14} /></Link>}
-        <div className="catalog-filters supplier-filter-panel" aria-label={t.filters}>{filterFields()}</div>
+        <div className="catalog-filters supplier-filter-panel" aria-label={t.filters}>{filterFields()}{filterError && <div role="alert"><p>{catalogError(t)}</p><button className="catalog-secondary" type="button" onClick={() => setAttempt(a => a + 1)}>{t.retry}</button></div>}</div>
         {user?.roles.includes('Seller') && <div className="catalog-manage-link"><Link to="/seller/products"><OverviewIcon name="box" size={16} />{t.manage}</Link></div>}
       </aside>
       <section className="directory-results catalog-results" aria-label={t.nav}>

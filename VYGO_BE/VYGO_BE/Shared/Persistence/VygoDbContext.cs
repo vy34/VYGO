@@ -44,6 +44,7 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
         builder.ConfigureProductDigests();
         builder.ConfigureTrade();
         builder.ConfigureSales();
+        VYGO.Api.Features.Banking.Persistence.BankingConfiguration.ConfigureBanking(builder);
         builder.ConfigureEInvoices();
         builder.ConfigureSupplierChat();
         builder.Entity<VYGO.Api.Features.Workspace.Models.BusinessModerationEvent>(e =>

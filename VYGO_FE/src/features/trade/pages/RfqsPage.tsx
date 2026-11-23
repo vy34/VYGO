@@ -1,3 +1,4 @@
+import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
@@ -35,7 +36,7 @@ import '../styles/rfq-form.css'
 
 type Row = RfqItem & { lineKey: string }
 type FormState = Omit<RfqDraft, 'requestKey' | 'expectedVersion' | 'items'> & { items: Row[] }
-const row = (item?: RfqItem): Row => ({ name: '', quantity: 1, unit: 'kg', specifications: '', ...item, lineKey: crypto.randomUUID() })
+const row = (item?: RfqItem): Row => ({ name: '', quantity: 1, unit: 'kg', specifications: '', ...item, lineKey: randomUuid() })
 const number = (d: Rfq) => d.number || `RFQ-${d.id}`
 const localInput = (value?: string | null) => { if (!value) return ''; const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
 const paths = (seller: boolean, samples = false) => `/${seller ? 'seller' : 'buyer'}/${samples && !seller ? 'samples' : 'requests'}`
@@ -46,7 +47,7 @@ function Field({ title, size = 'standard', required = false, errorKey, children 
 
 function useCommandKey() {
   const ref = useRef({ value: '', key: '' })
-  return (value: unknown) => { const text = JSON.stringify(value); if (ref.current.value !== text || !ref.current.key) ref.current = { value: text, key: crypto.randomUUID() }; return ref.current.key }
+  return (value: unknown) => { const text = JSON.stringify(value); if (ref.current.value !== text || !ref.current.key) ref.current = { value: text, key: randomUuid() }; return ref.current.key }
 }
 
 function RfqEditor({ initial, copy = false, amend = false, sellerId = '', productId, sample = false, readOnly = false, viewActions, onSaved, onCancel }: {
@@ -224,7 +225,7 @@ function RfqEditor({ initial, copy = false, amend = false, sellerId = '', produc
     if (files.some(file => !['application/pdf', 'image/png', 'image/jpeg'].includes(file.type) || file.size <= 4 || file.size > 5_000_000 || file.name.length > 200)) {
       setError(vi ? 'Chọn tệp PDF, PNG hoặc JPEG hợp lệ, tối đa 5 MB/tệp và tên không quá 200 ký tự.' : 'Choose valid PDF, PNG or JPEG files up to 5 MB each, with names up to 200 characters.'); return
     }
-    setPendingFiles(current => [...current, ...files.map(file => ({ key: crypto.randomUUID(), file }))])
+    setPendingFiles(current => [...current, ...files.map(file => ({ key: randomUuid(), file }))])
     pendingSubmit.current = null
     setConfirmed(false); setError('')
   }
@@ -264,7 +265,7 @@ function RfqEditor({ initial, copy = false, amend = false, sellerId = '', produc
           <button type="button" disabled={form.items.length >= 20 || form.kind === 'Sample'} onClick={() => { change('items', [...form.items, row()]); setSelected(form.items.length) }}><OverviewIcon name="plus" size={15} />{vi ? 'Thêm' : 'Add'}</button>
           <button type="button" disabled={selected <= 0} onClick={() => move(-1)}><OverviewIcon name="up" size={15} />{vi ? 'Chuyển lên' : 'Move up'}</button>
           <button type="button" disabled={selected >= form.items.length - 1} onClick={() => move(1)}><OverviewIcon name="down" size={15} />{vi ? 'Chuyển xuống' : 'Move down'}</button>
-          <button type="button" disabled={form.items.length >= 20 || form.kind === 'Sample'} onClick={() => change('items', [...form.items, { ...form.items[selected], lineKey: crypto.randomUUID() }])}><OverviewIcon name="copy" size={15} />{vi ? 'Nhân dòng' : 'Duplicate line'}</button>
+          <button type="button" disabled={form.items.length >= 20 || form.kind === 'Sample'} onClick={() => change('items', [...form.items, { ...form.items[selected], lineKey: randomUuid() }])}><OverviewIcon name="copy" size={15} />{vi ? 'Nhân dòng' : 'Duplicate line'}</button>
           <button type="button" disabled={form.items.length <= 1} onClick={() => { change('items', form.items.filter((_, i) => i !== selected)); setSelected(0) }}><OverviewIcon name="trash" size={15} />{vi ? 'Xóa dòng' : 'Remove line'}</button>
           {loading && <span role="status">{vi ? 'Đang tải danh mục…' : 'Loading catalog…'}</span>}
         </div>}
@@ -361,7 +362,7 @@ function RfqDocument({ value, onChanged, base }: { value: Rfq; onChanged: (r: Rf
   const [confirmClose, setConfirmClose] = useState(false)
   const [closing, setClosing] = useState(false)
   const [closeError, setCloseError] = useState('')
-  const closeKey = useRef(crypto.randomUUID())
+  const closeKey = useRef(randomUuid())
   async function stopReceiving() {
     if (closing) return
     setConfirmClose(false); setClosing(true); setCloseError('')

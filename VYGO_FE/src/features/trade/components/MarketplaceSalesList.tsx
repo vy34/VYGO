@@ -10,6 +10,7 @@ import OrderSourceDialog from './OrderSourceDialog'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
 import { stateLabel } from '../api/salesApi'
 import { quotationExpired } from '../model/quotationValidity'
+import { contractExpired } from '../model/contractValidity'
 import { orderStatusLabel } from '../model/orderStatus'
 import type { SalesColumnFilters, SalesDoc, SalesKind } from '../api/salesApi'
 import '../styles/marketplace-sales-list.css'
@@ -36,8 +37,8 @@ export default function MarketplaceSalesList({ work, onWork, columns, onColumns,
   const locale = vi ? 'vi-VN' : 'en-GB'
   const money = (value: number, currency: string) => new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value)
   const states = quote ? ['Draft', 'Published', 'Accepted', 'Declined', 'Closed', 'Superseded', 'Cancelled'] : contract ? ['Draft', 'ChangesRequested', 'Approved', 'Accepted', 'Closed', 'Cancelled', 'Declined'] : ['Draft', 'AwaitingSeller', 'ChangesRequested', 'Approved', 'Accepted', 'Closed', 'Cancelled', 'Declined']
-  const status = (doc: Pick<SalesDoc, 'state' | 'completedAt'> & Partial<Pick<SalesDoc, 'kind' | 'workflowStatus' | 'validUntil' | 'currency' | 'commissionOutstanding' | 'isBuyer'>>) => {
-    if (quotationExpired(doc)) return vi ? 'Hết hiệu lực' : 'Expired'
+  const status = (doc: Pick<SalesDoc, 'state' | 'completedAt'> & Partial<Pick<SalesDoc, 'kind' | 'workflowStatus' | 'validUntil' | 'effectiveUntil' | 'currency' | 'commissionOutstanding' | 'isBuyer'>>) => {
+    if (quotationExpired(doc) || contractExpired(doc)) return vi ? 'Hết hiệu lực' : 'Expired'
     const progress = doc.kind && orderStatusLabel({ ...doc, kind: doc.kind }, vi)
     if (progress) return progress
     if (doc.completedAt) return vi ? 'Đã hoàn thành giao dịch' : 'Trade completed'
@@ -101,7 +102,7 @@ export default function MarketplaceSalesList({ work, onWork, columns, onColumns,
           <td>{doc.destination}</td>
           <td className="marketplace-table-number"><strong>{money(doc.total, doc.currency)}</strong>{doc.kind === 'Order' && doc.paymentSchedule?.active && <small className="marketplace-payment-deadline" data-overdue={doc.paymentSchedule.overdue > 0}>{doc.paymentSchedule.overdue > 0 ? `${vi ? 'Quá hạn' : 'Overdue'}: ${money(doc.paymentSchedule.overdue, doc.currency)}` : doc.paymentSchedule.nextDueOn ? `${vi ? 'Hạn tiếp' : 'Next due'}: ${new Date(`${doc.paymentSchedule.nextDueOn}T00:00:00`).toLocaleDateString(locale)}` : !doc.paymentSchedule.terms ? (vi ? 'Chưa xác định hạn' : 'Due date not agreed') : ''}</small>}</td>
           {contract && <td>{doc.effectiveUntil ? <time dateTime={doc.effectiveUntil}>{new Date(`${doc.effectiveUntil}T00:00:00`).toLocaleDateString(locale)}</time> : '—'}</td>}
-          <td><span className="marketplace-sales-status" data-state={quotationExpired(doc) ? 'Expired' : doc.isBuyer && doc.completedAt ? 'TransactionCompleted' : doc.workflowStatus || doc.state}>{status(doc)}{doc.workflowStatus !== 'OnHold' && doc.holds.some(hold => hold.active) && ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}</span></td>
+          <td><span className="marketplace-sales-status" data-state={quotationExpired(doc) || contractExpired(doc) ? 'Expired' : doc.isBuyer && doc.completedAt ? 'TransactionCompleted' : doc.workflowStatus || doc.state}>{status(doc)}{doc.workflowStatus !== 'OnHold' && doc.holds.some(hold => hold.active) && ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}</span></td>
 
         </tr>
       })}

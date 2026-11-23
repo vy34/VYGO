@@ -46,7 +46,7 @@ public static class AuthenticationSetup
                 OnMessageReceived = context =>
                 {
                     // Browsers send bearer tokens in the query string for WebSocket/SSE only.
-                    if (context.Request.Path == "/api/v1/chat/hub" && context.Request.Query.TryGetValue("access_token", out var token))
+                    if ((context.Request.Path == "/api/v1/chat/hub" || context.Request.Path == "/api/v1/banking/hub") && context.Request.Query.TryGetValue("access_token", out var token))
                         context.Token = token;
                     return Task.CompletedTask;
                 },
