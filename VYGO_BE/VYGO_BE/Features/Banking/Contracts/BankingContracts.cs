@@ -6,11 +6,14 @@ public sealed record BankLinkResponse(string HostedLinkUrl, DateTimeOffset Expir
 public sealed record BankPaymentResponse(Guid Id, Guid OrderId, string InstallmentKey, string PaymentCode, decimal ExpectedAmount,
     decimal PaidAmount, decimal RemainingAmount, string Status, string BankName, string AccountNumber, string AccountHolder,
     string? QrImageUrl, DateTimeOffset ExpiresAt, string TransferMemo);
-public sealed record BankPaymentContext(bool Enabled, bool HasActiveAccount, IReadOnlyList<BankPaymentResponse> Requests);
+public sealed record BankPaymentContext(bool Enabled, bool HasActiveAccount, IReadOnlyList<BankPaymentResponse> Requests)
+{
+    public decimal? Outstanding { get; init; }
+}
 public interface IBankHubClient
 {
     Task<string> EnsureCompanyAsync(Guid seller, CancellationToken ct);
-    Task<BankLinkResponseData> LinkAsync(string company, string purpose, string? account, CancellationToken ct);
+    Task<BankLinkResponseData> LinkAsync(string company, string purpose, string? account, CancellationToken ct, bool platform = false);
     Task<IReadOnlyList<JsonElement>> AccountsAsync(string company, CancellationToken ct);
     Task<IReadOnlyList<JsonElement>> TransactionsAsync(string company, DateTimeOffset from, DateTimeOffset through, CancellationToken ct);
 }

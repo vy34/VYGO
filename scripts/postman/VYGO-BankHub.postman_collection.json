@@ -1,0 +1,199 @@
+{
+  "info": {
+    "name": "VYGO - Test IPN sandbox",
+    "description": "Chon Environment VYGO local sandbox, dien ipnApiKey goc, transferMemo va amount cua dot chua thanh toan da mo QR. 01 tao mot giao dich moi moi lan Send; 02 gui lai nguyen body va ID cua 01; 03 thu khoa sai. HTTP 200 chi xac nhan inbox da nhan, can xem so tien/trang thai tren VYGO. Bo request nay gui IPN truc tiep, khong tao giao dich o SePay va khong kiem tra duong SePay -> ngrok. Du lieu test co the tao phieu thu tren database local neu khop mot yeu cau hop le. Khong dung don da Paid de test thanh toan lan nua.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "lastIpnPayload",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Gửi IPN mới",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const required = ['ipnApiKey', 'bankAccountXid', 'accountNumber', 'transferMemo', 'amount'];",
+              "for (const name of required) {",
+              "  if (!String(pm.environment.get(name) || '').trim()) throw new Error('Dien bien Environment: ' + name);",
+              "}",
+              "const key = String(pm.environment.get('ipnApiKey'));",
+              "if (/\\*{2,}|\\u2022{2,}|\\u25cf{2,}|^\\[REDACTED\\]$/i.test(key)) throw new Error('ipnApiKey phai la khoa goc, khong dung khoa da che.');",
+              "const amount = String(pm.environment.get('amount'));",
+              "if (!/^[1-9]\\d*$/.test(amount) || Number(amount) > 1000000000000000) throw new Error('amount phai la so nguyen VND duong, khong co dau phan cach.');",
+              "const payload = JSON.stringify({",
+              "  transaction_id: 'POSTMAN-' + pm.variables.replaceIn('{{$guid}}'),",
+              "  bank_account_xid: pm.environment.get('bankAccountXid'),",
+              "  account_number: pm.environment.get('accountNumber'),",
+              "  transfer_type: 'credit',",
+              "  amount: Number(amount),",
+              "  content: pm.environment.get('transferMemo'),",
+              "  transaction_date: pm.variables.replaceIn('{{$isoTimestamp}}')",
+              "});",
+              "pm.collectionVariables.set('lastIpnPayload', payload);",
+              "pm.variables.set('ipnPayload', payload);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('IPN accepted (HTTP 200)', () => pm.response.to.have.status(200));",
+              "pm.test('Inbox acknowledged', () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Apikey {{ipnApiKey}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{ipnPayload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/webhooks/sepay/ipn",
+        "description": "Tao ID va thoi gian moi. Dung amount nho hon so con thieu de test thanh toan mot phan; bang so con thieu de test tra du. Lay dung transferMemo tu yeu cau cua dot da mo QR."
+      },
+      "response": []
+    },
+    {
+      "name": "02 - Gửi lặp cùng giao dịch",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const payload = pm.collectionVariables.get('lastIpnPayload');",
+              "if (!payload) throw new Error('Chay request 01 truoc de tao giao dich can gui lai.');",
+              "pm.variables.set('ipnPayload', payload);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('IPN accepted (HTTP 200)', () => pm.response.to.have.status(200));",
+              "pm.test('Inbox acknowledged', () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Apikey {{ipnApiKey}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{ipnPayload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/webhooks/sepay/ipn",
+        "description": "Gui lai nguyen ID, thoi gian va body da luu boi 01. Co the bam Send nhieu lan. HTTP 200; so da nhan va so phieu thu tren VYGO phai khong tang."
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Sai API key phải trả 401",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const payload = pm.collectionVariables.get('lastIpnPayload');",
+              "if (!payload) throw new Error('Chay request 01 truoc de tao giao dich can gui lai.');",
+              "pm.variables.set('ipnPayload', payload);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Incorrect key rejected (HTTP 401)', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Authorization",
+            "value": "Apikey intentionally-incorrect-sandbox-test-key",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{ipnPayload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/webhooks/sepay/ipn",
+        "description": "Dung body cua 01 voi khoa sai. Khong duoc ghi nhan tien."
+      },
+      "response": []
+    }
+  ]
+}

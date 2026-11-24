@@ -46,6 +46,9 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             ["Jwt:SigningKey"] = "integration-test-signing-key-not-for-production-1234567890",
             ["Auth:RateLimitPermitLimit"] = "1000"
             , ["CommissionCollection:Enabled"] = "false"
+            , ["PaymentPolicy:Enabled"] = "false"
+            // Local Bank Hub secrets must never start real provider polling in tests.
+            , ["BankHub:Enabled"] = "false"
             , ["Documents:StoragePath"] = DocumentsPath
         }));
         builder.ConfigureServices(services =>

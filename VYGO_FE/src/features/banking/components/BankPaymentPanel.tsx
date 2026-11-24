@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { getRealtimeAccessToken } from '../../../shared/api/client'
-import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
+import BankTransferDetails from './BankTransferDetails'
 import { bankingApi, bankingError } from '../api/bankingApi'
 import type { BankPayment, PaymentContext } from '../api/bankingApi'
 import type { SalesDoc } from '../../trade/api/salesApi'
@@ -14,8 +14,6 @@ export default function BankPaymentPanel({ doc, installmentKey, vi }: { doc: Sal
   const [payment, setPayment] = useState<BankPayment | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [failedQrUrl, setFailedQrUrl] = useState<string | null>(null)
-  const [copiedValue, setCopiedValue] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const next = doc.paymentSchedule?.installments.find(row => row.key === installmentKey)
   const settled = !!next && next.outstanding <= 0
@@ -71,13 +69,6 @@ export default function BankPaymentPanel({ doc, installmentKey, vi }: { doc: Sal
     return () => { disposed = true; window.clearInterval(heartbeat); void hub.stop() }
   }, [doc.id, context?.enabled])
   if (settled) return <section className="bank-payment-panel"><p className="bank-payment-success" role="status">{next.label} · {vi ? 'Đã thanh toán' : 'Paid'}</p></section>
-  const qrImageUrl = payment?.qrImageUrl?.replace(/-qr_only\.svg(?=\?|$)/, '-print.svg') ?? null
-  const qrFailed = !!qrImageUrl && failedQrUrl === qrImageUrl
-  const money = (value: number) => new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency: 'VND' }).format(value)
-  const copy = async (value: string) => {
-    try { await navigator.clipboard.writeText(value); setCopiedValue(value) } catch { setCopiedValue(null) }
-  }
-  const copyButton = (value: string, label: string) => <button type="button" className="bank-payment-copy" aria-label={copiedValue === value ? (vi ? 'Đã sao chép' : 'Copied') : label} title={copiedValue === value ? (vi ? 'Đã sao chép' : 'Copied') : label} onClick={() => { void copy(value) }}><OverviewIcon name={copiedValue === value ? 'check' : 'copy'} size={17} /></button>
   return <section className="bank-payment-panel" aria-label={vi ? 'Chuyển khoản tự động' : 'Automatic bank transfer'}>
     {context && !context.enabled && <p role="status">{vi ? 'Thanh toán tự động chưa được bật.' : 'Automatic payments are not enabled yet.'}</p>}
     {error && <p role="alert">{error} <button type="button" onClick={() => setAttempt(a => a + 1)}>{vi ? 'Thử lại' : 'Retry'}</button></p>}
@@ -86,15 +77,7 @@ export default function BankPaymentPanel({ doc, installmentKey, vi }: { doc: Sal
     {context?.enabled && doc.currency !== 'VND' && <p>{vi ? 'Đối soát tự động hiện hỗ trợ chuyển khoản VND. Khoản ngoại tệ tiếp tục dùng xác nhận thủ công.' : 'Automatic reconciliation supports VND transfers. Foreign currency payments use manual confirmation.'}</p>}
     {context?.enabled && !context.hasActiveAccount && <p>{vi ? 'Chưa có tài khoản nhận sẵn sàng để đối soát tự động. Người bán cần kiểm tra liên kết ngân hàng.' : 'No receiving account is ready for automatic reconciliation. The seller needs to check their bank connection.'} {!doc.isBuyer && <Link to="/seller/account#banking">{vi ? 'Kiểm tra tài khoản' : 'Check bank accounts'}</Link>}</p>}
     {context?.enabled && context.hasActiveAccount && !canPay && <p role="status">{vi ? 'Đợt thanh toán này chưa sẵn sàng hoặc đang chờ xác nhận. Vui lòng kiểm tra lịch thanh toán.' : 'This installment is unavailable or awaiting confirmation. Please check the payment schedule.'}</p>}
-    {payment && canPay && <>
-      <div className="bank-payment-details">
-        {qrImageUrl && !qrFailed && <img key={qrImageUrl} src={qrImageUrl} width={600} height={776} referrerPolicy="no-referrer" alt={`${vi ? 'QR chuyển khoản' : 'Bank transfer QR'} · ${money(payment.remainingAmount)} · ${payment.bankName} · ${payment.accountNumber} · ${payment.accountHolder} · ${payment.transferMemo || payment.paymentCode}`} onError={() => setFailedQrUrl(qrImageUrl)} />}
-        {(qrFailed || !qrImageUrl) && <dl><div><dt>{vi ? 'Số tiền' : 'Amount'}</dt><dd><strong>{money(payment.remainingAmount)}</strong></dd></div><div><dt>{vi ? 'Ngân hàng' : 'Bank'}</dt><dd>{payment.bankName}</dd></div><div><dt>{vi ? 'Số tài khoản' : 'Account number'}</dt><dd><strong>{payment.accountNumber}</strong>{copyButton(payment.accountNumber, vi ? 'Sao chép số tài khoản' : 'Copy account number')}</dd></div><div><dt>{vi ? 'Người nhận' : 'Recipient'}</dt><dd>{payment.accountHolder}</dd></div><div><dt>{vi ? 'Nội dung' : 'Memo'}</dt><dd><strong className="bank-payment-code">{payment.transferMemo || payment.paymentCode}</strong>{copyButton(payment.transferMemo || payment.paymentCode, vi ? 'Sao chép nội dung chuyển khoản' : 'Copy transfer memo')}</dd></div></dl>}
-      </div>
-      {qrFailed && <p role="status">{vi ? 'Không tải được mã QR. Chuyển khoản theo thông tin ở trên.' : 'QR code unavailable. Use the transfer details above.'}</p>}
-      {payment.paidAmount > 0 && <p className="bank-payment-received">{vi ? 'Đã nhận' : 'Received'}: <strong>{money(payment.paidAmount)}</strong></p>}
-      <p className="bank-payment-status" role="status">{vi ? 'Tự động cập nhật khi nhận được tiền.' : 'Updates automatically when payment is received.'}</p>
-    </>}
+    {payment && canPay && <BankTransferDetails key={payment.id} payment={payment} vi={vi} />}
     {context?.enabled && !doc.isBuyer && context.hasActiveAccount && !payment && <button type="button" disabled={busy} onClick={() => { setBusy(true); void bankingApi.sync().then(() => setAttempt(a => a + 1)).catch(e => setError(bankingError(e, vi))).finally(() => setBusy(false)) }}>{vi ? 'Kiểm tra kết nối ngân hàng' : 'Check bank connection'}</button>}
   </section>
 }

@@ -36,7 +36,6 @@ const MarketplaceOrdersPage = lazy(() => import('../features/trade/pages/Marketp
 const MarketplaceOperationsPage = lazy(() => import('../features/trade/pages/MarketplaceOperationsPage'))
 const SellerWorkspace = lazy(() => import('../features/workspace/pages/SellerWorkspace'))
 const SellerBankingPage = lazy(() => import('../features/banking/pages/SellerBankingPage'))
-const BankPaymentReviewPage = lazy(() => import('../features/banking/pages/BankPaymentReviewPage'))
 const SellerOverview = lazy(() => import('../features/workspace/pages/SellerWorkspace').then(module => ({ default: module.SellerOverview })))
 const SellerVerification = lazy(() => import('../features/workspace/pages/SellerWorkspace').then(module => ({ default: module.SellerVerification })))
 const SellerAccount = lazy(() => import('../features/workspace/pages/SellerWorkspace').then(module => ({ default: module.SellerAccount })))
@@ -104,7 +103,7 @@ export default function App() {
         <Route path="banking" element={<DeferredPage><SellerBankingPage /></DeferredPage>} />
       </Route></Route>
       <Route element={<ProtectedRoute role="Admin" />}><Route path="admin" element={<DeferredPage><AdminWorkspace /></DeferredPage>}>
-        <Route path="banking" element={<DeferredPage><BankPaymentReviewPage /></DeferredPage>} />
+        <Route path="banking" element={<Navigate to="/admin/commissions" replace />} />
         <Route index element={<DeferredPage><AdminOverview /></DeferredPage>} />
         <Route path="businesses" element={<DeferredPage><AdminBusinessesPage /></DeferredPage>} />
         <Route path="businesses/:id" element={<DeferredPage><AdminBusinessesPage /></DeferredPage>} />

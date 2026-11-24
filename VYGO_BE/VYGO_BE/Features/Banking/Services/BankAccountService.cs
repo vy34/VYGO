@@ -17,16 +17,28 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
     public async Task<IReadOnlyList<BankAccountResponse>> ListAsync(Guid seller, CancellationToken ct) =>
         (await db.Set<SellerBankAccount>().Where(x => x.SellerId == seller).OrderByDescending(x => x.IsDefault).ThenBy(x => x.BankName).ToArrayAsync(ct))
         .Select(x => new BankAccountResponse(x.Id, x.BankName, "•••• " + x.AccountNumber[^Math.Min(4, x.AccountNumber.Length)..], x.AccountHolder, x.Status, x.IsDefault, x.VerifiedAt)).ToArray();
-    public async Task<BankLinkResponse> LinkAsync(Guid seller, Guid? unlink, CancellationToken ct)
+    public async Task<Guid> PlatformOwnerAsync(Guid admin, CancellationToken ct, bool requireLinked = false)
+    {
+        if (!await (from grant in db.UserRoles join role in db.Roles on grant.RoleId equals role.Id
+            where grant.UserId == admin && role.Name == "Admin" select grant.UserId).AnyAsync(ct))
+            throw new TradeException("MARKETPLACE_ADMIN_REQUIRED", 403);
+        var owner = await db.Set<BankCompany>().Where(x => x.IsPlatform).Select(x => (Guid?)x.SellerId).SingleOrDefaultAsync(ct);
+        if (owner == null && requireLinked) throw new TradeException("BANK_ACCOUNT_UNAVAILABLE", 409);
+        return owner ?? admin;
+    }
+    public async Task<BankLinkResponse> LinkAsync(Guid seller, Guid? unlink, CancellationToken ct, bool platform = false)
     {
         RequireEnabled();
+        var actor = seller;
         var profile = await db.SellerProfiles.SingleOrDefaultAsync(x => x.OwnerUserId == seller, ct);
-        if (profile == null || profile.Status == SellerProfileStatus.Suspended || profile.TrustLevel < config.GetValue("BankHub:MinimumTrustLevel", 1))
+        if (!platform && (profile == null || profile.Status == SellerProfileStatus.Suspended || profile.TrustLevel < config.GetValue("BankHub:MinimumTrustLevel", 1)))
             throw new TradeException("BANK_VERIFICATION_REQUIRED", 403);
         await using var tx = await db.Database.BeginTransactionAsync(ct); await Lock(db, ct);
+        if (platform) seller = await PlatformOwnerAsync(seller, ct, requireLinked: unlink != null);
         var company = await db.Set<BankCompany>().SingleOrDefaultAsync(x => x.SellerId == seller, ct);
+        if (company != null && company.IsPlatform != platform) throw new TradeException("BANK_COMPANY_REVIEW_REQUIRED", 409);
         if (company == null) {
-            company = new() { SellerId = seller, CompanyXid = await provider.EnsureCompanyAsync(seller, ct) };
+            company = new() { SellerId = seller, IsPlatform = platform, CompanyXid = await provider.EnsureCompanyAsync(seller, ct) };
             if (string.IsNullOrWhiteSpace(company.CompanyXid)) throw new TradeException("BANK_PROVIDER_UNAVAILABLE", 503);
             db.Add(company);
         }
@@ -39,20 +51,20 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
         } else if (await db.Set<SellerBankAccount>().CountAsync(x => x.SellerId == seller && x.Status == "Active", ct) >= 10)
             throw new TradeException("BANK_ACCOUNT_LIMIT", 409);
         var purpose = unlink == null ? "LINK_BANK_ACCOUNT" : "UNLINK_BANK_ACCOUNT";
-        var link = await provider.LinkAsync(company.CompanyXid, purpose, account?.BankAccountXid, ct);
+        var link = await provider.LinkAsync(company.CompanyXid, purpose, account?.BankAccountXid, ct, platform);
         db.Add(new BankLinkSession { SellerId = seller, Purpose = purpose, BankAccountXid = account?.BankAccountXid, ProviderReference = link.Xid, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = link.ExpiresAt });
-        db.Add(new BankAuditEvent { ActorId = seller, ResourceId = account?.Id ?? seller, Action = purpose });
+        db.Add(new BankAuditEvent { ActorId = actor, ResourceId = account?.Id ?? seller, Action = purpose });
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         return new(link.HostedLinkUrl, link.ExpiresAt);
     }
-    public async Task SetDefaultAsync(Guid seller, Guid id, CancellationToken ct)
+    public async Task SetDefaultAsync(Guid seller, Guid id, CancellationToken ct, Guid? actor = null)
     {
         RequireEnabled(); await using var tx = await db.Database.BeginTransactionAsync(ct); await Lock(db, ct);
         var accounts = await db.Set<SellerBankAccount>().Where(x => x.SellerId == seller).ToArrayAsync(ct);
         var selected = accounts.SingleOrDefault(x => x.Id == id && x.Status == "Active") ?? throw new TradeException("BANK_ACCOUNT_NOT_FOUND", 404);
         foreach (var a in accounts) a.IsDefault = false;
         await db.SaveChangesAsync(ct); selected.IsDefault = true;
-        db.Add(new BankAuditEvent { ActorId = seller, ResourceId = id, Action = "SetDefaultBankAccount" });
+        db.Add(new BankAuditEvent { ActorId = actor ?? seller, ResourceId = id, Action = "SetDefaultBankAccount" });
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
     }
     public async Task SyncAsync(Guid seller, CancellationToken ct)
@@ -62,7 +74,7 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
         if (company == null) return;
         // Fetch complete paginated data before changing local state. A partial provider failure cannot unlink accounts.
         var profile = await db.SellerProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.OwnerUserId == seller, ct);
-        var eligible = profile != null && profile.Status != SellerProfileStatus.Suspended && profile.TrustLevel >= config.GetValue("BankHub:MinimumTrustLevel", 1)
+        var eligible = (company.IsPlatform || profile != null && profile.Status != SellerProfileStatus.Suspended && profile.TrustLevel >= config.GetValue("BankHub:MinimumTrustLevel", 1))
             && !await db.Users.AnyAsync(x => x.Id == seller && x.BusinessSuspended, ct);
         var remote = eligible ? await provider.AccountsAsync(company.CompanyXid, ct) : [];
         if (remote.Any(x => Text(x, "company_xid") != company.CompanyXid)) throw new TradeException("BANK_COMPANY_REVIEW_REQUIRED", 409);

@@ -166,8 +166,7 @@ try {
       }
       if(path==='/api/v1/sales/documents/order')return json(order());
       if(path.endsWith('/flow'))return json({orderId:'order',completedAt:null,canManageCases:false,documents:[order()],lines:[],completionBlockers:[],cases:[],invoiced:0,credited:0,paid:paid(),outstanding:10000-paid(),unallocated:0});
-      if(path==='/api/v1/banking/review')return json({transactions:[{id:'tx',transactionId:'SEPAY-TEST-TX',amount:3500,allocatedAmount:3000,reviewReason:'EXCESS_AMOUNT',transactionDate:now}],failedEvents:[]});
-      if(path==='/api/v1/banking/transactions/tx')return json({transaction:{provider:'SePayBankHub',amount:3500,allocatedAmount:3000},source:{receivedAt:now,payload:'verified'},allocations:[{amount:3000}]});
+      if(path==='/api/v1/marketplace/commission-payments/orders')return json({items:[],page:1,totalCount:0,totalPages:0});
       if(path.includes('/banking/hub/'))return new Response('',{status:503});
       return json([]);
     };
@@ -295,10 +294,8 @@ try {
   assert.equal(await evaluate(`sessionStorage.getItem('bank.accountLoads')`),accountLoads,'Buyer account never loads seller banking');
   await evaluate(`sessionStorage.setItem('bank.role','Admin')`);
   await navigate('/admin/banking');
-  await waitFor(`document.querySelector('.bank-account-list')?.textContent.includes('Excess transfer amount')`);
-  await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='View reconciliation data').click()`);
-  await waitFor(`document.querySelector('.bank-review-payload')?.textContent.includes('SePayBankHub')`);
-  for(const width of [1440,320])await screenshot(width,'bank-review-'+width);
+  await waitFor("location.pathname==='/admin/commissions'");
+  assert.equal(await evaluate("document.querySelector('a[href=\"/admin/banking\"]')"),null,'Removed bank review page has no navigation link');
   await evaluate(`localStorage.setItem('vygo.locale','vi');sessionStorage.setItem('bank.role','Buyer')`);
   await navigate('/buyer/sales/order?tab=payment');
   await waitFor(`document.querySelector('.order-payment-schedule')?.textContent.includes('Các đợt thanh toán')`);
@@ -308,7 +305,7 @@ try {
   await waitFor("document.querySelector('.bank-payment-dialog img')");
   await click('.bank-payment-dialog-heading button');
   assert.equal(exceptions.length,0,JSON.stringify(exceptions));
-  console.log('PASS per-installment QR popup, no inline QR or manual dropdowns, correct selected keys, Escape and focus, idempotent reopen, partial/full receipt and paid status, disabled/no-account/retry states, embedded account banking, provider callback redirect, buyer isolation, default selection, link/unlink failure handling, empty/disabled/error states, admin excess review, desktop/mobile layouts; zero JS exceptions.');
+  console.log('PASS per-installment QR popup, no inline QR or manual dropdowns, correct selected keys, Escape and focus, idempotent reopen, partial/full receipt and paid status, disabled/no-account/retry states, embedded account banking, provider callback redirect, buyer isolation, default selection, link/unlink failure handling, empty/disabled/error states, removed admin bank review redirects to commissions, desktop/mobile layouts; zero JS exceptions.');
 } finally {
   socket?.close(); browser.kill();
 }

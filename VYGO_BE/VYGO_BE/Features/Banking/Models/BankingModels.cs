@@ -2,6 +2,7 @@ namespace VYGO.Api.Features.Banking.Models;
 
 public sealed class BankCompany
 {
+    public bool IsPlatform { get; set; }
     public Guid SellerId { get; set; }
     public string CompanyXid { get; set; } = "";
     public DateTimeOffset? LastSyncAt { get; set; }
@@ -37,6 +38,7 @@ public sealed class BankLinkSession
 
 public sealed class BankPaymentRequest
 {
+    public string Purpose { get; set; } = "Order";
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid OrderId { get; set; }
     public Guid SellerId { get; set; }
@@ -103,6 +105,7 @@ public sealed class BankPaymentAllocation
 
 public sealed class BankOutboxMessage
 {
+    public string Purpose { get; set; } = "Order";
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid OrderId { get; set; }
     public Guid BuyerId { get; set; }
@@ -110,6 +113,17 @@ public sealed class BankOutboxMessage
     public Guid PaymentRequestId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? PublishedAt { get; set; }
+}
+
+public sealed class CommissionBankAllocation
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid PaymentRequestId { get; set; }
+    public Guid BankTransactionId { get; set; }
+    public Guid CommissionPaymentId { get; set; }
+    public Guid CommissionReceiptId { get; set; }
+    public decimal Amount { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 }
 
 public sealed class BankAuditEvent

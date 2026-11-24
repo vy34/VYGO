@@ -14,8 +14,8 @@ public sealed partial class SalesWorkflowTests
         var terms = new PaymentScheduleTerms { Lines = [
             new() { Label = "Overdue", AmountType = "Fixed", Value = 2000, Trigger = "FixedDate", DueOn = today.AddDays(-2) },
             new() { Label = "Today", AmountType = "Fixed", Value = 3000, Trigger = "FixedDate", DueOn = today },
-            new() { Label = "Upcoming", AmountType = "Fixed", Value = 1000, Trigger = "FixedDate", DueOn = today.AddDays(3) },
-            new() { Label = "Later", Trigger = "FixedDate", DueOn = today.AddDays(4) }
+            new() { Label = "Upcoming", AmountType = "Fixed", Value = 1000, Trigger = "FixedDate", DueOn = today.AddDays(7) },
+            new() { Label = "Later", Trigger = "FixedDate", DueOn = today.AddDays(8) }
         ] };
         order = await Schedule(f.Seller, order, "Propose", terms);
         order = await Schedule(f.Buyer, order, "Accept");

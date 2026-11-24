@@ -43,6 +43,7 @@ public sealed partial class SalesService
         if (held && !tasks.Any()) Add(Task("OPEN_HOLD", "Seller", "Release") with {
             Detail = buyer ? null : string.Join("; ", order.Holds.Where(h => h.Active).Select(h => h.Reason)) });
 
+        var shipmentOverdue = schedule.Installments.Any(i => i.OverdueDays > 0 && i.Outstanding > 0);
         var depositBlocked = schedule.BeforeDeliveryOutstanding > 0 && !deliveryOverridden;
         if (depositBlocked) {
             var pendingDeposit = schedule.Installments.Where(i => i.RequiredBeforeDelivery).Sum(i => i.Pending);
@@ -61,14 +62,14 @@ public sealed partial class SalesService
                 code = "RETURN_PENDING";
             }
             Add(new(code, party, "ViewDocument", doc.Id, doc.Number,
-                (doc.Kind != "Delivery" || !held && !depositBlocked) && doc.AllowedActions.Any(a => a is "Edit" or "Confirm" or "SubmitPayment" or "SubmitDocument" or "Submit"),
+                (doc.Kind != "Delivery" || !held && !depositBlocked && !shipmentOverdue) && doc.AllowedActions.Any(a => a is "Edit" or "Confirm" or "SubmitPayment" or "SubmitDocument" or "Submit"),
                 doc.Kind is "Payment" or "Advance" or "Refund" ? doc.PaidAmount : null));
         }
         foreach (var line in flow.Lines.Where(l => l.Ordered != l.Shipped + l.Closed))
         {
             var pending = tasks.Any(t => t.Code == "SHIPMENT_PENDING");
             Add(Task("UNFULFILLED_QUANTITY", "Seller", pending ? "ViewProgress" : "Create:Delivery") with {
-                CanAct = !held && !depositBlocked && !pending && actions.Contains("Create:Delivery"), Item = line.Name,
+                CanAct = !held && !depositBlocked && !shipmentOverdue && !pending && actions.Contains("Create:Delivery"), Item = line.Name,
                 Quantity = line.Ordered - line.Shipped - line.Closed, Unit = line.Unit });
         }
         if (money.Overpaid > 0)

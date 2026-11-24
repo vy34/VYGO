@@ -10,6 +10,7 @@ public static class BankingConfiguration
     public static void ConfigureBanking(this ModelBuilder b)
     {
         b.Entity<BankCompany>(e => {
+            e.HasIndex(x => x.IsPlatform).IsUnique().HasFilter("[IsPlatform] = 1");
             e.HasKey(x => x.SellerId); e.Property(x => x.CompanyXid).HasMaxLength(100);
             e.HasIndex(x => x.CompanyXid).IsUnique();
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.SellerId).OnDelete(DeleteBehavior.Restrict);
@@ -30,6 +31,7 @@ public static class BankingConfiguration
             e.HasOne<BankCompany>().WithMany().HasForeignKey(x => x.SellerId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<BankPaymentRequest>(e => {
+            e.Property(x => x.Purpose).HasMaxLength(20);
             e.HasKey(x => x.Id); e.HasIndex(x => x.PaymentCode).IsUnique();
             e.HasIndex(x => new { x.OrderId, x.ScheduleRevision, x.InstallmentKey });
             e.Property(x => x.PaymentCode).HasMaxLength(40); e.Property(x => x.InstallmentKey).HasMaxLength(100);
@@ -64,7 +66,17 @@ public static class BankingConfiguration
             e.HasOne<BankTransaction>().WithMany().HasForeignKey(x => x.BankTransactionId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<SalesDocument>().WithMany().HasForeignKey(x => x.SalesPaymentId).OnDelete(DeleteBehavior.Restrict);
         });
-        b.Entity<BankOutboxMessage>(e => { e.HasKey(x => x.Id); e.HasIndex(x => x.PublishedAt); });
+        b.Entity<BankOutboxMessage>(e => { e.HasKey(x => x.Id); e.HasIndex(x => x.PublishedAt); e.Property(x => x.Purpose).HasMaxLength(20); });
+        b.Entity<CommissionBankAllocation>(e => {
+            e.HasKey(x => x.Id); e.HasIndex(x => x.BankTransactionId).IsUnique();
+            e.HasIndex(x => x.CommissionPaymentId).IsUnique(); e.HasIndex(x => x.CommissionReceiptId).IsUnique();
+            e.Property(x => x.Amount).HasPrecision(19, 0);
+            e.HasOne<BankPaymentRequest>().WithMany().HasForeignKey(x => x.PaymentRequestId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<BankTransaction>().WithMany().HasForeignKey(x => x.BankTransactionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<CommissionPayment>().WithMany().HasForeignKey(x => x.CommissionPaymentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<MarketplaceCommissionReceipt>().WithMany().HasForeignKey(x => x.CommissionReceiptId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_CommissionBankAllocation_Amount", "[Amount] > 0"));
+        });
         b.Entity<BankAuditEvent>(e => {
             e.HasKey(x => x.Id); e.Property(x => x.Action).HasMaxLength(100); e.HasIndex(x => new { x.ResourceId, x.CreatedAt });
         });

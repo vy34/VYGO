@@ -106,6 +106,7 @@ public sealed partial class SalesService
         Need(r.Amount > 0 && Math.Round(r.Amount, order!.Currency == "VND" ? 0 : 2) == r.Amount && r.Amount + paid <= account!.Charge, "COMMISSION_RECEIPT_EXCEEDS_DUE");
         Need(r.Reference.Trim().Length is > 0 and <= 200 && r.Issuer.Trim().Length is > 0 and <= 200, "EXTERNAL_REFERENCE_REQUIRED", 400);
         var reference = r.Reference.Trim().ToUpperInvariant(); var issuer = r.Issuer.Trim().ToUpperInvariant();
+        await CheckCommissionBankReference(reference, ct);
         Need(!await db.Set<MarketplaceCommissionReceipt>().AnyAsync(x => x.Reference == reference && x.Issuer == issuer, ct), "EXTERNAL_REFERENCE_ALREADY_RECORDED");
         db.Add(new MarketplaceCommissionReceipt { OrderId = id, ActorId = admin, Amount = r.Amount, Reference = reference, Issuer = issuer, CreatedAt = Now });
         Notice(order!.OrganizationId, id, "Đã thu phí sàn / Commission received · " + order.Number);

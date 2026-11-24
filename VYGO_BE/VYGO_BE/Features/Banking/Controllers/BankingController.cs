@@ -26,6 +26,45 @@ public sealed class BankingController(BankAccountService banks, SalesService sal
     }
     [HttpGet("accounts"), Authorize(Roles = UserRoles.Seller)]
     public Task<IActionResult> Accounts(CancellationToken ct) => Run(async () => new { enabled = banks.Enabled, accounts = await banks.ListAsync(Actor, ct) });
+    [HttpGet("platform/accounts"), Authorize(Roles = UserRoles.Admin)]
+    public Task<IActionResult> PlatformAccounts(CancellationToken ct) => Run(async () => {
+        var owner = await banks.PlatformOwnerAsync(Actor, ct);
+        return new { enabled = banks.Enabled, accounts = await db.Set<BankCompany>().AnyAsync(x => x.IsPlatform, ct) ? await banks.ListAsync(owner, ct) : [] };
+    });
+    [HttpPost("platform/accounts/link"), Authorize(Roles = UserRoles.Admin)]
+    public Task<IActionResult> PlatformLink(CancellationToken ct) => Run(() => banks.LinkAsync(Actor, null, ct, platform: true));
+    [HttpPost("platform/accounts/{id:guid}/unlink"), Authorize(Roles = UserRoles.Admin)]
+    public Task<IActionResult> PlatformUnlink(Guid id, CancellationToken ct) => Run(() => banks.LinkAsync(Actor, id, ct, platform: true));
+    [HttpPost("platform/accounts/sync"), Authorize(Roles = UserRoles.Admin)]
+    public Task<IActionResult> PlatformSync(CancellationToken ct) => Run(async () => {
+        var owner = await banks.PlatformOwnerAsync(Actor, ct);
+        if (!await db.Set<BankCompany>().AnyAsync(x => x.IsPlatform, ct)) return Array.Empty<VYGO.Api.Features.Banking.Contracts.BankAccountResponse>();
+        await banks.SyncAsync(owner, ct); return await banks.ListAsync(owner, ct);
+    });
+    [HttpPost("platform/accounts/{id:guid}/default"), Authorize(Roles = UserRoles.Admin)]
+    public Task<IActionResult> PlatformDefault(Guid id, CancellationToken ct) => Run(async () => {
+        var owner = await banks.PlatformOwnerAsync(Actor, ct, requireLinked: true); await banks.SetDefaultAsync(owner, id, ct, Actor); return await banks.ListAsync(owner, ct);
+    });
+    public sealed record ConfigureCommissionAccount(string ExpectedVersion);
+    [HttpPost("platform/commission-account"), Authorize(Roles = UserRoles.Admin)]
+    public Task<IActionResult> ConfigureCommission(ConfigureCommissionAccount request, CancellationToken ct) => Run(async () => {
+        banks.RequireEnabled();
+        var owner = await banks.PlatformOwnerAsync(Actor, ct, requireLinked: true); await banks.SyncAsync(owner, ct);
+        var account = await db.Set<SellerBankAccount>().SingleOrDefaultAsync(x => x.SellerId == owner && x.IsDefault && x.Status == "Active", ct)
+            ?? throw new TradeException("BANK_ACCOUNT_UNAVAILABLE", 409);
+        return await sales.SaveCommissionBankAsync(Actor, "VND", new() { BankName = account.BankName,
+            AccountNumber = account.AccountNumber, AccountHolder = account.AccountHolder, ExpectedVersion = request.ExpectedVersion }, ct);
+    });
+    [HttpGet("commission/orders/{id:guid}/payments"), Authorize(Roles = UserRoles.Seller)]
+    public Task<IActionResult> CommissionPayments(Guid id, CancellationToken ct) => Run(() => sales.CommissionBankPaymentsAsync(Actor, id, banks.Enabled, ct));
+    [HttpPost("commission/orders/{id:guid}/payments"), Authorize(Roles = UserRoles.Seller)]
+    public Task<IActionResult> CreateCommissionPayment(Guid id, CancellationToken ct) => Run(async () => {
+        banks.RequireEnabled();
+        await sales.CommissionBankPaymentsAsync(Actor, id, true, ct);
+        var owner = await db.Set<BankCompany>().Where(x => x.IsPlatform).Select(x => (Guid?)x.SellerId).SingleOrDefaultAsync(ct);
+        if (owner != null) await banks.SyncAsync(owner.Value, ct);
+        return await sales.CreateCommissionBankPaymentAsync(Actor, id, ct);
+    });
     [HttpPost("accounts/link"), Authorize(Roles = UserRoles.Seller)]
     public Task<IActionResult> Link(CancellationToken ct) => Run(() => banks.LinkAsync(Actor, null, ct));
     [HttpPost("accounts/{id:guid}/unlink"), Authorize(Roles = UserRoles.Seller)]
@@ -69,7 +108,8 @@ public sealed class BankingController(BankAccountService banks, SalesService sal
         var source = await db.Set<BankWebhookInbox>().AsNoTracking().Where(x => x.Id == transaction.InboxId)
             .Select(x => new { x.ReceivedAt, x.ProcessedAt, x.Payload }).SingleAsync(ct);
         var allocations = await db.Set<BankPaymentAllocation>().AsNoTracking().Where(x => x.BankTransactionId == id).ToArrayAsync(ct);
-        return new { transaction, source, allocations };
+        var commissionAllocations = await db.Set<CommissionBankAllocation>().AsNoTracking().Where(x => x.BankTransactionId == id).ToArrayAsync(ct);
+        return new { transaction, source, allocations, commissionAllocations };
     });
 }
 

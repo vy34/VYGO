@@ -4,6 +4,7 @@ import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateIn
 import type { PaymentScheduleLine, PaymentScheduleTerms } from '../api/salesApi'
 import { paymentTriggerLabel, paymentScheduleTemplate, paymentScheduleChoices } from '../model/paymentSchedule'
 import '../styles/payment-schedule.css'
+import PaymentPolicyTerms from './PaymentPolicyTerms'
 
 export default function PaymentScheduleEditor({ value, onChange, currency, total, vi, readOnly = false, showTemplates = true }: {
   value: PaymentScheduleTerms | null | undefined; onChange: (value: PaymentScheduleTerms) => void; currency: string; total?: number; vi: boolean; readOnly?: boolean; showTemplates?: boolean
@@ -17,6 +18,7 @@ export default function PaymentScheduleEditor({ value, onChange, currency, total
   const formatAmount = (amount: number) => new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency }).format(amount)
   const lineAmount = (line: PaymentScheduleLine) => total == null ? (vi ? 'Chưa có tổng tiền' : 'Total unavailable') : formatAmount(line.amountType === 'Balance' ? total - assigned : line.amountType === 'Fixed' ? line.value : round(total * line.value / 100))
   return <section className="payment-schedule-editor" aria-label={vi ? 'Điều kiện và lịch thanh toán' : 'Payment schedule terms'}>
+    <PaymentPolicyTerms vi={vi} />
     {!readOnly && showTemplates && <label data-field-size="standard"><span>{vi ? 'Mẫu thanh toán' : 'Payment template'}</span><select value="" onChange={event => { if (event.target.value) onChange(paymentScheduleTemplate(event.target.value, vi)) }}>
       <option value="">{vi ? 'Chọn mẫu để thiết lập lịch' : 'Choose a schedule template'}</option>
       {paymentScheduleChoices(vi).map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}

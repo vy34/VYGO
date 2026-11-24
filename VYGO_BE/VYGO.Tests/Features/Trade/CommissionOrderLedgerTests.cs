@@ -47,8 +47,41 @@ public sealed partial class SalesWorkflowTests
         Assert.Contains((await Market(s => s.CommissionOrdersAsync(f.Admin, new() { Number = f.Order.Number }, true, default))).Items, row => row.OrderId == f.Order.Id);
         await Error("SALES_FORBIDDEN", () => Market(s => s.CommissionOrdersAsync(f.Buyer, new(), false, default)));
         await Error("MARKETPLACE_ADMIN_REQUIRED", () => Market(s => s.CommissionOrdersAsync(f.Seller, new(), true, default)));
-        foreach (var filters in new CommissionOrderFilter[] { new() { Page = 0 }, new() { Page = 10001 }, new() { State = "Confirmed" }, new() { Currency = "INVALID" }, new() { Buyer = new string('X', 201) } })
+        foreach (var filters in new CommissionOrderFilter[] { new() { Page = 0 }, new() { Page = 10001 }, new() { State = "Confirmed" }, new() { Currency = "INVALID" }, new() { Buyer = new string('X', 201) }, new() { Seller = new string('X', 201) } })
             await Error("FILTER_INVALID", () => Market(s => s.CommissionOrdersAsync(f.Seller, filters, false, default)));
+    }
+
+    [Fact]
+    public async Task CommissionLedger_AdminSeesPaidAndUnpaidOrdersAcrossSellersWithoutProofSubmissions()
+    {
+        var unpaid = await CommissionDue(); var settled = await CommissionDue();
+        var prefix = "Admin ledger " + Guid.NewGuid().ToString("N");
+        using (var scope = factory.Services.CreateScope()) {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            (await db.Set<SalesDocument>().SingleAsync(x => x.Id == unpaid.Order.Id)).SellerName = prefix + " unpaid";
+            (await db.Set<SalesDocument>().SingleAsync(x => x.Id == settled.Order.Id)).SellerName = prefix + " settled";
+            await db.SaveChangesAsync();
+        }
+        await Market(s => s.CollectCommissionAsync(unpaid.Admin, settled.Order.Id, new() {
+            RequestKey = Guid.NewGuid(), Amount = 500, Reference = "ADMIN-LEDGER-" + Guid.NewGuid(), Issuer = "Test bank"
+        }, default));
+        var page = await Market(s => s.CommissionOrdersAsync(unpaid.Admin, new() { Seller = prefix }, true, default));
+        Assert.Equal(2, page.TotalCount);
+        var due = Assert.Single(page.Items, x => x.OrderId == unpaid.Order.Id);
+        Assert.Equal("Unpaid", due.State); Assert.Equal(0, due.Paid); Assert.Equal(500m, due.Outstanding);
+        Assert.Equal(unpaid.Seller, due.SellerId); Assert.Equal(prefix + " unpaid", due.SellerName);
+        var paid = Assert.Single(page.Items, x => x.OrderId == settled.Order.Id);
+        Assert.Equal("Settled", paid.State); Assert.Equal(500, paid.Paid); Assert.Equal(0m, paid.Outstanding);
+        Assert.Equal(settled.Seller, paid.SellerId);
+        Assert.Equal(unpaid.Order.Id, page.Items[0].OrderId);
+        Assert.Empty(await Market(s => s.CommissionPaymentsAsync(unpaid.Admin, unpaid.Order.Id, null, true, default)));
+        Assert.Empty(await Market(s => s.CommissionPaymentsAsync(unpaid.Admin, settled.Order.Id, null, true, default)));
+        foreach (var state in new[] { "Unpaid", "Settled" }) {
+            var filtered = await Market(s => s.CommissionOrdersAsync(unpaid.Admin, new() { Seller = prefix, State = state }, true, default));
+            Assert.Equal(state, Assert.Single(filtered.Items).State);
+        }
+        var sellerOnly = await Market(s => s.CommissionOrdersAsync(unpaid.Seller, new() { Seller = prefix }, false, default));
+        Assert.Equal(unpaid.Order.Id, Assert.Single(sellerOnly.Items).OrderId);
     }
 
     [Fact]

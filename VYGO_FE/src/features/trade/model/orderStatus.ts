@@ -1,6 +1,7 @@
 import type { SalesDoc } from '../api/salesApi'
 
 const labels: Record<string, [string, string]> = {
+  CancelledAwaitingSettlement: ['Đã hủy · Chờ xử lý tiền đã thu', 'Cancelled · Funds awaiting settlement'],
   AwaitingOrderAgreement: ['Chờ thống nhất điều chỉnh đơn', 'Awaiting order amendment agreement'],
   AwaitingDeposit: ['Chờ nhận đủ tiền cọc / trả trước', 'Awaiting required advance'],
   DepositOverdue: ['Quá hạn tiền cọc / trả trước', 'Advance overdue'],

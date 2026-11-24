@@ -107,6 +107,8 @@ public sealed partial class SalesService
         var order = await OrderFor(delivery, ct); if (order == null || ScheduleTerms(order) == null) return;
         var docs = await OrderDocuments(order, ct); var money = await OrderMoney(order, ct, documents: docs);
         var schedule = PaymentScheduleCalculator.Calculate(order, docs, Progress(order, docs), money, Now);
+        var policy = await PaymentPolicy(order, docs, money, schedule, ct);
+        Need(!policy.ShipmentBlocked && !policy.AutoCancelEligible, "ORDER_PAYMENT_OVERDUE");
         Need(schedule.BeforeDeliveryOutstanding == 0 || DeliveryPaymentOverridden(order), "PAYMENT_REQUIRED_BEFORE_DELIVERY");
     }
 

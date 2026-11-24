@@ -378,6 +378,9 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("IsPlatform")
+                        .HasColumnType("bit");
+
                     b.Property<DateTimeOffset?>("LastSyncAt")
                         .HasColumnType("datetimeoffset");
 
@@ -388,6 +391,10 @@ namespace VYGO.Api.Shared.Persistence.Migrations
 
                     b.HasIndex("CompanyXid")
                         .IsUnique();
+
+                    b.HasIndex("IsPlatform")
+                        .IsUnique()
+                        .HasFilter("[IsPlatform] = 1");
 
                     b.ToTable("BankCompany");
                 });
@@ -456,6 +463,11 @@ namespace VYGO.Api.Shared.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<Guid>("SellerId")
                         .HasColumnType("uniqueidentifier");
@@ -565,6 +577,11 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("ScheduleRevision")
                         .HasColumnType("int");
@@ -729,6 +746,50 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.HasIndex("Status", "NextAttemptAt");
 
                     b.ToTable("BankWebhookInbox");
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Banking.Models.CommissionBankAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19)
+                        .HasColumnType("decimal(19,0)");
+
+                    b.Property<Guid>("BankTransactionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CommissionPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CommissionReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("PaymentRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankTransactionId")
+                        .IsUnique();
+
+                    b.HasIndex("CommissionPaymentId")
+                        .IsUnique();
+
+                    b.HasIndex("CommissionReceiptId")
+                        .IsUnique();
+
+                    b.HasIndex("PaymentRequestId");
+
+                    b.ToTable("CommissionBankAllocation", t =>
+                        {
+                            t.HasCheckConstraint("CK_CommissionBankAllocation_Amount", "[Amount] > 0");
+                        });
                 });
 
             modelBuilder.Entity("VYGO.Api.Features.Banking.Models.SellerBankAccount", b =>
@@ -2592,6 +2653,73 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.ToTable("MembershipEvents");
                 });
 
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.PaymentReminderEmail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly>("DueOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("InstallmentKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Phase")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("SentAt", "CancelledAt", "CreatedAt");
+
+                    b.ToTable("PaymentReminderEmail");
+                });
+
             modelBuilder.Entity("VYGO.Api.Features.Trade.Models.PaymentScheduleReminder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3883,6 +4011,33 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("VYGO.Api.Features.Banking.Models.CommissionBankAllocation", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Banking.Models.BankTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("BankTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VYGO.Api.Features.Trade.Models.CommissionPayment", null)
+                        .WithMany()
+                        .HasForeignKey("CommissionPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VYGO.Api.Features.Trade.Models.MarketplaceCommissionReceipt", null)
+                        .WithMany()
+                        .HasForeignKey("CommissionReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VYGO.Api.Features.Banking.Models.BankPaymentRequest", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("VYGO.Api.Features.Banking.Models.SellerBankAccount", b =>
                 {
                     b.HasOne("VYGO.Api.Features.Banking.Models.BankCompany", null)
@@ -4315,6 +4470,15 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.PaymentReminderEmail", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Trade.Models.SalesDocument", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

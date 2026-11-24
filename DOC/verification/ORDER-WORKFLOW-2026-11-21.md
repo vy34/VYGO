@@ -26,11 +26,27 @@ Không ghi đè hoặc tái tạo dữ liệu cũ. Các tính năng mới dùng 
 - Hạn theo ngày và múi giờ thỏa thuận. Mốc nhận hàng lấy ngày thực nhận, không lấy ngày Seller khai giao.
 - Chưa có mốc nhận thì chưa đặt hạn cho phần đó; không coi số dư chưa đến hạn là quá hạn.
 - Mốc nhận đủ đã phát sinh được giữ lại khi có đổi hàng; không tự xóa hoặc bắt đầu lại hạn cũ. Muốn gia hạn phải có thỏa thuận lịch mới.
-- Nhắc trong ứng dụng trước hạn tối đa 3 ngày, ngày đến hạn, sau hạn 1 ngày và theo tuần sau đó.
+- Cập nhật 24/11/2026: nhắc khi xác định được hạn, trước hạn 7 và 3 ngày, ngày đến hạn, sau hạn 1/3/7 ngày và theo tuần sau đó. Mỗi khoảng chỉ gửi một lần; nếu worker chạy lại sau gián đoạn thì chỉ nhắc giai đoạn hiện tại.
 - Khoản có minh chứng chờ đối soát nhắc Seller; chỉ nhắc Buyer phần chưa khai báo. Thanh toán đủ tự dừng nhắc đợt đó.
 - Nhật ký nhắc có khóa duy nhất theo đơn, phiên bản lịch, đợt, hạn và giai đoạn để tránh gửi trùng. Đổi lịch chỉ có hiệu lực sau đồng ý hai bên và sinh chu kỳ nhắc theo lịch mới.
-- Worker chạy mỗi 15 phút khi API đang hoạt động. Thông báo ghi tên đợt, tiền và hạn. Không gửi email/push/ngân hàng tự động trong phạm vi tích hợp hiện tại.
+- Worker chạy mỗi 15 phút khi API đang hoạt động. Thông báo ghi tên đợt, tiền và hạn. Email được lưu hàng đợi, thử lại sau 15 phút khi lỗi, có khóa chống gửi trùng; kiểm tra lại lịch, số dư và tiền chờ xác nhận trước khi gửi. Gửi tới email đã xác minh, dùng `PaymentEmail:ApiKey/From/WebsiteUrl` và dự phòng cấu hình `AccountEmail` (`ProductEmail:ApiKey` khi cần). `PaymentPolicy:Enabled=false` tắt worker, dùng trong test tích hợp.
 - Đơn cũ chỉ có điều khoản văn bản không được tự suy diễn hạn hoặc số tiền cọc; hiển thị cảnh báo và có đường đề nghị bổ sung lịch.
+
+## Xử lý thanh toán trễ — cập nhật 24/11/2026
+
+- Hết ngày đến hạn theo múi giờ đã chốt, còn thiếu tiền và chưa gửi bất kỳ hàng nào: tự hủy ở lượt worker tiếp theo. Đóng lượng chưa thực hiện, hủy chứng từ nháp và giải phóng cam kết nguồn. Giữ nguyên phiếu thu/hoàn đã xác nhận và lịch sử. Người mua vẫn xem được đơn bị hủy.
+- Đã thu cọc/tiền một phần: hiển thị `CancelledAwaitingSettlement`, theo dõi tiền còn giữ và cho lập hoàn từ phiếu thu cũ; không tự tịch thu cọc. Khi hoàn đủ, trạng thái chờ xử lý được gỡ.
+- Có tiền khai báo chờ xác nhận: chưa tự hủy; nhắc người bán đối soát và chỉ nhắc người mua phần chưa khai báo. Khai báo không được coi là tiền thực nhận để khôi phục quyền mua chịu.
+- Khi có bất kỳ chứng từ gửi/nhận hàng đã xác nhận, kể cả đang vận chuyển hoặc chỉ giao một phần: không tự hủy toàn bộ; giữ công nợ và chặn xác nhận gửi tiếp khi còn khoản quá hạn.
+- Sau gửi hàng, ngày trễ 1 ngừng mua chịu với đúng nhà cung cấp đó; đơn mới phải có lịch thu đủ trước giao. Từ ngày 8 chặn đơn mới với nhà cung cấp đó. Kiểm tra phía server khi lưu đơn, gửi/chốt đơn và xác nhận điều kiện; không chỉ ẩn nút trên giao diện.
+- Từ ngày 30 thông báo admin và đưa vào tab **Công nợ khách hàng** tại `/admin/commissions?tab=debts`. Danh sách cũng giữ các đơn đã hủy còn tiền cần xử lý; API chỉ admin được đọc. Không tự khóa tài khoản toàn sàn.
+- Hạn chế được tính từ công nợ thực tế của cặp khách–nhà cung cấp, tự gỡ khi xác nhận đã thanh toán đủ hoặc lịch gia hạn được bên còn lại chấp thuận. Đề xuất gia hạn chưa được chấp thuận không đổi hạn; vẫn cho trả theo lịch hiện hành.
+- Vụ việc hoặc hold đang mở tạm ngừng tự hủy và áp hạn chế do đơn đó. Các chặn vận hành hiện có của hold vẫn giữ.
+- Áp dụng chung cho các mẫu qua mốc `OrderConfirmed`, `EachReceipt`, `FullReceipt`, `FixedDate` và cờ thu trước giao; phần chưa nhận chưa có mốc thì chưa tính quá hạn.
+- Migration `20261124074537_AddOrderOverduePaymentPolicy` chỉ thêm hàng đợi `PaymentReminderEmail`, không sửa số dư hoặc áp phạt trong migration.
+- Kiểm tra: `OrderOverduePaymentPolicyTests.cs`; kịch bản UI API giả lập `scripts/overdue-payment-policy-browser-smoke.mjs` kiểm tra đề xuất/chấp thuận lịch, trả theo lịch cũ, hoàn cọc và danh sách admin ở VI/EN, desktop/mobile.
+- Kết quả 24/11: toàn bộ 621 test đạt ở lượt kiểm tra tổng; sau chỉnh sửa phiếu thu/hoàn chờ xử lý, 234 test giao dịch và tính lịch đạt; lượt cuối 13 test chính sách quá hạn đạt, gồm kiểm tra email không gửi khi phiếu thu đã được xác nhận bởi request khác. FE build/TypeScript đạt; lint các component mới không lỗi; Chrome smoke đạt với API giả lập và không có lỗi JavaScript. Lượt chạy lại Chrome cuối bị automatic approval review từ chối do hết hạn mức duyệt, nên không có kết quả chạy lại sau cùng. Chưa kiểm chứng gửi email thật qua nhà cung cấp.
+- Migration đã áp dụng vào database local; kiểm tra EF xác nhận không có thay đổi model chưa được migration bao phủ. Worker kiểm tra mỗi 15 phút khi API đang chạy.
 
 ## Giao diện
 

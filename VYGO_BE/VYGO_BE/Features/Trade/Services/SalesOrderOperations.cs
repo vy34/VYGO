@@ -21,6 +21,7 @@ public sealed partial class SalesService
         return new(fulfillment, payment,
             order.State == "Accepted" && order.CompletedAt == null && !order.Holds.Any(h => h.Active)
                 && (schedule.BeforeDeliveryOutstanding == 0 || DeliveryPaymentOverridden(order))
+                && !schedule.Installments.Any(i => i.OverdueDays > 0 && i.Outstanding > 0)
                 && lines.Any(l => l.Shipped + l.Closed < l.Ordered),
             schedule.BeforeDeliveryOutstanding, schedule.Due, schedule.Overdue, money.DeclaredPending, schedule.NextDueOn);
     }

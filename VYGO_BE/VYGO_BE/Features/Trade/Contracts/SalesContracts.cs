@@ -140,6 +140,8 @@ public sealed record SalesDocumentResponse(Guid Id, Guid OrganizationId, Guid Bu
     public string? PaymentSource { get; init; }
     public PaymentScheduleTerms? PaymentScheduleTerms { get; init; }
     public PaymentScheduleResponse? PaymentSchedule { get; init; }
+    public OrderPaymentPolicyResponse? PaymentPolicy { get; init; }
+    public BuyerPaymentRestrictionResponse? BuyerPaymentRestriction { get; init; }
     public DateOnly? PaymentDate { get; init; }
     public DateOnly? GoodsReceivedOn { get; init; }
     public DateOnly? GoodsReceiptToday { get; init; }

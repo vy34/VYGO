@@ -14,7 +14,7 @@ public sealed class BankWebhookService(VygoDbContext db, IConfiguration config)
     {
         if (!config.GetValue<bool>("BankHub:Enabled")) return false;
         var key = config[bankEvent ? "BankHub:EventSecretKey" : "BankHub:IpnApiKey"];
-        if (string.IsNullOrWhiteSpace(key)) return false;
+        if (string.IsNullOrWhiteSpace(key) || BankHubConfiguration.IsMasked(key)) return false;
         // Bank events use X-Secret-Key; balance IPN uses Authorization: Apikey ... .
         if (!bankEvent) {
             if (!header.StartsWith("Apikey ", StringComparison.OrdinalIgnoreCase)) return false;

@@ -1,6 +1,7 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import '../../../shared/styles/page-titles.css'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { request } from '../../../shared/api/client'
@@ -9,9 +10,9 @@ import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import CodeLookup from '../../../shared/components/forms/CodeLookup'
 import FeeStatementsPanel from '../components/FeeStatementsPanel'
 import CommissionBankSettings from '../components/CommissionBankSettings'
-import CommissionPaymentsPanel from '../components/CommissionPaymentsPanel'
 import CommissionLedgerPanel from '../components/CommissionLedgerPanel'
 import CommissionCollectionPanel from '../components/CommissionCollectionPanel'
+import CustomerDebtsPanel from '../components/CustomerDebtsPanel'
 import '../styles/sales.css'
 import '../../../shared/styles/list-pages.css'
 import '../styles/sales-navigation.css'
@@ -25,7 +26,8 @@ export default function MarketplaceOperationsPage() {
   const sellerChoices = selectedSeller && !sellers.some(item => item.id === selectedSeller.id) ? [selectedSeller, ...sellers] : sellers
   const [policies, setPolicies] = useState<Policy[]>([]); const [error, setError] = useState(''); const [retry, setRetry] = useState(0); const [busy, setBusy] = useState(false)
   const [rate, setRate] = useState(''); const [terms, setTerms] = useState('')
-  const [tab, setTab] = useState<'payments' | 'policies' | 'statements' | 'bank'>('payments')
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState<'payments' | 'policies' | 'statements' | 'bank' | 'debts'>(() => admin && searchParams.get('tab') === 'debts' ? 'debts' : admin && searchParams.get('tab') === 'bank' ? 'bank' : 'payments')
   useEffect(() => {
     if (!admin) return
     const c = new AbortController()
@@ -42,11 +44,13 @@ export default function MarketplaceOperationsPage() {
       <button type="button" aria-pressed={tab === 'payments'} onClick={() => setTab('payments')}>{vi ? 'Thanh toán hoa hồng' : 'Commission payments'}</button>
       <button type="button" aria-pressed={tab === 'policies'} onClick={() => setTab('policies')}>{vi ? 'Chính sách phí' : 'Commission policies'}</button>
       <button type="button" aria-pressed={tab === 'statements'} onClick={() => setTab('statements')}>{vi ? 'Đối soát theo kỳ' : 'Statements'}</button>
+      {admin && <button type="button" aria-pressed={tab === 'debts'} onClick={() => setTab('debts')}>{vi ? 'Công nợ khách hàng' : 'Customer debts'}</button>}
       {admin && <button type="button" aria-pressed={tab === 'bank'} onClick={() => setTab('bank')}>{vi ? 'Tài khoản nhận phí' : 'Receiving account'}</button>}
       </div>
     </nav>
     {error && <ToastNotice variant="error">{error}</ToastNotice>}
     {admin && tab === 'bank' && <CommissionBankSettings vi={vi} />}
+    {admin && tab === 'debts' && <CustomerDebtsPanel vi={vi} />}
     {admin && (tab === 'policies' || tab === 'statements') && <div className="commission-seller-filter">
       <label htmlFor="commission-seller">{vi ? 'Người bán' : 'Seller'}</label>
       <CodeLookup id="commission-seller" name="seller" value={lookup} choices={sellerChoices.map(item => ({ value: item.id, code: item.id, label: item.name }))}
@@ -59,9 +63,7 @@ export default function MarketplaceOperationsPage() {
         label={vi ? 'Người bán' : 'Seller'} placeholder={vi ? 'Tìm và chọn người bán' : 'Search and select seller'}
         lookupLabel={vi ? 'Tìm người bán' : 'Search sellers'} emptyLabel="" noResults={vi ? 'Không tìm thấy người bán.' : 'No sellers found.'} />
     </div>}
-    {tab === 'payments' && (admin
-      ? <CommissionPaymentsPanel admin vi={vi} refreshKey={retry} onChanged={() => setRetry(value => value + 1)} />
-      : <CommissionLedgerPanel vi={vi} refreshKey={retry} onChanged={() => setRetry(value => value + 1)} />)}
+    {tab === 'payments' && <CommissionLedgerPanel admin={admin} vi={vi} refreshKey={retry} onChanged={() => setRetry(value => value + 1)} />}
     {(tab === 'policies' || tab === 'statements') && !seller && <p className="commission-select-hint">{vi ? 'Chọn người bán để xem thông tin.' : 'Select a seller to view details.'}</p>}
       {seller && tab === 'policies' && <section className="sales-tab-content commission-panel commission-card commission-policy-card">{policies.map(p => <div className="sales-case commission-policy" key={p.id}><div className="commission-policy-heading"><strong className="commission-rate">{p.rate}%</strong><span className={`commission-badge${p.acceptedAt ? ' is-accepted' : ''}`}>{p.acceptedAt ? (vi ? 'Đã chấp nhận' : 'Accepted') : (vi ? 'Chờ chấp nhận' : 'Awaiting acceptance')}</span></div><p>{p.terms}</p>{!admin && !p.acceptedAt && <button data-tone="primary" disabled={busy} onClick={() => { if (window.confirm(vi ? `Chấp nhận chính sách hoa hồng ${p.rate}%?` : `Accept ${p.rate}% commission?`)) void post(`/api/v1/marketplace/commission-policies/${p.id}/accept`) }}>{vi ? 'Chấp nhận chính sách' : 'Accept policy'}</button>}</div>)}
       {admin && <><label data-field-size="short"><span>{vi ? 'Tỷ lệ hoa hồng (%)' : 'Commission rate (%)'}</span><input aria-label={vi ? 'Tỷ lệ hoa hồng' : 'Commission rate'} type="number" min="0" max="100" step="0.000001" value={rate} onChange={e => setRate(e.target.value)} /></label><label data-field-size="text"><span>{vi ? 'Điều khoản / Lý do miễn phí nếu 0%' : 'Terms / Reason for a 0% exemption'}</span><textarea maxLength={3000} value={terms} onChange={e => setTerms(e.target.value)} /></label><button data-tone="primary" disabled={busy || rate === '' || terms.trim().length < 3} onClick={() => void post('/api/v1/admin/marketplace/commission-policies', { sellerId: seller, rate: Number(rate), terms })}>{vi ? 'Đề xuất chính sách' : 'Propose policy'}</button></>}

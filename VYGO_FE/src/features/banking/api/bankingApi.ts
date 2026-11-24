@@ -2,12 +2,14 @@ import { ApiError, request } from '../../../shared/api/client'
 
 export type BankAccount = { id: string; bankName: string; maskedAccount: string; accountHolder: string; status: string; isDefault: boolean; verifiedAt: string }
 export type BankPayment = { id: string; orderId: string; installmentKey: string; paymentCode: string; transferMemo?: string; expectedAmount: number; paidAmount: number; remainingAmount: number; status: string; bankName: string; accountNumber: string; accountHolder: string; qrImageUrl: string | null; expiresAt: string }
-export type PaymentContext = { enabled: boolean; hasActiveAccount: boolean; requests: BankPayment[] }
+export type PaymentContext = { enabled: boolean; hasActiveAccount: boolean; requests: BankPayment[]; outstanding?: number | null }
 export const bankingApi = {
-  accounts: (signal?: AbortSignal) => request<{ enabled: boolean; accounts: BankAccount[] }>('/api/v1/banking/accounts', { signal }),
-  sync: () => request<BankAccount[]>('/api/v1/banking/accounts/sync', { method: 'POST' }),
-  link: (unlink?: string) => request<{ hostedLinkUrl: string; expiresAt: string }>(unlink ? `/api/v1/banking/accounts/${unlink}/unlink` : '/api/v1/banking/accounts/link', { method: 'POST' }),
-  setDefault: (id: string) => request<BankAccount[]>(`/api/v1/banking/accounts/${id}/default`, { method: 'POST' }),
+  accounts: (signal?: AbortSignal, platform = false) => request<{ enabled: boolean; accounts: BankAccount[] }>(`/api/v1/banking/${platform ? 'platform/' : ''}accounts`, { signal }),
+  sync: (platform = false) => request<BankAccount[]>(`/api/v1/banking/${platform ? 'platform/' : ''}accounts/sync`, { method: 'POST' }),
+  link: (unlink?: string, platform = false) => request<{ hostedLinkUrl: string; expiresAt: string }>(`/api/v1/banking/${platform ? 'platform/' : ''}accounts/${unlink ? `${unlink}/unlink` : 'link'}`, { method: 'POST' }),
+  setDefault: (id: string, platform = false) => request<BankAccount[]>(`/api/v1/banking/${platform ? 'platform/' : ''}accounts/${id}/default`, { method: 'POST' }),
+  commissionPayments: (id: string, signal?: AbortSignal) => request<PaymentContext>(`/api/v1/banking/commission/orders/${id}/payments`, { signal }),
+  createCommissionPayment: (id: string, signal?: AbortSignal) => request<BankPayment>(`/api/v1/banking/commission/orders/${id}/payments`, { method: 'POST', signal }),
   payments: (id: string, signal?: AbortSignal) => request<PaymentContext>(`/api/v1/banking/orders/${id}/payments`, { signal }),
   createPayment: (id: string, installmentKey: string, signal?: AbortSignal) => request<BankPayment>(`/api/v1/banking/orders/${id}/payments`, { method: 'POST', body: { installmentKey }, signal }),
 }

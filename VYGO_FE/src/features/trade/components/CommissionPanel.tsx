@@ -30,7 +30,7 @@ export default function CommissionPanel({ orderId, orderNumber, sellerId, admin 
     {error && <ToastNotice variant="error">{error}<button type="button" onClick={() => setRetry(x => x + 1)}>{vi ? 'Tải lại' : 'Refresh'}</button></ToastNotice>}
     {!fee && !error && <p role="status">{vi ? 'Đang tải thông tin hoa hồng…' : 'Loading commission details…'}</p>}
     {fee && <>
-      <CommissionCollectionPanel sellerId={sellerId} orderId={orderId} admin={admin} vi={vi} refreshKey={retry} />
+      <CommissionCollectionPanel sellerId={sellerId} admin={admin} vi={vi} refreshKey={retry} />
       {(completionRequired || fee.orderCompleted) && <p className="commission-completion-notice" role="status">{vi ? 'Hai bên đã hoàn thành giao dịch. Đơn hàng chỉ được tất toán khi có chính sách hoa hồng và VYGO xác nhận đã thu đủ. Gửi minh chứng hoặc thanh toán một phần chưa được coi là tất toán.' : 'Both parties have completed the trade. Settlement requires an assigned commission policy and VYGO confirmation of full payment. Submitting proof or paying partially does not settle the order.'}</p>}
       <div className="order-commission-overview">
         <section className="order-commission-balance" aria-label={vi ? 'Phí còn phải trả' : 'Outstanding commission'}>

@@ -8,6 +8,7 @@ import { salesError } from '../api/salesApi'
 import SalesActionDialog from './SalesActionDialog'
 import ConfirmDialog from '../../../shared/components/dialogs/ConfirmDialog'
 import CommissionTransferQr from './CommissionTransferQr'
+import CommissionAutomaticPayment from './CommissionAutomaticPayment'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ListCount from '../../../shared/components/tables/ListCount'
 import { normalizeTableSearch } from '../../../shared/components/tables/tableSearch'
@@ -15,7 +16,14 @@ import '../styles/commission-payments.css'
 
 const money = (value: number, currency: string, vi: boolean) => new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency }).format(value)
 
-export function SubmitPayment({ orderId, orderNumber, bank, outstanding, vi, onClose, onSaved }: {
+export function SubmitPayment(props: {
+  orderId: string; orderNumber: string; bank: CommissionBank; outstanding: number; vi: boolean; onClose: () => void; onSaved: () => void
+}) {
+  const [manual, setManual] = useState(props.bank.currency !== 'VND')
+  return manual ? <ManualSubmitPayment {...props} /> : <CommissionAutomaticPayment orderId={props.orderId} vi={props.vi} onClose={props.onClose} onSaved={props.onSaved} onManual={() => setManual(true)} />
+}
+
+function ManualSubmitPayment({ orderId, orderNumber, bank, outstanding, vi, onClose, onSaved }: {
   orderId: string; orderNumber: string; bank: CommissionBank; outstanding: number; vi: boolean; onClose: () => void; onSaved: () => void
 }) {
   const [amount, setAmount] = useState(String(outstanding)); const [files, setFiles] = useState<File[]>([])
@@ -136,7 +144,7 @@ export default function CommissionPaymentsPanel({ orderId, orderNumber, currency
       <div className="commission-record-content">
         <dl className="commission-transfer-account"><dt>{vi ? 'Ngân hàng' : 'Bank'}</dt><dd>{payment.bankName}</dd><dt>{vi ? 'Số tài khoản' : 'Account number'}</dt><dd><strong>{payment.accountNumber}</strong></dd><dt>{vi ? 'Chủ tài khoản' : 'Account holder'}</dt><dd>{payment.accountHolder}</dd><dt>{vi ? 'Nội dung chuyển khoản' : 'Transfer memo'}</dt><dd><strong>{payment.transferMemo}</strong></dd>{payment.reference && <><dt>{vi ? 'Mã giao dịch khai báo' : 'Declared reference'}</dt><dd>{payment.reference}</dd></>}</dl>
         <div className="commission-record-evidence">
-          <h4>{vi ? 'Minh chứng thanh toán' : 'Payment evidence'} <span>({payment.files.length})</span></h4>
+          {payment.paymentSource === 'SePayBankHub' ? <p className="bank-payment-success">{vi ? 'Đã xác nhận tự động từ giao dịch ngân hàng.' : 'Automatically confirmed from the bank transaction.'}</p> : <h4>{vi ? 'Minh chứng thanh toán' : 'Payment evidence'} <span>({payment.files.length})</span></h4>}
           <div className="commission-payment-proofs">{payment.files.map(file => <button type="button" disabled={busy} key={file.id} title={file.name} aria-label={`${vi ? 'Xem minh chứng' : 'View proof'}: ${file.name}`} onClick={() => { void proof(payment, file) }}><OverviewIcon name="document" size={22} /><span className="commission-proof-label"><span className="commission-proof-name">{file.name}</span><span className="commission-proof-action">{vi ? 'Xem minh chứng' : 'View proof'}</span></span><OverviewIcon name="eye" size={18} /></button>)}</div>
         </div>
       </div>

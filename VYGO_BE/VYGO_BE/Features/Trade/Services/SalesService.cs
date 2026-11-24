@@ -32,7 +32,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         await db.Set<SalesTeamMember>().Where(x => x.OrganizationId == org && x.UserId == actor && x.Active && x.Accepted).Select(x => x.Role).SingleOrDefaultAsync(ct);
     private static bool Visible(SalesDocument d, Guid actor, string? role) => role is not null && (!d.BuyerPlacedOrder || d.Events.Any(e => e.Action == "PlaceOrder")) || d.BuyerId == actor &&
         (d.Kind == "Quotation" ? d.State is "Published" or "Accepted" or "Declined" || d.PublicationJson.Length > 0 && d.State is "Superseded" or "Closed" :
-        d.State is not ("Draft" or "PendingApproval" or "Cancelled") || BuyerDraft(d) || d.Kind == "Refund" || d.BuyerPlacedOrder);
+        d.State is not ("Draft" or "PendingApproval" or "Cancelled") || BuyerDraft(d) || d.Kind == "Refund" || d.BuyerPlacedOrder || d.Events.Any(e => e.Action == "PaymentOverdueCancelled"));
     private async Task<SalesDocument> Owned(Guid actor, Guid id, CancellationToken ct)
     {
         var d = await Full.SingleOrDefaultAsync(x => x.Id == id, ct);
@@ -50,6 +50,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
     private void Remember(Guid actor, Guid key, object payload, Guid id) => db.Add(new SalesCommand { ActorId = actor, Key = key, DocumentId = id, Fingerprint = Fingerprint(payload) });
     private void Event(SalesDocument d, Guid actor, string action, string message = "", bool internalOnly = false)
     { d.UpdatedAt = Now; var item = new SalesEvent { DocumentId = d.Id, ActorId = actor, Action = action, Message = message, Internal = internalOnly, CreatedAt = Now }; d.Events.Add(item); db.Add(item);
+        if (action == "PaymentOverdueCancelled") return; // The policy worker sends explicit notices to both parties.
         if (internalOnly) {
             var recipients = d.Approvals.Where(x => x.Active && !x.Approved).Select(x => x.UserId).Append(d.OrganizationId).Distinct();
             if (action is "Submit" or "Approve" or "Return" or "Unapprove") foreach (var user in recipients.Where(x => x != actor)) Notice(user, d.Id, d.Kind + " " + action + " · " + d.Number);
@@ -75,7 +76,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         d.EffectiveFrom is not null && d.EffectiveFrom <= DateOnly.FromDateTime(Now.UtcDateTime));
     private async Task<List<string>> Actions(SalesDocument d, Guid actor, CancellationToken ct)
     {
-        if (d.State == "Cancelled") return [];
+        if (d.State == "Cancelled") return d.Events.Any(e => e.Action == "PaymentOverdueCancelled") ? ["Message"] : [];
         var role = await Role(actor, d.OrganizationId, ct); var internalUser = role is not null;
         var buyer = actor == d.BuyerId; var authority = role is "Owner" or "Approver";
         var actions = new List<string>();
@@ -164,7 +165,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         var orgs = db.Set<SalesTeamMember>().Where(x => x.UserId == actor && x.Active && x.Accepted).Select(x => x.OrganizationId);
         return db.Set<SalesDocument>().Where(d => (d.OrganizationId == actor || orgs.Contains(d.OrganizationId)) && (!d.BuyerPlacedOrder || d.Events.Any(e => e.Action == "PlaceOrder")) || d.BuyerId == actor &&
             (d.Kind == "Quotation" ? d.State == "Published" || d.State == "Accepted" || d.State == "Declined" || d.PublicationJson != "" && (d.State == "Superseded" || d.State == "Closed") :
-            d.State != "Draft" && d.State != "PendingApproval" && d.State != "Cancelled" || d.Kind == "Receipt" || d.Kind == "Inspection" || d.Kind == "Payment" || d.Kind == "Advance" || d.Kind == "Return" || d.Kind == "Refund" || d.BuyerPlacedOrder));
+            d.State != "Draft" && d.State != "PendingApproval" && d.State != "Cancelled" || d.Kind == "Receipt" || d.Kind == "Inspection" || d.Kind == "Payment" || d.Kind == "Advance" || d.Kind == "Return" || d.Kind == "Refund" || d.BuyerPlacedOrder || d.Events.Any(e => e.Action == "PaymentOverdueCancelled")));
     }
     public async Task<IReadOnlyList<SalesRevisionResponse>> HistoryAsync(Guid actor, Guid id, CancellationToken ct)
     {
@@ -220,7 +221,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                     "Mine" => hasMyWork,
                     "Waiting" => !hasMyWork && tasks.Count > 0,
                     "Commission" => doc.BuyerId != actor && doc.CompletedAt != null && doc.WorkflowStatus?.StartsWith("AwaitingCommission") == true,
-                    "DueSoon" => doc.PaymentSchedule?.Installments.Any(i => i.Outstanding > 0 && i.DueOn >= doc.PaymentSchedule.Today && i.DueOn <= doc.PaymentSchedule.Today.AddDays(3)) == true,
+                    "DueSoon" => doc.PaymentSchedule?.Installments.Any(i => i.Outstanding > 0 && i.DueOn >= doc.PaymentSchedule.Today && i.DueOn <= doc.PaymentSchedule.Today.AddDays(7)) == true,
                     "Overdue" => doc.PaymentSchedule?.Overdue > 0,
                     "Issues" => doc.Holds.Any(h => h.Active), _ => false
                 };
@@ -317,6 +318,8 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 PaymentScheduleTerms = ScheduleTerms(d), PaymentDate = d.PaymentDate, GoodsReceivedOn = d.GoodsReceivedOn,
                 PaymentApplications = PaymentScheduleCalculator.Read<PaymentApplicationInput[]>(d.PaymentApplicationsJson) ?? [],
                 PaymentSchedule = schedule,
+                PaymentPolicy = orderDocs != null && includeCompletion ? await PaymentPolicy(d, orderDocs, orderMoney!, schedule!, ct) : null,
+                BuyerPaymentRestriction = Commercial(d) && includeCompletion ? await BuyerPaymentRestriction(d.BuyerId, d.OrganizationId, ct) : null,
                 Allocations = await AllocationResponses(d.Id, ct), Sources = await SourceResponses(d.Id, ct), ExchangeRate = d.ExchangeRate, ExchangeRateDate = d.ExchangeRateDate, ExchangeRateSource = d.ExchangeRateSource };
     }
     private async Task<(string Buyer, string Seller)> PartyNames(SalesDocument d, CancellationToken ct)
@@ -536,6 +539,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 Need(await db.Products.AnyAsync(x => x.Id == product.ProductId && x.SellerProfileId == d.SellerProfileId, ct), "PRODUCT_UNAVAILABLE", 400);
         Need(!d.BuyerPlacedOrder || r.AdditionalSourceIds.Length == 0, "SOURCE_MISMATCH", 400);
         await SetSources(d, actor, r.AdditionalSourceIds, ct);
+        if (d.Kind == "Order") await CheckBuyerPaymentRestriction(d, ct);
         await SetAllocations(d, r.Allocations, ct);
         if (ScheduleTerms(d) is { } scheduleTerms) ValidateSchedule(scheduleTerms, d.Total, d.Currency);
         if (Cash(d)) await ValidatePaymentApplications(d, ct);
@@ -590,6 +594,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         }
         if (r.Action is "Submit" or "Confirm" or "Accept" or "PlaceOrder" or "ConfirmOrder") await CheckAncestors(d, ct);
         if (d.Kind == "Order" && r.Action is "Submit" or "PlaceOrder" or "ConfirmOrder" or "Accept") await RequireCommission(d, ct);
+        if (d.Kind == "Order" && r.Action is "Submit" or "PlaceOrder" or "ConfirmOrder" or "Accept") await CheckBuyerPaymentRestriction(d, ct);
         switch (r.Action)
         {
             case "ReturnPayment":

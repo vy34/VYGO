@@ -12,11 +12,11 @@ import SalesActionDialog from './SalesActionDialog'
 
 type CommissionBalance = { orderCompleted: boolean; rate: number | null; outstanding: number }
 type PaymentTarget = { orderId: string; orderNumber: string; outstanding: number; bank: CommissionBank }
-const emptyFilters: CommissionOrderFilters = { number: '', buyer: '', currency: '', state: '' }
+const emptyFilters: CommissionOrderFilters = { number: '', seller: '', buyer: '', currency: '', state: '' }
 const states: CommissionOrderState[] = ['Unpaid', 'PartiallyPaid', 'Pending', 'AwaitingPolicy', 'Settled']
 
-export default function CommissionLedgerPanel({ vi, refreshKey, onChanged }: {
-  vi: boolean; refreshKey: number; onChanged: () => void
+export default function CommissionLedgerPanel({ vi, refreshKey, onChanged, admin = false }: {
+  vi: boolean; refreshKey: number; onChanged: () => void; admin?: boolean
 }) {
   const navigate = useNavigate()
   const [data, setData] = useState<Awaited<ReturnType<typeof commissionPaymentsApi.orders>> | null>(null)
@@ -47,7 +47,8 @@ export default function CommissionLedgerPanel({ vi, refreshKey, onChanged }: {
 
   const chosen = !loading && data?.items.find(order => order.orderId === selected)
   const canPay = (order: CommissionOrder) => (order.state === 'Unpaid' || order.state === 'PartiallyPaid') && (order.outstanding ?? 0) > 0
-  const orderUrl = (order: CommissionOrder) => `/seller/sales/${order.orderId}?tab=commission`
+  const orderUrl = (order: CommissionOrder) => admin ? `/admin/orders/${order.orderId}` : `/seller/sales/${order.orderId}?tab=commission`
+  const columnCount = 9
   const stateLabel = (state: CommissionOrderState) => ({
     Unpaid: vi ? 'Chưa thanh toán' : 'Unpaid',
     PartiallyPaid: vi ? 'Thanh toán một phần' : 'Partially paid',
@@ -91,33 +92,33 @@ export default function CommissionLedgerPanel({ vi, refreshKey, onChanged }: {
     <section className="sales-register commission-ledger-register">
       <div className="sales-toolbar">
         <button type="button" disabled={!chosen || busy} onClick={() => { if (chosen) void navigate(orderUrl(chosen)) }}><OverviewIcon name="eye" size={16} />{vi ? 'Xem đơn' : 'View order'}</button>
-        <button type="button" disabled={!chosen || !canPay(chosen) || busy} onClick={() => { if (chosen) void pay(chosen) }}><OverviewIcon name="document" size={16} />{busy ? (vi ? 'Đang kiểm tra…' : 'Checking…') : (vi ? 'Thanh toán' : 'Pay commission')}</button>
-        <button type="button" disabled={!chosen || busy} onClick={() => { if (chosen) setHistory(chosen) }}><OverviewIcon name="list" size={16} />{vi ? 'Lịch sử' : 'History'}</button>
+        {!admin && <button type="button" disabled={!chosen || !canPay(chosen) || busy} onClick={() => { if (chosen) void pay(chosen) }}><OverviewIcon name="document" size={16} />{busy ? (vi ? 'Đang kiểm tra…' : 'Checking…') : (vi ? 'Thanh toán' : 'Pay commission')}</button>}
+        <button type="button" disabled={!chosen || busy} onClick={() => { if (chosen) setHistory(chosen) }}><OverviewIcon name="list" size={16} />{admin ? (vi ? 'Lịch sử / Duyệt thanh toán' : 'History / Review payment') : (vi ? 'Lịch sử' : 'History')}</button>
         <ListCount total={data?.totalCount} shown={loading ? undefined : data?.items.length} />
         <button type="button" disabled={loading || busy} onClick={refresh}><OverviewIcon name="refresh" size={16} />{vi ? 'Tải lại' : 'Reload'}</button>
       </div>
-      <div className="sales-grid commission-ledger-grid" aria-busy={loading} role="region" aria-label={vi ? 'Bảng thanh toán hoa hồng' : 'Commission table'} tabIndex={0}>
+      <div className={`sales-grid commission-ledger-grid${admin ? ' is-admin' : ''}`} aria-busy={loading} role="region" aria-label={vi ? 'Bảng thanh toán hoa hồng' : 'Commission table'} tabIndex={0}>
         <table><colgroup><col style={{ width: 44 }} /><col style={{ width: 125 }} /><col style={{ width: 140 }} /><col /><col style={{ width: 125 }} /><col style={{ width: 125 }} /><col style={{ width: 125 }} /><col style={{ width: 100 }} /><col style={{ width: 210 }} /></colgroup>
           <thead>
-            <tr><th><span className="sr-only">{vi ? 'Chọn dòng' : 'Select row'}</span></th><th>{vi ? 'Ngày hoàn thành' : 'Trade completed'}</th><th>{vi ? 'Số đơn' : 'Order number'}</th><th>{vi ? 'Người mua' : 'Buyer'}</th><th className="sales-number">{vi ? 'Hoa hồng' : 'Commission'}</th><th className="sales-number">{vi ? 'Đã trả' : 'Paid'}</th><th className="sales-number">{vi ? 'Còn phải trả' : 'Outstanding'}</th><th>{vi ? 'Ngoại tệ' : 'Currency'}</th><th>{vi ? 'Trạng thái' : 'Status'}</th></tr>
+            <tr><th><span className="sr-only">{vi ? 'Chọn dòng' : 'Select row'}</span></th><th>{vi ? 'Ngày hoàn thành' : 'Trade completed'}</th><th>{vi ? 'Số đơn' : 'Order number'}</th><th>{admin ? (vi ? 'Người bán' : 'Seller') : (vi ? 'Người mua' : 'Buyer')}</th><th className="sales-number">{vi ? 'Hoa hồng' : 'Commission'}</th><th className="sales-number">{admin ? (vi ? 'Đã thu' : 'Received') : (vi ? 'Đã trả' : 'Paid')}</th><th className="sales-number">{admin ? (vi ? 'Còn phải thu' : 'Outstanding') : (vi ? 'Còn phải trả' : 'Outstanding')}</th><th>{vi ? 'Ngoại tệ' : 'Currency'}</th><th>{vi ? 'Trạng thái' : 'Status'}</th></tr>
             <tr className="list-column-filters">
               <td><button type="button" className="list-clear-filters" disabled={!Object.values(filters).some(Boolean)} aria-label={vi ? 'Xóa bộ lọc' : 'Clear filters'} onClick={() => { setFilters(emptyFilters); setPage(1); setSelected('') }}><OverviewIcon name="close" size={15} /></button></td><td />
               <td><input type="search" maxLength={200} aria-label={vi ? 'Lọc số đơn' : 'Filter order number'} value={filters.number} onChange={event => filter('number', event.target.value)} /></td>
-              <td><input type="search" maxLength={200} aria-label={vi ? 'Lọc người mua' : 'Filter buyer'} value={filters.buyer} onChange={event => filter('buyer', event.target.value)} /></td><td /><td /><td />
+              <td>{admin ? <input type="search" maxLength={200} aria-label={vi ? 'Lọc người bán' : 'Filter seller'} value={filters.seller} onChange={event => filter('seller', event.target.value)} /> : <input type="search" maxLength={200} aria-label={vi ? 'Lọc người mua' : 'Filter buyer'} value={filters.buyer} onChange={event => filter('buyer', event.target.value)} />}</td><td /><td /><td />
               <td><select aria-label={vi ? 'Lọc ngoại tệ' : 'Filter currency'} value={filters.currency} onChange={event => filter('currency', event.target.value)}><option value="">{vi ? 'Tất cả' : 'All'}</option>{['VND', 'USD', 'EUR'].map(value => <option key={value}>{value}</option>)}</select></td>
               <td><select aria-label={vi ? 'Lọc trạng thái' : 'Filter status'} value={filters.state} onChange={event => filter('state', event.target.value)}><option value="">{vi ? 'Tất cả' : 'All'}</option>{states.map(value => <option key={value} value={value}>{stateLabel(value)}</option>)}</select></td>
             </tr>
           </thead>
-          <tbody>{loading ? <tr><td colSpan={9} role="status">{vi ? 'Đang tải hoa hồng…' : 'Loading commission…'}</td></tr>
-            : error && !data ? <tr><td colSpan={9}>{vi ? 'Chưa tải được danh sách. Vui lòng thử lại.' : 'Could not load orders. Please retry.'}</td></tr>
+          <tbody>{loading ? <tr><td colSpan={columnCount} role="status">{vi ? 'Đang tải hoa hồng…' : 'Loading commission…'}</td></tr>
+            : error && !data ? <tr><td colSpan={columnCount}>{vi ? 'Chưa tải được danh sách. Vui lòng thử lại.' : 'Could not load orders. Please retry.'}</td></tr>
               : data?.items.map(order => <tr key={order.orderId} className={selected === order.orderId ? 'is-selected' : undefined} onDoubleClick={() => { if (!busy) setHistory(order) }}>
                 <td><input type="radio" name="commission-ledger-row" checked={selected === order.orderId} onChange={() => setSelected(order.orderId)} aria-label={`${vi ? 'Chọn đơn' : 'Select order'} ${order.orderNumber}`} /></td>
                 <td><time dateTime={order.completedAt}>{new Date(order.completedAt).toLocaleDateString(vi ? 'vi-VN' : 'en-GB')}</time></td>
-                <td><Link to={orderUrl(order)}>{order.orderNumber}</Link></td><td>{order.buyerName}</td>
+                <td><Link to={orderUrl(order)}>{order.orderNumber}</Link></td><td>{admin ? order.sellerName : order.buyerName}</td>
                 <td className="sales-number">{amount(order.charge, order.currency)}</td><td className="sales-number">{amount(order.paid, order.currency)}</td><td className="sales-number">{amount(order.outstanding, order.currency)}</td>
                 <td>{order.currency}</td><td><span className="commission-ledger-state" data-state={order.state}>{stateLabel(order.state)}</span></td>
               </tr>)}
-            {!loading && !error && data?.items.length === 0 && <tr><td colSpan={9}>{Object.values(filters).some(Boolean) ? (vi ? 'Không có đơn phù hợp.' : 'No matching orders.') : (vi ? 'Chưa có hoa hồng phát sinh.' : 'No commission has accrued yet.')}</td></tr>}
+            {!loading && !error && data?.items.length === 0 && <tr><td colSpan={columnCount}>{Object.values(filters).some(Boolean) ? (vi ? 'Không có đơn phù hợp.' : 'No matching orders.') : (vi ? 'Chưa có hoa hồng phát sinh.' : 'No commission has accrued yet.')}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -128,7 +129,7 @@ export default function CommissionLedgerPanel({ vi, refreshKey, onChanged }: {
     </section>
     {payment && <SubmitPayment orderId={payment.orderId} orderNumber={payment.orderNumber} bank={payment.bank} outstanding={payment.outstanding} vi={vi} onClose={() => setPayment(null)} onSaved={() => { setPayment(null); setSelected(''); onChanged() }} />}
     {history && <SalesActionDialog modal label={`${vi ? 'Lịch sử thanh toán' : 'Payment history'} · ${history.orderNumber}`} busy={false} onClose={() => setHistory(null)}>
-      <div className="commission-ledger-history"><CommissionPaymentsPanel orderId={history.orderId} orderNumber={history.orderNumber} currency={history.currency} vi={vi} refreshKey={refreshKey} /></div>
+      <div className="commission-ledger-history"><CommissionPaymentsPanel admin={admin} orderId={history.orderId} orderNumber={history.orderNumber} currency={history.currency} vi={vi} refreshKey={refreshKey} onChanged={onChanged} /></div>
     </SalesActionDialog>}
   </section>
 }

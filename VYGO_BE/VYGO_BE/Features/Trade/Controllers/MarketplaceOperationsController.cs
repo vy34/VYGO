@@ -16,6 +16,8 @@ public sealed class MarketplaceOperationsController(IMarketplaceOperations opera
     }
     [HttpGet("sellers"), Authorize(Roles = UserRoles.Admin)]
     public Task<IActionResult> Sellers([FromQuery] string? search, CancellationToken ct) => Run(() => operations.SellersAsync(Actor, search, ct));
+    [HttpGet("customer-debts"), Authorize(Roles = UserRoles.Admin)]
+    public Task<IActionResult> CustomerDebts(CancellationToken ct) => Run(() => operations.CustomerDebtsAsync(Actor, ct));
     [HttpGet("settings/{org:guid}")]
     public Task<IActionResult> Settings(Guid org, CancellationToken ct) => Run(() => operations.SettingsAsync(Actor, org, null, ct));
     [HttpPut("settings/{org:guid}"), Authorize(Roles = UserRoles.Seller)]

@@ -2,6 +2,15 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VYGO.Api.Features.Trade.Contracts;
 
+public sealed record OrderPaymentPolicyResponse(int OverdueDays, decimal OverdueUnreported,
+    bool CreditBlocked, bool NewOrdersBlocked, bool ShipmentBlocked, bool Escalated,
+    bool AutoCancelEligible, bool CancellationSettlementPending, bool Disputed);
+public sealed record BuyerPaymentRestrictionResponse(int OverdueDays, bool CreditBlocked, bool NewOrdersBlocked,
+    Guid? DebtOrderId, string? DebtOrderNumber);
+public sealed record CustomerDebtResponse(Guid OrderId, string OrderNumber, Guid BuyerId, string BuyerName,
+    Guid SellerId, string SellerName, string Currency, decimal OverdueAmount, int OverdueDays,
+    bool Escalated, bool CancellationSettlementPending);
+
 public sealed record PaymentAttentionResponse(Guid OrderId, string OrderNumber, string PartnerName, string Currency,
     string InstallmentKey, string Label, DateOnly? DueOn, int OverdueDays, string Status, decimal Amount);
 

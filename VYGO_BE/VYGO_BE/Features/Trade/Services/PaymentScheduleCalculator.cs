@@ -106,7 +106,9 @@ public static class PaymentScheduleCalculator
             return used;
         }
         Apply(confirmed, false, Math.Max(0, money.NetReceived));
-        Apply(incoming.Where(d => d.Kind == "Payment" ? d.State == "Approved" : d.State is "Draft" or "Approved"), true, money.DeclaredPending);
+        Apply(incoming.Where(d => d.Kind == "Payment" ? d.State == "Approved"
+            || d.State == "Draft" && d.Events.Any(e => e.Action == "Create" && e.ActorId != d.BuyerId)
+            : d.State is "Draft" or "Approved"), true, money.DeclaredPending);
         rows = rows.Select(r => r with { Outstanding = Math.Max(0, r.Amount - r.Received),
             OverdueDays = active && r.DueOn < today && r.Amount > r.Received ? today.DayNumber - r.DueOn.Value.DayNumber : 0 }).ToList();
         var next = rows.FirstOrDefault(r => r.Outstanding > 0 && r.DueOn >= today);

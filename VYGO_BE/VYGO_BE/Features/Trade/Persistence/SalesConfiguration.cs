@@ -8,6 +8,15 @@ internal static class SalesConfiguration
     internal static void ConfigureSales(this ModelBuilder b)
     {
         b.ConfigureMarketplace();
+        b.Entity<PaymentReminderEmail>(e => {
+            e.Property(x => x.InstallmentKey).HasMaxLength(100);
+            e.Property(x => x.Phase).HasMaxLength(40);
+            e.Property(x => x.Email).HasMaxLength(256);
+            e.Property(x => x.Subject).HasMaxLength(200);
+            e.Property(x => x.Message).HasMaxLength(3000);
+            e.HasIndex(x => new { x.SentAt, x.CancelledAt, x.CreatedAt });
+            e.HasOne<SalesDocument>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        });
         b.Entity<PaymentScheduleReminder>(e => {
             e.Property(x => x.InstallmentKey).HasMaxLength(100);
             e.Property(x => x.Stage).HasMaxLength(40);

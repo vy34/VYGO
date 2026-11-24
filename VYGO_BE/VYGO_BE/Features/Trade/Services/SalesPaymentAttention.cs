@@ -29,7 +29,7 @@ public sealed partial class SalesService
                     row.Key, row.Label, row.DueOn, row.OverdueDays, status, amount));
                 if (pending > 0) Add("Pending", pending);
                 var missing = row.Outstanding - pending;
-                if (missing <= 0 || row.DueOn == null || row.DueOn > schedule.Today.AddDays(3)) continue;
+                if (missing <= 0 || row.DueOn == null || row.DueOn > schedule.Today.AddDays(7)) continue;
                 Add(row.DueOn < schedule.Today ? "Overdue" : row.DueOn == schedule.Today ? "Today" : "Upcoming", missing);
             }
         }

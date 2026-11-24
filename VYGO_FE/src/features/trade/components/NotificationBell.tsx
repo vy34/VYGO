@@ -86,7 +86,7 @@ export default function NotificationBell() {
     if (n.conversationId) { panel.current?.hidePopover(); openChat({ conversationId: n.conversationId }); return }
     const workspace = n.isBuyer === true ? 'buyer' : n.isBuyer === false ? 'seller' : user?.roles.includes('Seller') ? 'seller' : 'buyer'
     const target = user?.roles.includes('Admin') && !n.rfqId
-      ? n.documentId ? `/admin/orders/${n.documentId}` : '/admin/commissions'
+      ? n.documentId ? `/admin/orders/${n.documentId}` : n.title.includes('Overdue debt escalated') ? '/admin/commissions?tab=debts' : '/admin/commissions'
       : n.conversationId ? `/${workspace}/messages/${n.conversationId}` : n.rfqId ? `/${workspace}/requests/${n.rfqId}` : n.documentId ? `/${workspace}/sales/${n.documentId}` : '/seller/commissions'
     panel.current?.hidePopover(); void navigate(target)
   }

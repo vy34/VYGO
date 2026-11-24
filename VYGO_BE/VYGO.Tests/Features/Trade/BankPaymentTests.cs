@@ -261,7 +261,7 @@ public sealed partial class SalesWorkflowTests
         public string Company { get; } = Guid.NewGuid().ToString();
         public IReadOnlyList<JsonElement> Accounts { get; set; } = [];
         public Task<string> EnsureCompanyAsync(Guid seller, CancellationToken ct) => Task.FromResult(Company);
-        public Task<BankLinkResponseData> LinkAsync(string company, string purpose, string? account, CancellationToken ct) => Task.FromResult(new BankLinkResponseData(Guid.NewGuid().ToString(), "https://bankhub.sepay.vn/test-link", DateTimeOffset.UtcNow.AddMinutes(10)));
+        public Task<BankLinkResponseData> LinkAsync(string company, string purpose, string? account, CancellationToken ct, bool platform = false) => Task.FromResult(new BankLinkResponseData(Guid.NewGuid().ToString(), "https://bankhub.sepay.vn/test-link", DateTimeOffset.UtcNow.AddMinutes(10)));
         public Task<IReadOnlyList<JsonElement>> AccountsAsync(string company, CancellationToken ct) => Task.FromResult(Accounts);
         public Task<IReadOnlyList<JsonElement>> TransactionsAsync(string company, DateTimeOffset from, DateTimeOffset through, CancellationToken ct) => Task.FromResult<IReadOnlyList<JsonElement>>([]);
     }

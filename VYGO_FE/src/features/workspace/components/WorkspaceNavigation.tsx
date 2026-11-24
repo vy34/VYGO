@@ -36,7 +36,6 @@ const adminSections: typeof sellerSections = [
   { path: '/admin/verification-sources', icon: 'globe', vi: 'Nguồn xác minh', en: 'Verification sources' },
   { path: '/admin/orders', icon: 'request', vi: 'Đơn hàng trên sàn', en: 'Marketplace orders' },
   { path: '/admin/commissions', icon: 'list', vi: 'Hoa hồng & đối soát', en: 'Commission & statements' },
-  { path: '/admin/banking', icon: 'briefcase', vi: 'Đối soát ngân hàng', en: 'Bank reconciliation' },
   { path: '/admin/account', icon: 'briefcase', vi: 'Tài khoản', en: 'Account' },
 ]
 

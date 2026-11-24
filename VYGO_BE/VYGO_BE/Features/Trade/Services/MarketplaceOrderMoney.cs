@@ -47,7 +47,8 @@ public sealed partial class SalesService
         var legacyRefunds = await (from a in db.Set<SalesPaymentAllocation>() join p in db.Set<SalesDocument>() on a.PaymentId equals p.Id
             join source in db.Set<SalesDocument>() on p.SourceId equals source.Id
             where invoiceIds.Contains(a.InvoiceId) && p.Kind == "Refund" && source.Kind == "Payment" && source.SourceId != order.Id && source.Id != excludeCash && (p.State == "Confirmed" || p.State == "Closed") select a.Amount).SumAsync(ct);
-        var pending = docs.Where(x => x.Id != excludeCash && x.SourceId == order.Id && Cash(x) && x.Kind != "Refund" && (x.Kind == "Payment" ? x.State == "Approved" : (x.State == "Draft" || x.State == "Approved"))).Sum(x => x.PaidAmount);
+        var pending = docs.Where(x => x.Id != excludeCash && x.SourceId == order.Id && Cash(x) && x.Kind != "Refund"
+            && (x.Kind == "Payment" ? x.State == "Approved" || x.State == "Draft" && SellerRecordedPayment(x) : x.State is "Draft" or "Approved")).Sum(x => x.PaidAmount);
         var received = direct.Sum(x => x.PaidAmount) + legacy; var refunded = directRefunds + legacyRefunds;
         var applied = await (from a in db.Set<SalesPaymentAllocation>() join p in db.Set<SalesDocument>() on a.PaymentId equals p.Id
             where invoiceIds.Contains(a.InvoiceId) && (p.State == "Confirmed" || p.State == "Closed") select p.Kind == "Refund" ? -a.Amount : a.Amount).SumAsync(ct);

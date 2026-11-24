@@ -11,9 +11,21 @@ Nguồn nghiệp vụ: `DOC/VYGO_Dac_ta_Thanh_toan_Tu_dong_SePay_BankHub.docx`. 
 5. Buyer chuyển khoản đúng nội dung. Không cần tải ảnh hoặc khai báo đã chuyển tiền nếu ngân hàng đối soát thành công.
 6. IPN được xác thực và lưu vào inbox trước khi trả `{"success":true}`. Worker tạo phiếu thu `SalesDocument/Payment/Confirmed`, phân bổ vào đúng đợt của lịch hiện có, cập nhật số đã nhận/dư nợ và chạy đồng bộ phí theo quy tắc hiện có.
 7. Notification và outbox được lưu cùng transaction với phiếu thu. SignalR báo thay đổi sau commit; giao diện đọc lại REST. Polling khi đang mở trang, focus và reconnect giúp đồng bộ khi mất kết nối.
-8. Admin xem khoản sai lệch tại `/admin/banking`, gồm mã giao dịch, số đã phân bổ/phần dư, lý do kiểm tra, dữ liệu nguồn và phiếu thu được tạo. Có nút thử lại sự kiện đã vào dead letter.
+8. Trang đối soát ngân hàng riêng của admin đã được gỡ khỏi giao diện theo yêu cầu. Đường dẫn cũ `/admin/banking` chuyển sang `/admin/commissions`. Backend tiếp tục lưu các giao dịch cần kiểm tra và sự kiện lỗi để phục vụ tra soát.
 
 Luồng hiện tại chốt lịch thanh toán trên **Order**. Vì vậy yêu cầu và phiếu thu được gắn vào Order, giữ nguyên chuỗi RFQ → báo giá/hợp đồng → đơn. Không tạo một hệ thống số dư song song với `OrderMoney` và `PaymentScheduleCalculator`.
+
+## Seller thanh toán hoa hồng cho VYGO — 24/11/2026
+
+- Tab **Thanh toán hoa hồng** của admin hiển thị công nợ theo đơn, gồm cả đơn chưa thanh toán/chưa gửi minh chứng, thanh toán một phần, chờ xác nhận, chờ chính sách và đã tất toán. Mỗi đơn có một dòng với người bán, tổng hoa hồng, đã thu và còn phải thu; có lọc người bán/trạng thái và phân trang. **Lịch sử / Duyệt thanh toán** mở phiếu của đúng đơn, giữ thao tác xác nhận/từ chối minh chứng và cập nhật lại số dư sau khi duyệt.
+- Admin mở **Chính sách & đối soát hoa hồng → Tài khoản nhận phí** (`/admin/commissions?tab=bank`), kết nối tài khoản ngân hàng của VYGO qua Hosted Link, rồi bấm **Dùng tài khoản đã liên kết mặc định để nhận hoa hồng**. Tài khoản được lấy từ API Bank Hub, không cần nhập lại số tài khoản. Sau Hosted Link, admin trở lại đúng tab này. Chỉ admin được quản lý tài khoản của VYGO; các admin dùng chung một company nhận hoa hồng, tách với company của seller.
+- Seller bấm **Thanh toán hoa hồng** trên đơn đã hoàn tất hoặc trong danh sách hoa hồng. Nếu tài khoản VYGO sẵn sàng và tiền tệ là VND, popup cấp QR với số còn phải trả và nội dung `VYGO HH <số đơn> <mã duy nhất>`. Chuyển đúng QR/nội dung; không cần tải minh chứng hoặc chờ admin duyệt.
+- IPN, inbox chống trùng, worker đối soát và cơ chế đồng bộ bù dùng chung với thanh toán tiền hàng. Yêu cầu `Purpose=Commission` tạo `MarketplaceCommissionReceipt`, `CommissionPayment/Confirmed` và `CommissionBankAllocation` trong cùng transaction; không tạo phiếu thu tiền hàng hay cộng vào số tiền buyer đã trả. Lịch sử ghi rõ nguồn xác nhận từ ngân hàng.
+- Chuyển nhiều lần cập nhật `PartiallyPaid` và QR theo phần còn thiếu; đủ phí chuyển `Paid` và ngừng hiển thị QR. Chuyển dư chỉ ghi nhận phần còn nợ, lưu phần dư vào dữ liệu giao dịch cần kiểm tra. Tài khoản sai, thời điểm ngoài hiệu lực, đơn mở lại sau hoàn tiền hoặc minh chứng thủ công đang chờ duyệt đều vào diện kiểm tra. Xác nhận thủ công không được dùng lại ID giao dịch đã phân bổ tự động.
+- Thông báo và outbox gửi cho seller và admin; không gửi thông tin hoa hồng cho buyer. Popup cập nhật qua SignalR và polling 5 giây, và đọc lại danh sách khi đóng. Tài khoản chưa kết nối, dịch vụ tắt hoặc ngoại tệ USD/EUR tiếp tục dùng luồng minh chứng thủ công.
+- Áp dụng migration `20261124053353_AddAutomaticCommissionPayments` trước khi chạy backend mới. Hai cột `Purpose` được điền `Order` cho dữ liệu cũ, giữ nguyên khả năng đối soát yêu cầu tiền hàng đã cấp. Không cần thêm khóa webhook; tài khoản VYGO phải được liên kết trong cùng dịch vụ Bank Hub đang sử dụng.
+
+Kiểm chứng: 5 test tích hợp `CommissionBank_*` bao gồm chuyển thiếu/dư, IPN lặp, quyền truy cập, tài khoản/thời điểm sai, đối soát thủ công, đơn mở lại, quyền riêng tư với buyer và liên kết tài khoản admin. Hai test `BankHubLinkTests` xác nhận URL quay về sau liên kết theo đúng vai trò. Bộ hồi quy banking/commission: 93/93 đạt. `scripts/commission-ledger-browser-smoke.mjs` kiểm tra QR tự động, chuyển một phần/đủ, không gửi minh chứng, không cấp trùng yêu cầu, cấu hình tài khoản admin và giao diện desktop/mobile bằng API giả lập. Build frontend đạt; migration đã áp dụng vào database local của dự án. Chưa thử chuyển tiền thật qua ngân hàng.
 
 ## Quy tắc tự động
 
@@ -58,7 +70,27 @@ BankHub__CompletionRedirectUri=https://<frontend>/seller/banking
 BankHub__MinimumTrustLevel=1
 ```
 
-Khởi động backend sẽ từ chối bật module nếu thiếu các khóa cần thiết hoặc redirect không phải HTTPS. `BaseUrl` có thể thay bằng endpoint sandbox chính thức được SePay cung cấp cho môi trường thử nghiệm.
+Khởi động backend sẽ từ chối bật module nếu thiếu các khóa cần thiết hoặc redirect không phải HTTPS. Riêng môi trường **Development** cho phép HTTP với địa chỉ loopback (`localhost`, `127.0.0.1`, `[::1]`); ví dụ `http://localhost:5174/seller/banking` để test local mà không cần tên miền. Ngoại lệ này không áp dụng cho URL IP LAN, URL công khai hoặc môi trường Production/Staging. `BaseUrl` có thể thay bằng endpoint sandbox chính thức được SePay cung cấp cho môi trường thử nghiệm.
+
+### Tránh lỗi 401 khi kiểm thử sandbox
+
+Để debug bằng Visual Studio, chọn profile **bankhub-sandbox** cạnh nút Run/F5. Profile bật BankHub và cố định endpoint SePay sandbox, dùng cổng API `http://localhost:5278` như frontend/Postman local. Các profile `http`, `https` và `IIS Express` không tự bật BankHub.
+
+Trước lần chạy đầu, nhấp phải project backend **VYGO_BE → Manage User Secrets** và lưu đủ các khóa `BankHub:ClientId`, `BankHub:ClientSecret`, `BankHub:IpnApiKey`, `BankHub:EventSecretKey`, `BankHub:CompletionRedirectUri`. Giữ nguyên khóa IPN gốc đã lưu và các cấu hình khác đang có; khi test local có thể đặt `BankHub:CompletionRedirectUri` thành `http://localhost:5174/seller/banking`. Đây là URL trình duyệt quay về sau khi liên kết ngân hàng, không phải URL nhận webhook. Postman gửi IPN trực tiếp tới `http://localhost:5278/api/webhooks/sepay/ipn` không cần tunnel; SePay gửi webhook tới backend local vẫn cần tunnel công khai. Không đưa secret vào `launchSettings.json`. Biến `$env:BankHub__...` nhập trong một terminal chỉ tồn tại ở tiến trình đó và các tiến trình con, không tự truyền sang Visual Studio đang mở; đóng terminal sẽ mất các giá trị chưa lưu. Dừng phiên debug cũ rồi chạy lại bằng profile sandbox sau khi cấu hình.
+
+`sepay bankhub ipn get`, kể cả `--json`, có thể trả `api_key` đã che. Không dùng giá trị này làm `BankHub:IpnApiKey` và không so sánh hai giá trị đã che để kết luận khóa khớp. Tự tạo một khóa ngẫu nhiên, lưu bản gốc trong user-secrets và đặt chính bản gốc đó ở SePay bằng `ipn set --api-key -` qua stdin. Kiểm tra `accounts_updated` bằng `accounts_total` để bảo đảm tài khoản đã liên kết cũng được cập nhật. Không ghi khóa vào log, Git hoặc ảnh kiểm thử.
+
+Backend từ chối khởi động nếu `ClientSecret`, `IpnApiKey` hoặc `EventSecretKey` là giá trị đã che; xác thực webhook cũng từ chối khóa đã che ngay cả khi request gửi đúng chuỗi hiển thị đó. Biến môi trường thông thường có ưu tiên cao hơn user-secrets, nên terminal còn giữ khóa cũ phải được cập nhật khi xoay khóa.
+
+Để chạy local sandbox với khóa đã lưu, dừng backend rồi chạy **trong terminal đã có các biến BankHub còn lại**:
+
+```powershell
+& E:\VYGO\scripts\Start-BankHubSandbox.ps1
+```
+
+Script ưu tiên các giá trị BankHub lưu trong user-secrets, lấy các giá trị còn thiếu từ terminal hiện tại và buộc base URL sang sandbox trước khi khởi động. Không tạo hay hiển thị secret. Nếu thiếu cấu hình, script dừng và nêu đúng tên khóa còn thiếu.
+
+Kiểm chứng sau khi đổi khóa cần có yêu cầu thực tế từ SePay qua endpoint công khai; một request tự gửi với cùng giá trị cấu hình chỉ xác nhận backend đang dùng giá trị đó. Với giao dịch sandbox test riêng, kiểm tra HTTP 200 trong lịch sử nhận, inbox được xử lý và `webhook_success` ở SePay. Gửi lại cùng `transaction_id` không được tạo thêm phiếu thu hoặc cộng tiền vào đơn. Sai khóa vẫn phải trả 401. Nội dung không khớp đơn phải vào diện kiểm tra, không tự phân bổ tiền.
 
 Hai endpoint nhận từ SePay dùng **hai cơ chế xác thực khác nhau**:
 
@@ -92,9 +124,23 @@ Chọn đúng environment/connection string của nơi triển khai. Không dùn
 
 Đợt chưa kích hoạt/chưa đến hạn, thiếu lịch đã thống nhất, tài khoản không hoạt động và ngoại tệ không tự cấp QR. Vẫn có lối ghi nhận thủ công trong phần chi tiết. Hoàn tiền, tranh chấp và thu phí hoa hồng Seller → VYGO tiếp tục theo luồng riêng hiện có; module này tự nhận diện tiền hàng Buyer → Seller. Không tự chi hộ hoặc tự rút tiền hoàn từ tài khoản Seller.
 
-Xác minh hồ sơ VYGO và kết nối tài khoản qua SePay là điều kiện kích hoạt; module không thực hiện một dịch vụ độc lập để xác minh pháp lý tên chủ tài khoản. Kết nối thật chưa được kiểm tra do chưa có credential/môi trường SePay của dự án.
+Xác minh hồ sơ VYGO và kết nối tài khoản qua SePay là điều kiện kích hoạt; module không thực hiện một dịch vụ độc lập để xác minh pháp lý tên chủ tài khoản. Kết nối sandbox đã được kiểm chứng trực tiếp với SePay qua IPN công khai. Production và giao dịch ngân hàng thật chưa được kiểm chứng.
 
 ## Kiểm chứng
+
+Kiểm chứng IPN sandbox trực tiếp ngày 23/11/2026 sau khi thay khóa gốc: SePay tự gửi giao dịch test 1 VND qua ngrok tới VYGO, HTTP 200, `webhook_success=1`; khóa trong header thực tế khớp khóa gốc đã lưu. Inbox được xử lý sau khoảng một giây, không cần lượt đồng bộ dự phòng. Gửi lại nguyên payload hai lần vẫn chỉ có một inbox và một giao dịch. Nội dung test riêng vào `ReviewRequired/PAYMENT_CODE_UNMATCHED`, không tạo phiếu thu và không phân bổ vào đơn. Đợt cọc đã thanh toán vẫn giữ số nhận 84.446 VND, dư nợ đợt 0, một phiếu thu. Khóa đã che vẫn bị từ chối 401.
+
+Bộ kiểm thử tập trung cho ngân hàng và kiểm tra cấu hình: **41/41 đạt**, không bỏ qua bài nào. Gồm các trường hợp ngăn dùng khóa đã che lúc khởi động và xác thực webhook, thay khóa, giao dịch trùng/đồng thời, đối soát và giới hạn tài khoản.
+
+```powershell
+dotnet test VYGO_BE/VYGO.Tests/VYGO.Tests.csproj -c Release --no-restore --filter 'FullyQualifiedName~BankPayments|FullyQualifiedName~BankAccounts|FullyQualifiedName~BankHubPayload|FullyQualifiedName~SePayBankHubClient|FullyQualifiedName~BankHubConfiguration'
+```
+
+Để thử IPN trực tiếp bằng Postman, import `scripts/postman/VYGO-BankHub.postman_collection.json` và `scripts/postman/VYGO-local-sandbox.postman_environment.json`, chọn environment **VYGO local sandbox**. Điền `ipnApiKey` bằng khóa gốc trong user-secrets, `transferMemo` bằng nội dung đầy đủ của đợt chưa thanh toán đã mở QR và `amount` bằng số VND không có dấu phân cách. Tài khoản mẫu đã điền sẵn cho sandbox hiện tại; thay nếu Seller dùng tài khoản khác. Không dùng lại đơn đã Paid để mong cộng thêm tiền.
+
+Request 01 tạo ID/thời gian mới mỗi lần Send; request 02 giữ nguyên toàn bộ body và ID của request 01 để thử chống ghi nhận trùng; request 03 dùng khóa sai và phải trả 401. HTTP 200 chỉ xác nhận inbox đã nhận, cần kiểm tra số tiền/trạng thái trên VYGO. Collection không chứa khóa thật và không tạo giao dịch ở SePay. Muốn thử cả đường SePay → ngrok → VYGO, dùng `sepay bankhub sandbox simulate-transaction` với đúng tài khoản, số tiền và nội dung trên yêu cầu thanh toán.
+
+Các lệnh kiểm chứng phạm vi rộng hơn:
 
 ```powershell
 dotnet test VYGO_BE/VYGO.Tests/VYGO.Tests.csproj -c Release -m:1 --filter 'FullyQualifiedName~BankPayments|FullyQualifiedName~BankAccounts|FullyQualifiedName~BankHubPayload|FullyQualifiedName~PaymentSchedule|FullyQualifiedName~SalesPaymentProof|FullyQualifiedName~CommissionTiming'

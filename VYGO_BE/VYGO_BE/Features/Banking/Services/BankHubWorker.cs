@@ -79,7 +79,10 @@ public sealed class BankHubWorker(IServiceScopeFactory scopes, IConfiguration co
         using var scope = scopes.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
         var items = await db.Set<BankOutboxMessage>().Where(x => x.PublishedAt == null).OrderBy(x => x.CreatedAt).Take(100).ToArrayAsync(ct);
         foreach (var item in items) {
-            var recipients = new[] { item.BuyerId.ToString(), item.SellerId.ToString() };
+            var recipients = item.Purpose == "Commission"
+                ? (await (from grant in db.UserRoles join role in db.Roles on grant.RoleId equals role.Id
+                    where role.Name == "Admin" select grant.UserId.ToString()).ToArrayAsync(ct)).Append(item.SellerId.ToString()).Distinct().ToArray()
+                : new[] { item.BuyerId.ToString(), item.SellerId.ToString() };
             await hub.Clients.Users(recipients).SendAsync("PaymentStatusChanged", new { eventId = item.Id, orderId = item.OrderId, paymentRequestId = item.PaymentRequestId }, ct);
             await hub.Clients.Users(recipients).SendAsync("NotificationCreated", new { eventId = item.Id, orderId = item.OrderId }, ct);
             item.PublishedAt = DateTimeOffset.UtcNow;
@@ -101,7 +104,9 @@ public sealed class BankHubWorker(IServiceScopeFactory scopes, IConfiguration co
                 await scope.ServiceProvider.GetRequiredService<BankAccountService>().SyncAsync(company.SellerId, ct);
                 var through = DateTimeOffset.UtcNow;
                 // Durable watermark plus a one-day overlap, paginated until complete. No fixed lookback gap after downtime.
-                var earliestRequest = await db.Set<BankPaymentRequest>().Where(x => x.SellerId == seller).Select(x => (DateTimeOffset?)x.CreatedAt).MinAsync(ct);
+                var earliestRequest = await (from request in db.Set<BankPaymentRequest>()
+                    join account in db.Set<SellerBankAccount>() on request.BankAccountId equals account.Id
+                    where account.SellerId == seller select (DateTimeOffset?)request.CreatedAt).MinAsync(ct);
                 var from = company.TransactionsThrough?.AddDays(-1) ?? earliestRequest ?? through.AddDays(-7);
                 var items = await scope.ServiceProvider.GetRequiredService<IBankHubClient>().TransactionsAsync(company.CompanyXid, from, through, ct);
                 foreach (var item in items) {

@@ -9,6 +9,18 @@
     }
   },
   "profiles": {
+    "bankhub-sandbox": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "swagger",
+      "applicationUrl": "http://localhost:5278",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "BankHub__Enabled": "true",
+        "BankHub__BaseUrl": "https://bankhub-api-sandbox.sepay.vn/v1/"
+      }
+    },
     "http": {
       "commandName": "Project",
       "dotnetRunMessages": true,

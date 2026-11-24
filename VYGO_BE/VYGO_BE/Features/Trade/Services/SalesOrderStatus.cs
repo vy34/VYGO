@@ -8,6 +8,8 @@ public sealed partial class SalesService
 {
     private async Task<string> OrderWorkflowStatus(SalesDocument order, OrderMoneyResponse money, SalesDocument[] docs, CancellationToken ct)
     {
+        if (order.State == "Cancelled" && order.Events.Any(e => e.Action == "PaymentOverdueCancelled") && money.NetReceived > 0)
+            return "CancelledAwaitingSettlement";
         if (order.CompletedAt != null) {
             var commission = await CompletionCommission(order, ct);
             return CompletedOrderStatus(commission.Outstanding, commission.Pending, commission.MissingPolicy);

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using VYGO.Api.Features.SystemHealth.Services;
 using VYGO.Api.Features.Auth.Models;
 using VYGO.Api.Shared.Persistence;
@@ -13,7 +14,7 @@ namespace VYGO.Api.Shared;
 public static class DependencyInjection
 {
     public static IServiceCollection AddBackendServices(
-        this IServiceCollection services, IConfiguration configuration)
+        this IServiceCollection services, IConfiguration configuration, IHostEnvironment? environment = null)
     {
         var connectionString = configuration.GetConnectionString("ConnectionString");
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -29,12 +30,7 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(15);
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddHostedService<VYGO.Api.Features.Banking.Services.BankHubWorker>();
-        if (configuration.GetValue<bool>("BankHub:Enabled")) {
-            foreach (var key in new[] { "ClientId", "ClientSecret", "IpnApiKey", "EventSecretKey", "CompletionRedirectUri" })
-                if (string.IsNullOrWhiteSpace(configuration["BankHub:" + key])) throw new InvalidOperationException("Configure BankHub:" + key + " before enabling bank automation.");
-            if (!Uri.TryCreate(configuration["BankHub:CompletionRedirectUri"], UriKind.Absolute, out var redirect) || redirect.Scheme != "https")
-                throw new InvalidOperationException("BankHub:CompletionRedirectUri must be an HTTPS URL of this frontend.");
-        }
+        VYGO.Api.Features.Banking.Services.BankHubConfiguration.Validate(configuration, environment);
         services.AddScoped<ISupplierService, SupplierService>();
         services.AddSingleton<Microsoft.Extensions.Caching.Memory.IMemoryCache>(_ => new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions { SizeLimit = 500 }));
         services.AddHttpClient<ISupplierTranslationService, GoogleSupplierTranslationService>(client => client.Timeout = TimeSpan.FromSeconds(20));
@@ -45,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<VYGO.Api.Features.Trade.Contracts.IMarketplaceOperations, VYGO.Api.Features.Trade.Services.SalesService>();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.NoticeRetentionService>();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.PaymentScheduleReminderWorker>();
+        services.AddHttpClient<VYGO.Api.Features.Trade.Services.IPaymentReminderSender, VYGO.Api.Features.Trade.Services.PaymentReminderSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddScoped<VYGO.Api.Features.Trade.Services.CommissionCollectionService>();
         services.AddHttpClient<VYGO.Api.Features.Trade.Services.ICommissionReminderSender, VYGO.Api.Features.Trade.Services.CommissionReminderSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddHostedService<VYGO.Api.Features.Trade.Services.CommissionCollectionWorker>();

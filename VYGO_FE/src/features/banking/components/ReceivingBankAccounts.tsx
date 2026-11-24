@@ -37,7 +37,11 @@ function AccountActions({ account, busy, vi, onDefault, onUnlink }: {
   </details>
 }
 
-export default function ReceivingBankAccounts() {
+export default function ReceivingBankAccounts({ platform = false, onDefaultAccountChange, refreshKey = 0 }: {
+  platform?: boolean
+  onDefaultAccountChange?: (account: BankAccount | null) => void
+  refreshKey?: number
+}) {
   const { locale } = useLocale(); const vi = locale === 'vi'
   const [accounts, setAccounts] = useState<BankAccount[]>([])
   const [enabled, setEnabled] = useState(false)
@@ -48,19 +52,22 @@ export default function ReceivingBankAccounts() {
   const busy = pendingAction !== null
   const refresh = useCallback(async (sync = false, signal?: AbortSignal) => {
     try {
-      const result = await bankingApi.accounts(signal)
+      const result = await bankingApi.accounts(signal, platform)
       if (signal?.aborted) return
       setEnabled(result.enabled)
       setAccounts(result.accounts)
+      let verifiedAccounts = result.accounts
       if (sync && result.enabled) {
-        const synced = await bankingApi.sync()
+        const synced = await bankingApi.sync(platform)
         if (signal?.aborted) return
         setAccounts(synced)
+        verifiedAccounts = synced
       }
+      onDefaultAccountChange?.(result.enabled ? verifiedAccounts.find(account => account.isDefault && account.status === 'Active') ?? null : null)
       setError('')
-    } catch (e) { if (!signal?.aborted) setError(bankingError(e, vi)) }
+    } catch (e) { if (!signal?.aborted) { setError(bankingError(e, vi)); onDefaultAccountChange?.(null) } }
     finally { if (!signal?.aborted) setLoading(false) }
-  }, [vi])
+  }, [vi, platform, onDefaultAccountChange])
   useEffect(() => {
     const c = new AbortController()
     // Returning from Hosted Link triggers server verification; the redirect itself proves nothing.
@@ -70,16 +77,18 @@ export default function ReceivingBankAccounts() {
     const timer = window.setInterval(onFocus, 15000)
     window.addEventListener('focus', onFocus)
     return () => { c.abort(); window.clearInterval(timer); window.removeEventListener('focus', onFocus) }
-  }, [refresh])
+  }, [refresh, refreshKey])
   const link = async (unlink?: string) => {
     setPendingAction(unlink ? 'unlink' : 'link'); setError('')
-    try { const result = await bankingApi.link(unlink); window.location.assign(result.hostedLinkUrl) }
+    if (unlink) onDefaultAccountChange?.(null)
+    try { const result = await bankingApi.link(unlink, platform); window.location.assign(result.hostedLinkUrl) }
     catch (e) { setError(bankingError(e, vi)); setPendingAction(null) }
   }
   const setDefault = (account: BankAccount) => {
     setPendingAction('default')
-    void bankingApi.setDefault(account.id)
-      .then(setAccounts)
+    onDefaultAccountChange?.(null)
+    void bankingApi.setDefault(account.id, platform)
+      .then(updated => { setAccounts(updated); onDefaultAccountChange?.(updated.find(item => item.isDefault && item.status === 'Active') ?? null) })
       .catch(e => setError(bankingError(e, vi)))
       .finally(() => setPendingAction(null))
   }
@@ -100,8 +109,8 @@ export default function ReceivingBankAccounts() {
     <header className="account-banking-heading">
       <div className="account-banking-intro">
         <span className="account-banking-mark"><BankIcon /></span>
-        <div><h2 id="account-banking-title">{vi ? 'Ngân hàng nhận tiền' : 'Receiving bank accounts'}</h2>
-          <p>{vi ? 'Tài khoản nhận thanh toán cho các đơn hàng của doanh nghiệp.' : 'Bank accounts receiving payments for your business orders.'}</p>
+        <div><h2 id="account-banking-title">{platform ? (vi ? 'Ngân hàng nhận hoa hồng VYGO' : 'VYGO commission bank accounts') : (vi ? 'Ngân hàng nhận tiền' : 'Receiving bank accounts')}</h2>
+          {!platform && <p>{vi ? 'Tài khoản nhận thanh toán cho các đơn hàng của doanh nghiệp.' : 'Bank accounts receiving payments for your business orders.'}</p>}
         </div>
       </div>
       <div className="account-banking-tools">
@@ -120,7 +129,7 @@ export default function ReceivingBankAccounts() {
     {!loading && enabled && (accounts.length === 0 ? <div className="banking-empty-state">
       <span className="banking-empty-icon"><BankIcon /></span>
       <div><strong>{vi ? 'Chưa có tài khoản liên kết' : 'No linked accounts yet'}</strong>
-        <p>{vi ? 'Kết nối ngân hàng để bắt đầu nhận thanh toán từ khách hàng.' : 'Connect a bank account to start receiving customer payments.'}</p>
+        {!platform && <p>{vi ? 'Kết nối ngân hàng để bắt đầu nhận thanh toán từ khách hàng.' : 'Connect a bank account to start receiving customer payments.'}</p>}
       </div>
     </div> : <ul className="bank-account-list">{accounts.map(account => <li key={account.id}>
       <div className="banking-account-details">
@@ -130,11 +139,11 @@ export default function ReceivingBankAccounts() {
         </div>
       </div>
       <div className="banking-account-holder"><span>{vi ? 'Chủ tài khoản' : 'Account holder'}</span><strong>{account.accountHolder}</strong></div>
-      <span className="banking-connection" data-status={account.status}><OverviewIcon name={account.status === 'Active' ? 'check' : 'info'} size={15} />
+      <span className="banking-connection" data-status={account.status}>{account.status !== 'Active' && <OverviewIcon name="info" size={15} />}
         {account.status === 'Active' ? (vi ? 'Đang kết nối' : 'Connected') : account.status === 'Unlinked' ? (vi ? 'Đã hủy liên kết' : 'Unlinked') : (vi ? 'Cần kiểm tra' : 'Needs attention')}
       </span>
       {account.status === 'Active' && <AccountActions account={account} busy={busy} vi={vi} onDefault={() => setDefault(account)} onUnlink={() => unlink(account)} />}
     </li>)}</ul>)}
-    {!loading && enabled && <p className="account-banking-note"><OverviewIcon name="info" size={16} /><span>{vi ? 'Tài khoản mặc định được dùng cho yêu cầu thanh toán mới. VYGO tự động đối chiếu giao dịch theo mã của đơn hàng.' : 'Your default account is used for new payment requests. VYGO automatically matches transfers using the order reference.'}</span></p>}
+    {!platform && !loading && enabled && <p className="account-banking-note"><OverviewIcon name="info" size={16} /><span>{vi ? 'Tài khoản mặc định được dùng cho yêu cầu thanh toán mới. VYGO tự động đối chiếu giao dịch theo mã của đơn hàng.' : 'Your default account is used for new payment requests. VYGO automatically matches transfers using the order reference.'}</span></p>}
   </section>
 }

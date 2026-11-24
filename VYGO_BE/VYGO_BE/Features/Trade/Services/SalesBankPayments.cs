@@ -34,13 +34,14 @@ public sealed partial class SalesService
         var docs = await OrderDocuments(order, ct); var money = await OrderMoney(order, ct, documents: docs);
         var schedule = PaymentScheduleCalculator.Calculate(order, docs, Progress(order, docs), money, Now);
         var verifiedAfter = Now.AddMinutes(-10);
-        var accounts = await db.Set<SellerBankAccount>().Where(x => x.SellerId == order.OrganizationId && x.Status == "Active" && x.VerifiedAt > verifiedAfter).ToArrayAsync(ct);
-        var requests = await db.Set<BankPaymentRequest>().Where(x => x.OrderId == id).OrderByDescending(x => x.CreatedAt).ToArrayAsync(ct);
+        var accounts = await db.Set<SellerBankAccount>().Where(x => x.SellerId == order.OrganizationId && x.Status == "Active" && x.VerifiedAt > verifiedAfter
+            && !db.Set<BankCompany>().Any(c => c.SellerId == x.SellerId && c.IsPlatform)).ToArrayAsync(ct);
+        var requests = await db.Set<BankPaymentRequest>().Where(x => x.OrderId == id && x.Purpose == "Order").OrderByDescending(x => x.CreatedAt).ToArrayAsync(ct);
         return new(true, accounts.Length > 0, requests.Select(r => {
             var installment = schedule.Installments.SingleOrDefault(x => x.Key == r.InstallmentKey);
             var usable = r.ScheduleRevision == order.PaymentScheduleRevision && r.ExpiresAt > Now && order.CompletedAt == null
                 && order.State is "Accepted" or "Closed" && schedule.Active && installment?.DueOn != null
-                && !order.Holds.Any(x => x.Active) && order.PaymentScheduleProposalJson.Length == 0 && PendingOrderChange(order) == null
+                && !order.Holds.Any(x => x.Active) && PendingOrderChange(order) == null
                 && accounts.Any(a => a.Id == r.BankAccountId && a.AccountNumber == r.AccountNumber && a.BankBin == r.BankBin);
             return BankResponse(r, usable, Math.Min(money.Outstanding - money.DeclaredPending, (installment?.Outstanding ?? 0) - (installment?.Pending ?? 0)));
         }).ToArray());
@@ -52,7 +53,8 @@ public sealed partial class SalesService
         var order = await BankOrder(actor, id, ct);
         Need(actor == order.BuyerId || await Role(actor, order.OrganizationId, ct) is "Owner" or "Approver", "SALES_ACTION_FORBIDDEN", 403);
         Need(order.State is "Accepted" or "Closed" && order.CompletedAt == null && order.Currency == "VND"
-            && !order.Holds.Any(x => x.Active) && order.PaymentScheduleProposalJson.Length == 0 && PendingOrderChange(order) == null, "BANK_PAYMENT_UNAVAILABLE");
+            && !order.Holds.Any(x => x.Active) && (order.PaymentScheduleProposalJson.Length == 0 || ScheduleTerms(order) != null)
+            && PendingOrderChange(order) == null, "BANK_PAYMENT_UNAVAILABLE");
         var docs = await OrderDocuments(order, ct); var money = await OrderMoney(order, ct, documents: docs);
         Need(!docs.Any(x => x.SourceId == order.Id && x.Kind is "Payment" or "Advance" && x.State == "Draft"), "BANK_PAYMENT_UNAVAILABLE");
         var schedule = PaymentScheduleCalculator.Calculate(order, docs, Progress(order, docs), money, Now);
@@ -61,10 +63,11 @@ public sealed partial class SalesService
         Need(schedule.Active && installment?.DueOn != null, "PAYMENT_NOT_DUE");
         var amount = Math.Min(installment!.Outstanding - installment.Pending, money.Outstanding - money.DeclaredPending);
         Need(amount > 0 && amount <= 1000000000000000m, "BANK_PAYMENT_UNAVAILABLE");
-        var bank = await db.Set<SellerBankAccount>().SingleOrDefaultAsync(x => x.SellerId == order.OrganizationId && x.IsDefault && x.Status == "Active", ct);
+        var bank = await db.Set<SellerBankAccount>().SingleOrDefaultAsync(x => x.SellerId == order.OrganizationId && x.IsDefault && x.Status == "Active"
+            && !db.Set<BankCompany>().Any(c => c.SellerId == x.SellerId && c.IsPlatform), ct);
         Need(bank != null && bank.VerifiedAt > Now.AddMinutes(-10) && System.Text.RegularExpressions.Regex.IsMatch(bank.BankBin, @"^\d{6}$")
             && System.Text.RegularExpressions.Regex.IsMatch(bank.AccountNumber, @"^[a-zA-Z0-9]{1,19}$"), "BANK_ACCOUNT_UNAVAILABLE");
-        var current = await db.Set<BankPaymentRequest>().Where(x => x.OrderId == id && x.InstallmentKey == installmentKey
+        var current = await db.Set<BankPaymentRequest>().Where(x => x.Purpose == "Order" && x.OrderId == id && x.InstallmentKey == installmentKey
             && x.ScheduleRevision == order.PaymentScheduleRevision && (x.Status == "Pending" || x.Status == "PartiallyPaid") && x.ExpiresAt > Now).SingleOrDefaultAsync(ct);
         if (current != null && current.BankAccountId != bank!.Id) { current.Status = "Superseded"; current = null; }
         if (current == null) {
@@ -137,6 +140,7 @@ public sealed partial class SalesService
         }
         if (r == null) { Review("PAYMENT_CODE_UNMATCHED"); return; }
         t.PaymentRequestId = r.Id;
+        if (r.Purpose == "Commission") { await ReconcileCommissionCredit(t, credit, r, ct); return; }
         var account = await db.Set<SellerBankAccount>().SingleOrDefaultAsync(x => x.Id == r.BankAccountId, ct);
         if (account == null || account.SellerId != r.SellerId || account.BankAccountXid != credit.AccountXid
             || r.BankAccountXid != credit.AccountXid || r.AccountNumber != credit.AccountNumber) { Review("BANK_ACCOUNT_MISMATCH"); return; }
@@ -147,7 +151,7 @@ public sealed partial class SalesService
         if (order.OrganizationId != r.SellerId || order.BuyerId != r.BuyerId || order.Currency != "VND" || order.CompletedAt != null
             || order.State is not ("Accepted" or "Closed") || order.PaymentScheduleRevision != r.ScheduleRevision
             || r.Status is not ("Pending" or "PartiallyPaid" or "Paid") || order.Holds.Any(x => x.Active)
-            || order.PaymentScheduleProposalJson.Length > 0 || PendingOrderChange(order) != null) { Review("ORDER_REQUIRES_REVIEW"); return; }
+            || PendingOrderChange(order) != null) { Review("ORDER_REQUIRES_REVIEW"); return; }
         if (await db.Set<SalesDocument>().AnyAsync(x => x.OrganizationId == r.SellerId && (x.Kind == "Payment" || x.Kind == "Advance")
             && x.ExternalReference == credit.Id && (x.State == "Confirmed" || x.State == "Closed"), ct)) { Review("TRANSACTION_ALREADY_RECORDED_MANUALLY"); return; }
         var docs = await OrderDocuments(order, ct); var money = await OrderMoney(order, ct, documents: docs);

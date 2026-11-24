@@ -24,6 +24,7 @@ public sealed record FeeStatementResponse(Guid Id, Guid SellerId, string Currenc
     DateTimeOffset CreatedAt, DateTimeOffset? RemindedAt, IReadOnlyList<FeeStatementLine> Lines, decimal OutstandingSnapshot, decimal OutstandingNow);
 public interface IMarketplaceOperations
 {
+    Task<IReadOnlyList<CustomerDebtResponse>> CustomerDebtsAsync(Guid actor, CancellationToken ct);
     Task<IReadOnlyList<MarketplaceSellerResponse>> SellersAsync(Guid admin, string? search, CancellationToken ct);
     Task<MarketplaceSettingsResponse> SettingsAsync(Guid actor, Guid organization, bool? requireApproval, CancellationToken ct);
     Task<IReadOnlyList<MarketplaceNoticeResponse>> NoticesAsync(Guid actor, Guid? markRead, CancellationToken ct);

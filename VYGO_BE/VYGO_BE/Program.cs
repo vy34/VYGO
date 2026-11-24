@@ -31,7 +31,7 @@ builder.Services.AddProblemDetails(options =>
     options.CustomizeProblemDetails = context =>
         context.ProblemDetails.Extensions["traceId"] =
             Activity.Current?.Id ?? context.HttpContext.TraceIdentifier);
-builder.Services.AddBackendServices(builder.Configuration);
+builder.Services.AddBackendServices(builder.Configuration, builder.Environment);
 builder.Services.AddSessionAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddSignalR(options => {
     options.MaximumReceiveMessageSize = 8192;

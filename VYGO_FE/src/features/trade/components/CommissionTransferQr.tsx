@@ -15,7 +15,7 @@ function QrImage({ src, vi }: { src: string; vi: boolean }) {
   }, [])
   return <>
     {!loaded && !failed && <p role="status">{vi ? 'Đang tải mã QR…' : 'Loading QR code…'}</p>}
-    {ready && !failed && <img src={src} alt={vi ? 'Mã QR thanh toán hoa hồng VYGO' : 'VYGO commission payment QR code'} width={240} height={240} hidden={!loaded} referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />}
+    {ready && !failed && <img src={src} alt={vi ? 'Mã QR thanh toán hoa hồng VYGO' : 'VYGO commission payment QR code'} width={600} height={776} hidden={!loaded} referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />}
     {failed && <p role="status">{vi ? 'Không tải được mã QR. Bạn có thể chuyển khoản theo thông tin bên cạnh.' : 'QR code unavailable. You can transfer using the account details.'}</p>}
     {loaded && !failed && <a href={src} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{vi ? 'Mở mã QR' : 'Open QR code'}</a>}
   </>
@@ -50,7 +50,7 @@ export default function CommissionTransferQr({ bank, amount, outstanding, memo, 
   const validAmount = amount.trim() !== '' && Number.isSafeInteger(value) && value > 0 && value <= outstanding && value <= 9_999_999_999_999
   const validAccount = /^[a-z0-9]{1,19}$/i.test(bank.accountNumber)
   const bin = lookup?.name === bank.bankName ? lookup.bin : undefined
-  const src = bin && validAmount && validAccount ? `https://img.vietqr.io/image/${bin}-${bank.accountNumber}-qr_only.svg?${new URLSearchParams({ amount: String(value), addInfo: memo, accountName: bank.accountHolder })}` : ''
+  const src = bin && validAmount && validAccount ? `https://img.vietqr.io/image/${bin}-${bank.accountNumber}-print.svg?${new URLSearchParams({ amount: String(value), addInfo: memo, accountName: bank.accountHolder })}` : ''
   return <figure className="commission-transfer-qr">
     <figcaption>{vi ? 'Quét mã QR để chuyển khoản' : 'Scan QR code to transfer'}</figcaption>
     {!validAmount ? <p role="status">{vi ? 'Nhập số tiền hợp lệ để tạo mã QR.' : 'Enter a valid amount to generate a QR code.'}</p>

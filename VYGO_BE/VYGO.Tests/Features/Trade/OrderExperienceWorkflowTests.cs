@@ -223,8 +223,9 @@ public sealed partial class SalesWorkflowTests
     public async Task OrderExperience_RemindersFollowUpcomingDueAndOverdue_AndStopWhenPaid()
     {
         var f = await Seed(); var order = await Order(f);
+        await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
         var terms = DepositSchedule();
-        terms = terms with { Lines = [terms.Lines[0] with { Days = 3 }, terms.Lines[1]] };
+        terms = terms with { Lines = [terms.Lines[0] with { Days = 3, RequiredBeforeDelivery = false }, terms.Lines[1]] };
         order = await Schedule(f.Seller, order, "Propose", terms);
         order = await Schedule(f.Buyer, order, "Accept");
         var acceptedAt = order.Events.First(e => e.Action == "Accept").CreatedAt;
@@ -236,7 +237,8 @@ public sealed partial class SalesWorkflowTests
         await Remind(acceptedAt.AddDays(3)); await Remind(acceptedAt.AddDays(4)); await Remind(acceptedAt.AddDays(5));
         await Remind(acceptedAt.AddDays(11));
         using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        var stages = await db.Set<PaymentScheduleReminder>().Where(r => r.OrderId == order.Id).Select(r => r.Stage).ToArrayAsync();
+        var key = terms.Lines[0].Id.ToString("N");
+        var stages = await db.Set<PaymentScheduleReminder>().Where(r => r.OrderId == order.Id && r.InstallmentKey == key).Select(r => r.Stage).ToArrayAsync();
         Assert.Equal(4, stages.Length);
         Assert.Contains("Upcoming:Payment", stages); Assert.Contains("Due:Payment", stages);
         Assert.Contains("Overdue0:Payment", stages); Assert.Contains("Overdue1:Payment", stages);
@@ -244,7 +246,7 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal(4, notices.Length);
         await Act(f.Seller, await DeclaredPayment(f.Buyer, ScheduledCash(f.Rfq, order, 3000)), "Confirm");
         await Remind(acceptedAt.AddDays(18));
-        Assert.Equal(4, await db.Set<PaymentScheduleReminder>().CountAsync(r => r.OrderId == order.Id));
+        Assert.Equal(4, await db.Set<PaymentScheduleReminder>().CountAsync(r => r.OrderId == order.Id && r.InstallmentKey == key));
     }
 
     [Fact]

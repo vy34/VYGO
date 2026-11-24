@@ -60,10 +60,11 @@ public sealed class SePayBankHubClient(HttpClient http, IConfiguration config) :
         var created = await Send(HttpMethod.Post, "company/create", new { full_name = name, status = "Active" }, ct);
         return BankHubPayload.Text(created.GetProperty("data"), "xid");
     }
-    public async Task<BankLinkResponseData> LinkAsync(string company, string purpose, string? account, CancellationToken ct)
+    public async Task<BankLinkResponseData> LinkAsync(string company, string purpose, string? account, CancellationToken ct, bool platform = false)
     {
+        var redirect = platform ? new Uri(new Uri(Setting("CompletionRedirectUri")), "/admin/commissions?tab=bank").AbsoluteUri : Setting("CompletionRedirectUri");
         var json = await Send(HttpMethod.Post, "link-token/create", new { company_xid = company, purpose,
-            bank_account_xid = account, completion_redirect_uri = Setting("CompletionRedirectUri"), is_mobile_app = 0, language = "vi" }, ct);
+            bank_account_xid = account, completion_redirect_uri = redirect, is_mobile_app = 0, language = "vi" }, ct);
         var url = BankHubPayload.Text(json, "hosted_link_url");
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https") throw new TradeException("BANK_PROVIDER_UNAVAILABLE", 503);
         return new(BankHubPayload.Text(json, "xid"), url, BankHubPayload.Date(BankHubPayload.Text(json, "expires_at")));

@@ -24,8 +24,8 @@
 .bank-payment-dialog > .bank-payment-panel { min-height: 0; margin: 0; padding: 8px 12px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; border: 0; border-radius: 0; background: var(--vygo-paper, #fff); }
 .bank-payment-dialog > .bank-payment-panel::-webkit-scrollbar { display: none; }
 .bank-payment-success, .payment-installment-paid { color: var(--vygo-brand, #17634c); font-weight: 600; }
+.commission-bank-payment-actions { display: flex; justify-content: flex-end; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vygo-form-line); }
 .bank-account-list { display: grid; gap: 12px; list-style: none; padding: 0; }
 .bank-account-list li { display: grid; gap: 8px; padding: 16px; border: 1px solid #cddfd3; border-radius: 8px; }
 .bank-account-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.bank-review-payload { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 400px; overflow: auto; font-size: .8rem; }
 @media (max-width: 520px) { .bank-payment-details { flex-direction: column; align-items: stretch; gap: 16px; } .bank-payment-details img { align-self: center; } .bank-payment-details dl { gap: 12px; } .bank-payment-dialog-heading h2 { font-size: 15px; } .bank-payment-panel, .seller-banking { padding: 12px; } }

@@ -23,9 +23,6 @@
 .commission-workspace .commission-card > h2 { display: flex; align-items: center; gap: 10px; margin: -16px -20px 14px; padding: 12px 20px; border-bottom: 1px solid var(--sales-border); background: var(--list-soft); font-size: 16px; font-weight: 600; }
 .commission-card > h2 svg { flex-shrink: 0; color: var(--vygo-brand); }
 .commission-workspace .commission-card > p { max-width: 1000px; margin: 0 0 12px; color: var(--vygo-muted); font-size: 12px; line-height: 1.7; }
-.commission-workspace .commission-bank-settings { max-width: 760px; }
-.commission-workspace .commission-bank-settings label { margin-block: 8px; }
-.commission-workspace .commission-bank-form button[type='submit'] { display: flex; margin: 14px 0 0 auto; }
 .commission-workspace > .commission-payments-panel { margin-top: 0; }
 .commission-ledger-panel { min-width: 0; }
 .sales-page .commission-ledger-grid table { min-width: 1240px; table-layout: fixed; }

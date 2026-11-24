@@ -7,6 +7,13 @@ namespace VYGO.Api.Features.Trade.Services;
 
 public sealed partial class SalesService
 {
+    private async Task CheckCommissionBankReference(string reference, CancellationToken ct)
+    {
+        Need(!await db.Set<VYGO.Api.Features.Banking.Models.BankTransaction>().AnyAsync(x =>
+            x.TransactionId.ToUpper() == reference && x.AllocatedAmount > 0
+            && db.Set<VYGO.Api.Features.Banking.Models.CommissionBankAllocation>().Any(a => a.BankTransactionId == x.Id), ct),
+            "BANK_TRANSACTION_ALREADY_ALLOCATED");
+    }
     private static void CommissionCurrency(string currency) => Need(currency is "VND" or "USD" or "EUR", "CURRENCY_INVALID", 400);
     private static CommissionBankResponse CommissionBankResponse(CommissionBankAccount account) => new(account.Currency, account.BankName, account.AccountNumber, account.AccountHolder, Convert.ToBase64String(account.RowVersion));
     public async Task<CommissionBankResponse?> CommissionBankAsync(Guid actor, string currency, CancellationToken ct)
@@ -33,7 +40,9 @@ public sealed partial class SalesService
         var order = await db.Set<SalesDocument>().Where(x => x.Id == p.OrderId).Select(x => new { x.Number, x.SellerName }).SingleAsync(ct);
         var files = await db.Set<CommissionPaymentFile>().Where(x => x.PaymentId == p.Id).Select(f => new CommissionProofResponse(f.Id, f.Name, f.ContentType, f.Content.Length)).ToArrayAsync(ct);
         return new(p.Id, p.OrderId, order.Number, p.SellerId, order.SellerName, p.Amount, p.Currency, p.Reference, p.BankName, p.AccountNumber, p.AccountHolder, p.TransferMemo,
-            p.State, p.ReviewNote, p.CreatedAt, p.ReviewedAt, files);
+            p.State, p.ReviewNote, p.CreatedAt, p.ReviewedAt, files) {
+                PaymentSource = await db.Set<VYGO.Api.Features.Banking.Models.CommissionBankAllocation>().AnyAsync(x => x.CommissionPaymentId == p.Id, ct) ? "SePayBankHub" : "Manual"
+            };
     }
     public async Task<IReadOnlyList<CommissionPaymentResponse>> CommissionPaymentsAsync(Guid actor, Guid? order, Guid? seller, bool admin, CancellationToken ct)
     {
@@ -113,6 +122,7 @@ public sealed partial class SalesService
             Need(payment.Amount <= fee.Outstanding, "COMMISSION_RECEIPT_EXCEEDS_DUE");
             var reference = r.Reference.Trim().ToUpperInvariant(); var issuer = payment.BankName.Trim().ToUpperInvariant();
             Need(reference.Length is > 0 and <= 200, "EXTERNAL_REFERENCE_REQUIRED", 400);
+            await CheckCommissionBankReference(reference, ct);
             Need(!await db.Set<MarketplaceCommissionReceipt>().AnyAsync(x => x.Reference == reference && x.Issuer == issuer, ct), "EXTERNAL_REFERENCE_ALREADY_RECORDED");
             var receipt = new MarketplaceCommissionReceipt { OrderId = payment.OrderId, ActorId = admin, Amount = payment.Amount, Reference = reference, Issuer = issuer, CreatedAt = Now };
             db.Add(receipt); payment.ReceiptId = receipt.Id; payment.State = "Confirmed";

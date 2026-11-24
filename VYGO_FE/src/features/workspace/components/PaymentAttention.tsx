@@ -42,7 +42,7 @@ export default function PaymentAttention({ workspace, compact = false }: { works
   }, [workspace, user?.id, attempt])
   const labels: Record<Status, string> = {
     Overdue: vi ? 'Quá hạn' : 'Overdue', Today: vi ? 'Đến hạn hôm nay' : 'Due today',
-    Upcoming: vi ? 'Sắp đến hạn · 3 ngày tới' : 'Due in the next 3 days',
+    Upcoming: vi ? 'Sắp đến hạn · 7 ngày tới' : 'Due in the next 7 days',
     Pending: buyer ? (vi ? 'Đã khai báo · Chờ xác nhận' : 'Declared · Awaiting confirmation') : (vi ? 'Cần xác nhận nhận tiền' : 'Payments to confirm'),
   }
   const active = selected ?? statuses.find(status => rows?.some(row => row.status === status)) ?? 'Today'
