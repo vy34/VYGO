@@ -72,7 +72,7 @@ try {
       if (p.endsWith('/payment-attention')) {
         if(sessionStorage.getItem('qa.fail')) return json({title:'UNAVAILABLE'},500);
         if(sessionStorage.getItem('qa.empty')) return json([]);
-        return json(['Overdue','Today','Upcoming','Pending'].flatMap((status,index) => Array.from({length:status==='Today'?7:1},(_,i)=>({orderId:status+i,orderNumber:'ORD-'+status+i,partnerName:'Cty TNHH DASUN',currency:status==='Upcoming'?'USD':'VND',installmentKey:status+i,label:'Đợt thanh toán',dueOn:'2026-11-21',overdueDays:status==='Overdue'?2:0,status,amount:(index+1)*1000000}))));
+        return json(['Overdue','Today','Upcoming','Pending'].filter(status => status !== 'Pending' || !sessionStorage.getItem('qa.automaticOnly')).flatMap((status,index) => Array.from({length:status==='Today'?7:1},(_,i)=>({orderId:status+i,orderNumber:'ORD-'+status+i,partnerName:'Cty TNHH DASUN',currency:status==='Upcoming'?'USD':'VND',installmentKey:status+i,label:'Đợt thanh toán',dueOn:'2026-11-21',overdueDays:status==='Overdue'?2:0,status,amount:(index+1)*1000000}))));
       }
       if (p.includes('/notices') || p.includes('/verification') || p.includes('/conversations')) return json([]);
       if (p.includes('/suppliers/me') || p.includes('/suppliers/own') || p.includes('/seller/profile')) return json({},404);
@@ -120,7 +120,13 @@ try {
     await evaluate(`document.querySelector('[data-status=Pending]').click()`)
     await waitFor(`document.querySelector('.payment-attention-details').checkVisibility()`)
     await waitFor(`document.querySelectorAll('.payment-attention li').length === 1`)
-    assert.ok(await evaluate(`document.querySelector('.payment-attention-help').textContent.includes(${JSON.stringify(role==='seller'?'xác nhận số tiền thực nhận':'theo dõi xác nhận')})`))
+    assert.ok(await evaluate(`document.querySelector('.payment-attention-help').textContent.includes(${JSON.stringify(role==='seller'?'xác nhận số tiền thực nhận':'chờ người bán xác nhận')})`))
+    assert.ok(await evaluate(`document.querySelector('.payment-attention-guide').textContent.includes('tự động ghi nhận')`))
+    await evaluate(`sessionStorage.setItem('qa.automaticOnly','1');window.dispatchEvent(new Event('vygo:bank-payment'))`)
+    await waitFor(`document.querySelectorAll('.payment-attention-filters button').length === 3`)
+    assert.equal(await evaluate(`document.querySelector('[data-status=Pending]')`),null,'Manual group disappears when no declarations remain')
+    assert.equal(await evaluate(`document.querySelector('[aria-pressed=true][data-status]').dataset.status`),'Overdue','Selection falls back to a visible group after confirmation')
+    await evaluate(`sessionStorage.removeItem('qa.automaticOnly')`)
   }
   await evaluate(`sessionStorage.setItem('qa.chartEmpty','1')`)
   await navigate('/buyer')
@@ -133,6 +139,8 @@ try {
   await evaluate(`sessionStorage.setItem('qa.empty','1')`)
   await navigate('/buyer')
   await waitFor(`document.querySelector('.payment-attention-empty')`)
+  assert.equal(await evaluate(`document.querySelectorAll('.payment-attention-filters button').length`),3)
+  assert.ok(await evaluate(`document.querySelector('.payment-attention-empty').textContent.includes('7 ngày tới')`),'Empty state describes the tracking window')
   await evaluate(`sessionStorage.removeItem('qa.empty');sessionStorage.setItem('qa.fail','1')`)
   await navigate('/buyer')
   await waitFor(`document.querySelector('.payment-attention-error')`)

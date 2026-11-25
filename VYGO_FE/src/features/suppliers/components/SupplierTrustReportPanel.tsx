@@ -19,7 +19,7 @@ export default function SupplierTrustReportPanel({ profile, onRefresh, headingId
     ? new Intl.DateTimeFormat(locale, { timeZone: 'UTC' }).format(new Date(value)) : (vi ? 'Chưa công bố' : 'Not published')
   const title = (check: PublicVerificationCheck) => check.kind === 'Certificate' ? check.name
     : check.kind === 'LegalIdentity' ? (vi ? 'Danh tính pháp lý doanh nghiệp' : 'Legal business identity')
-      : (vi ? 'Tham chiếu giao dịch VN–EU' : 'VN–EU trade reference')
+      : (vi ? 'Thẩm định giao dịch và tham chiếu' : 'Trade and partner verification')
   const method = (check: PublicVerificationCheck) => check.method === 'SourceCrossCheck'
     ? (vi ? 'Admin đối chiếu nguồn cấp, chủ thể và phạm vi chứng nhận' : 'Admin cross-check of issuer records, identity and certificate scope')
     : check.method === 'TwoPersonReview' ? (vi ? 'Thẩm định tham chiếu và phê duyệt bởi hai người khác nhau' : 'Reference review and approval by two different people')

@@ -1,6 +1,7 @@
 import { request } from '../../../shared/api/client'
 
 export type L3Draft = {
+  category: string; tradeType: string; source: string; orderId: string | null; agreementId: string | null; deliveryProofId: string | null;
   partnerCompany: string; country: string; contactName: string; contactRole: string; contactEmail: string;
   partnerWebsite: string; tradeReference: string; tradeDate: string | null; scope: string;
   billOfLadingId: string | null; certificateOfOriginId: string | null; consent: boolean;
@@ -8,6 +9,7 @@ export type L3Draft = {
 export type L3Policy = { version: string; tradeAgeMonths: number; referenceAgeDays: number; grantMonths: number }
 export type L3Eligibility = { enabled: boolean; policyApproved: boolean; issuanceReady: boolean; blockers: string[]; policy: L3Policy }
 export type L3Review = {
+  verifiedCategory: string; verifiedCountry: string;
   verifiedScope: string; independentSource: string; contactChannel: string; confirmedBy: string; method: string;
   findings: string; checkedOn: string | null; evidenceId: string | null; identityChecked: boolean; tradeChecked: boolean; scopeChecked: boolean;
 }
@@ -18,11 +20,14 @@ export type L3Detail = L3Row & {
   draft: L3Draft; policy: L3Policy | null; review: L3Review | null; reviewerId: string | null; approverId: string | null;
   validUntil: string | null; evidence: L3Evidence[]; events: { action: string; details: string; createdAt: string }[]; allowedActions: string[];
   grantedScope?: string | null; maximumValidUntil?: string | null; legalIdentity?: { companyName: string; taxId: string; address: string } | null;
+  orderEvidence?: { number: string; buyerName: string; destination: string; completedAt: string; items: string[]; confirmedDeliveries: number } | null;
   issuanceReady: boolean;
 }
 export type L3MfaStatus = { enabled: boolean; recent: boolean; reviewer: boolean; approver: boolean }
 const base = '/api/v1/verification/l3'
+export type L3OrderPage = { items: { id: string; number: string; buyerName: string; destination: string; completedAt: string }[]; totalCount: number; page: number; pageSize: number }
 export const l3Api = {
+  orders: (page: number, signal?: AbortSignal) => request<L3OrderPage>(`${base}/orders?page=${page}`, { signal }),
   eligibility: (signal?: AbortSignal) => request<L3Eligibility>(`${base}/eligibility`, { signal }),
   list: (page: number, signal?: AbortSignal) => request<L3Page>(`${base}/applications?page=${page}`, { signal }),
   detail: (id: string) => request<L3Detail>(`${base}/applications/${id}`),
@@ -40,6 +45,11 @@ export const l3Api = {
 }
 
 const errors: Record<string, [string, string]> = {
+  L3_RENEWAL_SCOPE_CHANGED: ['Gia hạn phải giữ nhóm hàng và quốc gia của phạm vi cũ. Tạo hồ sơ mới để đề nghị phạm vi khác.', 'Renewals must keep the original category and country. Create a new application for a different scope.'],
+  L3_ORDER_CHANGED: ['Thông tin đơn đã đổi từ lúc nộp. Tạo bản bổ sung để thẩm định lại.', 'Order evidence changed after submission. Create a revision for a new review.'],
+  L3_SCOPE_REQUIRED: ['Chọn nhóm hàng và quốc gia đã xác minh khớp hồ sơ đề nghị.', 'Select the verified category and country matching the application.'],
+  L3_ORDER_INVALID: ['Chọn đơn VYGO đã hoàn tất của bạn và đúng loại giao dịch.', 'Select your completed VYGO order with the matching trade type.'],
+  L3_ORDER_ON_HOLD: ['Đơn có vụ việc hoặc đang bị tạm giữ; cần xử lý trước khi xét L3.', 'Resolve the order dispute or hold before L3 review.'],
   L3_DISABLED: ['Luồng L3 đang tắt.', 'L3 applications are disabled.'],
   L3_SELLER_PROFILE_REQUIRED: ['Hoàn tất hồ sơ Seller trước khi gửi L3.', 'Complete your seller profile first.'],
   L3_SELLER_SUSPENDED: ['Gian hàng đang bị đình chỉ.', 'The storefront is suspended.'],
@@ -57,9 +67,9 @@ const errors: Record<string, [string, string]> = {
   L3_MFA_STATE_CHANGED: ['Trạng thái xác thực đã thay đổi. Tải lại trang.', 'Security settings changed. Reload the page.'],
   L3_CASE_CHANGED: ['Hồ sơ đã thay đổi. Giữ nội dung đang nhập, tải lại hồ sơ để đối chiếu trước khi thử lại.', 'The application changed. Keep your entries and reload to compare before retrying.'],
   L3_ACTIVE_APPLICATION_EXISTS: ['Bạn đã có hồ sơ L3 đang xử lý. Mở hồ sơ trong danh sách.', 'An active L3 application already exists. Open it from the list.'],
-  L3_SUBMISSION_INCOMPLETE: ['Điền đủ giao dịch, đối tác EU, người tham chiếu và xác nhận quyền cung cấp dữ liệu.', 'Complete the trade, EU partner, reference contact and data permission confirmation.'],
+  L3_SUBMISSION_INCOMPLETE: ['Điền đủ nhóm hàng, giao dịch, quốc gia, đối tác, người tham chiếu và xác nhận quyền cung cấp dữ liệu.', 'Complete the category, trade, country, partner, reference contact and data permission confirmation.'],
   L3_EVIDENCE_REQUIRED: ['Chọn đủ bằng chứng đúng loại cho hồ sơ này.', 'Select the required evidence of the correct type for this application.'],
-  L3_DISTINCT_DOCUMENTS_REQUIRED: ['Vận đơn và C/O phải là hai tài liệu khác nhau.', 'The bill of lading and C/O must be different documents.'],
+  L3_DISTINCT_DOCUMENTS_REQUIRED: ['Hai bằng chứng giao dịch phải có nội dung khác nhau.', 'The two trade evidence documents must have different contents.'],
   L3_FILE_LIMIT: ['Đã đạt giới hạn 30 tệp/hồ sơ hoặc 300 tệp/tài khoản. Liên hệ quản trị để xử lý dung lượng.', 'The limit of 30 files per application or 300 files per account was reached. Contact an administrator.'],
   L3_EVIDENCE_NOT_CLEAN: ['Tệp chưa quét sạch hoặc không an toàn. Chờ quét hoặc nộp tệp khác.', 'The file has not passed scanning. Retry scanning or provide another file.'],
   L3_FILE_INVALID: ['Chọn PDF, PNG hoặc JPEG, tối đa 15 MB.', 'Choose a PDF, PNG or JPEG file up to 15 MB.'],

@@ -41,9 +41,9 @@ export default function SalesDocumentActions({ actions, kind, buyer, vi, busy, o
   return <>
     {primary.map(action => <button type="button" key={action} data-tone={kind === 'Order' && action === 'Create:Delivery' ? 'primary' : actionTone(action)} disabled={busy}
       onClick={() => onChoose(action)}>{label(action)}</button>)}
-    {kind !== 'Order' && secondary.length <= 2 && secondary.map(action => <button type="button" key={action} data-tone={actionTone(action)} disabled={busy}
+    {secondary.length <= 2 && secondary.map(action => <button type="button" key={action} data-tone={actionTone(action)} disabled={busy}
       onClick={() => onChoose(action)}>{label(action)}</button>)}
-    {(secondary.length > 2 || kind === 'Order' && secondary.length > 0) && <>
+    {secondary.length > 2 && <>
       <button type="button" popoverTarget={menuId} aria-expanded={open} aria-controls={menuId} disabled={busy}
         onClick={event => {
           const bounds = event.currentTarget.getBoundingClientRect()

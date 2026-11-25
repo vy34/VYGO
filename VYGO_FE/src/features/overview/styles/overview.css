@@ -1,5 +1,5 @@
 .app-shell.overview-shell { width: 100%; max-width: none; padding: 0; margin: 0; background: var(--overview-canvas); }
-.overview-shell .app-header { position: sticky; top: 0; z-index: 20; width: 100%; padding: 0 max(28px, calc((100% - 1200px) / 2)); min-height: 96px; gap: 26px; flex-wrap: nowrap; background: color-mix(in srgb, var(--vygo-paper) 92.94%, transparent); border-bottom: 1px solid var(--vygo-line); backdrop-filter: blur(16px); }
+.overview-shell .app-header { position: sticky; top: 0; z-index: 20; width: 100%; padding: 0 max(28px, calc((100% - 1200px) / 2)); min-height: 80px; gap: 26px; flex-wrap: nowrap; background: color-mix(in srgb, var(--vygo-paper) 92.94%, transparent); border-bottom: 1px solid var(--vygo-line); backdrop-filter: blur(16px); }
 .overview-shell .brand { gap: 11px; flex-shrink: 0; }
 .overview-shell .brand strong { font-size: var(--vygo-text-2xl); letter-spacing: 1.3px; }
 .overview-shell .brand-symbol { width: 37px; height: 37px; font-size: var(--vygo-text-2xl); }

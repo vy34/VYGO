@@ -156,6 +156,7 @@ try {
       }
       if(path.endsWith('/accounts/link')||path.endsWith('/unlink')){
         sessionStorage.setItem('bank.linkAttempts',String(Number(sessionStorage.getItem('bank.linkAttempts')||0)+1));
+        if(sessionStorage.getItem('bank.linkSuccess')==='true')return json({hostedLinkUrl:'https://bankhub-sandbox.sepay.vn/v1/link/qa',expiresAt:'2099-01-01'});
         return new Response('',{status:503});
       }
       if(path.endsWith('/default')){sessionStorage.setItem('bank.default',path.includes('/b/')?'b':'a');return json(accounts());}
@@ -277,6 +278,30 @@ try {
   await click('.bank-account-list li:last-child summary');
   await click('.bank-account-list li:last-child .banking-unlink');
   assert.equal(await evaluate(`sessionStorage.getItem('bank.linkAttempts')`),'1','Cancelling unlink never calls the bank API');
+  await send('Network.enable');
+  await send('Network.setBlockedURLs', { urls: ['https://bankhub-sandbox.sepay.vn/*'] });
+  await evaluate(`sessionStorage.setItem('bank.linkSuccess','true')`);
+  const bankPageUrl = await evaluate('location.href');
+  const bankMessage = (event, origin = 'https://bankhub-sandbox.sepay.vn', correctSource = true) => evaluate(`window.dispatchEvent(new MessageEvent('message', {origin:${JSON.stringify(origin)}, source:${correctSource ? "document.querySelector('.bank-link-dialog iframe').contentWindow" : 'window'}, data:{event:${JSON.stringify(event)}}}))`);
+  for (const event of ['BANKHUB_CLOSE_LINK','FINISHED_BANK_ACCOUNT_LINK','FINISHED_BANK_ACCOUNT_UNLINK','BANKHUB_TOKEN_EXPIRED','BANKHUB_SESSION_EXPIRED']) {
+    await click('.banking-link-button');
+    await waitFor(`document.querySelector('.bank-link-dialog')?.open`);
+    await bankMessage(event, 'https://untrusted.example');
+    await bankMessage(event, 'https://bankhub-sandbox.sepay.vn', false);
+    assert.ok(await evaluate(`document.querySelector('.bank-link-dialog')?.open`), 'Messages require the provider origin and current iframe source');
+    const loads = Number(await evaluate(`sessionStorage.getItem('bank.accountLoads')`));
+    await bankMessage(event);
+    await waitFor(`!document.querySelector('.bank-link-dialog') && !document.querySelector('.banking-link-button').disabled`);
+    await waitFor(`Number(sessionStorage.getItem('bank.accountLoads')) > ${loads}`);
+    assert.equal(await evaluate('location.href'), bankPageUrl, 'Closing the provider keeps VYGO on the account page');
+  }
+  await click('.banking-link-button');
+  await waitFor(`document.querySelector('.bank-link-dialog')?.open`);
+  assert.equal(await evaluate(`document.querySelector('.bank-link-dialog header button')`), null, 'Only the SePay iframe provides a visible close button');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await waitFor(`!document.querySelector('.bank-link-dialog') && !document.querySelector('.banking-link-button').disabled`);
+  await evaluate(`sessionStorage.removeItem('bank.linkSuccess')`);
   for(const mode of ['empty','disabled','load-error','sync-error']){
     await evaluate(`sessionStorage.setItem('bank.mode',${JSON.stringify(mode)})`);
     await reload();

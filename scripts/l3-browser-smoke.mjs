@@ -69,9 +69,10 @@ try {
       if(path==='/api/v1/seller/profile')return json({profile:{trustLevel:2}});
       if(path==='/api/v1/auth/l3-mfa')return json({enabled:true,recent:true,reviewer:role==='reviewer',approver:role==='approver'});
       if(path.endsWith('/l3/eligibility'))return json({enabled:true,policyApproved:true,issuanceReady:true,blockers:[],policy:{version:'qa-l3',tradeAgeMonths:24,referenceAgeDays:90,grantMonths:12}});
+      if(path.endsWith('/l3/orders'))return json({items:[{id:'order-qa',number:'ORD-QA',buyerName:'Domestic buyer',destination:'VN',completedAt:'2026-11-20T00:00:00Z'}],totalCount:1,page:1,pageSize:20});
       if(path.endsWith('/l3/applications')){
         if(init.method==='POST'){
-          const a={id:'app-qa',companyName:'VYGO L3 QA',revision:1,issuanceReady:true,state:'Draft',version:'1',draft:{partnerCompany:'',country:'',contactName:'',contactRole:'',contactEmail:'',partnerWebsite:'',tradeReference:'',tradeDate:null,scope:'',billOfLadingId:null,certificateOfOriginId:null,consent:false},policy:null,review:null,reviewerId:null,approverId:null,validUntil:null,evidence:[],events:[],updatedAt:new Date().toISOString()};persist(a);return json(detail(a));
+          const a={id:'app-qa',companyName:'VYGO L3 QA',revision:1,issuanceReady:true,state:'Draft',version:'1',draft:{category:'',tradeType:'Export',source:'External',orderId:null,agreementId:null,deliveryProofId:null,partnerCompany:'',country:'',contactName:'',contactRole:'',contactEmail:'',partnerWebsite:'',tradeReference:'',tradeDate:null,scope:'',billOfLadingId:null,certificateOfOriginId:null,consent:false},policy:null,review:null,reviewerId:null,approverId:null,validUntil:null,evidence:[],events:[],updatedAt:new Date().toISOString()};persist(a);return json(detail(a));
         }
         const a=current();return json({items:a?[a]:[],page:1,pageSize:20,totalCount:a?1:0});
       }
@@ -94,7 +95,6 @@ try {
       return json({});
     };
   })()` })
-  const text = () => evaluate(`document.querySelector('.l3-workspace')?.innerText||''`)
   async function button(label) { await waitFor(`Array.from(document.querySelectorAll('.l3-workspace button')).some(b=>b.textContent.trim()===${JSON.stringify(label)}&&!b.disabled)`); await evaluate(`Array.from(document.querySelectorAll('.l3-workspace button')).find(b=>b.textContent.trim()===${JSON.stringify(label)}).click()`) }
   async function fill(label, value, tag='input') {
     await evaluate(`(()=>{const e=Array.from(document.querySelectorAll('.l3-detail label')).find(l=>l.textContent.includes(${JSON.stringify(label)}))?.querySelector(${JSON.stringify(tag)});if(!e)throw Error('missing '+${JSON.stringify(label)});const proto=e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:e instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event(e instanceof HTMLSelectElement?'change':'input',{bubbles:true}));})()`)
@@ -113,21 +113,27 @@ try {
     await new Promise(resolve=>setTimeout(resolve,150))
   }
   await navigate('seller');await button('Tạo hồ sơ L3');await waitFor(`document.querySelector('.l3-detail')`)
-  await fill('Tên pháp nhân','EU Partner GmbH');await fill('Quốc gia EU','DE','select');await fill('Số tham chiếu','EXPORT-001');await fill('Ngày giao dịch','2026-11-01');await fill('Ngành hàng','Coffee exports to Germany');await fill('Người liên hệ','Buyer Reference');await fill('Chức vụ','Purchasing Director');await fill('Email công việc','buyer@example.test')
+  await fill('Loại giao dịch','Domestic','select');await fill('Nguồn giao dịch','VYGO','select')
+  await waitFor(`Array.from(document.querySelectorAll('.l3-detail option')).some(o=>o.value==='order-qa')`)
+  await fill('Đơn VYGO đã hoàn tất','order-qa','select')
+  assert.ok((await evaluate(`document.querySelector('.l3-detail').innerText`)).includes('Bằng chứng giao nhận'))
+  await fill('Nguồn giao dịch','External','select');await fill('Loại giao dịch','Export','select')
+  await fill('Tên pháp nhân','EU Partner GmbH');await fill('Nhóm hàng đề nghị','coffee','select');await fill('Quốc gia giao dịch','DE','select');await fill('Số tham chiếu','EXPORT-001');await fill('Ngày giao dịch','2026-11-01');await fill('Ngành hàng','Coffee exports to Germany');await fill('Người liên hệ','Buyer Reference');await fill('Chức vụ','Purchasing Director');await fill('Email công việc','buyer@example.test')
   await upload(0);await upload(1)
   await evaluate(`document.querySelector('.l3-check input').click()`)
-  await button('Lưu nháp');await waitFor(`document.querySelector('.l3-workspace [role=status]')?.textContent.includes('Đã lưu')`)
+  await button('Lưu nháp');await waitFor(`document.querySelector('.vygo-toast[role=status]')?.textContent.includes('Đã lưu')`)
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('l3-application')).draft.country`),'DE')
   await button('Gửi thẩm định');await waitFor(`JSON.parse(localStorage.getItem('l3-application')).state==='Submitted'`)
   await navigate('reviewer');await button('Nhận thẩm định');await waitFor(`document.querySelector('.l3-detail')`)
-  await fill('Nguồn tìm','Independent corporate directory');await fill('Kênh liên hệ','Verified corporate phone');await fill('Người xác nhận','Director verified independently');await fill('Phương thức','Phone interview');await fill('Ngày xác minh','2026-11-16');await fill('Phạm vi đã','Coffee exports to Germany');await fill('Kết quả kiểm tra','The independent EU contact confirmed the stated export transaction.','textarea')
+  await fill('Nhóm hàng đã xác minh','coffee','select');await fill('Quốc gia đã xác minh','DE','select');await fill('Nguồn tìm','Independent corporate directory');await fill('Kênh liên hệ','Verified corporate phone');await fill('Người xác nhận','Director verified independently');await fill('Phương thức','Phone interview');await fill('Ngày xác minh','2026-11-16');await fill('Phạm vi đã','Coffee exports to Germany');await fill('Kết quả kiểm tra','The independent EU contact confirmed the stated export transaction.','textarea')
   await upload(0)
   await evaluate(`Array.from(document.querySelectorAll('.l3-detail input[type=checkbox]:not(:disabled)')).forEach(e=>{if(!e.checked)e.click()})`)
   await button('Hoàn tất thẩm định, chuyển phê duyệt');await waitFor(`JSON.parse(localStorage.getItem('l3-application')).state==='ReadyForApproval'`)
   await navigate('approver');await button('Xem hồ sơ');await waitFor(`document.querySelector('.l3-detail')`)
   await fill('Lý do','Verified independent reference and trade evidence','textarea');await fill('Ngày hết hạn','2027-01-01')
-  await button('Phê duyệt L3');await waitFor(`document.querySelector('.l3-error')`)
-  assert.ok((await text()).includes('nội dung đang nhập được giữ nguyên'))
+  await button('Phê duyệt L3');await waitFor(`document.querySelector('dialog[open][role=alertdialog]')`)
+  assert.ok((await evaluate('document.body.innerText')).includes('nội dung đang nhập được giữ nguyên'))
+  await evaluate(`document.querySelector('dialog[open][role=alertdialog] button').click()`)
   await button('Phê duyệt L3');await waitFor(`JSON.parse(localStorage.getItem('l3-application')).state==='Approved'`)
   const retryKeys=await evaluate(`JSON.parse(localStorage.getItem('l3-approve-keys'))`);assert.equal(retryKeys.length,2);assert.equal(retryKeys[0],retryKeys[1])
   for(const locale of ['vi','en']){

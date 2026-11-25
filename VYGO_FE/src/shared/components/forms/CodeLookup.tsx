@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import OverviewIcon from '../icons/OverviewIcon'
+import './code-lookup.css'
 
 const fold = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').replace(/·/g, ' ').replace(/\s+/g, ' ').trim()
 

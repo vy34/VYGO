@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
+import '../../../shared/styles/page-titles.css'
 import MemberPanel from '../../trade/components/MemberPanel'
 import ProductEmailRecipient from '../../catalog/components/ProductEmailRecipient'
 import ReceivingBankAccounts from '../../banking/components/ReceivingBankAccounts'
@@ -25,7 +26,7 @@ export default function WorkspaceAccount({ showBanking = false }: { showBanking?
   return <div className="ss-account">
     <header className="ss-page-heading">
       <div>
-        <h1>{vi ? 'Tài khoản & gói sử dụng' : 'Account & membership'}</h1>
+        <h1 className="workspace-page-title"><OverviewIcon name="briefcase" size={22} />{vi ? 'Tài khoản & gói sử dụng' : 'Account & membership'}</h1>
         <p>{vi ? 'Thông tin đăng nhập và quyền lợi tài khoản.' : 'Your account information and membership benefits.'}</p>
       </div>
     </header>

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { bankingApi, bankingError } from '../api/bankingApi'
+import { bankingApi, bankingError, validateBankLink } from '../api/bankingApi'
 import type { BankAccount } from '../api/bankingApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
+import BankLinkDialog from './BankLinkDialog'
 import '../styles/account-banking.css'
 
 function BankIcon() {
@@ -49,6 +50,7 @@ export default function ReceivingBankAccounts({ platform = false, onDefaultAccou
   const [loading, setLoading] = useState(true)
   const [pendingAction, setPendingAction] = useState<'link' | 'unlink' | 'default' | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [hostedLinkUrl, setHostedLinkUrl] = useState<string | null>(null)
   const busy = pendingAction !== null
   const refresh = useCallback(async (sync = false, signal?: AbortSignal) => {
     try {
@@ -81,7 +83,7 @@ export default function ReceivingBankAccounts({ platform = false, onDefaultAccou
   const link = async (unlink?: string) => {
     setPendingAction(unlink ? 'unlink' : 'link'); setError('')
     if (unlink) onDefaultAccountChange?.(null)
-    try { const result = await bankingApi.link(unlink, platform); window.location.assign(result.hostedLinkUrl) }
+    try { const result = await bankingApi.link(unlink, platform); setHostedLinkUrl(validateBankLink(result.hostedLinkUrl)) }
     catch (e) { setError(bankingError(e, vi)); setPendingAction(null) }
   }
   const setDefault = (account: BankAccount) => {
@@ -106,6 +108,14 @@ export default function ReceivingBankAccounts({ platform = false, onDefaultAccou
       event.currentTarget.querySelectorAll<HTMLDetailsElement>('.banking-account-menu[open]').forEach(menu => { menu.open = false })
     }
   }}>
+    {hostedLinkUrl && <BankLinkDialog url={hostedLinkUrl} vi={vi} onClose={expired => {
+      setHostedLinkUrl(null)
+      setPendingAction(null)
+      // Provider messages only end the UI flow; account status is verified by the server.
+      void refresh(true).then(() => {
+        if (expired) setError(vi ? 'Phiên liên kết đã hết hạn. Vui lòng kết nối lại.' : 'The bank connection session expired. Please try again.')
+      })
+    }} />}
     <header className="account-banking-heading">
       <div className="account-banking-intro">
         <span className="account-banking-mark"><BankIcon /></span>

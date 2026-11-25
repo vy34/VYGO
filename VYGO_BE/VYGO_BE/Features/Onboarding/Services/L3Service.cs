@@ -9,6 +9,7 @@ using VYGO.Api.Features.Onboarding.Contracts;
 using VYGO.Api.Features.Onboarding.Models;
 using VYGO.Api.Features.Suppliers.Models;
 using VYGO.Api.Shared.Persistence;
+using VYGO.Api.Features.Trade.Models;
 
 namespace VYGO.Api.Features.Onboarding.Services;
 
@@ -17,13 +18,12 @@ public sealed class L3Service(VygoDbContext db, IConfiguration config, TimeProvi
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string[] Active = ["Draft", "Submitted", "UnderReview", "ReadyForApproval", "ChangesRequested"];
-    private static readonly string[] Eu = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"];
     private DateTimeOffset Now => clock.GetUtcNow();
     private DateOnly Today => DateOnly.FromDateTime(Now.UtcDateTime);
     private bool Enabled => config.GetValue("L3:Enabled", true);
     private bool PolicyApproved => config.GetValue("L3:PolicyApproved", false);
     private bool Ready => Enabled && PolicyApproved && store.ProductionReady && scanner.Configured;
-    private L3Policy Policy => new(config["L3:PolicyVersion"] ?? "vygo-l3-v1",
+    private L3Policy Policy => new((config["L3:PolicyVersion"] ?? "vygo-l3") + ":scoped-v2",
         Math.Clamp(config.GetValue("L3:TradeAgeMonths", 24), 1, 120),
         Math.Clamp(config.GetValue("L3:ReferenceAgeDays", 90), 1, 365),
         Math.Clamp(config.GetValue("L3:GrantMonths", 12), 1, 24));
@@ -142,6 +142,7 @@ public sealed class L3Service(VygoDbContext db, IConfiguration config, TimeProvi
                 GrantedScope = grant is null ? null : JsonNode.Parse(grant.SnapshotJson)?["l3Scope"]?.ToString(),
                 MaximumValidUntil = maximumDate,
                 IssuanceReady = Ready,
+                OrderEvidence = JsonNode.Parse(app.SnapshotJson)?["orderEvidence"]?.Deserialize<L3OrderEvidence>(Json),
                 LegalIdentity = identity is null ? null : new(identity["companyName"]?.ToString() ?? "", identity["taxId"]?.ToString() ?? "", identity["address"]?.ToString() ?? "") };
     }
     public async Task<L3Detail> ActAsync(Guid actor, Guid session, Guid? id, string action, L3Mutation request, CancellationToken ct)
@@ -198,7 +199,21 @@ public sealed class L3Service(VygoDbContext db, IConfiguration config, TimeProvi
                 Require(profile.Status != SellerProfileStatus.Suspended, "L3_SELLER_SUSPENDED", 409);
                 var bases = await Bases(actor, ct); var policy = Policy;
                 await ValidateSubmission(app, Read<L3Draft>(app.SnapshotJson), policy, ct);
+                if (app.PreviousId is not null) {
+                    var previousSnapshot = await (from a in db.Set<L3Application>() join g in db.VerificationCases on a.GrantCaseId equals g.Id
+                        where a.Id == app.PreviousId select g.SnapshotJson).SingleOrDefaultAsync(ct);
+                    if (previousSnapshot is not null && JsonNode.Parse(previousSnapshot)?["l3Category"] is not null) {
+                        var draft = Read<L3Draft>(app.SnapshotJson);
+                        Require(L3ScopePolicy.SameScope(previousSnapshot, draft.Category, draft.Country), "L3_RENEWAL_SCOPE_CHANGED");
+                    }
+                }
                 app.BasicCaseId = bases.Basic.Id; app.CertificateCaseId = bases.Certificate.Id;
+                var submitted = Read<L3Draft>(app.SnapshotJson);
+                if (submitted.Source == "VYGO") {
+                    var snapshot = JsonNode.Parse(app.SnapshotJson)!.AsObject();
+                    snapshot["orderEvidence"] = JsonSerializer.SerializeToNode(await OrderEvidence(app, submitted, ct), Json);
+                    app.SnapshotJson = snapshot.ToJsonString();
+                }
                 app.PolicyJson = Serialize(policy); app.SnapshotHash = Hash(Encoding.UTF8.GetBytes(app.SnapshotJson)); app.State = "Submitted";
             }
             else if (action == "Withdraw")
@@ -211,7 +226,7 @@ public sealed class L3Service(VygoDbContext db, IConfiguration config, TimeProvi
                 Require(app.State is "ChangesRequested" or "Rejected" or "Approved" or "Revoked" or "Expired" or "Withdrawn", "L3_STATE_INVALID", 409);
                 Require(!await db.Set<L3Application>().AnyAsync(x => x.OwnerId == actor && x.Id != app.Id && Active.Contains(x.State), ct), "L3_ACTIVE_APPLICATION_EXISTS", 409);
                 // Evidence must be uploaded again into the new immutable application version.
-                var draft = Read<L3Draft>(app.SnapshotJson) with { BillOfLadingId = null, CertificateOfOriginId = null, Consent = false };
+                var draft = Read<L3Draft>(app.SnapshotJson) with { BillOfLadingId = null, CertificateOfOriginId = null, AgreementId = null, DeliveryProofId = null, Consent = false };
                 var old = app;
                 if (old.State == "ChangesRequested") { old.State = "Superseded"; old.UpdatedAt = Now; }
                 app = new() { OwnerId = old.OwnerId, SellerProfileId = old.SellerProfileId, PreviousId = old.Id, Revision = old.Revision + 1,
@@ -232,6 +247,9 @@ public sealed class L3Service(VygoDbContext db, IConfiguration config, TimeProvi
                     && review.IndependentSource.Trim().Length >= 10 && review.ContactChannel.Trim().Length >= 5
                     && review.ConfirmedBy.Trim().Length >= 3 && review.Method.Trim().Length >= 3 && review.Findings.Trim().Length >= 20
                     && review.CheckedOn is not null && review.CheckedOn <= Today && review.CheckedOn >= Today.AddDays(-policy.ReferenceAgeDays), "L3_REFERENCE_CHECK_REQUIRED");
+                var submittedDraft = Read<L3Draft>(app.SnapshotJson);
+                Require(L3ScopePolicy.Categories.Contains(review.VerifiedCategory) && L3ScopePolicy.IsCountry(review.VerifiedCountry)
+                    && review.VerifiedCategory == submittedDraft.Category && review.VerifiedCountry == submittedDraft.Country, "L3_SCOPE_REQUIRED");
                 await Evidence(app, review.EvidenceId, "ReferenceCheck", actor, ct);
                 await CheckDependencies(app, ct);
                 app.ReviewJson = Serialize(review); app.State = "ReadyForApproval";
@@ -252,6 +270,10 @@ public sealed class L3Service(VygoDbContext db, IConfiguration config, TimeProvi
                 Require(Serialize(policy) == Serialize(Policy), "L3_POLICY_CHANGED", 409);
                 await ValidateSubmission(app, Read<L3Draft>(app.SnapshotJson), policy, ct);
                 var review = Read<L3ReferenceReview>(app.ReviewJson);
+                var draft = Read<L3Draft>(app.SnapshotJson);
+                Require(L3ScopePolicy.Categories.Contains(review.VerifiedCategory) && L3ScopePolicy.IsCountry(review.VerifiedCountry)
+                    && review.VerifiedCategory == draft.Category && review.VerifiedCountry == draft.Country, "L3_SCOPE_REQUIRED");
+                if (draft.Source == "VYGO") Require(Serialize(await OrderEvidence(app, draft, ct)) == Serialize(JsonNode.Parse(app.SnapshotJson)?["orderEvidence"]?.Deserialize<L3OrderEvidence>(Json)), "L3_ORDER_CHANGED", 409);
                 Require(review.CheckedOn >= Today.AddDays(-policy.ReferenceAgeDays), "L3_REFERENCE_EXPIRED", 409);
                 await Evidence(app, review.EvidenceId, "ReferenceCheck", app.ReviewerId!.Value, ct);
                 var until = new DateTimeOffset(request.ValidUntil!.Value.ToDateTime(new TimeOnly(23, 59, 59)), TimeSpan.Zero);
@@ -259,13 +281,17 @@ public sealed class L3Service(VygoDbContext db, IConfiguration config, TimeProvi
                 if (dependencies.Basic.ValidUntil is { } basicUntil && basicUntil < max) max = basicUntil;
                 Require(until > Now && until <= Now.AddMonths(policy.GrantMonths) && until <= max, "L3_VALIDITY_INVALID");
                 var snapshot = JsonNode.Parse(dependencies.Certificate.SnapshotJson)!.AsObject();
-                snapshot["l3Scope"] = "VN–EU: " + review.VerifiedScope.Trim(); snapshot["l3ApplicationId"] = app.Id.ToString();
+                snapshot["l3Scope"] = review.VerifiedCategory + " · " + review.VerifiedCountry + ": " + review.VerifiedScope.Trim();
+                snapshot["l3Category"] = review.VerifiedCategory; snapshot["l3Country"] = review.VerifiedCountry;
+                snapshot["l3ApplicationId"] = app.Id.ToString();
                 var grant = new VerificationCase { OwnerId = app.OwnerId, SellerProfileId = app.SellerProfileId, RequestedLevel = 3,
                     Status = "Approved", SnapshotJson = snapshot.ToJsonString(), PolicyVersion = policy.Version, CreatedAt = Now, ValidUntil = until };
                 // Renewal replaces the old grant, so revoking the new grant cannot
                 // silently resurrect an older L3 badge or a different public scope.
                 var older = await db.VerificationCases.Where(x => x.OwnerId == app.OwnerId && x.RequestedLevel == 3 && x.Status == "Approved").ToListAsync(ct);
-                foreach (var old in older)
+                var previousGrantId = app.PreviousId is null ? null : await db.Set<L3Application>().Where(a => a.Id == app.PreviousId).Select(a => a.GrantCaseId).FirstOrDefaultAsync(ct);
+                foreach (var old in older.Where(x => x.Id == previousGrantId
+                    || L3ScopePolicy.SameScope(x.SnapshotJson, review.VerifiedCategory, review.VerifiedCountry)))
                 {
                     old.Status = "Superseded";
                     db.Add(new VerificationDecision { Case = old, AdminId = actor, ActorType = "Admin", Action = "Supersede", Reason = "Replaced by a renewed L3 grant.", PreviousLevel = 3, ResultingLevel = 3, CreatedAt = Now });
@@ -310,15 +336,43 @@ public sealed class L3Service(VygoDbContext db, IConfiguration config, TimeProvi
     }
     private async Task ValidateSubmission(L3Application app, L3Draft draft, L3Policy policy, CancellationToken ct)
     {
-        Require(Eu.Contains(draft.Country) && draft.PartnerCompany.Trim().Length >= 2 && draft.ContactName.Trim().Length >= 2
+        Require(L3ScopePolicy.IsCountry(draft.Country) && L3ScopePolicy.Categories.Contains(draft.Category)
+            && draft.Source is "External" or "VYGO" && draft.TradeType is "Domestic" or "Export"
+            && (draft.TradeType == "Domestic" ? draft.Country == "VN" : draft.Country != "VN") && draft.PartnerCompany.Trim().Length >= 2 && draft.ContactName.Trim().Length >= 2
             && draft.ContactRole.Trim().Length >= 2 && MailAddress.TryCreate(draft.ContactEmail, out var mail) && mail.Address == draft.ContactEmail
             && draft.TradeReference.Trim().Length >= 2 && draft.Scope.Trim().Length >= 10 && draft.Consent
             && draft.TradeDate is not null && draft.TradeDate <= Today && draft.TradeDate >= Today.AddMonths(-policy.TradeAgeMonths), "L3_SUBMISSION_INCOMPLETE");
-        Require(draft.BillOfLadingId != draft.CertificateOfOriginId, "L3_DISTINCT_DOCUMENTS_REQUIRED");
-        var bol = await Evidence(app, draft.BillOfLadingId, "BillOfLading", app.OwnerId, ct);
-        var co = await Evidence(app, draft.CertificateOfOriginId, "CertificateOfOrigin", app.OwnerId, ct);
-        Require(bol.Sha256 != co.Sha256, "L3_DISTINCT_DOCUMENTS_REQUIRED");
+        if (draft.Source == "VYGO") await OrderEvidence(app, draft, ct);
+        else Require(draft.OrderId is null, "L3_ORDER_INVALID");
+        var first = await Evidence(app, draft.TradeType == "Export" ? draft.BillOfLadingId : draft.AgreementId,
+            draft.TradeType == "Export" ? "BillOfLading" : "Agreement", app.OwnerId, ct);
+        var second = await Evidence(app, draft.TradeType == "Export" ? draft.CertificateOfOriginId : draft.DeliveryProofId,
+            draft.TradeType == "Export" ? "CertificateOfOrigin" : "DeliveryProof", app.OwnerId, ct);
+        Require(first.Sha256 != second.Sha256, "L3_DISTINCT_DOCUMENTS_REQUIRED");
     }
+    public async Task<L3OrderPage> OrdersAsync(Guid actor, int page, CancellationToken ct)
+    {
+        Require(await security.IsSellerAsync(actor, ct), "L3_PERMISSION_REQUIRED", 403);
+        Require(page is >= 1 and <= 10000, "L3_FILTER_INVALID");
+        var q = db.Set<SalesDocument>().AsNoTracking().Where(x => x.OrganizationId == actor && x.Kind == "Order" && x.CompletedAt != null);
+        var count = await q.CountAsync(ct);
+        var items = await q.OrderByDescending(x => x.CompletedAt).ThenBy(x => x.Id).Skip((page - 1) * 20).Take(20)
+            .Select(x => new L3OrderOption(x.Id, x.Number, x.BuyerName, x.Destination, x.CompletedAt!.Value)).ToArrayAsync(ct);
+        return new(items, count, page, 20);
+    }
+    private async Task<L3OrderEvidence> OrderEvidence(L3Application app, L3Draft draft, CancellationToken ct)
+    {
+        var order = await db.Set<SalesDocument>().AsNoTracking().Include(x => x.Lines).Include(x => x.Holds)
+            .SingleOrDefaultAsync(x => x.Id == draft.OrderId && x.OrganizationId == app.OwnerId && x.SellerProfileId == app.SellerProfileId && x.Kind == "Order", ct);
+        Require(order is not null && order.CompletedAt != null && order.BuyerId != app.OwnerId && order.State is not ("Cancelled" or "Declined"), "L3_ORDER_INVALID");
+        Require(order!.CompletedAt <= Now && order.CompletedAt >= Now.AddMonths(-Policy.TradeAgeMonths), "L3_ORDER_INVALID");
+        Require(!order!.Holds.Any(x => x.Active) && !await db.Set<SalesCase>().AnyAsync(x => x.OrderId == order.Id && x.State == "Open", ct), "L3_ORDER_ON_HOLD", 409);
+        Require(draft.TradeType == (order.Market == "Domestic" ? "Domestic" : "Export"), "L3_ORDER_INVALID");
+        var deliveries = await db.Set<SalesDocument>().CountAsync(x => x.Kind == "Delivery" && x.SourceId == order.Id && x.GoodsReceivedOn != null && (x.State == "Confirmed" || x.State == "Closed"), ct);
+        return new(order.Id, order.Number, order.BuyerName, order.Destination, order.Market, order.CompletedAt!.Value,
+            order.Lines.OrderBy(x => x.Position).Select(x => x.Name).ToArray(), deliveries, false);
+    }
+
     private async Task<L3Evidence> Evidence(L3Application app, Guid? id, string kind, Guid owner, CancellationToken ct)
     {
         var file = await db.Set<L3Evidence>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.ApplicationId == app.Id && x.Kind == kind && x.OwnerId == owner, ct);
@@ -335,7 +389,7 @@ public sealed class L3Service(VygoDbContext db, IConfiguration config, TimeProvi
             await security.DemandAsync(actor, session, L3SecurityService.Reviewer, ct);
             Require(app.State == "UnderReview" && app.ReviewerId == actor, "L3_NOT_FOUND", 404);
         }
-        else Require(await security.IsSellerAsync(actor, ct) && app.OwnerId == actor && app.State == "Draft" && kind is "BillOfLading" or "CertificateOfOrigin", "L3_NOT_FOUND", 404);
+        else Require(await security.IsSellerAsync(actor, ct) && app.OwnerId == actor && app.State == "Draft" && kind is "BillOfLading" or "CertificateOfOrigin" or "Agreement" or "DeliveryProof", "L3_NOT_FOUND", 404);
         Require(bytes.Length is > 4 and <= 15 * 1024 * 1024, "L3_FILE_INVALID");
         var type = bytes.AsSpan().StartsWith("%PDF-"u8) ? "application/pdf"
             : bytes.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a }) ? "image/png"

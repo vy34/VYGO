@@ -34,6 +34,8 @@
 .rfq-decision textarea { display: block; width: 100%; min-height: 112px; margin: 8px 0 16px; }
 .rfq-decision .sales-footer-actions { margin-top: 20px; }
 .rfq-loading { padding: 20px 24px; color: var(--vygo-muted); }
+.rfq-response-deadline { display: grid; gap: 4px; }
+.rfq-response-expired { color: var(--vygo-error); font-size: var(--vygo-text-sm); font-weight: var(--vygo-weight-semibold); }
 .rfq-document-page .sales-error ul { margin: 0; }
 .rfq-document-page .sales-totals { font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {

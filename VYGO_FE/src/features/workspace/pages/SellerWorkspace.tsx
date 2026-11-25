@@ -82,7 +82,7 @@ export function SellerOverview() {
     { label: vi ? 'Sản phẩm của bạn' : 'Your products', value: summary?.products === undefined ? '—' : new Intl.NumberFormat(locale).format(summary.products), note: vi ? 'Bản nháp & đang công khai' : 'Drafts & published', to: '/seller/products', icon: 'box' },
     { label: vi ? 'Bán hàng (RFQ)' : 'Sales (RFQ)', value: summary?.requests === undefined ? '—' : new Intl.NumberFormat(locale).format(summary.requests), note: vi ? 'Tất cả yêu cầu kết nối' : 'All connection requests', to: '/seller/requests', icon: 'handshake' },
   ]
-  return <div className="ss-overview ss-overview--payments">
+  return <div className="ss-overview ss-overview--payments seller-overview">
     <div className="ss-metrics" aria-busy={!summary}>
       {stats.map(stat => <Link key={stat.to} to={stat.to} className="ss-metric">
         <span className="ss-metric-icon"><OverviewIcon name={stat.icon} size={20} /></span>
@@ -93,9 +93,9 @@ export function SellerOverview() {
       </Link>)}
     </div>
     <PaymentAttention workspace="seller" compact />
+    <SellerCommissionAttention />
     {!summary && <p className="ss-loading" role="status">{vi ? 'Đang tải thông tin gian hàng…' : 'Loading your storefront…'}</p>}
     {summary?.failed && <ToastNotice variant="error"><span>{vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}</span><button onClick={() => { setSummary(null); setAttempt(value => value + 1) }}>{vi ? 'Thử lại' : 'Retry'}</button></ToastNotice>}
-    <SellerCommissionAttention />
     <OrderActivityCharts workspace="seller" />
   </div>
 }
@@ -105,7 +105,7 @@ export function SellerVerification() {
   const { user } = useAuth()
   const [level, setLevel] = useState<'base' | 'l3'>('base')
   const [documentsOpen, setDocumentsOpen] = useState(false)
-  return <div className="ss-verification"><header className="ss-page-heading" data-l3-navigation><div><h1>{locale === 'vi' ? 'Hồ sơ xác minh' : 'Verification'}</h1><p>{locale === 'vi' ? 'Theo dõi tiến độ thẩm định và bổ sung giấy tờ tại một nơi.' : 'Track review progress and manage supporting documents in one place.'}</p></div><button type="button" className="verification-update-action" aria-expanded={documentsOpen} aria-controls="verification-document-editor" onClick={() => { setLevel('base'); setDocumentsOpen(true) }}><OverviewIcon name="edit" size={16} />{locale === 'vi' ? 'Cập nhật giấy tờ' : 'Update documents'}</button></header><nav className="verification-tabs" data-l3-navigation aria-label={locale === 'vi' ? 'Cấp xác minh' : 'Verification level'}><button type="button" aria-pressed={level === 'base'} onClick={() => setLevel('base')}>L1 / L2</button><button type="button" aria-pressed={level === 'l3'} onClick={() => setLevel('l3')}>L3 · VN–EU</button></nav>{level === 'l3' ? <L3Workspace key={user?.id} /> : <VerificationWorkspace showUpdateAction={false} documentsOpen={documentsOpen} onDocumentsClose={() => setDocumentsOpen(false)} />}</div>
+  return <div className="ss-verification"><header className="ss-page-heading" data-l3-navigation><div><h1>{locale === 'vi' ? 'Hồ sơ xác minh' : 'Verification'}</h1><p>{locale === 'vi' ? 'Theo dõi tiến độ thẩm định và bổ sung giấy tờ tại một nơi.' : 'Track review progress and manage supporting documents in one place.'}</p></div><button type="button" className="verification-update-action" aria-expanded={documentsOpen} aria-controls="verification-document-editor" onClick={() => { setLevel('base'); setDocumentsOpen(true) }}><OverviewIcon name="edit" size={16} />{locale === 'vi' ? 'Cập nhật giấy tờ' : 'Update documents'}</button></header><nav className="verification-tabs" data-l3-navigation aria-label={locale === 'vi' ? 'Cấp xác minh' : 'Verification level'}><button type="button" aria-pressed={level === 'base'} onClick={() => setLevel('base')}>L1 / L2</button><button type="button" aria-pressed={level === 'l3'} onClick={() => setLevel('l3')}>{locale === 'vi' ? 'L3 · Giao dịch' : 'L3 · Trade'}</button></nav>{level === 'l3' ? <L3Workspace key={user?.id} /> : <VerificationWorkspace showUpdateAction={false} documentsOpen={documentsOpen} onDocumentsClose={() => setDocumentsOpen(false)} />}</div>
 }
 
 export function SellerAccount() {

@@ -98,12 +98,12 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<L3EvidenceResponse>())!;
     }
-    private async Task<(Account Seller, L3Detail Detail)> Submitted(WebApplicationFactory<Program> app)
+    private async Task<(Account Seller, L3Detail Detail)> Submitted(WebApplicationFactory<Program> app, Account? existingSeller = null, string category = "coffee", string country = "DE")
     {
-        var seller = await Register(app); await Bases(app, seller.Id);
+        var seller = existingSeller ?? await Register(app); if (existingSeller is null) await Bases(app, seller.Id);
         var current = await Act(seller, null, "Create");
         var bol = await Upload(seller, current, "BillOfLading"); var co = await Upload(seller, current, "CertificateOfOrigin");
-        var draft = new L3Draft { PartnerCompany = "EU Reference GmbH", Country = "DE", ContactName = "Test Contact", ContactRole = "Purchasing Manager",
+        var draft = new L3Draft { Category = category, PartnerCompany = "Reference Company", Country = country, ContactName = "Test Contact", ContactRole = "Purchasing Manager",
             ContactEmail = "contact@example.test", TradeReference = "EXPORT-001", TradeDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-10)),
             Scope = "Coffee exports to Germany", Consent = true, BillOfLadingId = bol.Id, CertificateOfOriginId = co.Id };
         current = await Act(seller, current, "Save", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, draft });
@@ -132,12 +132,107 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
     {
         await EnableMfa(reviewer);
         var current = await Act(reviewer, submitted, "Claim"); var proof = await Upload(reviewer, current, "ReferenceCheck");
-        var review = new L3ReferenceReview { IndependentSource = "Independent registry source", ContactChannel = "Verified corporate telephone", ConfirmedBy = "Test purchasing director",
+        var review = new L3ReferenceReview { VerifiedCategory = submitted.Draft.Category, VerifiedCountry = submitted.Draft.Country, IndependentSource = "Independent registry source", ContactChannel = "Verified corporate telephone", ConfirmedBy = "Test purchasing director",
             Method = "Direct phone", Findings = "The independent contact confirmed the stated export transaction.", VerifiedScope = "Coffee exports to Germany",
             CheckedOn = DateOnly.FromDateTime(DateTime.UtcNow), EvidenceId = proof.Id, IdentityChecked = true, TradeChecked = true, ScopeChecked = true };
         return await Act(reviewer, current, "Review", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, review });
     }
     private static object Decision(L3Detail current) => new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, reason = "Verified independent evidence", validUntil = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(20)) };
+
+    [Fact]
+    public async Task L3_DifferentScopesCoexist_RenewalAndRevocationAffectOnlyRelatedScope()
+    {
+        using var app = App(); var (seller, first) = await Submitted(app);
+        async Task<L3Detail> Approve(L3Detail submitted) {
+            var reviewer = await Register(app, L3SecurityService.Reviewer);
+            var reviewed = await Reviewed(reviewer, submitted);
+            var approver = await Register(app, L3SecurityService.Approver); await EnableMfa(approver);
+            return await Act(approver, reviewed, "Approve", Decision(reviewed));
+        }
+        var firstGrant = await Approve(first);
+        var (_, second) = await Submitted(app, seller, "fruit", "JP");
+        var secondGrant = await Approve(second);
+        using (var scope = app.Services.CreateScope()) {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            Assert.Equal(2, await db.VerificationCases.CountAsync(x => x.OwnerId == seller.Id && x.RequestedLevel == 3 && x.Status == "Approved"));
+            var profile = await db.SellerProfiles.SingleAsync(x => x.OwnerUserId == seller.Id); profile.Status = SellerProfileStatus.Published;
+            profile.Categories.Add(new SellerCategory { CategoryCode = "coffee" });
+            profile.Categories.Add(new SellerCategory { CategoryCode = "fruit" });
+            await db.SaveChangesAsync();
+            using var guest = app.CreateClient();
+            var report = await guest.GetFromJsonAsync<SupplierTrustReport>($"/api/v1/suppliers/{profile.Id}/trust-report");
+            Assert.Equal(2, report!.Checks.Count(x => x.Kind == "TradeReference"));
+        }
+        var buyer = await Register(app);
+        async Task AssertMatch(string category, string country, bool expected) {
+            using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var record = await db.OnboardingRecords.SingleOrDefaultAsync(x => x.OwnerId == buyer.Id && x.Role == "Buyer");
+            if (record is null) { record = new OnboardingRecord { OwnerId = buyer.Id, Role = "Buyer", Completed = true, UpdatedAt = DateTimeOffset.UtcNow }; db.Add(record); }
+            record.DraftJson = JsonSerializer.Serialize(new { profile = new { category, country, destination = country, verificationLevel = "3" } });
+            await db.SaveChangesAsync();
+            var sellerId = await db.SellerProfiles.Where(x => x.OwnerUserId == seller.Id).Select(x => x.Id).SingleAsync();
+            var matches = await scope.ServiceProvider.GetRequiredService<VYGO.Api.Features.Trade.Contracts.ITradeService>().MatchAsync(buyer.Id, default);
+            Assert.Equal(expected, matches.Items.Any(x => x.SellerId == sellerId));
+        }
+        await AssertMatch("coffee", "DE", true); await AssertMatch("coffee", "JP", false);
+        await AssertMatch("fruit", "JP", true); await AssertMatch("fruit", "DE", false);
+        var (_, renewal) = await Submitted(app, seller); var renewed = await Approve(renewal);
+        var original = await seller.Client.GetFromJsonAsync<L3Detail>($"/api/v1/verification/l3/applications/{firstGrant.Id}");
+        Assert.Equal("Superseded", original!.State);
+        var revoker = await Register(app, L3SecurityService.Approver); await EnableMfa(revoker);
+        await Act(revoker, renewed, "Revoke", new { requestKey = Guid.NewGuid(), expectedVersion = renewed.Version, reason = "Withdraw this scope after evidence review" });
+        var remaining = await seller.Client.GetFromJsonAsync<L3Detail>($"/api/v1/verification/l3/applications/{secondGrant.Id}");
+        Assert.Equal("Approved", remaining!.State);
+        using var final = app.Services.CreateScope(); var finalDb = final.ServiceProvider.GetRequiredService<VygoDbContext>();
+        var current = await finalDb.SellerProfiles.SingleAsync(x => x.OwnerUserId == seller.Id);
+        Assert.Equal(3, current.TrustLevel); Assert.Contains("fruit", current.VerificationScope);
+        Assert.Equal(1, await finalDb.VerificationCases.CountAsync(x => x.OwnerId == seller.Id && x.RequestedLevel == 3 && x.Status == "Approved"));
+    }
+
+    [Fact]
+    public async Task L3_DomesticOrderEvidence_IsOwned_Snapshotted_AndDisputesBlockApproval()
+    {
+        using var app = App(); var seller = await Register(app); var buyer = await Register(app); await Bases(app, seller.Id);
+        Guid orderId;
+        using (var scope = app.Services.CreateScope()) {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var profile = await db.SellerProfiles.SingleAsync(x => x.OwnerUserId == seller.Id);
+            var rfq = new VYGO.Api.Features.Trade.Models.Rfq { BuyerId = buyer.Id, SellerProfileId = profile.Id, RequestKey = Guid.NewGuid(), CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow };
+            db.Add(rfq);
+            var order = new VYGO.Api.Features.Trade.Models.SalesDocument { OrganizationId = seller.Id, BuyerId = buyer.Id, SellerProfileId = profile.Id,
+                RfqId = rfq.Id, Kind = "Order", Number = "L3-DOMESTIC", State = "Closed", Market = "Domestic", Destination = "VN", BuyerName = "Domestic buyer",
+                CompletedAt = DateTimeOffset.UtcNow.AddDays(-3), CreatedAt = DateTimeOffset.UtcNow.AddDays(-10), UpdatedAt = DateTimeOffset.UtcNow };
+            db.Add(order); await db.SaveChangesAsync(); orderId = order.Id;
+        }
+        var ownOrders = await seller.Client.GetFromJsonAsync<L3OrderPage>("/api/v1/verification/l3/orders"); Assert.Contains(ownOrders!.Items, x => x.Id == orderId);
+        var otherOrders = await buyer.Client.GetFromJsonAsync<L3OrderPage>("/api/v1/verification/l3/orders"); Assert.DoesNotContain(otherOrders!.Items, x => x.Id == orderId);
+        var current = await Act(seller, null, "Create");
+        var agreement = await Upload(seller, current, "Agreement"); var delivery = await Upload(seller, current, "DeliveryProof");
+        var draft = new L3Draft { Category = "rice", Country = "VN", Source = "VYGO", TradeType = "Domestic", OrderId = Guid.NewGuid(),
+            PartnerCompany = "Domestic buyer", ContactName = "Buyer contact", ContactRole = "Manager", ContactEmail = "buyer@example.test", TradeReference = "L3-DOMESTIC",
+            TradeDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-3)), Scope = "Domestic rice supply", Consent = true, AgreementId = agreement.Id, DeliveryProofId = delivery.Id };
+        current = await Act(seller, current, "Save", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, draft });
+        var invalid = await seller.Client.PostAsJsonAsync($"/api/v1/verification/l3/applications/{current.Id}/Submit", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version });
+        Assert.Contains("L3_ORDER_INVALID", await invalid.Content.ReadAsStringAsync());
+        draft = draft with { OrderId = orderId };
+        current = await Act(seller, current, "Save", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, draft });
+        var submitted = await Act(seller, current, "Submit"); Assert.Equal(orderId, submitted.OrderEvidence!.Id);
+        var reviewer = await Register(app, L3SecurityService.Reviewer); var reviewed = await Reviewed(reviewer, submitted);
+        var approver = await Register(app, L3SecurityService.Approver); await EnableMfa(approver);
+        using (var scope = app.Services.CreateScope()) {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            db.Add(new VYGO.Api.Features.Trade.Models.SalesCase { OrderId = orderId, OpenedBy = buyer.Id, Reason = "Delivery disputed", CreatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+        }
+        var blocked = await approver.Client.PostAsJsonAsync($"/api/v1/verification/l3/applications/{reviewed.Id}/Approve", Decision(reviewed));
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode); Assert.Contains("L3_ORDER_ON_HOLD", await blocked.Content.ReadAsStringAsync());
+        using (var scope = app.Services.CreateScope()) {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var dispute = await db.Set<VYGO.Api.Features.Trade.Models.SalesCase>().SingleAsync(x => x.OrderId == orderId);
+            dispute.State = "Resolved"; dispute.ResolvedAt = DateTimeOffset.UtcNow; await db.SaveChangesAsync();
+        }
+        var approved = await Act(approver, reviewed, "Approve", Decision(reviewed)); Assert.Equal("Approved", approved.State);
+    }
 
     [Fact]
     public async Task L3_CompleteWorkflow_IndependentApproval_PrivateEvidence_RetryAndRevoke()
@@ -155,7 +250,7 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         using (var scope = app.Services.CreateScope()) {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             var profile = await db.SellerProfiles.SingleAsync(x => x.OwnerUserId == seller.Id);
-            Assert.Equal(3, profile.TrustLevel); Assert.Contains("VN–EU", profile.VerificationScope);
+            Assert.Equal(3, profile.TrustLevel); Assert.Contains("coffee · DE", profile.VerificationScope);
             profile.Status = SellerProfileStatus.Published;
             await db.SaveChangesAsync();
             Assert.Single(await db.VerificationCases.Where(x => x.OwnerId == seller.Id && x.RequestedLevel == 3).ToArrayAsync());

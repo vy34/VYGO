@@ -289,6 +289,9 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
         var unit = Text(p, "unit");
         var requested = p.TryGetProperty("certificates", out var certs) && certs.ValueKind == JsonValueKind.Array
             ? certs.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String).Select(v => v.GetString()!).ToArray() : [];
+        var l3Destination = destination.Length > 0 ? destination : country.ToUpperInvariant();
+        var scopedL3 = grants.Where(g => g.RequestedLevel == 3 && L3ScopePolicy.Matches(g.SnapshotJson, categories, l3Destination)).ToArray();
+        if (level == 3) sellers = sellers.Where(s => scopedL3.Any(g => g.SellerProfileId == s.Id)).ToList();
         var matches = sellers.Select(s =>
         {
             var reasons = categories.Where(category => s.Categories.Any(c => c.CategoryCode == category) || products.Any(product => product.SellerProfileId == s.Id && product.CategoryCode == category))
@@ -302,12 +305,15 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
             var capacity = ownProducts.Any(x => Needed(x.Unit) is decimal n && n >= x.MinQuantity && x.MonthlyCapacity >= n);
             if (capacity) { score += 20; if (membership.AdvancedMatching) reasons.Add(new("Quantity", quantity + " " + unit)); }
             else warnings.Add("QuantityNotConfirmed");
-            if (membership.AdvancedMatching && s.VerificationScope is not null) reasons.Add(new("ReviewedScope", s.VerificationScope, true));
+            var relevantL3 = scopedL3.Where(g => g.SellerProfileId == s.Id).OrderByDescending(g => g.CreatedAt).FirstOrDefault();
+            var displayedScope = s.TrustLevel == 3 ? relevantL3 is null ? null : L3ScopePolicy.Scope(relevantL3.SnapshotJson) : s.VerificationScope;
+            if (s.TrustLevel == 3 && relevantL3 is null) warnings.Add("L3ScopeNotConfirmed");
+            if (membership.AdvancedMatching && displayedScope is not null) reasons.Add(new("ReviewedScope", displayedScope, true));
             // Certification requirements are not inferred from a category or a global trust badge.
             if (requested.Length > 0) warnings.Add("RequestedCertificatesNeedScopeReview");
             if (membership.AdvancedMatching)
             {
-                foreach (var grant in grants.Where(g => g.SellerProfileId == s.Id))
+                foreach (var grant in grants.Where(g => g.SellerProfileId == s.Id && g.RequestedLevel == 2))
                 {
                     using var snapshot = JsonDocument.Parse(grant.SnapshotJson);
                     if (!snapshot.RootElement.TryGetProperty("certificates", out var grantCerts) || grantCerts.ValueKind != JsonValueKind.Array) continue;
@@ -323,7 +329,7 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
             if (market == "") warnings.Add("DestinationNotMapped");
             warnings.Add("NotExportEligibility");
             return new MatchResponse(s.Id, s.DisplayName, s.Province, s.TrustLevel, membership.AdvancedMatching ? score : 100,
-                s.VerificationScope, s.VerificationValidUntil, reasons, warnings) { AvatarDataUrl = s.AvatarDataUrl };
+                displayedScope, relevantL3?.ValidUntil ?? (s.TrustLevel == 3 ? null : s.VerificationValidUntil), reasons, warnings) { AvatarDataUrl = s.AvatarDataUrl };
         }).OrderByDescending(x => x.TrustLevel).ThenByDescending(x => x.Reasons.Any(r => r.Code == "MemberPriority"))
             .ThenByDescending(x => x.Score).ThenBy(x => x.SellerId).ToArray();
         Event(buyer, membership.AdvancedMatching ? "AdvancedMatchingViewed" : "BasicMatchingViewed"); await Save(ct);

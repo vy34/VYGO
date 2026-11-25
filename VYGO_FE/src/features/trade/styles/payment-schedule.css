@@ -73,8 +73,6 @@
 .payment-schedule-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
 .payment-policy-alert { padding: 12px 16px; border: 1px solid var(--vygo-border, #cbdcd3); background: #fff6df; color: #65470f; line-height: 1.6; }
 .payment-policy-alert a { margin-left: 8px; text-decoration: underline; }
-.payment-policy-terms { margin: 12px 0; padding: 12px; background: var(--vygo-surface-soft, #eef4e9); border: 1px solid var(--vygo-border, #cbdcd3); line-height: 1.6; }
-.payment-policy-terms summary { cursor: pointer; font-weight: 600; }
 .cancelled-order-funds { padding: 12px 0; }
 .cancelled-order-funds li { margin: 10px 0; }
 .payment-schedule-proposal, .payment-schedule-command { padding: 14px 0; margin-top: 16px; }

@@ -20,6 +20,7 @@ import { readBuyerOnboarding } from '../../onboarding/model/buyerOnboarding'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ListCount from '../../../shared/components/tables/ListCount'
 import RfqFormDialog from '../components/RfqFormDialog'
+import RfqResponseDeadline from '../components/RfqResponseDeadline'
 import ConfirmDialog from '../../../shared/components/dialogs/ConfirmDialog'
 import NoticeDialog from '../../../shared/components/dialogs/NoticeDialog'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
@@ -518,7 +519,7 @@ export default function RfqsPage({ workspace = false, samples = false, creating 
               <td>{r.terms?.currency || ''}</td>
               <td>{rfqStatus(r.status, vi)}</td>
               {!samples && <td>{r.quotationId ? <Link to={`/${r.isBuyer ? 'buyer' : 'seller'}/sales/${r.quotationId}`}>{quotationProgress(r, vi)}</Link> : quotationProgress(r, vi)}</td>}
-              <td>{r.terms?.responseDeadline ? new Date(r.terms.responseDeadline).toLocaleString(locale) : ''}</td>
+              <td><RfqResponseDeadline value={r.terms?.responseDeadline} /></td>
             </tr>)}</tbody>
           </table>
         </div>

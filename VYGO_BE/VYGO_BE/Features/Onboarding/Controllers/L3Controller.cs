@@ -20,6 +20,8 @@ public sealed class L3Controller(L3Service l3) : ControllerBase
             Extensions = { ["errorCode"] = ex.Code, ["traceId"] = HttpContext.TraceIdentifier } }); }
         catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) { return Conflict(new { errorCode = "L3_CASE_CHANGED" }); }
     }
+    [HttpGet("orders"), Authorize(Roles = "Seller")]
+    public Task<IActionResult> Orders([FromQuery] int page = 1, CancellationToken ct = default) => Run(() => l3.OrdersAsync(Actor, page, ct));
     [HttpGet("eligibility"), Authorize(Roles = "Seller")]
     public Task<IActionResult> Eligibility(CancellationToken ct) => Run(() => l3.EligibilityAsync(Actor, ct));
     [HttpGet("applications")]

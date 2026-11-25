@@ -27,7 +27,7 @@ public sealed partial class SupplierService
         static string Text(JsonElement item, string key) => item.ValueKind == JsonValueKind.Object
             && item.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
-        foreach (var grant in cases.GroupBy(x => x.RequestedLevel).OrderBy(x => x.Key).Select(x => x.First()))
+        foreach (var grant in cases.Where(x => x.RequestedLevel == 3).Concat(cases.Where(x => x.RequestedLevel != 3).GroupBy(x => x.RequestedLevel).Select(x => x.First())).OrderBy(x => x.RequestedLevel))
         {
             using var snapshot = JsonDocument.Parse(grant.SnapshotJson);
             var root = snapshot.RootElement;

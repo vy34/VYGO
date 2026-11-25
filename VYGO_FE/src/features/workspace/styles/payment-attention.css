@@ -4,7 +4,9 @@
 .payment-attention p { margin: 0; font-size: 14px; line-height: 1.6; }
 .payment-attention header > a { flex-shrink: 0; font-size: 14px; }
 @media (min-width: 761px) { .payment-attention header { padding-right: 64px; } }
-.payment-attention-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.payment-attention-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.payment-attention-filters:has(button[data-status="Pending"]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.payment-attention .payment-attention-guide { margin-bottom: 14px; color: #526c60; font-size: 13px; }
 .payment-attention-filters button { display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 14px; background: #f0f4ed; border: 1px solid #d3dfd4; border-radius: 10px; color: inherit; cursor: pointer; font: inherit; }
 .payment-attention-filters button[aria-pressed="true"] { outline: 2px solid #276855; outline-offset: 1px; }
 .payment-attention-filters button[data-status="Overdue"] { background: #fff0ed; color: #a03928; }
@@ -25,7 +27,7 @@
 .payment-attention .payment-attention-empty { padding-top: 14px; }
 .payment-attention .payment-attention-error { color: #a03928; margin-bottom: 14px; }
 .payment-attention-error button { border: 1px solid #b8cbbd; border-radius: 6px; padding: 6px 12px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
-@media (max-width: 760px) { .payment-attention { padding: 16px; } .payment-attention header { flex-direction: column; } .payment-attention-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .payment-attention { padding: 16px; } .payment-attention header { flex-direction: column; } .payment-attention-filters, .payment-attention-filters:has(button[data-status="Pending"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .payment-attention li a { align-items: start; flex-direction: column; } .payment-attention-amount { text-align: left; } }
 
 .ss-overview--payments { align-items: start; }
@@ -35,7 +37,8 @@
 .payment-attention-compact h2 { margin: 0; font-size: 15px; }
 .payment-attention-compact header > a { font-size: 12px; color: inherit; }
 .ss-overview--payments > .payment-attention-compact header { padding-right: 64px; min-height: 44px; }
-.payment-attention-compact .payment-attention-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.payment-attention-compact .payment-attention-filters, .payment-attention-compact .payment-attention-filters:has(button[data-status="Pending"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.payment-attention-compact .payment-attention-filters:not(:has(button[data-status="Pending"])) button:last-child { grid-column: 1 / -1; }
 .payment-attention-compact .payment-attention-filters button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 8px; padding: 10px 12px; border-radius: 8px; }
 .payment-attention-compact .payment-attention-filters button[data-status] { background: #eaf0e1; border-color: #cddbbf; color: #204d3c; }
 .payment-attention-compact .payment-attention-filters button[data-status]:hover { background: #dce7d3; }

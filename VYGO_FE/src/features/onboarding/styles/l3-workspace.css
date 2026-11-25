@@ -1,4 +1,4 @@
-.l3-workspace { display: grid; gap: 20px; color: var(--vygo-color-text, #243b30); }
+.l3-workspace { display: grid; gap: 20px; min-width: 0; padding-top: 24px; color: var(--vygo-ink, #243b30); font-size: 1rem; }
 .l3-workspace h2, .l3-workspace h3, .l3-workspace h4 { margin: 0 0 12px; }
 .l3-workspace p { line-height: 1.65; overflow-wrap: anywhere; }
 .l3-eligibility, .l3-mfa, .l3-detail { min-width: 0; padding: 20px; border: 1px solid #d2e2d5; border-radius: 12px; background: #f5f9f3; }
@@ -23,3 +23,50 @@
 .l3-error { padding: 12px; color: #893c2c; background: #fff2eb; border-radius: 6px; }
 .l3-history { padding-left: 22px; line-height: 1.7; }
 @media(max-width: 640px) { .l3-workspace label[data-field-size] { grid-template-columns: minmax(0, 1fr); gap: 4px; } .l3-eligibility, .l3-mfa, .l3-detail { padding: 14px; } }
+
+.l3-workspace .l3-introduction { display: flex; align-items: flex-start; gap: 20px; padding: 24px; border: 1px solid var(--vygo-line, #d2e2d5); border-radius: 14px; background: var(--vygo-soft, #f5f9f3); }
+.l3-level-mark { display: grid; place-items: center; flex: 0 0 64px; height: 72px; border: 1px solid #b7cbb8; border-radius: 16px 16px 28px 28px; background: var(--vygo-paper, #fff); color: var(--vygo-brand, #24543c); font-size: 1.75rem; font-weight: 650; }
+.l3-introduction > div { min-width: 0; }
+.l3-eyebrow { display: block; margin-bottom: 6px; color: var(--vygo-muted, #4e6554); font-size: .875rem; font-weight: 600; }
+.l3-workspace .l3-introduction h2 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.4; }
+.l3-introduction p { max-width: 920px; margin: 10px 0 0; color: var(--vygo-muted, #4e6554); }
+.l3-workspace .l3-eligibility { padding: 24px; background: var(--vygo-paper, #fff); border-radius: 14px; }
+.l3-section-heading, .l3-application-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.l3-workspace :is(.l3-section-heading, .l3-application-toolbar) h3 { margin: 0; font-size: 1.125rem; line-height: 1.5; }
+.l3-availability { padding: 5px 12px; border: 1px solid #e2d5b1; border-radius: 20px; background: #faf5e8; color: #775b20; font-size: .875rem; font-weight: 600; }
+.l3-availability.is-enabled { border-color: #b7cbb8; background: #edf5ec; color: #24543c; }
+.l3-policy-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 22px 0 12px; }
+.l3-policy-metrics > div { min-width: 0; padding: 16px 20px; border-radius: 10px; background: var(--vygo-soft, #f5f9f3); }
+.l3-policy-metrics dt { color: var(--vygo-muted, #4e6554); font-size: .875rem; line-height: 1.5; }
+.l3-policy-metrics dd { margin: 8px 0 0; font-size: 1.75rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.l3-policy-metrics dd span { font-size: .875rem; font-weight: 400; }
+.l3-workspace .l3-policy-note { margin: 0; color: var(--vygo-muted, #4e6554); font-size: .875rem; }
+.l3-readiness { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--vygo-line, #d2e2d5); }
+.l3-workspace .l3-readiness h4 { margin: 0 0 10px; font-size: 1rem; }
+.l3-readiness ul { display: grid; gap: 8px; margin: 0; padding-left: 22px; line-height: 1.6; }
+.l3-readiness li { padding-left: 4px; overflow-wrap: anywhere; }
+.l3-readiness li::marker { color: #94712d; }
+.l3-readiness p { margin: 0; }
+.l3-policy-details { margin-top: 16px; color: var(--vygo-muted, #4e6554); font-size: .875rem; }
+.l3-policy-details summary { width: fit-content; cursor: pointer; }
+.l3-policy-details summary:focus-visible { outline: 2px solid #286344; outline-offset: 3px; }
+.l3-policy-details p { margin: 8px 0 0; }
+.l3-application-toolbar { margin-top: 4px; }
+.l3-workspace button { min-height: 42px; border-radius: 8px; padding: 9px 16px; font-size: .875rem; font-weight: 500; }
+.l3-workspace button:hover:enabled { border-color: #286344; background: #edf5ec; }
+.l3-workspace .l3-create-action { background: var(--vygo-brand, #24543c); border-color: var(--vygo-brand, #24543c); color: #fff; }
+.l3-workspace .l3-create-action:hover:enabled { background: var(--vygo-brand-hover, #183f2d); color: #fff; }
+.l3-empty { padding: 28px 20px; border: 1px dashed var(--vygo-line, #d2e2d5); border-radius: 12px; background: var(--vygo-soft, #f5f9f3); text-align: center; }
+.l3-empty strong { font-size: 1rem; }
+.l3-empty p { margin: 6px 0 0; color: var(--vygo-muted, #4e6554); font-size: .875rem; }
+.l3-list:empty { display: none; }
+@media (max-width: 640px) {
+  .l3-workspace { gap: 16px; padding-top: 16px; }
+  .l3-workspace .l3-introduction { gap: 12px; padding: 16px; }
+  .l3-level-mark { flex-basis: 44px; height: 52px; border-radius: 12px 12px 20px 20px; font-size: 1.25rem; }
+  .l3-workspace .l3-eligibility { padding: 16px; }
+  .l3-policy-metrics { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 16px; }
+  .l3-policy-metrics > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+  .l3-policy-metrics dd { flex-shrink: 0; margin: 0; font-size: 1.5rem; }
+  .l3-application-toolbar { align-items: flex-start; }
+}

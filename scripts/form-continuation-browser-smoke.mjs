@@ -88,8 +88,7 @@ try {
   assert.ok(await evaluate("originalDialog===document.querySelector('dialog[open]') && !!document.querySelector('.order-payment-schedule')"), 'Background update preserves the open form and payment tab');
   await evaluate("qa.paid=false;window.dispatchEvent(new Event('focus'));window.getsBefore=qa.gets");
   await waitFor("qa.gets>getsBefore");
-  await click('.order-document .sales-toolbar button[popovertarget]');
-  await evaluate("Array.from(document.querySelectorAll('.sales-document-actions button')).find(b=>b.textContent==='Put order on hold').click()");
+  await evaluate("Array.from(document.querySelectorAll('.order-document .sales-toolbar button')).find(b=>b.textContent==='Put order on hold').click()");
   await waitFor("document.querySelector('.sales-action-box textarea')");
   await evaluate("window.getsBefore=qa.gets;window.dispatchEvent(new Event('focus'))");
   await new Promise(resolve=>setTimeout(resolve,5500));

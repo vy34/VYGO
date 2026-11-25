@@ -3,10 +3,15 @@
 :root {
   --vygo-page-title-color: #204d3c;
   --vygo-page-title-font: var(--vygo-font-serif);
-  --vygo-page-title-size: clamp(26px, 3vw, 32px);
+  --vygo-page-title-size: var(--vygo-text-2xl);
   --vygo-page-title-weight: 700;
   --vygo-page-title-leading: 1.35;
   --vygo-page-title-tracking: -1px;
+}
+
+/* Match the VYGO wordmark when the shared header becomes compact. */
+@media (max-width: 1100px) {
+  :root { --vygo-page-title-size: var(--vygo-text-lg); }
 }
 
 #root h1 {

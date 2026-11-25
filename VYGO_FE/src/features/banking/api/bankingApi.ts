@@ -1,5 +1,10 @@
 import { ApiError, request } from '../../../shared/api/client'
 
+export function validateBankLink(url: string) {
+  if (!['https://bankhub.sepay.vn', 'https://bankhub-sandbox.sepay.vn'].includes(new URL(url).origin)) throw new Error('Invalid Bank Hub URL')
+  return url
+}
+
 export type BankAccount = { id: string; bankName: string; maskedAccount: string; accountHolder: string; status: string; isDefault: boolean; verifiedAt: string }
 export type BankPayment = { id: string; orderId: string; installmentKey: string; paymentCode: string; transferMemo?: string; expectedAmount: number; paidAmount: number; remainingAmount: number; status: string; bankName: string; accountNumber: string; accountHolder: string; qrImageUrl: string | null; expiresAt: string }
 export type PaymentContext = { enabled: boolean; hasActiveAccount: boolean; requests: BankPayment[]; outstanding?: number | null }
