@@ -1,8 +1,8 @@
 import type { PaymentScheduleTerms, SalesDoc, SalesInput } from '../api/salesApi'
-import CancelledOrderFunds from './CancelledOrderFunds'
-import OrderPaymentActions from './OrderPaymentActions'
 import OrderPaymentOverview from './OrderPaymentOverview'
 import OrderPaymentSchedule from './OrderPaymentSchedule'
+import OrderPaymentActions from './OrderPaymentActions'
+import CancelledOrderFunds from './CancelledOrderFunds'
 import PaymentScheduleEditor from './PaymentScheduleEditor'
 
 type Props = {
