@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { request } from '../../../shared/api/client'
+import { verificationApi } from '../../onboarding/api/verificationApi'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import type { VerificationCase } from '../../onboarding/api/onboardingApi'
 import type { StorefrontContent } from '../model/storefrontContent'
@@ -315,7 +315,8 @@ export function StorefrontCertificates({ vi }: { vi: boolean }) {
   useEffect(() => {
     const controller = new AbortController()
     setState('loading')
-    void request<VerificationCase[]>('/api/v1/onboarding/verification', { signal: controller.signal })
+    void verificationApi
+      .cases(false, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) {
           setCases(data)

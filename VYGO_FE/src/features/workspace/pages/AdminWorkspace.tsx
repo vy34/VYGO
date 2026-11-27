@@ -2,7 +2,8 @@ import '../../../shared/styles/page-titles.css'
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
-import { ApiError, getJson } from '../../../shared/api/client'
+import { ApiError } from '../../../shared/api/client'
+import { workspaceApi } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import WorkspaceNavigation from '../components/WorkspaceNavigation'
@@ -22,7 +23,8 @@ export default function AdminWorkspace() {
   useEffect(() => {
     const controller = new AbortController()
     setAccess('loading')
-    void getJson('/api/v1/workspaces/admin', controller.signal)
+    void workspaceApi
+      .checkAccess('admin', controller.signal)
       .then(() => {
         if (!controller.signal.aborted) setAccess('ready')
       })

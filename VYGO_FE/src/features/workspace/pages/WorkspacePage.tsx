@@ -1,7 +1,8 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ApiError, getJson } from '../../../shared/api/client'
+import { ApiError } from '../../../shared/api/client'
+import { workspaceApi } from '../api/workspaceApi'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import type { UserRole } from '../../auth/api/authApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -23,7 +24,8 @@ export default function WorkspacePage({ role }: { role: UserRole }) {
   useEffect(() => {
     const controller = new AbortController()
     setState('loading')
-    void getJson(`/api/v1/workspaces/${role.toLowerCase()}`, controller.signal)
+    void workspaceApi
+      .checkAccess(role.toLowerCase(), controller.signal)
       .then(() => {
         if (!controller.signal.aborted) setState('ready')
       })

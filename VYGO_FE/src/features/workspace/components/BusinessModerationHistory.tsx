@@ -1,25 +1,21 @@
 import { useEffect, useState } from 'react'
-import { getJson } from '../../../shared/api/client'
+import { workspaceApi } from '../api/workspaceApi'
+import type { ModerationHistory } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-
-type History = {
-  items: { id: string; actorName: string; action: string; reason: string; createdAt: string }[]
-  page: number
-  totalPages: number
-}
 
 export default function BusinessModerationHistory({ businessId }: { businessId: string }) {
   const { locale } = useLocale()
   const vi = locale === 'vi'
   const [page, setPage] = useState(1)
-  const [data, setData] = useState<History | null>(null)
+  const [data, setData] = useState<ModerationHistory | null>(null)
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     setData(null)
     setError(false)
-    void getJson<History>(`/api/v1/admin/businesses/${businessId}/history?page=${page}`, controller.signal)
+    void workspaceApi
+      .moderationHistory(businessId, page, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) setData(value)
       })

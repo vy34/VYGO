@@ -5,7 +5,8 @@ import OrderActivityCharts from '../components/OrderActivityCharts'
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
-import { ApiError, getJson } from '../../../shared/api/client'
+import { ApiError } from '../../../shared/api/client'
+import { workspaceApi } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import WorkspaceNavigation from '../components/WorkspaceNavigation'
@@ -26,7 +27,8 @@ export default function BuyerWorkspace() {
   useEffect(() => {
     const controller = new AbortController()
     setAccess('loading')
-    void getJson('/api/v1/workspaces/buyer', controller.signal)
+    void workspaceApi
+      .checkAccess('buyer', controller.signal)
       .then(() => {
         if (!controller.signal.aborted) setAccess('ready')
       })

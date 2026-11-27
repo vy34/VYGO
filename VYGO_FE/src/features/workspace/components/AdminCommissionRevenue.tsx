@@ -2,17 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import '../styles/admin-commission-revenue.css'
 
-export type RevenueSnapshot = {
-  currencies: {
-    currency: string
-    received: number
-    charged: number
-    outstanding: number
-    sellerCredit: number
-    pendingConfirmation: number
-  }[]
-  receipts: { currency: string; amount: number; createdAt: string }[]
-}
+import type { RevenueSnapshot } from '../api/workspaceApi'
 
 export default function AdminCommissionRevenue({
   data,

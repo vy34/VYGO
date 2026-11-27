@@ -14,7 +14,7 @@ import { validateSellerDocuments } from '../model/validateSellerDocuments'
 import OnboardingSaveStatus from './OnboardingSaveStatus'
 import SellerDocumentsFields from './SellerDocumentsFields'
 import '../styles/seller-documents-editor.css'
-import { request } from '../../../shared/api/client'
+import { verificationApi } from '../api/verificationApi'
 import type { VerificationCase } from '../api/onboardingApi'
 import { certificateState, certificateStates, sameCertificate } from '../../suppliers/model/certificateRegister'
 import { canSubmitDocumentCertificate, needsLegalSubmission } from '../model/documentSubmission'
@@ -54,7 +54,8 @@ export default function SellerDocumentsEditor({
   const legalChanged = needsLegalSubmission(draft, cases)
   useEffect(() => {
     const controller = new AbortController()
-    void request<VerificationCase[]>('/api/v1/onboarding/verification', { signal: controller.signal })
+    void verificationApi
+      .cases(false, controller.signal)
       .then((records) => {
         if (controller.signal.aborted) return
         setCases(records)

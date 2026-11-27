@@ -1,7 +1,9 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import '../../../shared/styles/page-titles.css'
 import { useEffect, useRef, useState } from 'react'
-import { ApiError, request } from '../../../shared/api/client'
+import { ApiError } from '../../../shared/api/client'
+import { verificationApi } from '../api/verificationApi'
+import type { VerificationSource as Source } from '../api/verificationApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ListCount from '../../../shared/components/tables/ListCount'
@@ -10,8 +12,6 @@ import '../../trade/styles/sales.css'
 import '../../../shared/styles/list-pages.css'
 import '../styles/verification-sources.css'
 
-type Source = { host: string; name: string; enabled: boolean; version: string | null }
-const endpoint = '/api/v1/admin/verification-sources'
 export default function VerificationSourcesPage() {
   const { locale } = useLocale()
   const vi = locale === 'vi'
@@ -36,7 +36,8 @@ export default function VerificationSourcesPage() {
     const controller = new AbortController()
     setLoading(true)
     setError('')
-    void request<Source[]>(endpoint, { signal: controller.signal })
+    void verificationApi
+      .sources(controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) setSources(data)
       })
@@ -78,9 +79,10 @@ export default function VerificationSourcesPage() {
     }
     setBusy(true)
     try {
-      const saved = await request<Source>(`${endpoint}/${encodeURIComponent(domain)}`, {
-        method: 'PUT',
-        body: { name: name.trim(), enabled, expectedVersion: editing?.version ?? null },
+      const saved = await verificationApi.saveSource(domain, {
+        name: name.trim(),
+        enabled,
+        expectedVersion: editing?.version ?? null,
       })
       setSources((values) =>
         [...values.filter((source) => source.host !== saved.host), saved].sort((a, b) => a.name.localeCompare(b.name)),

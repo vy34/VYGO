@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import type { AuthUser } from '../../auth/api/authApi'
-import { getJson } from '../../../shared/api/client'
+import { productEmailsApi } from '../../catalog/api/productEmailsApi'
 import {
   buyerCategories,
   buyerReturnPath,
@@ -111,7 +111,8 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
   useEffect(() => {
     if (!saved.completed || !editing) return
     const controller = new AbortController()
-    void getJson<{ enabled: boolean }>('/api/v1/product-emails', controller.signal)
+    void productEmailsApi
+      .settings(controller.signal)
       .then((settings) => {
         if (controller.signal.aborted) return
         // The active subscription overrides old draft values, including a later unsubscribe by email.

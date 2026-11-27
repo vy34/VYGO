@@ -163,6 +163,8 @@ export const marketplaceApi = {
       `${marketplace(true)}/orders?${new URLSearchParams({ ...columns, ...(state ? { state } : {}), page: String(page) })}`,
       { signal },
     ),
+  orderRegisterPage: (page: number, signal?: AbortSignal) =>
+    request<MarketplaceOrderPage>(`${marketplace(true)}/orders?page=${page}`, { signal }),
   order: (orderId: string, signal?: AbortSignal) =>
     request<MarketplaceOrderDetail>(`${marketplace(true)}/orders/${orderId}`, { signal }),
 }

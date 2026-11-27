@@ -4,41 +4,27 @@ import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'rea
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import type { VerificationCase } from '../../onboarding/api/onboardingApi'
+import { verificationApi } from '../../onboarding/api/verificationApi'
+import { marketplaceApi } from '../../trade/api/marketplaceApi'
+import type { MarketplaceOrder as Order } from '../../trade/api/marketplaceApi'
 import { orderStatusLabel } from '../../trade/model/orderStatus'
 import { stateLabel } from '../../trade/model/salesLabels'
-import { getJson } from '../../../shared/api/client'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import '../styles/admin-overview-dashboard.css'
 import AdminRevenueCharts from './AdminRevenueCharts'
-import AdminCommissionRevenue, { type RevenueSnapshot } from './AdminCommissionRevenue'
-
-type Order = {
-  id: string
-  number: string
-  buyerName: string
-  sellerName: string
-  state: string
-  workflowStatus?: string | null
-  commissionOutstanding?: number
-  onHold: boolean
-  createdAt: string
-  completedAt: string | null
-  sellerId: string
-  currency: string
-  orderAmount: number
-}
-type OrderPage = { items: Order[]; totalPages: number; totalCount: number }
+import AdminCommissionRevenue from './AdminCommissionRevenue'
+import { workspaceApi } from '../api/workspaceApi'
+import type { RevenueSnapshot } from '../api/workspaceApi'
 
 async function loadOrders(signal: AbortSignal) {
-  const path = '/api/v1/admin/marketplace/orders'
-  const first = await getJson<OrderPage>(`${path}?page=1`, signal)
+  const first = await marketplaceApi.orderRegisterPage(1, signal)
   const items = [...first.items]
   // The register API uses fixed page sizes. Include every page in dashboard totals.
   for (let page = 2; page <= first.totalPages; page += 4) {
     const pages = await Promise.all(
       Array.from({ length: Math.min(4, first.totalPages - page + 1) }, (_, i) =>
-        getJson<OrderPage>(`${path}?page=${page + i}`, signal),
+        marketplaceApi.orderRegisterPage(page + i, signal),
       ),
     )
     pages.forEach((result) => items.push(...result.items))
@@ -101,13 +87,10 @@ export default function AdminOverviewDashboard() {
       loadOrders(controller.signal).then((value) => {
         if (!controller.signal.aborted) setOrders(value)
       }),
-      getJson<VerificationCase[]>('/api/v1/onboarding/admin/verification', controller.signal).then((value) => {
+      verificationApi.cases(true, controller.signal).then((value) => {
         if (!controller.signal.aborted) setCases(value)
       }),
-      getJson<RevenueSnapshot>(
-        `/api/v1/admin/marketplace/revenue?${new URLSearchParams({ from: from.toISOString(), before: before.toISOString() })}`,
-        controller.signal,
-      ).then((value) => {
+      workspaceApi.revenue(from, before, controller.signal).then((value) => {
         if (!controller.signal.aborted) setRevenue(value)
       }),
     ]).then(([orderResult, caseResult, revenueResult]) => {

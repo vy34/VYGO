@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ApiError, request } from '../../../shared/api/client'
+import { ApiError } from '../../../shared/api/client'
+import { productEmailsApi } from '../api/productEmailsApi'
+import type { ProductEmailSettings as Settings } from '../api/productEmailsApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import '../styles/product-email-recipient.css'
 
-type Settings = { recipient: string | null; pendingRecipient: string | null; verificationExpiresAt: string | null }
 export default function ProductEmailRecipient() {
   const { user } = useAuth()
   const { locale } = useLocale()
@@ -21,7 +22,8 @@ export default function ProductEmailRecipient() {
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    void request<Settings>('/api/v1/product-emails', { signal: controller.signal })
+    void productEmailsApi
+      .settings(controller.signal)
       .then((value) => {
         if (controller.signal.aborted) return
         setData(value)
@@ -98,13 +100,11 @@ export default function ProductEmailRecipient() {
     setError('')
     setNotice('')
     try {
-      const result = await request<Settings>(
-        `/api/v1/product-emails/recipient${action === 'confirm' ? '/confirm' : ''}`,
-        {
-          method: action === 'cancel' ? 'DELETE' : 'POST',
-          body: action === 'send' ? { email: email.trim(), locale } : action === 'confirm' ? { code } : undefined,
-        },
-      )
+      const result = await (action === 'send'
+        ? productEmailsApi.sendRecipient(email.trim(), locale)
+        : action === 'confirm'
+          ? productEmailsApi.confirmRecipient(code)
+          : productEmailsApi.cancelRecipient())
       setData(result)
       setCode('')
       setEditing(!!result.pendingRecipient)

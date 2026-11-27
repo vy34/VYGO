@@ -10,7 +10,8 @@ import { useSearchParams } from 'react-router'
 import type { ReactNode } from 'react'
 import SellerDocumentsEditor from './SellerDocumentsEditor'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import { request } from '../../../shared/api/client'
+import { verificationApi } from '../api/verificationApi'
+import { suppliersApi } from '../../suppliers/api/suppliersApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import type { VerificationCase } from '../api/onboardingApi'
@@ -75,12 +76,8 @@ export default function VerificationWorkspace({
     const controller = new AbortController()
     setState('loading')
     void Promise.all([
-      request<VerificationCase[]>(`/api/v1/onboarding/${admin ? 'admin/' : ''}verification`, {
-        signal: controller.signal,
-      }),
-      admin
-        ? Promise.resolve(null)
-        : request<{ profile: { trustLevel: number } }>('/api/v1/seller/profile', { signal: controller.signal }),
+      verificationApi.cases(admin, controller.signal),
+      admin ? Promise.resolve(null) : suppliersApi.own(controller.signal),
     ])
       .then(([data, own]) => {
         setCases([...data].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)))

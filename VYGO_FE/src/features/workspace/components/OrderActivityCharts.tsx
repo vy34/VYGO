@@ -1,26 +1,22 @@
 import { useEffect, useState } from 'react'
-import { request } from '../../../shared/api/client'
+import { workspaceApi } from '../api/workspaceApi'
+import type { OrderActivity } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import '../styles/buyer-order-charts.css'
-
-type Activity = {
-  months: { month: string; count: number }[]
-  statuses: { status: string; count: number }[]
-  total: number
-}
 
 export default function OrderActivityCharts({ workspace }: { workspace: 'buyer' | 'seller' }) {
   const { locale } = useLocale()
   const vi = locale === 'vi'
   const { user } = useAuth()
   const [months, setMonths] = useState(6)
-  const [data, setData] = useState<Activity | null>(null)
+  const [data, setData] = useState<OrderActivity | null>(null)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    void request<Activity>(`/api/v1/sales/${workspace}-order-activity?months=${months}`, { signal: controller.signal })
+    void workspaceApi
+      .orderActivity(workspace, months, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) {
           setData(value)

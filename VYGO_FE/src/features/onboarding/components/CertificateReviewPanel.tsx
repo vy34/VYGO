@@ -1,7 +1,7 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, Ref } from 'react'
-import { request } from '../../../shared/api/client'
+import { verificationApi } from '../api/verificationApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
 import type { SellerAttachment, SellerCertificate } from '../model/sellerOnboarding'
@@ -44,10 +44,8 @@ export default function CertificateReviewPanel({
   useEffect(() => {
     if (!admin) return
     const controller = new AbortController()
-    void request<CertificateSource>(
-      `/api/v1/onboarding/certificate-sources?name=${encodeURIComponent(certificate.name)}`,
-      { signal: controller.signal },
-    )
+    void verificationApi
+      .certificateSource(certificate.name, controller.signal)
       .then((value) => {
         setSource(value)
         setSourceError(false)
@@ -339,20 +337,16 @@ function CertificateSourceForm({
     setBusy(true)
     setError('')
     try {
-      const next = await request<VerificationCase>(`/api/v1/onboarding/admin/verification/${current.id}/certificates`, {
-        method: 'POST',
-        signal: AbortSignal.timeout(90_000),
-        body: {
-          ...form,
-          expectedVersion: current.version,
-          certificateId: certificate.id,
-          evidenceFileId: evidence.id,
-          validUntil: !sourceHasNoExpiry && form.validUntil ? `${form.validUntil}T23:59:59+00:00` : null,
-          sourceHasNoExpiry,
-          sourceChecked: checks[0],
-          identityChecked: checks[1],
-          scopeChecked: checks[2],
-        },
+      const next = await verificationApi.reviewCertificate(current.id, {
+        ...form,
+        expectedVersion: current.version,
+        certificateId: certificate.id,
+        evidenceFileId: evidence.id,
+        validUntil: !sourceHasNoExpiry && form.validUntil ? `${form.validUntil}T23:59:59+00:00` : null,
+        sourceHasNoExpiry,
+        sourceChecked: checks[0],
+        identityChecked: checks[1],
+        scopeChecked: checks[2],
       })
       onSaved(next)
     } catch (error) {

@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { ApiError, request } from '../../../shared/api/client'
+import { ApiError } from '../../../shared/api/client'
+import { workspaceApi } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 
 export type ModerationTarget = { id: string; companyName: string; suspended: boolean; version: string }
@@ -39,13 +40,10 @@ export default function BusinessModerationDialog({
     setBusy(true)
     setError('')
     try {
-      await request(`/api/v1/admin/businesses/${business.id}/moderation`, {
-        method: 'POST',
-        body: {
-          action: business.suspended ? 'Restore' : 'Suspend',
-          reason: reason.trim(),
-          expectedVersion: business.version,
-        },
+      await workspaceApi.moderate(business.id, {
+        action: business.suspended ? 'Restore' : 'Suspend',
+        reason: reason.trim(),
+        expectedVersion: business.version,
       })
       onSaved(true)
     } catch (e) {

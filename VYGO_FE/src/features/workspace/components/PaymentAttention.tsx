@@ -1,23 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { request } from '../../../shared/api/client'
+import { workspaceApi } from '../api/workspaceApi'
+import type { PaymentAttentionRow, PaymentAttentionStatus as Status } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import '../styles/payment-attention.css'
 
-type Status = 'Overdue' | 'Today' | 'Upcoming' | 'Pending'
-type PaymentAttentionRow = {
-  orderId: string
-  orderNumber: string
-  partnerName: string
-  currency: string
-  installmentKey: string
-  label: string
-  dueOn: string | null
-  overdueDays: number
-  status: Status
-  amount: number
-}
 const statuses: Status[] = ['Overdue', 'Today', 'Upcoming', 'Pending']
 
 export default function PaymentAttention({
@@ -45,9 +33,7 @@ export default function PaymentAttention({
       if (fetching || document.visibilityState === 'hidden') return
       fetching = true
       try {
-        const data = await request<PaymentAttentionRow[]>(`/api/v1/sales/payment-attention?workspace=${workspace}`, {
-          signal: controller.signal,
-        })
+        const data = await workspaceApi.paymentAttention(workspace, controller.signal)
         if (!controller.signal.aborted) {
           setRows(data)
           setFailed(false)

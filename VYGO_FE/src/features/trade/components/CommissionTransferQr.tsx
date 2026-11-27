@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { CommissionBank } from '../api/commissionPaymentsApi'
-
-type VietQrBank = { bin: string; code: string; shortName: string; name: string }
-const normalizeBank = (value: string) =>
-  value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/gi, 'd')
-    .replace(/[^a-z0-9]/gi, '')
-    .toLowerCase()
+import { findVietQrBankBin } from '../api/vietQrApi'
 
 function QrImage({ src, vi }: { src: string; vi: boolean }) {
   const [ready, setReady] = useState(false)
@@ -71,22 +63,9 @@ export default function CommissionTransferQr({
     let cancelled = false
     const timeout = window.setTimeout(() => controller.abort(), 10_000)
     const name = bank.bankName
-    void fetch('https://api.vietqr.io/v2/banks', {
-      signal: controller.signal,
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('Bank lookup failed')
-        const result = (await response.json()) as { code: string; data: VietQrBank[] }
-        if (result.code !== '00' || !Array.isArray(result.data)) throw new Error('Invalid bank list')
-        const matches = result.data.filter((item) =>
-          [item.bin, item.code, item.shortName, item.name].some(
-            (value) => normalizeBank(value) === normalizeBank(name),
-          ),
-        )
-        if (!cancelled)
-          setLookup({ name, bin: matches.length === 1 && /^\d{6}$/.test(matches[0].bin) ? matches[0].bin : '' })
+    void findVietQrBankBin(name, controller.signal)
+      .then((bin) => {
+        if (!cancelled) setLookup({ name, bin })
       })
       .catch(() => {
         if (!cancelled) setLookup({ name, bin: '' })

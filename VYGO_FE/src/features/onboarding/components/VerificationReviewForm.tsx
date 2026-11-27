@@ -1,7 +1,8 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { ApiError, request } from '../../../shared/api/client'
+import { ApiError } from '../../../shared/api/client'
+import { verificationApi } from '../api/verificationApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import type { VerificationCase } from '../api/onboardingApi'
 import { certificateError, readyForL2 } from '../model/certificateVerification'
@@ -76,17 +77,14 @@ export default function VerificationReviewForm({
     }
     setBusy(true)
     try {
-      await request(`/api/v1/onboarding/admin/verification/${current.id}/decisions`, {
-        method: 'POST',
-        body: {
-          action,
-          reason,
-          sourceNotes: sources,
-          expectedVersion: current.version,
-          documentsChecked: checks[0],
-          identityChecked: checks[1],
-          scopeChecked: checks[2],
-        },
+      await verificationApi.decide(current.id, {
+        action,
+        reason,
+        sourceNotes: sources,
+        expectedVersion: current.version,
+        documentsChecked: checks[0],
+        identityChecked: checks[1],
+        scopeChecked: checks[2],
       })
       onSaved()
     } catch (error) {

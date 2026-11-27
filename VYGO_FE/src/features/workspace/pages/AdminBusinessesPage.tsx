@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { ApiError, getJson } from '../../../shared/api/client'
+import { ApiError } from '../../../shared/api/client'
+import { workspaceApi } from '../api/workspaceApi'
+import type { AdminBusiness as Business, AdminBusinessPage as Page } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ListCount from '../../../shared/components/tables/ListCount'
@@ -13,42 +15,6 @@ import '../../../shared/styles/list-pages.css'
 import '../../../shared/styles/page-titles.css'
 import '../../../shared/components/tables/table-column-filters.css'
 import '../styles/admin-businesses.css'
-
-type Profile = {
-  companyName: string
-  taxId: string
-  registrationNumber: string
-  businessType: string
-  country: string
-  province: string
-  address: string
-  website: string
-  contactName: string
-  contactEmail: string
-  phone: string
-  completed: boolean
-}
-type Business = {
-  id: string
-  companyName: string
-  taxId: string
-  contactName: string
-  email: string
-  emailConfirmed: boolean
-  createdAt: string
-  isBuyer: boolean
-  isSeller: boolean
-  completed: boolean
-  sellerProfileId: string | null
-  sellerStatus: string | null
-  trustLevel: number
-  buyer: Profile | null
-  seller: Profile | null
-  suspended: boolean
-  version: string
-  canModerate: boolean
-}
-type Page = { items: Business[]; page: number; totalCount: number; totalPages: number }
 
 export default function AdminBusinessesPage() {
   const { id } = useParams()
@@ -79,12 +45,11 @@ export default function AdminBusinessesPage() {
     setError('')
     setData(null)
     setDetail(null)
-    const query = new URLSearchParams({ search, role, status, page: String(Math.floor(page)) })
     const task = id
-      ? getJson<Business>(`/api/v1/admin/businesses/${id}`, controller.signal).then((value) => {
+      ? workspaceApi.business(id, controller.signal).then((value) => {
           if (!controller.signal.aborted) setDetail(value)
         })
-      : getJson<Page>(`/api/v1/admin/businesses?${query}`, controller.signal).then((value) => {
+      : workspaceApi.businesses({ search, role, status, page }, controller.signal).then((value) => {
           if (!controller.signal.aborted) setData(value)
         })
     void task

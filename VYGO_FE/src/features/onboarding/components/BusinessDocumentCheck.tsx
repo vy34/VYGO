@@ -1,23 +1,13 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ApiError, request } from '../../../shared/api/client'
+import { ApiError } from '../../../shared/api/client'
+import { verificationApi } from '../api/verificationApi'
+import type { BusinessCheckReport as Report } from '../api/verificationApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import BusinessDocumentScan from './BusinessDocumentScan'
 
-type Report = {
-  status: string
-  taxId: string | null
-  matchPercent: number | null
-  checkedAt: string
-  sourceUrl: string | null
-  fields: { field: string; documentValue: string | null; registryValue: string | null; matches: boolean | null }[]
-  identity?: {
-    status: string
-    fields: { field: string; declaredValue: string | null; documentValue: string | null; matches: boolean | null }[]
-  } | null
-}
 export type BusinessIdentity = { taxId: string; companyName: string; address: string }
 export type BusinessDocumentResult = {
   fileId: string
@@ -30,14 +20,7 @@ function check(owner: string, id: string, identity: string) {
   const key = `${owner}:${id}:${identity}`
   const existing = pending.get(key)
   if (existing) return existing
-  const result = request<Report>(
-    `/api/v1/onboarding/files/${encodeURIComponent(id.split('/').pop() ?? '')}/business-check`,
-    {
-      method: 'POST',
-      body: identity ? JSON.parse(identity) : undefined,
-      signal: AbortSignal.timeout(90_000),
-    },
-  )
+  const result = verificationApi.businessCheck(id, identity ? JSON.parse(identity) : undefined)
   pending.set(key, result)
   void result
     .finally(() => {
@@ -90,10 +73,7 @@ export default function BusinessDocumentCheck({
     const controller = new AbortController()
     const poll = async () => {
       try {
-        const result = await request<{ stage: string }>(
-          `/api/v1/onboarding/files/${encodeURIComponent(fileId.split('/').pop() ?? '')}/business-check/progress`,
-          { signal: controller.signal },
-        )
+        const result = await verificationApi.businessCheckProgress(fileId, controller.signal)
         if (active && !finished) setProgress({ id: fileId, stage: result.stage })
       } catch {
         /* The final check remains authoritative if progress cannot be fetched. */
