@@ -35,9 +35,7 @@ const PlansPage = lazy(() => import('../features/plans/pages/PlansPage'))
 const GuidePage = lazy(() => import('../features/guide/pages/GuidePage'))
 const MatchingPage = lazy(() => import('../features/trade/pages/MatchingPage'))
 const RfqsPage = lazy(() => import('../features/trade/pages/RfqsPage'))
-const NewRfqPage = lazy(() =>
-  import('../features/trade/pages/RfqsPage').then((module) => ({ default: module.NewRfqPage })),
-)
+const NewRfqPage = lazy(() => import('../features/trade/pages/NewRfqPage'))
 const SalesPage = lazy(() => import('../features/trade/pages/SalesPage'))
 const SupplierMessagesPage = lazy(() => import('../features/trade/pages/SupplierMessagesPage'))
 const MarketplaceOrdersPage = lazy(() => import('../features/trade/pages/MarketplaceOrdersPage'))
