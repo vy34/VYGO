@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react'
-import { request } from '../../../shared/api/client'
 import ConfirmDialog from '../../../shared/components/dialogs/ConfirmDialog'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
+import { marketplaceApi } from '../api/marketplaceApi'
+import type { CommissionCollection } from '../api/marketplaceApi'
 import { salesError } from '../model/salesLabels'
 import '../styles/commission-collection.css'
 
-type Collection = {
-  blocked: boolean
-  canBlock: boolean
-  reason: string
-  orders: { orderId: string; number: string; day: number; paymentPending: boolean; outstanding: number }[]
-}
 export default function CommissionCollectionPanel({
   sellerId,
   admin,
@@ -22,16 +17,16 @@ export default function CommissionCollectionPanel({
   vi: boolean
   refreshKey?: number
 }) {
-  const [data, setData] = useState<Collection | null>(null)
+  const [data, setData] = useState<CommissionCollection | null>(null)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [reason, setReason] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
-  const path = `/api/v1/marketplace/commission-collection/sellers/${sellerId}`
   useEffect(() => {
     const controller = new AbortController()
-    void request<Collection>(path, { signal: controller.signal })
+    void marketplaceApi
+      .commissionCollection(sellerId, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) {
           setData(value)
@@ -42,16 +37,14 @@ export default function CommissionCollectionPanel({
         if (!controller.signal.aborted) setError(salesError(e, vi))
       })
     return () => controller.abort()
-  }, [path, vi, retry, refreshKey])
+  }, [sellerId, vi, retry, refreshKey])
   async function changeRestriction() {
     if (!data || busy) return
     setConfirm(false)
     setBusy(true)
     setError('')
     try {
-      setData(
-        await request<Collection>(`${path}/restriction`, { method: 'PUT', body: { blocked: !data.blocked, reason } }),
-      )
+      setData(await marketplaceApi.setCommissionRestriction(sellerId, !data.blocked, reason))
       setReason('')
     } catch (e) {
       setError(salesError(e, vi))

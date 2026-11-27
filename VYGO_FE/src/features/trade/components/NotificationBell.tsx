@@ -5,12 +5,10 @@ import { useSupplierChat } from '../providers/SupplierChatProvider'
 import { useChatRealtime } from './SupplierChatRealtime'
 import { notificationDetails, notificationText } from '../model/notificationText'
 import type { MarketplaceNotice } from '../model/notificationText'
-import { request } from '../../../shared/api/client'
+import { marketplaceApi } from '../api/marketplaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import '../styles/notification-bell.css'
-
-const endpoint = '/api/v1/marketplace/operations/notices'
 
 export default function NotificationBell() {
   const { openChat } = useSupplierChat()
@@ -42,7 +40,7 @@ export default function NotificationBell() {
     fetching.current = true
     const version = ++revision.current
     try {
-      const rows = await request<MarketplaceNotice[]>(endpoint, { signal })
+      const rows = await marketplaceApi.notices(signal)
       if (active.current && version === revision.current) {
         setNotices(rows)
         setLoaded(true)
@@ -102,7 +100,7 @@ export default function NotificationBell() {
     }
   }, [open, placePanel])
 
-  async function update(path: string, method: 'POST' | 'DELETE' = 'POST'): Promise<boolean> {
+  async function update(call: () => Promise<MarketplaceNotice[]>): Promise<boolean> {
     if (mutating.current) return false
     mutating.current = true
     revision.current++
@@ -110,7 +108,7 @@ export default function NotificationBell() {
     setBusy(true)
     setError(false)
     try {
-      const rows = await request<MarketplaceNotice[]>(path, { method })
+      const rows = await call()
       if (active.current) {
         setNotices(rows)
         setLoaded(true)
@@ -125,7 +123,7 @@ export default function NotificationBell() {
     }
   }
   async function openNotice(n: MarketplaceNotice) {
-    if (!n.readAt && !(await update(`${endpoint}/${n.id}/read`))) return
+    if (!n.readAt && !(await update(() => marketplaceApi.markNoticeRead(n.id)))) return
     if (n.conversationId) {
       panel.current?.hidePopover()
       openChat({ conversationId: n.conversationId })
@@ -221,7 +219,11 @@ export default function NotificationBell() {
               {unread > 0 && <span className="notification-filter-count">{unread}</span>}
             </button>
           </div>
-          <button type="button" disabled={!unread || busy} onClick={() => void update(`${endpoint}/read-all`)}>
+          <button
+            type="button"
+            disabled={!unread || busy}
+            onClick={() => void update(marketplaceApi.markAllNoticesRead)}
+          >
             {vi ? 'Đọc tất cả' : 'Mark all read'}
           </button>
         </div>
@@ -285,7 +287,7 @@ export default function NotificationBell() {
                   className="notification-icon"
                   disabled={busy}
                   aria-label={`${vi ? 'Xóa thông báo' : 'Delete notification'}: ${notificationText(n.title, vi)}`}
-                  onClick={() => void update(`${endpoint}/${n.id}`, 'DELETE')}
+                  onClick={() => void update(() => marketplaceApi.deleteNotice(n.id))}
                 >
                   <OverviewIcon name="trash" size={17} />
                 </button>

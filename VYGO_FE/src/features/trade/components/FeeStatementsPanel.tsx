@@ -3,7 +3,8 @@ import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { request } from '../../../shared/api/client'
+import { marketplaceApi } from '../api/marketplaceApi'
+import type { FeeStatement } from '../api/marketplaceApi'
 import { salesError } from '../model/salesLabels'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import SalesActionDialog from './SalesActionDialog'
@@ -11,27 +12,6 @@ import ListCount from '../../../shared/components/tables/ListCount'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
 import { normalizeTableSearch } from '../../../shared/components/tables/tableSearch'
 
-type Statement = {
-  id: string
-  currency: string
-  periodFrom: string
-  periodTo: string
-  dueOn: string
-  createdAt: string
-  remindedAt: string | null
-  outstandingSnapshot: number
-  outstandingNow: number
-  lines: {
-    orderId: string
-    number: string
-    openingCharge: number
-    periodCharge: number
-    totalCharge: number
-    paidToDate: number
-    due: number
-    credit: number
-  }[]
-}
 export default function FeeStatementsPanel({
   seller,
   admin,
@@ -43,7 +23,7 @@ export default function FeeStatementsPanel({
   vi: boolean
   refreshKey?: number
 }) {
-  const [rows, setRows] = useState<Statement[]>([])
+  const [rows, setRows] = useState<FeeStatement[]>([])
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -64,11 +44,11 @@ export default function FeeStatementsPanel({
   const [due, setDue] = useState(today)
   const [currency, setCurrency] = useState('VND')
   const command = useRef({ value: '', key: randomUuid() })
-  const path = '/api/v1/marketplace/operations/statements'
   useEffect(() => {
     const c = new AbortController()
     setLoading(true)
-    void request<Statement[]>(`${path}/${seller}`, { signal: c.signal })
+    void marketplaceApi
+      .feeStatements(seller, c.signal)
       .then((value) => {
         if (!c.signal.aborted) {
           setRows(value)
@@ -92,7 +72,7 @@ export default function FeeStatementsPanel({
     if (command.current.value !== value) command.current = { value, key: randomUuid() }
     setBusy(true)
     try {
-      await request(path, { method: 'POST', body: { ...body, requestKey: command.current.key } })
+      await marketplaceApi.createFeeStatement({ ...body, requestKey: command.current.key })
       setCreateOpen(false)
       setRetry((x) => x + 1)
     } catch (e) {
@@ -102,7 +82,7 @@ export default function FeeStatementsPanel({
     }
   }
   const displayDate = (value: string) => (vi ? value.split('-').reverse().join('/') : value)
-  const statementState = (statement: Statement) =>
+  const statementState = (statement: FeeStatement) =>
     statement.outstandingNow <= 0 ? 'Settled' : statement.dueOn < today ? 'Overdue' : 'NotDue'
   const stateLabel = (value: string) =>
     value === 'Settled'
@@ -136,7 +116,7 @@ export default function FeeStatementsPanel({
     setSelectedRow('')
   }
 
-  function download(s: Statement) {
+  function download(s: FeeStatement) {
     const escape = (v: unknown) => {
       let text = String(v ?? '')
       if (typeof v === 'string' && /^[=+\-@]/.test(text)) text = "'" + text
@@ -522,7 +502,8 @@ export default function FeeStatementsPanel({
                     disabled={busy}
                     onClick={() => {
                       setBusy(true)
-                      void request(`${path}/${selectedStatement.id}/remind`, { method: 'POST', body: {} })
+                      void marketplaceApi
+                        .remindFeeStatement(selectedStatement.id)
                         .then(() => setRetry((x) => x + 1))
                         .catch((e) => setError(salesError(e, vi)))
                         .finally(() => setBusy(false))

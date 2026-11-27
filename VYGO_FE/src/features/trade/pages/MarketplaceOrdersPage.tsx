@@ -3,46 +3,17 @@ import '../../../shared/styles/page-titles.css'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { request } from '../../../shared/api/client'
+import { marketplaceApi } from '../api/marketplaceApi'
+import type { MarketplaceOrder, MarketplaceOrderDetail, MarketplaceOrderPage } from '../api/marketplaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { kindLabel, stateLabel, salesError } from '../model/salesLabels'
 import { orderStatusLabel } from '../model/orderStatus'
-import type { SalesFlow } from '../api/salesApi'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ListCount from '../../../shared/components/tables/ListCount'
 import '../styles/sales.css'
 import '../../../shared/styles/list-pages.css'
 import '../styles/marketplace-orders.css'
 import CommissionPanel from '../components/CommissionPanel'
-
-type Order = {
-  workflowStatus?: string | null
-  commissionOutstanding?: number
-  id: string
-  number: string
-  sellerId: string
-  buyerId: string
-  sellerName: string
-  buyerName: string
-  currency: string
-  orderAmount: number
-  state: string
-  onHold: boolean
-  createdAt: string
-  completedAt: string | null
-}
-type Page = { items: Order[]; page: number; totalCount: number; totalPages: number }
-type Detail = {
-  order: Order
-  lines: SalesFlow['lines']
-  documents: { id: string; number: string; kind: string; state: string; amount: number; externalReference: string }[]
-  events: { action: string; message: string; createdAt: string }[]
-  invoiced: number
-  credited: number
-  confirmedPaid: number
-  outstanding: number
-  hasOpenCase: boolean
-}
 
 export default function MarketplaceOrdersPage() {
   const { id } = useParams()
@@ -62,8 +33,8 @@ export default function MarketplaceOrdersPage() {
   const [page, setPage] = useState(1)
   const [retry, setRetry] = useState(0)
   const [loading, setLoading] = useState(false)
-  const [data, setData] = useState<Page | null>(null)
-  const [detail, setDetail] = useState<Detail | null>(null)
+  const [data, setData] = useState<MarketplaceOrderPage | null>(null)
+  const [detail, setDetail] = useState<MarketplaceOrderDetail | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
     const c = new AbortController()
@@ -71,15 +42,11 @@ export default function MarketplaceOrdersPage() {
     if (id) setData(null)
     setDetail(null)
     setError('')
-    const path = '/api/v1/admin/marketplace/orders'
     const task = id
-      ? request<Detail>(`${path}/${id}`, { signal: c.signal }).then((value) => {
+      ? marketplaceApi.order(id, c.signal).then((value) => {
           if (!c.signal.aborted) setDetail(value)
         })
-      : request<Page>(
-          `${path}?${new URLSearchParams({ ...columns, ...(state ? { state } : {}), page: String(page) })}`,
-          { signal: c.signal },
-        ).then((value) => {
+      : marketplaceApi.orders({ ...columns, state, page }, c.signal).then((value) => {
           if (!c.signal.aborted) setData(value)
         })
     void task
@@ -94,7 +61,7 @@ export default function MarketplaceOrdersPage() {
   const chosen = !loading && data?.items.find((order) => order.id === selected)
   const money = (n: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(n)
-  const status = (o: Order) =>
+  const status = (o: MarketplaceOrder) =>
     orderStatusLabel({ ...o, kind: 'Order' }, vi) ??
     (o.completedAt
       ? vi

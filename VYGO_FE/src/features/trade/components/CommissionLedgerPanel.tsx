@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { request } from '../../../shared/api/client'
+import { marketplaceApi } from '../api/marketplaceApi'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ListCount from '../../../shared/components/tables/ListCount'
@@ -16,7 +16,6 @@ import CommissionPaymentsPanel from './CommissionPaymentsPanel'
 import SubmitCommissionPayment from './SubmitCommissionPayment'
 import SalesActionDialog from './SalesActionDialog'
 
-type CommissionBalance = { orderCompleted: boolean; rate: number | null; outstanding: number }
 type PaymentTarget = { orderId: string; orderNumber: string; outstanding: number; bank: CommissionBank }
 const emptyFilters: CommissionOrderFilters = { number: '', seller: '', buyer: '', currency: '', state: '' }
 const states: CommissionOrderState[] = ['Unpaid', 'PartiallyPaid', 'Pending', 'AwaitingPolicy', 'Settled']
@@ -101,7 +100,7 @@ export default function CommissionLedgerPanel({
     setError('')
     try {
       const [balance, bank, submissions] = await Promise.all([
-        request<CommissionBalance>(`/api/v1/marketplace/orders/${order.orderId}/commission`),
+        marketplaceApi.orderCommission(order.orderId, false),
         commissionPaymentsApi.bank(order.currency),
         commissionPaymentsApi.list(order.orderId),
       ])

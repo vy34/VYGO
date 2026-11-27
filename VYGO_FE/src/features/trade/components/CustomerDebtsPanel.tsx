@@ -1,27 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { request } from '../../../shared/api/client'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
+import { marketplaceApi } from '../api/marketplaceApi'
+import type { CustomerDebt } from '../api/marketplaceApi'
 import { salesError } from '../model/salesLabels'
 
-type Debt = {
-  orderId: string
-  orderNumber: string
-  buyerName: string
-  sellerName: string
-  currency: string
-  overdueAmount: number
-  overdueDays: number
-  escalated: boolean
-  cancellationSettlementPending: boolean
-}
 export default function CustomerDebtsPanel({ vi }: { vi: boolean }) {
-  const [rows, setRows] = useState<Debt[] | null>(null)
+  const [rows, setRows] = useState<CustomerDebt[] | null>(null)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    void request<Debt[]>('/api/v1/marketplace/operations/customer-debts', { signal: controller.signal })
+    void marketplaceApi
+      .customerDebts(controller.signal)
       .then(setRows)
       .catch((e) => {
         if (!controller.signal.aborted) setError(salesError(e, vi))

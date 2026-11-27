@@ -2,25 +2,13 @@ import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
-import { request } from '../../../shared/api/client'
+import { marketplaceApi } from '../api/marketplaceApi'
+import type { CommissionPolicy, OrderCommission } from '../api/marketplaceApi'
 import { salesError } from '../model/salesLabels'
 import '../styles/commission-panel.css'
 import CommissionPaymentsPanel from './CommissionPaymentsPanel'
 import CommissionCollectionPanel from './CommissionCollectionPanel'
 
-type Policy = { id: string; rate: number; terms: string; acceptedAt: string | null }
-type Fee = {
-  orderCompleted: boolean
-  currency: string
-  rate: number | null
-  actualCollected: number
-  charge: number
-  paid: number
-  outstanding: number
-  sellerCredit: number
-  entries: { baseChange: number; chargeChange: number; reason: string; createdAt: string }[]
-  receipts: { amount: number; reference: string; issuer: string; createdAt: string }[]
-}
 export default function CommissionPanel({
   orderId,
   orderNumber,
@@ -42,22 +30,19 @@ export default function CommissionPanel({
   onOrderChanged?: () => void
   completionRequired?: boolean
 }) {
-  const [fee, setFee] = useState<Fee | null>(null)
-  const [policies, setPolicies] = useState<Policy[]>([])
+  const [fee, setFee] = useState<OrderCommission | null>(null)
+  const [policies, setPolicies] = useState<CommissionPolicy[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [retry, setRetry] = useState(0)
   const [rate, setRate] = useState('')
   const [terms, setTerms] = useState('')
   const key = useRef({ body: '', key: randomUuid() })
-  const prefix = admin ? '/api/v1/admin/marketplace' : '/api/v1/marketplace'
   useEffect(() => {
     const c = new AbortController()
     void Promise.all([
-      request<Fee>(`${prefix}/orders/${orderId}/commission`, { signal: c.signal }),
-      request<Policy[]>(admin ? `${prefix}/sellers/${sellerId}/commission-policies` : `${prefix}/commission-policies`, {
-        signal: c.signal,
-      }),
+      marketplaceApi.orderCommission(orderId, admin, c.signal),
+      marketplaceApi.commissionPolicies(sellerId, admin, c.signal),
     ])
       .then(([f, p]) => {
         if (!c.signal.aborted) {
@@ -70,15 +55,16 @@ export default function CommissionPanel({
         if (!c.signal.aborted) setError(salesError(e, vi))
       })
     return () => c.abort()
-  }, [orderId, sellerId, prefix, admin, retry, vi])
-  async function run(path: string, body: object, keyed = false) {
+  }, [orderId, sellerId, admin, retry, vi])
+  // Retrying the same command reuses its idempotency key; a different command gets a new one.
+  async function run(command: object, call: (requestKey: string) => Promise<unknown>) {
     if (busy) return
-    const value = JSON.stringify({ path, body })
+    const value = JSON.stringify(command)
     if (key.current.body !== value) key.current = { body: value, key: randomUuid() }
     setBusy(true)
     setError('')
     try {
-      await request(path, { method: 'POST', body: keyed ? { ...body, requestKey: key.current.key } : body })
+      await call(key.current.key)
       setRetry((x) => x + 1)
       onOrderChanged?.()
     } catch (e) {
@@ -219,7 +205,7 @@ export default function CommissionPanel({
                             : `Accept ${p.rate}% commission on net receipts?`,
                         )
                       )
-                        void run(`${prefix}/commission-policies/${p.id}/accept`, {})
+                        void run({ accept: p.id, admin }, () => marketplaceApi.acceptCommissionPolicy(p.id, admin))
                     }}
                   >
                     {vi ? 'Chấp nhận chính sách' : 'Accept policy'}
@@ -241,7 +227,9 @@ export default function CommissionPanel({
                       : 'Apply the latest accepted policy, including receipts already confirmed for this order?',
                   )
                 )
-                  void run(`${prefix}/orders/${orderId}/commission-policy`, {}, true)
+                  void run({ apply: orderId, admin }, (requestKey) =>
+                    marketplaceApi.applyCommissionPolicy(orderId, admin, requestKey),
+                  )
               }}
             >
               {vi ? 'Áp dụng chính sách cho đơn' : 'Apply accepted policy to order'}
@@ -274,7 +262,11 @@ export default function CommissionPanel({
                 type="button"
                 data-tone="primary"
                 disabled={busy || rate === '' || terms.trim().length < 3}
-                onClick={() => void run(`${prefix}/commission-policies`, { sellerId, rate: Number(rate), terms })}
+                onClick={() =>
+                  void run({ propose: sellerId, admin, rate, terms }, () =>
+                    marketplaceApi.proposeCommissionPolicy(admin, { sellerId, rate: Number(rate), terms }),
+                  )
+                }
               >
                 {vi ? 'Đề xuất chính sách' : 'Propose policy'}
               </button>

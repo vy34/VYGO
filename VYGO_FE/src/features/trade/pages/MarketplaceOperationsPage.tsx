@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { request } from '../../../shared/api/client'
+import { marketplaceApi } from '../api/marketplaceApi'
+import type { CommissionPolicy, OperationsSeller } from '../api/marketplaceApi'
 import { salesError } from '../model/salesLabels'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import CodeLookup from '../../../shared/components/forms/CodeLookup'
@@ -18,20 +19,19 @@ import '../../../shared/styles/list-pages.css'
 import '../styles/sales-navigation.css'
 import '../styles/marketplace-operations.css'
 
-type Policy = { id: string; rate: number; terms: string; acceptedAt: string | null }
 export default function MarketplaceOperationsPage() {
   const { user } = useAuth()
   const { locale } = useLocale()
   const vi = locale === 'vi'
   const admin = !!user?.roles.includes('Admin')
-  const [sellers, setSellers] = useState<{ id: string; name: string }[]>([])
+  const [sellers, setSellers] = useState<OperationsSeller[]>([])
   const [seller, setSeller] = useState(admin ? '' : (user?.id ?? ''))
   const [lookup, setLookup] = useState('')
   const [query, setQuery] = useState('')
-  const [selectedSeller, setSelectedSeller] = useState<{ id: string; name: string } | null>(null)
+  const [selectedSeller, setSelectedSeller] = useState<OperationsSeller | null>(null)
   const sellerChoices =
     selectedSeller && !sellers.some((item) => item.id === selectedSeller.id) ? [selectedSeller, ...sellers] : sellers
-  const [policies, setPolicies] = useState<Policy[]>([])
+  const [policies, setPolicies] = useState<CommissionPolicy[]>([])
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -49,10 +49,8 @@ export default function MarketplaceOperationsPage() {
     if (!admin) return
     const c = new AbortController()
     const timer = window.setTimeout(() => {
-      void request<{ id: string; name: string }[]>(
-        `/api/v1/marketplace/operations/sellers?${new URLSearchParams({ search: query })}`,
-        { signal: c.signal },
-      )
+      void marketplaceApi
+        .operationsSellers(query, c.signal)
         .then(setSellers)
         .catch((e) => {
           if (!c.signal.aborted) setError(salesError(e, vi))
@@ -66,21 +64,19 @@ export default function MarketplaceOperationsPage() {
   useEffect(() => {
     if (!seller) return
     const c = new AbortController()
-    const path = admin
-      ? `/api/v1/admin/marketplace/sellers/${seller}/commission-policies`
-      : '/api/v1/marketplace/commission-policies'
-    void request<Policy[]>(path, { signal: c.signal })
+    void marketplaceApi
+      .commissionPolicies(seller, admin, c.signal)
       .then(setPolicies)
       .catch((e) => {
         if (!c.signal.aborted) setError(salesError(e, vi))
       })
     return () => c.abort()
   }, [seller, admin, retry, vi])
-  async function post(path: string, body: object = {}, method: 'POST' | 'PUT' = 'POST') {
+  async function post(call: () => Promise<unknown>) {
     setBusy(true)
     setError('')
     try {
-      await request(path, { method, body })
+      await call()
       setRetry((x) => x + 1)
     } catch (e) {
       setError(salesError(e, vi))
@@ -186,7 +182,7 @@ export default function MarketplaceOperationsPage() {
                     if (
                       window.confirm(vi ? `Chấp nhận chính sách hoa hồng ${p.rate}%?` : `Accept ${p.rate}% commission?`)
                     )
-                      void post(`/api/v1/marketplace/commission-policies/${p.id}/accept`)
+                      void post(() => marketplaceApi.acceptCommissionPolicy(p.id, false))
                   }}
                 >
                   {vi ? 'Chấp nhận chính sách' : 'Accept policy'}
@@ -216,11 +212,9 @@ export default function MarketplaceOperationsPage() {
                 data-tone="primary"
                 disabled={busy || rate === '' || terms.trim().length < 3}
                 onClick={() =>
-                  void post('/api/v1/admin/marketplace/commission-policies', {
-                    sellerId: seller,
-                    rate: Number(rate),
-                    terms,
-                  })
+                  void post(() =>
+                    marketplaceApi.proposeCommissionPolicy(true, { sellerId: seller, rate: Number(rate), terms }),
+                  )
                 }
               >
                 {vi ? 'Đề xuất chính sách' : 'Propose policy'}
