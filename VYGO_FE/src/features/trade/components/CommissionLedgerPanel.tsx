@@ -12,7 +12,8 @@ import type {
   CommissionOrderState,
   CommissionOrderFilters,
 } from '../api/commissionPaymentsApi'
-import CommissionPaymentsPanel, { SubmitPayment } from './CommissionPaymentsPanel'
+import CommissionPaymentsPanel from './CommissionPaymentsPanel'
+import SubmitCommissionPayment from './SubmitCommissionPayment'
 import SalesActionDialog from './SalesActionDialog'
 
 type CommissionBalance = { orderCompleted: boolean; rate: number | null; outstanding: number }
@@ -393,7 +394,7 @@ export default function CommissionLedgerPanel({
         </div>
       </section>
       {payment && (
-        <SubmitPayment
+        <SubmitCommissionPayment
           orderId={payment.orderId}
           orderNumber={payment.orderNumber}
           bank={payment.bank}
