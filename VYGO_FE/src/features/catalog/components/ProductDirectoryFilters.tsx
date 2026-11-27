@@ -6,10 +6,11 @@ import { supplierMessages } from '../../../shared/i18n/supplierMessages'
 import { fold, tagName } from '../../suppliers/api/suppliersApi'
 import type { SupplierFilters } from '../../suppliers/api/suppliersApi'
 
-export default function ProductDirectoryFilters({ filters, params, change, clear }: {
+export default function ProductDirectoryFilters({ filters, params, change, toggleCategory, clear }: {
   filters: SupplierFilters | null
   params: URLSearchParams
   change: (key: string, value: string) => void
+  toggleCategory: (value: string) => void
   clear: () => void
 }) {
   const { locale } = useLocale(); const t = catalogMessages[locale]; const directory = supplierMessages[locale]
@@ -27,7 +28,7 @@ export default function ProductDirectoryFilters({ filters, params, change, clear
         <span>{locale === 'vi' ? 'Nông sản & Thực phẩm' : 'Agriculture & Food'}</span><OverviewIcon name="chevron" size={15} />
       </button>
       <ul className="category-group-children" id={groupId} hidden={!expanded && !query}>
-        {categories.map(category => <li key={category.code}><label className="supplier-filter-option"><input type="checkbox" name="category" value={category.code} checked={params.get('category') === category.code} onChange={() => toggle('category', category.code)} /><span>{tagName(category, locale)}</span></label></li>)}
+        {categories.map(category => <li key={category.code}><label className="supplier-filter-option"><input type="checkbox" name="category" value={category.code} checked={params.getAll('category').includes(category.code)} onChange={() => toggleCategory(category.code)} /><span>{tagName(category, locale)}</span></label></li>)}
       </ul>
       {filters && !categories.length && <p className="filter-loading">{directory.noCategoryMatch}</p>}
       {!filters && <p className="filter-loading">{t.loading}</p>}

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Suppliers.Contracts;
 using VYGO.Api.Features.Catalog.Models;
+using VYGO.Api.Features.Catalog.Services;
 using VYGO.Api.Features.Auth.Models;
 using VYGO.Api.Features.Onboarding.Models;
 using VYGO.Api.Features.Suppliers.Models;
@@ -25,18 +26,19 @@ public static class SupplierCatalogImporter
             ?? throw new InvalidOperationException("Supplier catalogue is empty.");
         if (entries.Length == 0 || entries.Select(e => e.TaxId).Distinct().Count() != entries.Length ||
             entries.Any(e => !Regex.IsMatch(e.TaxId, @"^\d{10}$") || e.Name.Length is < 2 or > 200 ||
-                e.Products.Length != 10 || e.Products.Select(p => p.Name).Distinct().Count() != 10 ||
+                e.Products.Length == 0 || e.Products.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != e.Products.Length ||
                 e.Products.Any(p => p.Name.Length is < 2 or > 200 || p.Packaging.Length > 500) ||
                 Regex.IsMatch(e.Name + " " + string.Join(' ', e.Products.Select(p => p.Name)), @"\b(test|demo|mẫu)\b", RegexOptions.IgnoreCase) ||
                 e.Sources.Length == 0 || e.Sources.Any(s => !Uri.TryCreate(s, UriKind.Absolute, out var uri) || uri.Scheme != "https")))
-            throw new InvalidOperationException("Invalid supplier catalogue; expected sourced identities and ten unique products per supplier.");
+            throw new InvalidOperationException("Invalid supplier catalogue; expected sourced identities and unique products for each supplier.");
 
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var imageProcessor = scope.ServiceProvider.GetRequiredService<ICatalogImageProcessor>();
         var categories = await db.SupplierCategories.Select(c => c.Code).ToListAsync();
         var markets = await db.SupplierMarkets.Select(m => m.Code).ToListAsync();
-        if (entries.Any(e => e.MonthlyCapacityTons <= 0 || e.Markets.Length == 0 || e.Markets.Distinct().Count() != e.Markets.Length || e.Markets.Any(m => !markets.Contains(m))))
+        if (entries.Any(e => e.MonthlyCapacityTons is <= 0 || e.Markets.Length == 0 || e.Markets.Distinct().Count() != e.Markets.Length || e.Markets.Any(m => !markets.Contains(m))))
             throw new InvalidOperationException("Invalid declared capacity or target markets.");
         if (entries.SelectMany(e => e.Products).Any(p => !categories.Contains(p.Category)))
             throw new InvalidOperationException("Unknown product category.");
@@ -63,9 +65,10 @@ public static class SupplierCatalogImporter
             if (profile is not null)
             {
                 // Re-running leaves existing profiles, product edits, and verification untouched.
-                if (await db.Products.CountAsync(p => p.SellerProfileId == profile.Id) != 10)
+                if (await db.Products.CountAsync(p => p.SellerProfileId == profile.Id) != entry.Products.Length)
                     throw new InvalidOperationException($"{entry.Name} already exists with a changed catalogue; inspect it manually.");
-                await EnrichAsync(db, profile, entry);
+                var avatar = profile.AvatarDataUrl is null ? await LoadAvatarAsync(entry, path, imageProcessor) : null;
+                await EnrichAsync(db, profile, entry, avatar);
                 continue;
             }
             var now = DateTimeOffset.UtcNow;
@@ -76,6 +79,7 @@ public static class SupplierCatalogImporter
                 SellerType = SellerType.Company, Province = entry.Province, DescriptionVi = entry.Description,
                 StorefrontJson = JsonSerializer.Serialize(content), Status = SellerProfileStatus.Published,
                 TrustLevel = 0, CreatedAt = now, UpdatedAt = now,
+                AvatarDataUrl = await LoadAvatarAsync(entry, path, imageProcessor),
                 SearchText = SupplierService.Normalize($"{entry.Name} {entry.Province} {entry.Description}") };
             foreach (var category in entry.Products.Select(p => p.Category).Distinct())
                 profile.Categories.Add(new SellerCategory { Seller = profile, CategoryCode = category });
@@ -105,7 +109,7 @@ public static class SupplierCatalogImporter
                     license = (object?)null, certificates = Array.Empty<object>(), requestedLevel = "0",
                     puc = "", phc = "", declaration = false, step = 3, completed = true
                 }, Json) });
-            await EnrichAsync(db, profile, entry);
+            await EnrichAsync(db, profile, entry, null);
             supplierCount++;
             productCount += products.Length;
         }
@@ -114,20 +118,39 @@ public static class SupplierCatalogImporter
         return (supplierCount, productCount);
     }
 
-    private static async Task EnrichAsync(VygoDbContext db, SellerProfile profile, Entry entry)
+    private static async Task<string?> LoadAvatarAsync(Entry entry, string catalogPath, ICatalogImageProcessor imageProcessor)
+    {
+        if (string.IsNullOrWhiteSpace(entry.AvatarPath)) return null;
+        var imagePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(catalogPath)!, entry.AvatarPath));
+        var data = await File.ReadAllBytesAsync(imagePath);
+        return "data:image/jpeg;base64," + Convert.ToBase64String(await imageProcessor.ProcessAsync(data, CancellationToken.None));
+    }
+
+    private static async Task EnrichAsync(VygoDbContext db, SellerProfile profile, Entry entry, string? avatarDataUrl)
     {
         // Fill previously empty declarations only; preserve manual edits and trust evidence.
+        profile.AvatarDataUrl ??= avatarDataUrl;
         profile.MonthlyCapacityTons ??= entry.MonthlyCapacityTons;
         var content = JsonSerializer.Deserialize<StorefrontContent>(profile.StorefrontJson, Json) ?? new();
-        var node = JsonSerializer.SerializeToNode(content)!.AsObject();
-        if (string.IsNullOrWhiteSpace(content.ExportMarkets)) node["ExportMarkets"] = entry.ExportMarkets;
-        if (string.IsNullOrWhiteSpace(content.Facilities)) node["Facilities"] = entry.Facilities;
-        if (content.Capacities.Length == 0)
-            node["Capacities"] = JsonSerializer.SerializeToNode(new[] { new StorefrontCapacity {
-                ProductGroup = "Tổng năng lực chế biến nông sản", MonthlyTons = entry.MonthlyCapacityTons,
-                Season = entry.CapacityNote
-            } });
-        profile.StorefrontJson = node.ToJsonString();
+        var fillMarkets = string.IsNullOrWhiteSpace(content.ExportMarkets) && !string.IsNullOrWhiteSpace(entry.ExportMarkets);
+        var fillFacilities = string.IsNullOrWhiteSpace(content.Facilities) && !string.IsNullOrWhiteSpace(entry.Facilities);
+        var capacityToFill = content.Capacities.Length == 0 ? entry.MonthlyCapacityTons : null;
+        if (fillMarkets || fillFacilities || capacityToFill.HasValue)
+        {
+            var node = JsonNode.Parse(profile.StorefrontJson)!.AsObject();
+            if (fillMarkets) SetStorefrontField(node, nameof(StorefrontContent.ExportMarkets), JsonValue.Create(entry.ExportMarkets));
+            if (fillFacilities) SetStorefrontField(node, nameof(StorefrontContent.Facilities), JsonValue.Create(entry.Facilities));
+            if (capacityToFill is { } capacity)
+                SetStorefrontField(node, nameof(StorefrontContent.Capacities), JsonSerializer.SerializeToNode(new[]
+                {
+                    new StorefrontCapacity
+                    {
+                        ProductGroup = "Tổng năng lực chế biến nông sản", MonthlyTons = capacity,
+                        Season = entry.CapacityNote ?? ""
+                    }
+                }));
+            profile.StorefrontJson = node.ToJsonString();
+        }
         await db.Entry(profile).Collection(p => p.Markets).LoadAsync();
         if (profile.Markets.Count == 0)
             foreach (var market in entry.Markets)
@@ -141,10 +164,18 @@ public static class SupplierCatalogImporter
         var onboarding = await db.OnboardingRecords.SingleOrDefaultAsync(o => o.OwnerId == profile.OwnerUserId && o.Role == UserRoles.Seller);
         if (onboarding is not null && JsonNode.Parse(onboarding.DraftJson) is JsonObject draft && draft["products"] is JsonArray items)
         {
-            foreach (var item in items.OfType<JsonObject>())
-                if (item["markets"] is JsonArray { Count: 0 }) item["markets"] = JsonSerializer.SerializeToNode(entry.Markets);
-            onboarding.DraftJson = draft.ToJsonString();
+            var itemsWithoutMarkets = items.OfType<JsonObject>().Where(item => item["markets"] is JsonArray { Count: 0 }).ToArray();
+            foreach (var item in itemsWithoutMarkets)
+                item["markets"] = JsonSerializer.SerializeToNode(entry.Markets);
+            if (itemsWithoutMarkets.Length > 0)
+                onboarding.DraftJson = draft.ToJsonString();
         }
+    }
+
+    private static void SetStorefrontField(JsonObject node, string name, JsonNode? value)
+    {
+        var key = node.Select(field => field.Key).FirstOrDefault(key => key.Equals(name, StringComparison.OrdinalIgnoreCase));
+        node[key ?? name] = value;
     }
 
     private static void Ensure(IdentityResult result)
@@ -154,6 +185,7 @@ public static class SupplierCatalogImporter
 
     public sealed record Entry(string Name, string Brand, string TaxId, string Province, string Address,
         string Website, string ContactEmail, string Description, string[] Sources, Item[] Products,
-        decimal MonthlyCapacityTons, string[] Markets, string ExportMarkets, string CapacityNote, string Facilities);
+        decimal? MonthlyCapacityTons, string[] Markets, string? ExportMarkets, string? CapacityNote, string? Facilities,
+        string? AvatarPath = null);
     public sealed record Item(string Name, string NameEn, string Category, string Unit, string Packaging);
 }

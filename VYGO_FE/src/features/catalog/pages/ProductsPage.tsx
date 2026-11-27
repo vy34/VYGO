@@ -71,11 +71,24 @@ export default function ProductsPage() {
       return next
     })
   }
-  const selectedCategory = filters?.categories.find(item => item.code === params.get('category'))
+  function toggleCategory(value: string) {
+    setParams(previous => {
+      const next = new URLSearchParams(previous)
+      const selected = previous.getAll('category')
+      next.delete('category')
+      for (const code of selected.includes(value) ? selected.filter(code => code !== value) : [...selected, value]) next.append('category', code)
+      next.delete('page')
+      return next
+    })
+  }
+  const selectedCategories = params.getAll('category')
   const selectedMarket = filters?.markets.find(item => item.code === params.get('market'))
   const activeFilters = [
     { key: 'q', label: params.get('q') },
-    { key: 'category', label: selectedCategory ? tagName(selectedCategory, locale) : params.get('category') },
+    ...selectedCategories.map(value => {
+      const category = filters?.categories.find(item => item.code === value)
+      return { key: 'category', value, label: category ? tagName(category, locale) : value }
+    }),
     { key: 'market', label: selectedMarket ? tagName(selectedMarket, locale) : params.get('market') },
     { key: 'province', label: params.get('province') },
     { key: 'minimumLevel', label: params.get('minimumLevel') ? `L${params.get('minimumLevel')}+` : null },
@@ -90,7 +103,7 @@ export default function ProductsPage() {
     })
   }
   function filterFields() {
-    return <ProductDirectoryFilters filters={filters} params={params} change={change} clear={clearFilters} />
+    return <ProductDirectoryFilters filters={filters} params={params} change={change} toggleCategory={toggleCategory} clear={clearFilters} />
   }
   return <div className="directory-page catalog-page catalog-discovery">
     <div className="overview-container directory-grid">
@@ -104,8 +117,8 @@ export default function ProductsPage() {
         <header className="directory-mobile-intro"><h1>{copy.title}</h1><p>{copy.intro}</p>{seller && <Link to={`/suppliers/${seller.id}`}>{seller.displayName}</Link>}</header>
         <form className="directory-search" role="search" onSubmit={e => { e.preventDefault(); change('q', search.trim()) }}><OverviewIcon name="search" size={21} /><input aria-label={t.search} placeholder={t.search} type="search" maxLength={200} value={search} onChange={e => setSearch(e.target.value)} /><button type="submit" aria-label={t.searchAction}><OverviewIcon name="search" size={23} /></button></form>
         <div className="directory-controls"><button type="button" className="mobile-filter-button catalog-mobile-filter" aria-haspopup="dialog" onClick={() => setFilterOpen(true)}><OverviewIcon name="filter" size={16} />{t.filters}</button><label className="directory-sort"><span>{t.sort}</span><select value={params.get('sort') ?? 'trust-desc'} onChange={e => change('sort', e.target.value)}><option value="newest">{t.newest}</option><option value="name-asc">{t.nameAsc}</option><option value="trust-desc">{t.trustDesc}</option></select></label><div className="directory-view-switch" role="group" aria-label={t.nav}>{(['grid', 'list'] as const).map(mode => <button type="button" key={mode} aria-label={t[mode]} aria-pressed={view === mode} onClick={() => change('view', mode, false)}><OverviewIcon name={mode} size={17} /></button>)}</div></div>
-        <div className="directory-quick-filters catalog-category-tabs" role="group" aria-label={copy.categories}>{categories.map(category => <button key={category.code} type="button" aria-pressed={params.get('category') === category.code} onClick={() => change('category', params.get('category') === category.code ? '' : category.code)}>{tagName(category, locale)}</button>)}</div>
-        {hasFilters && <div className="catalog-active-filters"><span>{copy.selected}</span>{activeFilters.map(filter => <button type="button" key={filter.key} onClick={() => change(filter.key, '')} aria-label={`${copy.remove}: ${filter.label}`}><span>{filter.label}</span><OverviewIcon name="close" size={12} /></button>)}<button type="button" className="catalog-clear-filters" onClick={clearFilters}>{t.clear}</button></div>}
+        <div className="directory-quick-filters catalog-category-tabs" role="group" aria-label={copy.categories}>{categories.map(category => <button key={category.code} type="button" aria-pressed={selectedCategories.includes(category.code)} onClick={() => toggleCategory(category.code)}>{tagName(category, locale)}</button>)}</div>
+        {hasFilters && <div className="catalog-active-filters"><span>{copy.selected}</span>{activeFilters.map(filter => <button type="button" key={'value' in filter ? `${filter.key}:${filter.value}` : filter.key} onClick={() => 'value' in filter ? toggleCategory(filter.value) : change(filter.key, '')} aria-label={`${copy.remove}: ${filter.label}`}><span>{filter.label}</span><OverviewIcon name="close" size={12} /></button>)}<button type="button" className="catalog-clear-filters" onClick={clearFilters}>{t.clear}</button></div>}
         <div className="directory-result-summary" aria-live="polite">{state === 'loading' ? t.loading : state === 'ready' && result ? <>{copy.found} <strong>{new Intl.NumberFormat(locale).format(result.totalCount)}</strong> {t.found}</> : ''}</div>
         {state === 'loading' && <div className={`catalog-grid ${view === 'list' ? 'catalog-list' : ''}`} aria-busy="true">{[0, 1, 2].map(i => <div key={i} className="catalog-skeleton" aria-hidden="true"><span /><i /><i /></div>)}</div>}
         {state === 'error' && <div className="directory-empty" role="alert"><OverviewIcon name="box" size={38} /><p>{catalogError(t, failure)}</p><div className="catalog-actions"><button className="button" onClick={() => setAttempt(a => a + 1)}>{t.retry}</button>{hasFilters && <button className="catalog-secondary" onClick={clearFilters}>{t.clear}</button>}</div></div>}

@@ -1,3 +1,4 @@
+import '../../../shared/styles/page-titles.css'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -23,13 +24,16 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
   const { locale } = useLocale(); const vi = locale === 'vi'
   const [data, setData] = useState<Matching | null>(null); const [error, setError] = useState(''); const [attempt, setAttempt] = useState(0)
   const [query, setQuery] = useState('')
+  const [strictScope, setStrictScope] = useState<boolean | undefined>(undefined)
   const [page, setPage] = useState(1)
   useEffect(() => {
     const controller = new AbortController(); setError(''); setData(null)
-    void tradeApi.matching(controller.signal).then(result => { if (!controller.signal.aborted) setData(result) }).catch(e => { if (!controller.signal.aborted) setError(tradeError(e, vi)) })
+    void tradeApi.matching(controller.signal, strictScope).then(result => { if (!controller.signal.aborted) setData(result) }).catch(e => { if (!controller.signal.aborted) setError(tradeError(e, vi)) })
     return () => controller.abort()
-  }, [attempt, vi])
+  }, [attempt, vi, strictScope])
   const reason = (code: string, value: string) => ({ Category: vi ? `Cùng ngành hàng: ${value} (tự khai)` : `Matching category: ${value} (self-declared)`, Trust: vi ? `Đáp ứng cấp xác minh tối thiểu: ${value}` : `Meets minimum trust level: ${value}`,
+    L3ScopeMatch: vi ? `Đã xác minh giao dịch đúng nhóm hàng và nơi giao: ${value}` : `Verified trade for your category and destination: ${value}`,
+    L3CategoryMatch: vi ? `Đã xác minh cùng nhóm hàng tại thị trường khác: ${value}` : `Verified in your category in another market: ${value}`,
     Market: vi ? `Có khai báo thị trường: ${value}` : `Declared market: ${value}`, Quantity: vi ? `MOQ và năng lực khai báo phù hợp ${value}` : `Declared MOQ and capacity accommodate ${value}`,
     ReviewedScope: vi ? `Phạm vi Admin đã kiểm tra: ${value}` : `Scope reviewed by Admin: ${value}`, CertificateReviewed: vi ? `Chứng chỉ có hồ sơ đã duyệt: ${value}` : `Certificate with reviewed evidence: ${value}`,
     MemberPriority: vi ? 'Ưu tiên Member trong cùng cấp xác minh' : 'Member priority within the same trust level' })[code] ?? value
@@ -47,7 +51,7 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
   return <div className={`matching-page${workspace ? ' buyer-matching' : ''}`}>
     {!workspace && <Link className="matching-back" to="/buyer">← {vi ? 'Khu vực người mua' : 'Buyer workspace'}</Link>}
     <header className="matching-heading"><div className="matching-intro">
-      <h1>{vi ? 'Nhà cung cấp phù hợp' : 'Supplier matches'}</h1>
+      <h1 className="workspace-page-title"><OverviewIcon name="handshake" size={22} />{vi ? 'Nhà cung cấp phù hợp' : 'Supplier matches'}</h1>
       <p>{vi ? 'Khám phá đối tác theo ngành hàng và cấp xác minh, dựa trên nhu cầu bạn đã lưu.' : 'Discover partners by category and verification level, based on your saved sourcing needs.'}</p>
     </div>
     </header>
@@ -60,6 +64,8 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
           <div><h3><OverviewIcon name="box" size={15} />{vi ? 'Ngành hàng quan tâm' : 'Product categories'}</h3><div className="matching-category-tags">{categories.length ? categories.map((name, index) => <span key={`${name}-${index}`}>{name}</span>) : <span>{vi ? 'Mọi ngành hàng' : 'All categories'}</span>}</div></div>
           <div className="matching-trust-row"><h3><OverviewIcon name="shield" size={15} />{vi ? 'Xác minh tối thiểu' : 'Minimum verification'}</h3><p className="matching-trust-criterion"><strong>{data.minimumLevel > 0 ? `${vi ? 'Cấp' : 'Level'} L${data.minimumLevel}+` : (vi ? 'Tất cả cấp độ' : 'All levels')}</strong></p></div>
         </div> : <p className="matching-sidebar-description">{loading ? (vi ? 'Đang tải nhu cầu…' : 'Loading preferences…') : (vi ? 'Chưa tải được nhu cầu đã lưu.' : 'Saved preferences are unavailable.')}</p>}
+        <label className="matching-scope-filter"><input type="checkbox" checked={strictScope ?? data?.requireVerifiedL3Scope ?? false} onChange={event => { setStrictScope(event.target.checked); setPage(1) }} /><span>{vi ? 'Chỉ tìm phạm vi L3 khớp nhóm hàng và nơi giao' : 'Only matching L3 categories and destinations'}</span></label>
+        <p className="matching-sidebar-description">{vi ? 'Bộ lọc này áp dụng cho lần tìm hiện tại. Lưu lựa chọn mặc định trong nhu cầu của bạn.' : 'This filter applies to this search. Save your default in sourcing needs.'}</p>
         <Link className="matching-edit-needs" to={editNeeds}><OverviewIcon name="edit" size={15} />{vi ? 'Chỉnh sửa nhu cầu' : 'Edit sourcing needs'}</Link>
       </section>
       <section className="matching-membership"><div className="matching-sidebar-title"><span className="matching-plan-icon"><OverviewIcon name="award" size={19} /></span><h2>{vi ? 'Gói của bạn' : 'Your membership'}</h2></div><MemberPanel /><Link className="matching-plan-link" to="/buyer/account">{vi ? 'Quản lý gói sử dụng' : 'Manage your plan'}<OverviewIcon name="arrow" size={14} /></Link></section>
@@ -71,7 +77,7 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
       <div className="matching-toolbar">
         {!!data?.items.length && <label className="matching-search"><OverviewIcon name="search" size={19} /><input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} placeholder={vi ? 'Tìm nhà cung cấp, địa phương…' : 'Search suppliers or locations…'} aria-label={vi ? 'Tìm trong các gợi ý đã tải' : 'Search loaded matches'} /><span className="matching-search-end" aria-hidden="true"><OverviewIcon name="search" size={22} /></span></label>}
         <button type="button" disabled={loading} onClick={() => { setPage(1); setAttempt(a => a + 1) }}><OverviewIcon name="refresh" size={16} />{vi ? 'Làm mới' : 'Refresh'}</button>
-        <span className="matching-ranking"><OverviewIcon name="shield" size={15} />{vi ? 'Ưu tiên cấp xác minh cao hơn' : 'Higher verification first'}</span>
+        <span className="matching-ranking"><OverviewIcon name="shield" size={15} />{vi ? 'Ưu tiên phạm vi L3 phù hợp' : 'Matching L3 scopes first'}</span>
       </div>
       {!!categories.length && <div className="matching-active-needs" aria-label={vi ? 'Ngành hàng đã lưu' : 'Saved categories'}>{categories.map((name, index) => <span key={`${name}-${index}`}>{name}</span>)}</div>}
       <div className="matching-results-header"><h2 className="matching-count" role="status">{data ? <>{vi ? 'Tìm thấy' : 'Found'} <strong>{filteredItems.length}</strong> {vi ? 'nhà cung cấp phù hợp' : 'matching suppliers'}</> : loading ? (vi ? 'Đang tìm nguồn cung…' : 'Finding suppliers…') : ''}</h2></div>
@@ -91,10 +97,13 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
         <div className="matching-card-body">
         <div className="matching-supplier-heading"><MatchingSupplierAvatar name={item.name} src={item.avatarDataUrl} rank={start + index + 1} /><div className="matching-supplier-info"><div className="matching-supplier-kicker">{vi ? 'Nhà cung cấp' : 'Supplier'}<TrustBadge level={item.trustLevel} /></div><h3><Link to={`/suppliers/${item.sellerId}`}>{item.name}</Link></h3><div className="matching-supplier-meta">{item.province && <p><OverviewIcon name="pin" size={14} />{item.province}</p>}</div>
         <div className="matching-supplier-tags">{item.reasons.filter(r => r.code === 'Category').map((r, i) => <span key={i}>{categoryLabel(r.value)}</span>)}</div>
-        {item.validUntil && <p className="matching-validity"><OverviewIcon name="calendar" size={14} />{vi ? 'Xác minh đến' : 'Verified until'} <time dateTime={item.validUntil}>{new Date(item.validUntil).toLocaleDateString(locale, { timeZone: 'UTC' })}</time></p>}
         </div></div>
-        <div className="matching-card-facts"><p><strong>{item.reasons.length}</strong><span>{vi ? 'tiêu chí phù hợp' : 'matching criteria'}</span></p></div>
-        <div className="matching-card-actions"><Link className="matching-primary" to={`/buyer/rfqs/new?seller=${item.sellerId}`}><OverviewIcon name="handshake" size={16} />{vi ? 'Lập yêu cầu báo giá' : 'Prepare RFQ'}</Link><Link className="matching-secondary" to={`/suppliers/${item.sellerId}`}>{vi ? 'Xem hồ sơ doanh nghiệp' : 'View company profile'}<OverviewIcon name="arrow" size={15} /></Link></div>
+        <div className="matching-card-side"><div className="matching-card-facts"><p><strong>{item.reasons.length}</strong><span>{vi ? 'tiêu chí phù hợp' : 'matching criteria'}</span></p></div><div className="matching-card-actions"><Link className="matching-primary" to={`/buyer/rfqs/new?seller=${item.sellerId}`}><OverviewIcon name="handshake" size={16} />{vi ? 'Lập yêu cầu báo giá' : 'Prepare RFQ'}</Link><Link className="matching-secondary" to={`/suppliers/${item.sellerId}`}>{vi ? 'Xem hồ sơ doanh nghiệp' : 'View company profile'}<OverviewIcon name="arrow" size={15} /></Link></div>
+          {(item.trustLevel === 3 || item.validUntil) && <div className="matching-card-proof">
+            {item.trustLevel === 3 && <p className="matching-l3-summary"><Link to={`/suppliers/${item.sellerId}#verification`}>{item.activeL3ScopeCount ?? 0} {vi ? 'phạm vi L3 còn hiệu lực · Xem chi tiết' : 'active L3 scopes · View details'}</Link></p>}
+            {item.validUntil && <p className="matching-validity"><OverviewIcon name="calendar" size={14} /><span>{vi ? 'Xác minh đến' : 'Verified until'} <time dateTime={item.validUntil}>{new Date(item.validUntil).toLocaleDateString(locale, { timeZone: 'UTC' })}</time></span></p>}
+          </div>}
+        </div>
         </div>
         {!!(item.reasons.length || item.warnings.length) && <footer className="matching-card-footer">
         {!!item.reasons.length && <details className="matching-reason-details"><summary><span>{vi ? 'Vì sao phù hợp' : 'Why this supplier'}</span><span className="matching-detail-count">{item.reasons.length} {vi ? 'tiêu chí' : 'criteria'}</span><OverviewIcon name="chevron" size={13} /></summary><div className="matching-reasons"><ul>{item.reasons.map((r, i) => <li key={i}><OverviewIcon name="check" size={14} /><span>{reason(r.code, r.value)}</span></li>)}</ul></div></details>}
@@ -103,7 +112,7 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
       </article>)}</div>}
       {!!filteredItems.length && <nav className="matching-pagination" aria-label={vi ? 'Phân trang nhà cung cấp' : 'Supplier pagination'}><span role="status">{vi ? 'Hiển thị' : 'Showing'} <strong>{start + 1}–{Math.min(start + PAGE_SIZE, filteredItems.length)}</strong> / {filteredItems.length} {vi ? 'gợi ý' : 'matches'}</span>{pageCount > 1 && <div><button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} aria-label={vi ? 'Trang trước' : 'Previous page'}><OverviewIcon name="chevron" size={15} /></button>{Array.from({ length: pageCount }, (_, index) => <button type="button" key={index} aria-label={`${vi ? 'Trang' : 'Page'} ${index + 1}`} aria-current={currentPage === index + 1 ? 'page' : undefined} onClick={() => setPage(index + 1)}>{index + 1}</button>)}<button type="button" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)} aria-label={vi ? 'Trang sau' : 'Next page'}><OverviewIcon name="chevron" size={15} /></button></div>}</nav>}
       {data && data.totalCount > data.limit && !data.advanced && <div className="matching-upgrade"><OverviewIcon name="award" size={18} /><Link to="/plans">{vi ? 'Dùng thử Member để xem tối đa 20 gợi ý và lý do chi tiết.' : 'Try Member to see up to 20 matches and detailed reasons.'}<OverviewIcon name="arrow" size={15} /></Link></div>}
-      <footer className="matching-footnote"><OverviewIcon name="shield" size={15} /><p>{vi ? 'Ưu tiên cấp xác minh cao hơn. Member bổ sung so sánh số lượng và thị trường.' : 'Higher verification levels rank first. Member adds quantity and market comparisons.'}</p></footer>
+      <footer className="matching-footnote"><OverviewIcon name="shield" size={15} /><p>{vi ? 'Ưu tiên L3 khớp nhóm hàng và nơi giao, tiếp đến cùng nhóm hàng tại thị trường khác, rồi cấp xác minh. Member bổ sung so sánh số lượng và thị trường.' : 'L3 category and destination matches rank first, followed by same-category trade in other markets, then verification level. Member adds quantity and market comparisons.'}</p></footer>
       </div>
     </section>
     </div>

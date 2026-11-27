@@ -94,11 +94,14 @@ public sealed record MatchResponse(Guid SellerId, string Name, string Province, 
     string? ReviewedScope, DateTimeOffset? ValidUntil, IReadOnlyList<MatchReason> Reasons, IReadOnlyList<string> Warnings)
 {
     public string? AvatarDataUrl { get; init; }
+    public string L3Match { get; init; } = "None";
+    public int ActiveL3ScopeCount { get; init; }
 }
 public sealed record MatchingResponse(IReadOnlyList<MatchResponse> Items, int TotalCount, int Limit,
     bool Advanced, string PolicyVersion, string Category, int MinimumLevel)
 {
     public IReadOnlyList<string> Categories { get; init; } = [Category];
+    public bool RequireVerifiedL3Scope { get; init; }
 }
 
 public sealed class TradeException(string code, int status = 400) : Exception(code)
@@ -113,7 +116,7 @@ public interface ITradeService
 {
     Task<MembershipResponse> MembershipAsync(Guid owner, CancellationToken ct);
     Task<MembershipResponse> ActivateAsync(Guid owner, ActivateMemberRequest request, CancellationToken ct);
-    Task<MatchingResponse> MatchAsync(Guid buyer, CancellationToken ct);
+    Task<MatchingResponse> MatchAsync(Guid buyer, CancellationToken ct, bool? requireVerifiedL3Scope = null);
     Task<RfqResponse> CreateAsync(Guid buyer, CreateRfqRequest request, CancellationToken ct);
     Task<RfqPage> ListAsync(Guid owner, int page, CancellationToken ct, string? kind = null, string? status = null, string? search = null, RfqColumnFilters? columns = null);
     Task<RfqResponse> SaveDraftAsync(Guid owner, Guid? id, SaveRfqDraftRequest request, CancellationToken ct);

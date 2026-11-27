@@ -112,7 +112,8 @@
 .document-preview header button { display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--vygo-subtle); width: 40px; height: 40px; flex-shrink: 0; cursor: pointer; }
 .document-preview header button:hover { background: var(--vygo-tint); color: var(--vygo-brand); }
 .document-preview :is(button, a):focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: 3px; }
-.document-preview-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: color-mix(in srgb, var(--vygo-soft) 65%, var(--vygo-paper)); padding: 30px 48px; }
+.document-preview-body { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; background: color-mix(in srgb, var(--vygo-soft) 65%, var(--vygo-paper)); padding: 30px 48px; }
+.document-preview-body::-webkit-scrollbar { display: none; }
 .document-preview-page { width: 100%; max-width: 740px; margin: auto; overflow: hidden; border: 1px solid var(--vygo-line); border-radius: 14px; background: var(--vygo-paper); box-shadow: 0 3px 7px color-mix(in srgb, var(--vygo-ink) 12%, transparent); }
 .document-preview-page.is-pdf { aspect-ratio: 210 / 297; }
 .document-preview-page object { display: block; width: 100%; height: 100%; border: 0; }

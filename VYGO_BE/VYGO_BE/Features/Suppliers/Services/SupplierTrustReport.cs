@@ -41,10 +41,12 @@ public sealed partial class SupplierService
             }
             else if (grant.RequestedLevel == 3)
             {
-                if (approval?.ActorType == "Admin" && await db.Set<L3Application>().AsNoTracking().AnyAsync(x => x.GrantCaseId == grant.Id
-                    && x.State == "Approved" && x.ReviewerId != null && x.ApproverId != null && x.ReviewerId != x.ApproverId, ct))
+                var application = await db.Set<L3Application>().AsNoTracking().SingleOrDefaultAsync(x => x.GrantCaseId == grant.Id
+                    && x.State == "Approved" && x.ReviewerId != null && x.ApproverId != null
+                    && x.ReviewerId != x.OwnerId && x.ApproverId != x.OwnerId, ct);
+                if (approval?.ActorType == "Admin" && application is not null)
                     checks.Add(new("TradeReference", "", 3, subject, Text(root, "l3Scope"), approval.CreatedAt,
-                        grant.ValidUntil, "TwoPersonReview"));
+                        grant.ValidUntil, application.ReviewerId == application.ApproverId ? "AdminTradeReview" : "TwoPersonReview"));
             }
             else if (root.TryGetProperty("certificates", out var certificates) && certificates.ValueKind == JsonValueKind.Array)
             {
@@ -63,7 +65,23 @@ public sealed partial class SupplierService
                 }
             }
         }
+        // Publish reviewed scope history separately from currently effective verification checks.
+        // Partner contacts, documents, internal findings and prices never enter this projection.
+        var history = await (from a in db.Set<L3Application>().AsNoTracking()
+            join g in db.VerificationCases.AsNoTracking().Include(x => x.Decisions) on a.GrantCaseId equals g.Id
+            where a.OwnerId == profile.OwnerUserId && a.SellerProfileId == profile.Id
+                && a.ReviewerId != null && a.ApproverId != null && a.ReviewerId != a.OwnerId && a.ApproverId != a.OwnerId
+                && (g.Status == "Approved" || g.Status == "Expired" || g.Status == "Superseded" || g.Status == "Revoked")
+            orderby g.CreatedAt descending
+            select g).ToListAsync(ct);
+        var scopes = history.Select(g => {
+            using var snapshot = JsonDocument.Parse(g.SnapshotJson);
+            var root = snapshot.RootElement;
+            var approved = g.Decisions.Where(d => d.Action == "Approve" && d.ActorType == "Admin").OrderByDescending(d => d.CreatedAt).FirstOrDefault();
+            return approved is null ? null : new PublicL3Scope(Text(root, "l3Category"), Text(root, "l3Country"), Text(root, "l3Scope"), approved.CreatedAt,
+                g.ValidUntil, g.Status == "Approved" && g.ValidUntil <= now ? "Expired" : g.Status);
+        }).OfType<PublicL3Scope>().ToArray();
         return new(profile.Id, profile.DisplayName, profile.TrustLevel, now, checks,
-            ["PublicProfile", "Products", "Capacity", "Facilities", "Markets", "Experience", "CommercialTerms", "LaboratoryReports"]);
+            ["PublicProfile", "Products", "Capacity", "Facilities", "Markets", "Experience", "CommercialTerms", "LaboratoryReports"]) { L3Scopes = scopes };
     }
 }

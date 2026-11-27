@@ -35,6 +35,10 @@ public sealed class L3Mutation
 }
 public sealed record L3ReferenceReview
 {
+    [RegularExpression("^(Matched|Mismatch|Insufficient)?$")] public string IdentityResult { get; init; } = "";
+    [RegularExpression("^(Matched|Mismatch|Insufficient)?$")] public string TradeResult { get; init; } = "";
+    [RegularExpression("^(Matched|Mismatch|Insufficient)?$")] public string ScopeResult { get; init; } = "";
+    [StringLength(2000)] public string DiscrepancyNotes { get; init; } = "";
     [StringLength(30)] public string VerifiedCategory { get; init; } = "";
     [StringLength(2)] public string VerifiedCountry { get; init; } = "";
     [StringLength(1000)] public string VerifiedScope { get; init; } = "";
@@ -57,12 +61,13 @@ public sealed record L3OrderEvidence(Guid Id, string Number, string BuyerName, s
 public sealed record L3Eligibility(bool Enabled, bool PolicyApproved, bool IssuanceReady, string[] Blockers, L3Policy Policy);
 public sealed record L3EvidenceResponse(Guid Id, string Kind, string Name, string Type, long Size, string ScanState);
 public sealed record L3EventResponse(string Action, string Details, DateTimeOffset CreatedAt);
-public sealed record L3Row(Guid Id, string CompanyName, int Revision, string State, DateTimeOffset UpdatedAt, string Version);
+public sealed record L3Row(Guid Id, string CompanyName, int Revision, string State, DateTimeOffset UpdatedAt, string Version, DateTimeOffset? ValidUntil);
 public sealed record L3Page(L3Row[] Items, int TotalCount, int Page, int PageSize);
 public sealed record L3Detail(Guid Id, string CompanyName, int Revision, string State, string Version,
     L3Draft Draft, L3Policy? Policy, L3ReferenceReview? Review, Guid? ReviewerId, Guid? ApproverId,
     DateTimeOffset? ValidUntil, L3EvidenceResponse[] Evidence, L3EventResponse[] Events, string[] AllowedActions)
 {
+    public DateTimeOffset UpdatedAt { get; init; }
     public L3OrderEvidence? OrderEvidence { get; init; }
     public string? GrantedScope { get; init; }
     public DateOnly? MaximumValidUntil { get; init; }

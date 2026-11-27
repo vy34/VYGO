@@ -51,11 +51,19 @@ export default function SupplierAssessmentSummary({ profile, onRefresh }: { prof
   const reviewed = checks.map(check => check.reviewedAt).filter((value): value is string => !!value && Number.isFinite(Date.parse(value))).sort((a, b) => Date.parse(b) - Date.parse(a))[0]
   return <>
     <section className="assessment-summary" aria-label={vi ? 'Tóm tắt đánh giá nhà cung cấp' : 'Supplier assessment summary'}>
-      <div className="assessment-summary-heading"><div><div className="sd-section-kicker"><span>05 /</span>{vi ? 'MINH BẠCH HỒ SƠ' : 'PROFILE TRANSPARENCY'}</div><h2>{vi ? 'Đánh giá nhà cung cấp' : 'Supplier assessment'}</h2></div><button className="assessment-badge-button" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-controls="supplier-assessment-dialog" aria-label={vi ? `Xem căn cứ cấp L${report?.level ?? profile.trustLevel}` : `View evidence for level L${report?.level ?? profile.trustLevel}`}><TrustBadge level={report?.level ?? profile.trustLevel} featured /></button></div>
-      <p className="assessment-summary-description">{vi ? 'Xem thông tin đã được đối chiếu. Mở từng mục để biết phạm vi và thời hạn áp dụng.' : 'See what has been reviewed. Open an item for its scope and validity.'}</p>
-      <div className="assessment-summary-footer"><p className="assessment-summary-date"><OverviewIcon name="calendar" size={14} />{reviewed ? (vi ? `Đối chiếu gần nhất: ${trustDate(reviewed, locale)}` : `Latest review: ${trustDate(reviewed, locale)}`) : (vi ? 'Chưa có kết quả đối chiếu chi tiết được công bố.' : 'Detailed review records have not been published.')}</p>
-      <button className="assessment-open-report" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-controls="supplier-assessment-dialog"><OverviewIcon name="document" size={17} /><span>{vi ? 'Xem báo cáo đánh giá' : 'View assessment report'}</span><OverviewIcon name="arrow" size={17} /></button>
+      <div className="assessment-summary-heading">
+        <div>
+          <div className="sd-section-kicker"><span>05 /</span>{vi ? 'XÁC MINH HỒ SƠ' : 'PROFILE VERIFICATION'}</div>
+          <h2>{vi ? 'Đánh giá nhà cung cấp' : 'Supplier assessment'}</h2>
+        </div>
+        <button className="assessment-open-report" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-controls="supplier-assessment-dialog"><OverviewIcon name="document" size={17} /><span>{vi ? 'Xem báo cáo đánh giá' : 'View assessment report'}</span><OverviewIcon name="arrow" size={17} /></button>
       </div>
+      <dl className="storefront-public-specs">
+        <div><dt>{vi ? 'Cấp xác minh' : 'Verification level'}</dt><dd>
+          <button className="assessment-badge-button" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-controls="supplier-assessment-dialog" aria-label={vi ? `Xem căn cứ cấp L${report?.level ?? profile.trustLevel}` : `View evidence for level L${report?.level ?? profile.trustLevel}`}><TrustBadge level={report?.level ?? profile.trustLevel} featured /></button>
+        </dd></div>
+        <div><dt>{vi ? 'Đối chiếu gần nhất' : 'Latest review'}</dt><dd>{reviewed ? <time dateTime={reviewed}>{trustDate(reviewed, locale)}</time> : (vi ? 'Chưa công bố' : 'Not published')}</dd></div>
+      </dl>
     </section>
     {open && <AssessmentDialog profile={profile} onRefresh={onRefresh} onClose={() => setOpen(false)} />}
   </>

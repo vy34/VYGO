@@ -15,7 +15,11 @@ public sealed class L3ExpiryWorker(IServiceScopeFactory scopes, IConfiguration c
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(10));
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            try { using var scope = scopes.CreateScope(); await scope.ServiceProvider.GetRequiredService<IOnboardingService>().ExpireAsync(stoppingToken); }
+            try {
+                using var scope = scopes.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<IOnboardingService>().ExpireAsync(stoppingToken);
+                await scope.ServiceProvider.GetRequiredService<L3Service>().SendRenewalRemindersAsync(stoppingToken);
+            }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex) { logger.LogWarning("Verification expiry unavailable ({ErrorType}).", ex.GetType().Name); }
         }

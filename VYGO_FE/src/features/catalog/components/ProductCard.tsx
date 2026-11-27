@@ -8,6 +8,7 @@ import { tagName } from '../../suppliers/api/suppliersApi'
 import { catalogApi, productImageUrl, productName } from '../api/catalogApi'
 import type { Product } from '../api/catalogApi'
 import { productContentMessages, productExperienceApi } from '../model/productContent'
+import { marketProductReference } from '../model/marketProductReferences'
 
 function ProductCardRating({ productId, hideEmpty = false }: { productId: string; hideEmpty?: boolean }) {
   const { locale } = useLocale(); const t = productContentMessages[locale]
@@ -46,7 +47,8 @@ export function ProductPhoto({ product, imageId, framed = false }: { product?: P
     }).catch(() => {})
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url) }
   }, [imageId])
-  const url = imageId ? loaded?.id === imageId ? loaded.url : '' : product?.hasImage ? productImageUrl(product) : ''
+  const reference = product ? marketProductReference(product) : null
+  const url = imageId ? loaded?.id === imageId ? loaded.url : '' : product?.hasImage ? productImageUrl(product) : reference?.image ?? ''
   const stagedSurface = framed && surface?.url === url ? surface.color : undefined
   function prepareFrame(photo: HTMLImageElement) {
     if (!framed) return
@@ -80,27 +82,34 @@ export function ProductPhoto({ product, imageId, framed = false }: { product?: P
       }
     } catch { /* A source that cannot be sampled uses the standard photo frame. */ }
   }
-  return <div className={`catalog-photo${stagedSurface ? ' catalog-photo--staged' : ''}`} style={stagedSurface ? { backgroundColor: stagedSurface, '--catalog-photo-scale': surface?.scale ?? 1 } as CSSProperties : undefined}>{url && failed !== url ? <img src={url} alt={product ? productName(product, locale) : t.photo} loading="lazy" onLoad={event => prepareFrame(event.currentTarget)} onError={() => setFailed(url)} />
+  return <div className={`catalog-photo${stagedSurface ? ' catalog-photo--staged' : ''}${reference && !imageId && !product?.hasImage ? ' catalog-photo--market' : ''}`} style={stagedSurface ? { backgroundColor: stagedSurface, '--catalog-photo-scale': surface?.scale ?? 1 } as CSSProperties : undefined}>{url && failed !== url ? <img src={url} alt={product ? productName(product, locale) : t.photo} loading="lazy" onLoad={event => prepareFrame(event.currentTarget)} onError={() => setFailed(url)} />
     : <span className="catalog-photo-placeholder"><OverviewIcon name="sprout" size={48} /><span>{t.noImage}</span></span>}</div>
 }
 
 export function ProductPrice({ product, showLabel = true }: { product: Product; showLabel?: boolean }) {
   const { locale } = useLocale(); const t = catalogMessages[locale]
+  const marketReference = product.referencePrice === null ? marketProductReference(product) : null
+  if (marketReference) return <div className="catalog-price catalog-price--market"><small>{locale === 'vi' ? 'Giá thị trường tham khảo' : 'Indicative market price'}</small>
+    <strong>{new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(marketReference.retailPrice)} <span>/ {locale === 'vi' ? marketReference.retailUnitVi : marketReference.retailUnitEn}</span></strong>
+  </div>
   return <div className="catalog-price">{showLabel && <small>{t.reference}</small>}<strong>{product.referencePrice === null ? t.contactPrice
     : <>{new Intl.NumberFormat(locale, { style: 'currency', currency: product.currency, maximumFractionDigits: 2 }).format(product.referencePrice)} <span>/ {catalogUnit(t, product.unit)}</span></>}</strong></div>
 }
 
 export default function ProductCard({ product, showSupplier = true, showSupplyDetails = false }: { product: Product; showSupplier?: boolean; showSupplyDetails?: boolean }) {
   const { locale } = useLocale(); const t = catalogMessages[locale]
+  const marketReference = marketProductReference(product)
+  const unitLabel = marketReference ? locale === 'vi' ? marketReference.unitVi : marketReference.unitEn : catalogUnit(t, product.unit)
+  const packagingLabel = marketReference ? locale === 'vi' ? marketReference.packagingVi : marketReference.packagingEn : product.packaging?.trim()
   if (showSupplyDetails) return <article className="catalog-card catalog-commerce-card">
     <Link className="catalog-card-image-link" to={`/products/${product.id}`} aria-label={productName(product, locale)} tabIndex={-1}><ProductPhoto product={product} framed /></Link>
     <div className="catalog-card-body">
       <span className="catalog-category">{tagName(product.category, locale)}</span>
       <h2><Link to={`/products/${product.id}`} title={productName(product, locale)}>{productName(product, locale)}</Link></h2>
       <ProductPrice product={product} />
-      <div className="catalog-commerce-moq">{t.minQuantity}: <strong>{new Intl.NumberFormat(locale).format(product.minQuantity)} {catalogUnit(t, product.unit)}</strong></div>
+      <div className="catalog-commerce-moq">{t.minQuantity}: <strong>{new Intl.NumberFormat(locale).format(product.minQuantity)} {unitLabel}</strong></div>
       <dl className="catalog-commerce-specs">
-        {product.packaging?.trim() && <div title={`${t.packaging}: ${product.packaging}`}><dt>{t.packaging}</dt><dd>{product.packaging}</dd></div>}
+        {packagingLabel && <div title={`${t.packaging}: ${packagingLabel}`}><dt>{t.packaging}</dt><dd>{packagingLabel}</dd></div>}
         {product.monthlyCapacity != null && <div title={t.capacityHint}><dt>{t.capacity}</dt><dd>{new Intl.NumberFormat(locale).format(product.monthlyCapacity)} {catalogUnit(t, product.unit)}</dd></div>}
       </dl>
       <div className="catalog-card-meta">
@@ -120,10 +129,10 @@ export default function ProductCard({ product, showSupplier = true, showSupplyDe
         : <p className="supplier-location"><OverviewIcon name="pin" size={14} />{product.seller.province}</p>}
       <ProductPrice product={product} />
       {showSupplyDetails && <dl className="catalog-card-supply">
-        <div className="catalog-supply-packaging"><dt>{t.packaging}</dt><dd className={product.packaging?.trim() ? '' : 'is-undeclared'} title={product.packaging?.trim() || t.notDeclared}>{product.packaging?.trim() || t.notDeclared}</dd></div>
+        <div className="catalog-supply-packaging"><dt>{t.packaging}</dt><dd className={packagingLabel ? '' : 'is-undeclared'} title={packagingLabel || t.notDeclared}>{packagingLabel || t.notDeclared}</dd></div>
         <div className="catalog-supply-capacity" title={t.capacityHint}><dt>{t.capacity}</dt><dd className={product.monthlyCapacity == null ? 'is-undeclared' : ''}>{product.monthlyCapacity == null ? t.notDeclared : <>{new Intl.NumberFormat(locale).format(product.monthlyCapacity)} {catalogUnit(t, product.unit)}</>}</dd></div>
       </dl>}
-      <div className="catalog-card-bottom"><span>{t.minQuantity}: <strong>{new Intl.NumberFormat(locale).format(product.minQuantity)} {catalogUnit(t, product.unit)}</strong></span><TrustBadge level={product.seller.trustLevel} /></div>
+      <div className="catalog-card-bottom"><span>{t.minQuantity}: <strong>{new Intl.NumberFormat(locale).format(product.minQuantity)} {unitLabel}</strong></span><TrustBadge level={product.seller.trustLevel} /></div>
       <Link className="catalog-card-view" to={`/products/${product.id}`} title={t.view}>{t.view}<OverviewIcon name="arrow" size={16} /></Link>
     </div>
   </article>

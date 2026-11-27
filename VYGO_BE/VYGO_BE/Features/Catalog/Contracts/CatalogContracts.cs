@@ -6,7 +6,7 @@ namespace VYGO.Api.Features.Catalog.Contracts;
 public sealed class ProductQuery
 {
     [StringLength(200)] public string? Q { get; init; }
-    [StringLength(40)] public string? Category { get; init; }
+    [MaxLength(16)] public string[] Category { get; init; } = [];
     [StringLength(10)] public string? Market { get; init; }
     [StringLength(100)] public string? Province { get; init; }
     [Range(0, 3)] public int? MinimumLevel { get; init; }

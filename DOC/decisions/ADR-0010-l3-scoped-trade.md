@@ -2,6 +2,8 @@
 
 Ngày: 25/11/2026. Thay thế các giới hạn VN–EU, một grant duy nhất và bộ chứng từ duy nhất trong ADR-0008. Giữ phần bảo mật và lifecycle của ADR-0008.
 
+> Cập nhật 26/11/2026: [ADR-0011](ADR-0011-l3-expiry-and-matching.md) thay quy tắc matching mặc định bằng ưu tiên độ phù hợp và lựa chọn lọc chặt, giới hạn cấp mới tối đa 12 tháng, thêm lịch sử công khai và nhắc gia hạn.
+
 Theo trao đổi đã chốt với chủ dự án: **L1 và L2 còn hiệu lực của cùng chủ thể vẫn là điều kiện bắt buộc**. Không áp dụng phương án bỏ điều kiện L2.
 
 ## Phạm vi và xét duyệt
@@ -11,6 +13,14 @@ Theo trao đổi đã chốt với chủ dự án: **L1 và L2 còn hiệu lực
 - Nguồn External giữ form và upload hiện có. Nguồn VYGO bổ sung chọn đơn đã hoàn tất thuộc chính Seller. Server kiểm tra ownership, SellerProfile, loại đơn, trạng thái, vụ việc mở/hold; snapshot số đơn, đối tác, điểm đến, nhóm mặt hàng và số lần giao có xác nhận nhận hàng khi nộp. Không đưa giá, ghi chú nội bộ hay chứng từ đơn vào public DTO.
 - Approve kiểm tra lại đơn, vụ việc và snapshot. Dữ liệu đơn đã đổi cần yêu cầu bổ sung, tạo bản mới và thẩm định lại. Đơn hoàn tất không tự cấp L3. Thông tin quốc gia, nhóm hàng và chủ thể trong bộ chứng từ vẫn do người thẩm định đối chiếu với đơn và đối tác.
 - Policy version hiệu lực là `<L3:PolicyVersion hoặc vygo-l3>:scoped-v2`; thay đổi quy tắc không dùng lại policy snapshot v1.
+
+## Cập nhật thao tác thẩm định — 27/11/2026
+
+- Admin đối chiếu dữ liệu hồ sơ đã nộp theo ba tiêu chí: chủ thể/đối tác, chứng từ giao dịch, mặt hàng/nơi giao dịch. Nhóm hàng, quốc gia, số/ngày giao dịch và danh sách chứng từ được lấy sẵn từ snapshot; không yêu cầu nhập lại.
+- Mỗi tiêu chí ghi `Matched`, `Mismatch` hoặc `Insufficient`. Không tự đánh dấu đạt từ dữ liệu seller khai hoặc từ trạng thái đơn. Mục có sai lệch/chưa đủ căn cứ không thể hoàn tất thẩm định, kể cả khi gọi API trực tiếp.
+- Người liên hệ/email được gợi ý từ hồ sơ và ghi rõ nguồn seller; admin phải kiểm tra theo lần liên hệ thực tế. Nguồn liên hệ độc lập và bằng chứng xác nhận vẫn bắt buộc. Ngày mặc định là ngày hiện tại, có thể sửa.
+- `SaveReview` lưu tiến độ trong JSON của hồ sơ đang thẩm định; chỉ reviewer được phân công, có quyền và MFA mới thực hiện được. Khi yêu cầu bổ sung/từ chối, lưu cả kết quả đối chiếu và dùng lại ghi chú làm lý do. Nội dung review và bằng chứng tham chiếu tiếp tục ẩn với seller.
+- Nội dung công khai được gợi ý theo giao dịch cụ thể; biên bản nội bộ được tổng hợp từ kết quả admin đã chọn và có thể sửa. Chỉ công khai phạm vi sau phê duyệt. Không suy rộng một giao dịch thành xác nhận toàn bộ năng lực nhà cung cấp. Hồ sơ lịch sử giữ kết luận đã lưu; không cần migration.
 
 ## Nhiều phạm vi và matching
 

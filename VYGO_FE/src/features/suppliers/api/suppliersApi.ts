@@ -6,11 +6,13 @@ export type SellerType = 'Farmer' | 'Cooperative' | 'Company'
 export type PublicVerificationCheck = {
   kind: 'LegalIdentity' | 'Certificate' | 'TradeReference'; name: string; level: number
   subjectName: string; scope: string | null; reviewedAt: string | null; validUntil: string | null
-  method: 'AdminReview' | 'SourceCrossCheck' | 'TwoPersonReview'
+  method: 'AdminReview' | 'SourceCrossCheck' | 'TwoPersonReview' | 'AdminTradeReview'
   issuer: string | null; certificateNumber: string | null; facilityAddress: string | null
 }
-export type SupplierTrustReport = { supplierId: string; supplierName: string; level: number; generatedAt: string; checks: PublicVerificationCheck[]; selfDeclaredFields: string[] }
+export type PublicL3Scope = { category: string; country: string; scope: string; reviewedAt: string; validUntil: string | null; status: string }
+export type SupplierTrustReport = { l3Scopes?: PublicL3Scope[]; supplierId: string; supplierName: string; level: number; generatedAt: string; checks: PublicVerificationCheck[]; selfDeclaredFields: string[] }
 export type Supplier = {
+  activeL3ScopeCount?: number
   trustReport?: SupplierTrustReport | null
   activity?: { recentInquiryCount: number; completedCount: number; recentCompletions: string[]; customers?: { name: string; avatarDataUrl?: string | null; completedCount: number; lastCompletedAt: string }[] } | null
   storefront?: StorefrontContent | null; certificates?: StorefrontCertificate[] | null

@@ -1,3 +1,4 @@
+import '../../../shared/styles/page-titles.css'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import PaymentAttention from '../components/PaymentAttention'
 import OrderActivityCharts from '../components/OrderActivityCharts'
@@ -112,6 +113,7 @@ export function BuyerNeeds() {
     { id: 'criteria', title: copy.steps[2], description: vi ? 'Những yêu cầu bạn đặt ra cho nhà cung cấp.' : 'The standards you require from suppliers.', icon: 'shield', fields: [
       [copy.verificationLevel, p.verificationLevel === '0' ? (vi ? 'Không giới hạn' : 'No minimum') : `L${p.verificationLevel}+`, 'short'],
       [copy.certificates, p.certificates.join(', ') || copy.noCertificates, 'text'],
+      [copy.requireVerifiedL3Scope, p.requireVerifiedL3Scope ? copy.yes : copy.no, 'short'],
       [copy.factoryAudit, p.factoryAudit ? copy.yes : copy.no, 'short'],
       [copy.traceability, p.traceability ? copy.yes : copy.no, 'short'],
       [copy.otherCriteria, p.otherCriteria, 'text'],
@@ -132,7 +134,7 @@ export function BuyerNeeds() {
     </>
   }
   return <div className="buyer-needs buyer-sourcing-page">
-    <header className="ss-page-heading"><div><h1>{vi ? 'Nhu cầu tìm nguồn hàng' : 'Your sourcing needs'}</h1><p>{vi ? 'Kế hoạch mua hàng và tiêu chí giúp bạn tìm đúng nhà cung cấp.' : 'Your purchasing plans and criteria for finding suitable suppliers.'}</p></div><Link className="buyer-edit-action" to="/buyer/onboarding?edit=1&next=%2Fbuyer%2Fneeds"><OverviewIcon name="edit" size={16} />{vi ? 'Chỉnh sửa nhu cầu' : 'Edit sourcing needs'}</Link></header>
+    <header className="ss-page-heading"><div><h1 className="workspace-page-title"><OverviewIcon name="request" size={22} />{vi ? 'Nhu cầu tìm nguồn hàng' : 'Your sourcing needs'}</h1><p>{vi ? 'Kế hoạch mua hàng và tiêu chí giúp bạn tìm đúng nhà cung cấp.' : 'Your purchasing plans and criteria for finding suitable suppliers.'}</p></div><Link className="buyer-edit-action" to="/buyer/onboarding?edit=1&next=%2Fbuyer%2Fneeds"><OverviewIcon name="edit" size={16} />{vi ? 'Chỉnh sửa nhu cầu' : 'Edit sourcing needs'}</Link></header>
     <div className="buyer-sourcing-notebook">
     <aside className="buyer-sourcing-book-cover" aria-label={vi ? 'Mục lục hồ sơ' : 'Dossier contents'}>
     <nav className="buyer-sourcing-index" aria-label={vi ? 'Các phần nhu cầu mua hàng' : 'Sourcing sections'}>{sections.map((section, index) => <button type="button" key={section.id} aria-pressed={page === index} aria-controls="buyer-sourcing-current-page" disabled={!!turning} onClick={() => turnPage(index)}><span aria-hidden="true">0{index + 1}</span>{section.title}<OverviewIcon name="arrow" size={15} /></button>)}</nav>
@@ -178,7 +180,7 @@ export function BuyerCompanyProfile() {
     ] },
   ]
   return <div className="buyer-needs buyer-company-profile">
-    <header className="ss-page-heading"><div><h1>{vi ? 'Thông tin doanh nghiệp' : 'Company information'}</h1><p>{vi ? 'Thông tin doanh nghiệp, người liên hệ và địa chỉ dùng cho kế hoạch mua hàng.' : 'Your company, purchasing contact and delivery details.'}</p></div><Link className="buyer-edit-action" to="/buyer/onboarding?edit=1&next=%2Fbuyer%2Fprofile"><OverviewIcon name="edit" size={16} />{vi ? 'Chỉnh sửa thông tin' : 'Edit information'}</Link></header>
+    <header className="ss-page-heading"><div><h1 className="workspace-page-title"><OverviewIcon name="briefcase" size={22} />{vi ? 'Thông tin doanh nghiệp' : 'Company information'}</h1><p>{vi ? 'Thông tin doanh nghiệp, người liên hệ và địa chỉ dùng cho kế hoạch mua hàng.' : 'Your company, purchasing contact and delivery details.'}</p></div><Link className="buyer-edit-action" to="/buyer/onboarding?edit=1&next=%2Fbuyer%2Fprofile"><OverviewIcon name="edit" size={16} />{vi ? 'Chỉnh sửa thông tin' : 'Edit information'}</Link></header>
     <section className="buyer-profile-identity" aria-label={vi ? 'Hồ sơ doanh nghiệp' : 'Business profile'}>
       <svg className="buyer-profile-landscape" viewBox="0 0 1200 360" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M-80 270C120 150 235 430 510 265S865 100 1300 185" /><path d="M-80 282C120 162 235 442 510 277S865 112 1300 197" /><path d="M-80 294C120 174 235 454 510 289S865 124 1300 209" /><ellipse cx="970" cy="82" rx="94" ry="64" /></svg>
       <div className="buyer-profile-identity-copy"><div className="buyer-profile-identity-label"><span className="buyer-profile-monogram" aria-hidden="true">{p.companyName.trim().charAt(0).toLocaleUpperCase(locale) || 'V'}</span><span className="buyer-profile-eyebrow">{vi ? 'DOANH NGHIỆP CỦA BẠN' : 'YOUR BUSINESS'}</span></div>

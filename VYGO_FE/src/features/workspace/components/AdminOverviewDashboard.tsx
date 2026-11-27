@@ -1,3 +1,4 @@
+import '../../../shared/styles/page-titles.css'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
@@ -10,7 +11,6 @@ import OverviewIcon, { type OverviewIconName } from '../../../shared/components/
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import '../styles/admin-overview-dashboard.css'
 import AdminRevenueCharts from './AdminRevenueCharts'
-import { commissionPaymentsApi } from '../../trade/api/commissionPaymentsApi'
 import AdminCommissionRevenue, { type RevenueSnapshot } from './AdminCommissionRevenue'
 
 type Order = {
@@ -46,7 +46,6 @@ export default function AdminOverviewDashboard() {
   const vi = locale === 'vi'
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [cases, setCases] = useState<VerificationCase[] | null>(null)
-  const [pendingCommission, setPendingCommission] = useState<number | undefined>()
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -76,7 +75,6 @@ export default function AdminOverviewDashboard() {
     const controller = new AbortController()
     setLoading(true); setFailed(false); setOrders(null); setCases(null); setUpdated(null)
     setRevenue(null)
-    setPendingCommission(undefined)
     const before = new Date(); before.setHours(0, 0, 0, 0); before.setDate(before.getDate() + 1)
     const from = new Date(before); from.setDate(from.getDate() - 30)
     void Promise.allSettled([
@@ -85,11 +83,9 @@ export default function AdminOverviewDashboard() {
         .then(value => { if (!controller.signal.aborted) setCases(value) }),
       getJson<RevenueSnapshot>(`/api/v1/admin/marketplace/revenue?${new URLSearchParams({ from: from.toISOString(), before: before.toISOString() })}`, controller.signal)
         .then(value => { if (!controller.signal.aborted) setRevenue(value) }),
-      commissionPaymentsApi.pending(controller.signal)
-        .then(value => { if (!controller.signal.aborted) setPendingCommission(value.pendingCount) }),
-    ]).then(([orderResult, caseResult, revenueResult, commissionResult]) => {
+    ]).then(([orderResult, caseResult, revenueResult]) => {
       if (controller.signal.aborted) return
-      setFailed(orderResult.status === 'rejected' || caseResult.status === 'rejected' || revenueResult.status === 'rejected' || commissionResult.status === 'rejected')
+      setFailed(orderResult.status === 'rejected' || caseResult.status === 'rejected' || revenueResult.status === 'rejected')
       setUpdated(new Date()); setLoading(false)
     })
     return () => controller.abort()
@@ -106,7 +102,6 @@ export default function AdminOverviewDashboard() {
     { label: vi ? 'Đang thực hiện' : 'In progress', count: orders ? groups[1] : undefined, note: vi ? 'Đơn hàng đang được xử lý' : 'Orders being processed', icon: 'handshake', to: '/admin/orders' },
     { label: vi ? 'Chưa thanh toán hoa hồng' : 'Unpaid commission', count: orders ? orders.filter(order => order.workflowStatus === 'AwaitingCommissionPayment').length : undefined, note: vi ? 'Đơn đã hoàn thành, seller còn phải trả hoa hồng' : 'Completed trades awaiting seller commission payment', icon: 'document', to: '/admin/orders?state=AwaitingCommissionPayment' },
     { label: vi ? 'Hồ sơ chờ duyệt' : 'Pending reviews', count: pending, note: vi ? 'Cần thẩm định người bán' : 'Seller submissions to review', icon: 'shield', to: '/admin/verification' },
-    { label: vi ? 'Hoa hồng chờ xác nhận' : 'Commission awaiting confirmation', count: pendingCommission, note: vi ? 'Xem minh chứng và xác nhận thu' : 'Review proof and confirm receipt', icon: 'document', to: '/admin/commissions' },
   ]
   const today = new Date(updated ?? calendarDate)
   today.setHours(0, 0, 0, 0)
@@ -143,7 +138,7 @@ export default function AdminOverviewDashboard() {
   return <div className="ad-dashboard">
     <div className="ad-hero">
       <header className="ad-heading">
-        <div className="ad-heading-copy"><h1>{vi ? 'Tổng quan hoạt động' : 'Activity overview'}</h1><p>{vi ? 'Theo dõi đơn hàng và hoạt động trên sàn VYGO.' : 'Monitor orders and activity across VYGO.'}</p></div>
+        <div className="ad-heading-copy"><h1 className="workspace-page-title"><OverviewIcon name="grid" size={22} />{vi ? 'Tổng quan hoạt động' : 'Activity overview'}</h1><p>{vi ? 'Theo dõi đơn hàng và hoạt động trên sàn VYGO.' : 'Monitor orders and activity across VYGO.'}</p></div>
         <div className="ad-hero-tools"><button className="ad-refresh" type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}><OverviewIcon name="refresh" size={16} />{vi ? 'Làm mới dữ liệu' : 'Refresh data'}</button><div className="ad-update" role="status">{loading ? unavailable : <><span />{vi ? 'Cập nhật lúc' : 'Updated at'} {updated?.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</>}</div></div>
       </header>
     </div>
@@ -167,7 +162,6 @@ export default function AdminOverviewDashboard() {
       <Link to="/admin/verification"><span>{vi ? 'Hồ sơ chờ duyệt' : 'Pending reviews'}</span><strong>{number(pending)}</strong><OverviewIcon name="arrow" size={15} /></Link>
       <Link to="/admin/orders"><span>{vi ? 'Đơn đang tạm dừng' : 'Orders on hold'}</span><strong>{orders ? number(groups[2]) : '—'}</strong><OverviewIcon name="arrow" size={15} /></Link>
       <Link to="/admin/orders?state=AwaitingCommissionPayment"><span>{vi ? 'Đã hoàn thành · Chưa thanh toán hoa hồng' : 'Trade completed · Awaiting commission payment'}</span><strong>{orders ? number(orders.filter(order => order.workflowStatus === 'AwaitingCommissionPayment').length) : '—'}</strong><OverviewIcon name="arrow" size={15} /></Link>
-      <Link to="/admin/orders?state=AwaitingCommissionConfirmation"><span>{vi ? 'Đơn chờ xác nhận hoa hồng' : 'Orders awaiting commission confirmation'}</span><strong>{orders ? number(orders.filter(order => order.workflowStatus === 'AwaitingCommissionConfirmation').length) : '—'}</strong><OverviewIcon name="arrow" size={15} /></Link>
       <Link to="/admin/commissions"><span>{vi ? 'Hoa hồng & đối soát' : 'Commission & statements'}</span><OverviewIcon name="arrow" size={15} /></Link>
     </section>
     <AdminCommissionRevenue data={revenue} loading={loading} locale={locale} date={updated ?? calendarDate} />

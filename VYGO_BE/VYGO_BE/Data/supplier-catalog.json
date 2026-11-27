@@ -293,5 +293,293 @@
         "exportMarkets":  "Việt Nam, Liên minh châu Âu, Hoa Kỳ, Nhật Bản",
         "capacityNote":  "Tham chiếu tổng công suất hệ thống 136.000 tấn sản phẩm/năm theo công bố DOVECO năm 2026; quy đổi 136.000 / 12, làm tròn 3 chữ số thập phân. Không phải công suất riêng của 10 sản phẩm đang hiển thị.",
         "facilities":  "Ba trung tâm chế biến rau quả tại Ninh Bình, Sơn La và Gia Lai; công nghệ cấp đông IQF, cô đặc, puree, đồ hộp và bao bì Tetra Pak."
+    },
+    {
+        "name": "CÔNG TY CỔ PHẦN SỮA VIỆT NAM",
+        "brand": "Vinamilk",
+        "taxId": "0300588569",
+        "province": "TP. Hồ Chí Minh",
+        "address": "Số 10 Tân Trào, Phường Tân Mỹ, Thành phố Hồ Chí Minh",
+        "website": "https://www.vinamilk.com.vn/",
+        "contactEmail": "vinamilk@vinamilk.com.vn",
+        "description": "Vinamilk sản xuất và kinh doanh sữa cùng các sản phẩm từ sữa. Danh mục Green Farm có sữa tươi tiệt trùng, sữa chua ăn và sữa chua uống.",
+        "sources": [
+            "https://www.vinamilk.com.vn/cong-bo-san-pham/wp-content/uploads/cbsp/pa-000006-tcbsp-11-ncpt-24-final.pdf",
+            "https://careers.vinamilk.com.vn/vi/graduatetalent-program",
+            "https://www.vinamilk.com.vn/brands/green%20farm",
+            "https://www.vinamilk.com.vn/cong-bo-san-pham/wp-content/uploads/cbsp/pa-000005-tcbsp-04-ncpt-25-final.pdf",
+            "https://www.vinamilk.com.vn/products/sua-tuoi-tiet-trung-cao-dam-it-beo-vinamilk-green-farm",
+            "https://www.vinamilk.com.vn/products/sua-tuoi-tiet-trung-vinamilk-100-sua-tuoi-organic",
+            "https://www.vinamilk.com.vn/products/sua-chua-uong-thanh-trung-green-farm-it-duong?pack=200ml&size=Th%C3%B9ng+16+h%E1%BB%99p"
+        ],
+        "markets": [
+            "VN"
+        ],
+        "products": [
+            {
+                "name": "Sữa tươi nguyên chất tiệt trùng Vinamilk Green Farm A2",
+                "nameEn": "Vinamilk Green Farm A2 UHT whole milk",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": ""
+            },
+            {
+                "name": "Sữa tươi tiệt trùng Vinamilk Green Farm cao đạm ít béo",
+                "nameEn": "Vinamilk Green Farm high-protein low-fat UHT milk",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": ""
+            },
+            {
+                "name": "Sữa tươi nguyên chất tiệt trùng Vinamilk Green Farm Organic",
+                "nameEn": "Vinamilk Green Farm Organic UHT whole milk",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": ""
+            },
+            {
+                "name": "Sữa chua ít đường Vinamilk Green Farm",
+                "nameEn": "Vinamilk Green Farm low-sugar yogurt",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": "Hộp 100 g"
+            },
+            {
+                "name": "Sữa chua uống thanh trùng Vinamilk Green Farm ít đường 200 ml",
+                "nameEn": "Vinamilk Green Farm low-sugar pasteurized drinking yogurt 200 ml",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": "Hộp 200 ml"
+            }
+        ]
+    },
+    {
+        "name": "CÔNG TY CỔ PHẦN CHUỖI THỰC PHẨM TH",
+        "brand": "TH true MILK",
+        "taxId": "2901899178",
+        "avatarPath": "company-logos/th.png",
+        "province": "Nghệ An",
+        "address": "Số 166 đường Nguyễn Thái Học, Phường Thành Vinh, Tỉnh Nghệ An",
+        "website": "https://thmilk.vn/",
+        "contactEmail": "",
+        "description": "Công ty Cổ phần Chuỗi Thực phẩm TH giới thiệu và kinh doanh các sản phẩm mang thương hiệu TH true MILK.",
+        "sources": [
+            "https://thmilk.vn/thong-bao-thong-tin-dia-chi-theo-dia-ban-hanh-chinh-moi-cong-ty-co-phan-chuoi-thuc-pham-th/",
+            "https://thmilk.vn/chinh-sach-quy-dinh-chung/",
+            "https://thmilk.vn/san-pham/",
+            "https://www.thmilk.vn/san-pham/"
+        ],
+        "markets": [
+            "VN"
+        ],
+        "products": [
+            {
+                "name": "Sữa tươi tiệt trùng nguyên chất TH true MILK 1 L",
+                "nameEn": "TH true MILK pure UHT milk 1 L",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": "Hộp 1 L"
+            },
+            {
+                "name": "Sữa tươi tiệt trùng có đường TH true MILK 180 ml",
+                "nameEn": "TH true MILK sweetened UHT milk 180 ml",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": "Hộp 180 ml"
+            },
+            {
+                "name": "Sữa tươi tiệt trùng ít đường TH true MILK 180 ml",
+                "nameEn": "TH true MILK low-sugar UHT milk 180 ml",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": "Hộp 180 ml"
+            },
+            {
+                "name": "Sữa tươi tiệt trùng hương dâu tự nhiên TH true MILK 180 ml",
+                "nameEn": "TH true MILK strawberry-flavored UHT milk 180 ml",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": "Hộp 180 ml"
+            },
+            {
+                "name": "Sữa tươi tiệt trùng sô cô la nguyên chất TH true MILK 180 ml",
+                "nameEn": "TH true MILK chocolate UHT milk 180 ml",
+                "category": "processed",
+                "unit": "hộp",
+                "packaging": "Hộp 180 ml"
+            }
+        ]
+    },
+    {
+        "name": "CÔNG TY CỔ PHẦN ACECOOK VIỆT NAM",
+        "brand": "Acecook Việt Nam",
+        "taxId": "0300808687",
+        "avatarPath": "company-logos/acecook.png",
+        "province": "TP. Hồ Chí Minh",
+        "address": "Lô II-3, Đường số 11, Nhóm CN II, Khu Công nghiệp Tân Bình, Phường Tây Thạnh, Thành phố Hồ Chí Minh",
+        "website": "https://acecookvietnam.vn/",
+        "contactEmail": "info@acecookvietnam.com",
+        "description": "Acecook Việt Nam sản xuất thực phẩm ăn liền, gồm mì, phở và miến.",
+        "sources": [
+            "https://acecookvietnam.vn/terms-of-use/",
+            "https://acecookvietnam.vn/wp/wp-content/uploads/2025/11/TCB-HAO-HAO-PREMIUM-HV-MI-TOM-CHUA-CAY-53.ACV_.2025-30.9.2025.pdf",
+            "https://acecookvietnam.vn/product/",
+            "https://acecookvietnam.vn/promotion/12919/",
+            "https://acecookvietnam.vn/promotion/chuong-trinh-khuyen-mai-dac-biet-thang-11-2026/",
+            "https://acecookvietnam.vn/promotion/the-le-chuong-trinh-khuyen-mai-30-nam-acecook-quet-ma-vi-vu-nhat-ban/"
+        ],
+        "markets": [
+            "VN"
+        ],
+        "products": [
+            {
+                "name": "Mì Hảo Hảo tôm chua cay",
+                "nameEn": "Hao Hao hot and sour shrimp noodles",
+                "category": "processed",
+                "unit": "gói",
+                "packaging": ""
+            },
+            {
+                "name": "Hảo Hảo Premium hương vị mì tôm chua cay",
+                "nameEn": "Hao Hao Premium hot and sour shrimp noodles",
+                "category": "processed",
+                "unit": "gói",
+                "packaging": ""
+            },
+            {
+                "name": "Mì ly Modern lẩu Thái tôm",
+                "nameEn": "Modern Thai shrimp hotpot cup noodles",
+                "category": "processed",
+                "unit": "ly",
+                "packaging": ""
+            },
+            {
+                "name": "Phở Đệ Nhất hương vị phở bò",
+                "nameEn": "De Nhat instant beef-flavored pho",
+                "category": "processed",
+                "unit": "gói",
+                "packaging": ""
+            },
+            {
+                "name": "Miến Phú Hương hương vị sườn heo",
+                "nameEn": "Phu Huong pork rib-flavored glass noodles",
+                "category": "processed",
+                "unit": "gói",
+                "packaging": ""
+            }
+        ]
+    },
+    {
+        "name": "CÔNG TY CỔ PHẦN THỰC PHẨM CHOLIMEX",
+        "brand": "Cholimex Food",
+        "taxId": "0304475742",
+        "province": "TP. Hồ Chí Minh",
+        "address": "Lô C40-43/I, C51-55/II, Đường số 7, Khu Công nghiệp Vĩnh Lộc, Xã Vĩnh Lộc, Thành phố Hồ Chí Minh",
+        "website": "https://cholimexfood.com.vn/",
+        "contactEmail": "cholimexfood@cholimexfood.com.vn",
+        "description": "Cholimex Food chế biến và phân phối nước chấm, gia vị và thực phẩm đông lạnh.",
+        "sources": [
+            "https://cholimexfood.com.vn/gioi-thieu-chung/",
+            "https://cholimexfood.com.vn/wp-content/uploads/2026/20260129_CBTT/20260129%20-%20BC%20THQT%202025%20-%20SIGNED.pdf",
+            "https://cholimexfood.com.vn/san-pham/",
+            "https://cholimexfood.com.vn/wp-content/uploads/2022/20220418_TuCongBo/07CMF2022_TuongOt.pdf"
+        ],
+        "markets": [
+            "VN"
+        ],
+        "products": [
+            {
+                "name": "Nước mắm Cholimex 35 độ đạm 150 ml",
+                "nameEn": "Cholimex 35-degree fish sauce 150 ml",
+                "category": "processed",
+                "unit": "chai",
+                "packaging": "Chai thủy tinh 150 ml"
+            },
+            {
+                "name": "Tương ớt Cholimex 270 g",
+                "nameEn": "Cholimex chili sauce 270 g",
+                "category": "processed",
+                "unit": "chai",
+                "packaging": "Chai 270 g"
+            },
+            {
+                "name": "Tương đen Phở Cholimex 520 g",
+                "nameEn": "Cholimex pho hoisin sauce 520 g",
+                "category": "processed",
+                "unit": "chai",
+                "packaging": "Chai 520 g"
+            },
+            {
+                "name": "Ớt sa tế Cholimex 150 g",
+                "nameEn": "Cholimex chili satay 150 g",
+                "category": "processed",
+                "unit": "hũ",
+                "packaging": "Hũ 150 g"
+            },
+            {
+                "name": "Chả giò tôm thịt Cholimex 500 g",
+                "nameEn": "Cholimex shrimp and pork spring rolls 500 g",
+                "category": "processed",
+                "unit": "gói",
+                "packaging": "Gói 500 g"
+            }
+        ]
+    },
+    {
+        "name": "CÔNG TY CỔ PHẦN TẬP ĐOÀN TRUNG NGUYÊN",
+        "brand": "Trung Nguyên Legend",
+        "taxId": "0304324655",
+        "province": "TP. Hồ Chí Minh",
+        "address": "82–84 Bùi Thị Xuân, Phường Bến Thành, Thành phố Hồ Chí Minh",
+        "website": "https://trungnguyenlegend.com/",
+        "contactEmail": "cs@trungnguyenlegend.com",
+        "description": "Trung Nguyên Legend kinh doanh cà phê rang xay và cà phê hòa tan, trong đó có các dòng sản phẩm G7.",
+        "sources": [
+            "https://trungnguyenlegend.com/lien-he/",
+            "https://trungnguyenlegend.com/g7/",
+            "https://trungnguyenlegend.com/cong-bo-san-pham/",
+            "https://trungnguyenlegend.com/files/HO-SO-TU-CONG-BO-SAN-PHAM/CPHT-G72in1.pdf",
+            "https://trungnguyenlegend.com/files/HO-SO-TU-CONG-BO-SAN-PHAM/2024.19_TNLCAPPUCCINOMOCHA_CPHTRX.pdf"
+        ],
+        "markets": [
+            "VN"
+        ],
+        "products": [
+            {
+                "name": "Cà phê hòa tan G7 3in1",
+                "nameEn": "G7 3-in-1 instant coffee",
+                "category": "coffee",
+                "unit": "gói",
+                "packaging": ""
+            },
+            {
+                "name": "Cà phê hòa tan G7 2in1",
+                "nameEn": "G7 2-in-1 instant coffee",
+                "category": "coffee",
+                "unit": "gói",
+                "packaging": ""
+            },
+            {
+                "name": "Cà phê đen hòa tan G7",
+                "nameEn": "G7 black instant coffee",
+                "category": "coffee",
+                "unit": "gói",
+                "packaging": ""
+            },
+            {
+                "name": "Cà phê hòa tan G7 Gu Mạnh X2",
+                "nameEn": "G7 Strong X2 instant coffee",
+                "category": "coffee",
+                "unit": "gói",
+                "packaging": ""
+            },
+            {
+                "name": "Cà phê hòa tan Trung Nguyên Legend Cappuccino Mocha",
+                "nameEn": "Trung Nguyen Legend Mocha Cappuccino instant coffee",
+                "category": "coffee",
+                "unit": "gói",
+                "packaging": ""
+            }
+        ]
     }
 ]

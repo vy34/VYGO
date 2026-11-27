@@ -1,9 +1,10 @@
 [CmdletBinding()]
-param([switch]$Apply)
+param([switch]$Apply, [string]$DataPath)
 
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$data = Get-Content (Join-Path $root 'VYGO_BE/VYGO_BE/Data/supplier-enrichment.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+if (-not $DataPath) { $DataPath = Join-Path $root 'VYGO_BE/VYGO_BE/Data/supplier-enrichment.json' }
+$data = Get-Content -LiteralPath $DataPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $settings = Get-Content (Join-Path $root 'VYGO_BE/VYGO_BE/appsettings.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $connectionString = $env:ConnectionStrings__ConnectionString
 if (-not $connectionString) { $connectionString = $settings.ConnectionStrings.ConnectionString }
@@ -75,7 +76,7 @@ try {
     # Hold locks until commit so seller edits cannot be silently overwritten.
     $transaction = $connection.BeginTransaction([System.Data.IsolationLevel]::Serializable)
     $sellers = Read-Rows 'SELECT Id, DisplayName, DescriptionVi, DescriptionEn, StorefrontJson FROM SellerProfiles WITH (UPDLOCK)'
-    $products = Read-Rows 'SELECT Id, SellerProfileId, NameVi, DescriptionVi, DescriptionEn, ContentJson FROM Products WITH (UPDLOCK)'
+    $products = Read-Rows 'SELECT Id, SellerProfileId, NameVi, DescriptionVi, DescriptionEn, Packaging, ContentJson FROM Products WITH (UPDLOCK)'
     $backups = [Collections.Generic.List[object]]::new()
     $sellerCount = 0
     $productCount = 0
@@ -88,11 +89,13 @@ try {
         $beforeStore = $storefront | ConvertTo-Json -Depth 40 -Compress
         Merge-Missing $storefront $entry.storefront
         $afterStore = $storefront | ConvertTo-Json -Depth 40 -Compress
+        $vi = $seller.DescriptionVi
+        if ($entry.descriptionVi -and ([string]::IsNullOrWhiteSpace($vi) -or $vi -ceq $entry.previousDescriptionVi)) { $vi = $entry.descriptionVi }
         $english = $seller.DescriptionEn
         if ($english -is [DBNull] -or [string]::IsNullOrWhiteSpace($english)) { $english = $entry.descriptionEn }
-        if ($beforeStore -cne $afterStore -or $english -cne $seller.DescriptionEn) {
-            $backups.Add([pscustomobject]@{ table = 'SellerProfiles'; id = $seller.Id; descriptionEn = $seller.DescriptionEn; json = $seller.StorefrontJson })
-            Update-Row 'UPDATE SellerProfiles SET StorefrontJson=@json,DescriptionEn=@english,UpdatedAt=SYSDATETIMEOFFSET() WHERE Id=@id' @{ id=$seller.Id; json=$afterStore; english=$english }
+        if ($beforeStore -cne $afterStore -or $vi -cne $seller.DescriptionVi -or $english -cne $seller.DescriptionEn) {
+            $backups.Add([pscustomobject]@{ table = 'SellerProfiles'; id = $seller.Id; descriptionVi = $seller.DescriptionVi; descriptionEn = $seller.DescriptionEn; json = $seller.StorefrontJson })
+            Update-Row 'UPDATE SellerProfiles SET StorefrontJson=@json,DescriptionVi=@vi,DescriptionEn=@english,UpdatedAt=SYSDATETIMEOFFSET() WHERE Id=@id' @{ id=$seller.Id; json=$afterStore; vi=$vi; english=$english }
             $sellerCount++
         }
         foreach ($item in $entry.products) {
@@ -109,9 +112,11 @@ try {
             if ([string]::IsNullOrWhiteSpace($vi) -or ($item.previousDescriptionVi -and $vi -eq $item.previousDescriptionVi)) { $vi = $item.descriptionVi }
             $en = $product.DescriptionEn
             if ($en -is [DBNull] -or [string]::IsNullOrWhiteSpace($en)) { $en = $item.descriptionEn }
-            if ($beforeContent -cne $afterContent -or $vi -cne $product.DescriptionVi -or $en -cne $product.DescriptionEn) {
-                $backups.Add([pscustomobject]@{ table='Products'; id=$product.Id; descriptionVi=$product.DescriptionVi; descriptionEn=$product.DescriptionEn; json=$product.ContentJson })
-                Update-Row 'UPDATE Products SET ContentJson=@json,DescriptionVi=@vi,DescriptionEn=@en,UpdatedAt=SYSDATETIMEOFFSET() WHERE Id=@id' @{ id=$product.Id; json=$afterContent; vi=$vi; en=$en }
+            $packaging = $product.Packaging
+            if ($item.packaging -and ([string]::IsNullOrWhiteSpace($packaging) -or $packaging -ceq $item.previousPackaging)) { $packaging = $item.packaging }
+            if ($beforeContent -cne $afterContent -or $vi -cne $product.DescriptionVi -or $en -cne $product.DescriptionEn -or $packaging -cne $product.Packaging) {
+                $backups.Add([pscustomobject]@{ table='Products'; id=$product.Id; descriptionVi=$product.DescriptionVi; descriptionEn=$product.DescriptionEn; packaging=$product.Packaging; json=$product.ContentJson })
+                Update-Row 'UPDATE Products SET ContentJson=@json,DescriptionVi=@vi,DescriptionEn=@en,Packaging=@packaging,UpdatedAt=SYSDATETIMEOFFSET() WHERE Id=@id' @{ id=$product.Id; json=$afterContent; vi=$vi; en=$en; packaging=$packaging }
                 $productCount++
             }
         }

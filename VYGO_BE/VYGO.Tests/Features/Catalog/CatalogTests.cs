@@ -54,6 +54,27 @@ public sealed partial class CatalogTests(AuthApiFactory factory)
         client.PostAsJsonAsync($"/api/v1/seller/products/{item.Product.Id}/publication", new ProductPublicationRequest(visible, item.Version));
 
     [Fact]
+    public async Task PublicCatalog_MultipleCategories_ReturnsUnionBeforePagination_AndRejectsUnknownCodes()
+    {
+        var account = await Account(); using var client = account.Client;
+        var profile = await Profile(client);
+        var coffee = await Create(client, Body("Multi category coffee"));
+        var fruit = await Create(client, Body("Multi category fruit", category: "fruit"));
+        var rice = await Create(client, Body("Multi category rice", category: "rice"));
+        foreach (var item in new[] { coffee, fruit, rice }) Assert.Equal(HttpStatusCode.OK, (await Publish(client, item)).StatusCode);
+        using var guest = factory.NewClient();
+        var url = $"/api/v1/products?sellerId={profile.Profile.Id}";
+        var single = (await guest.GetFromJsonAsync<ProductPage>(url + "&category=coffee"))!;
+        Assert.Equal(coffee.Product.Id, Assert.Single(single.Items).Id);
+        var multiple = (await guest.GetFromJsonAsync<ProductPage>(url + "&category=coffee&category=fruit"))!;
+        Assert.Equal(2, multiple.TotalCount);
+        Assert.Equal(new[] { coffee.Product.Id, fruit.Product.Id }.Order(), multiple.Items.Select(p => p.Id).Order());
+        var page = (await guest.GetFromJsonAsync<ProductPage>(url + "&category=coffee&category=fruit&pageSize=1&page=2"))!;
+        Assert.Equal(2, page.TotalCount); Assert.Equal(2, page.TotalPages); Assert.Single(page.Items);
+        Assert.Equal(HttpStatusCode.BadRequest, (await guest.GetAsync(url + "&category=coffee&category=unknown")).StatusCode);
+    }
+
+    [Fact]
     public async Task OwnCatalogColumnFilters_CombineBeforePagination_AndValidateInput()
     {
         var account = await Account(); using var client = account.Client; await Profile(client);

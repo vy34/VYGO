@@ -16,6 +16,7 @@ import PublicStorefrontSections from '../components/PublicStorefrontSections'
 import SupplierActivity from '../components/SupplierActivity'
 import useSupplierTranslation from '../hooks/useSupplierTranslation'
 import SupplierTrustContent from '../components/SupplierTrustContent'
+import { companyBrandAvatar } from '../model/companyBrandAssets'
 import '../styles/suppliers.css'
 import '../styles/storefront.css'
 import '../styles/supplier-detail.css'
@@ -32,7 +33,7 @@ export default function SupplierDetailPage() {
   const { openChat } = useSupplierChat()
   const [originalProfile, setProfile] = useState<Supplier | null>(null)
   const refreshTrustReport = useCallback((report: SupplierTrustReport) => {
-    setProfile(current => current?.id === report.supplierId ? { ...current, trustLevel: report.level, trustReport: report } : current)
+    setProfile(current => current?.id === report.supplierId ? { ...current, trustLevel: report.level, trustReport: report, activeL3ScopeCount: report.l3Scopes?.filter(s => s.status === 'Approved').length } : current)
   }, [])
   const { profile, status: translationStatus, retry: retryTranslation } = useSupplierTranslation(originalProfile, locale)
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading')
@@ -69,6 +70,7 @@ export default function SupplierDetailPage() {
   const rfqUrl = `/buyer/rfqs/new?seller=${encodeURIComponent(profile.id)}`
   const capacity = profile.monthlyCapacityTons === null ? t.notDeclared : new Intl.NumberFormat(locale).format(profile.monthlyCapacityTons)
   const storefront = profile.storefront
+  const brandAvatar = companyBrandAvatar(profile.displayName)
   const connectionLabel = vi ? 'Yêu cầu báo giá' : 'Request a quote'
 
   return <div className={`directory-page storefront-public supplier-showcase sp-theme-${storefront?.theme ?? 'forest'}`}>
@@ -89,6 +91,7 @@ export default function SupplierDetailPage() {
           <OverviewIcon name={profile.trustLevel > 0 ? 'verified' : 'document'} size={19} />
           <strong>L{profile.trustLevel}</strong>
           <span>{[t.L0, t.L1, t.L2, t.L3][profile.trustLevel] ?? t.L0}</span>
+          {profile.trustLevel === 3 && profile.activeL3ScopeCount !== undefined && <small>{profile.activeL3ScopeCount} {vi ? 'phạm vi còn hiệu lực' : 'active scopes'}</small>}
         </a>
         <div className="sd-identity">
           <div className="sd-brand-row"><SupplierAvatar supplier={profile} /><div>
@@ -103,8 +106,9 @@ export default function SupplierDetailPage() {
           </div>}
         </div>
         <div className="sd-visual">
-          <div className={`sd-cover${storefront?.coverDataUrl ? '' : ' sd-cover-fallback'}`}>
+          <div className={`sd-cover${storefront?.coverDataUrl ? '' : brandAvatar ? ' sd-cover-brand' : ' sd-cover-fallback'}`}>
             {storefront?.coverDataUrl ? <img src={storefront.coverDataUrl} alt={vi ? `Ảnh bìa của ${profile.displayName}` : `${profile.displayName} storefront cover`} fetchPriority="high" />
+              : brandAvatar ? <img src={brandAvatar} alt={vi ? `Logo ${profile.displayName}` : `${profile.displayName} logo`} fetchPriority="high" />
               : <><OverviewIcon name="sprout" size={110} /><p>{vi ? 'Từ đất lành,\nđến kết nối.' : 'Rooted in\ngood connections.'}</p></>}
           </div>
           <span className="sd-visual-caption">{vi ? 'NÔNG SẢN VIỆT · KẾT NỐI GIÁ TRỊ' : 'VIETNAMESE AGRICULTURE · SHARED VALUE'}</span>

@@ -33,7 +33,7 @@ public sealed class TradeController(ITradeService trade) : ControllerBase
     [HttpPost("membership/demo")]
     public Task<IActionResult> Activate(ActivateMemberRequest request, CancellationToken ct) => Run(() => trade.ActivateAsync(Owner, request, ct));
     [HttpGet("matching"), Authorize(Roles = UserRoles.Buyer)]
-    public Task<IActionResult> Match(CancellationToken ct) => Run(() => trade.MatchAsync(Owner, ct));
+    public Task<IActionResult> Match(CancellationToken ct, [FromQuery] bool? requireVerifiedL3Scope = null) => Run(() => trade.MatchAsync(Owner, ct, requireVerifiedL3Scope));
     [HttpPost("rfqs"), Authorize(Roles = UserRoles.Buyer), RequestSizeLimit(100_000)]
     public Task<IActionResult> Create(CreateRfqRequest request, CancellationToken ct) => Run(() => trade.CreateAsync(Owner, request, ct));
     [HttpGet("rfqs")]

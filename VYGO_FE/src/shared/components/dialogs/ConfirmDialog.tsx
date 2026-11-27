@@ -13,7 +13,7 @@ export default function ConfirmDialog({ title, message, confirmLabel, cancelLabe
     element.showModal()
     return () => element.close()
   }, [])
-  return <dialog ref={dialog} className="sales-page vygo-confirm-dialog" aria-labelledby={titleId} aria-describedby={messageId}
+  return <dialog ref={dialog} className="vygo-confirm-dialog" aria-labelledby={titleId} aria-describedby={messageId}
     onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCancel() }
     }}

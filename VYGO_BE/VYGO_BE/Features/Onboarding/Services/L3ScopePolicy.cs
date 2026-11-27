@@ -28,6 +28,13 @@ public static class L3ScopePolicy
         return Categories.Contains(category) && categories.Contains(category) && IsCountry(country)
             && (destination == country || destination == "EU" && Eu.Contains(country));
     }
+    public static bool MatchesCategory(string snapshot, IEnumerable<string> categories)
+    {
+        using var json = JsonDocument.Parse(snapshot);
+        var category = Text(json.RootElement, "l3Category");
+        return Categories.Contains(category) && categories.Contains(category)
+            && IsCountry(Text(json.RootElement, "l3Country"));
+    }
     public static bool SameScope(string snapshot, string category, string country)
     {
         using var json = JsonDocument.Parse(snapshot);

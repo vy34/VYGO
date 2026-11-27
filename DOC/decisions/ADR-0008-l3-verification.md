@@ -2,6 +2,8 @@
 
 Ngày: 16/11/2026. Trạng thái: đã triển khai workflow; cấp thật cần cấu hình vận hành.
 
+> Cập nhật 26/11/2026: [ADR-0012](ADR-0012-l3-single-admin.md) cho phép cùng một Admin có đủ hai quyền thẩm định và phê duyệt trong hai bước riêng, thay điều kiện bắt buộc hai người khác nhau bên dưới.
+
 > Cập nhật 25/11/2026: [ADR-0010](ADR-0010-l3-scoped-trade.md) mở phạm vi giao dịch, liên kết đơn VYGO, nhiều grant theo nhóm hàng/quốc gia và matching theo phạm vi. L1 + L2 vẫn bắt buộc. Các mô tả VN–EU và thay toàn bộ grant bên dưới được giữ làm lịch sử thiết kế v1.
 
 Phạm vi theo yêu cầu đã xác nhận: **Seller nộp, Admin thẩm định/phê duyệt; Buyer đọc kết quả công khai**. Không cấp trust cho Buyer trong đợt này.

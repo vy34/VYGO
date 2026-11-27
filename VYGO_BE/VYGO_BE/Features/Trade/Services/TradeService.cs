@@ -259,7 +259,7 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
         RememberRfq(owner, request.RequestKey, new { id, request }, id);
         await Save(ct); await tx.CommitAsync(ct); return await GetAsync(owner, id, ct);
     }
-    public async Task<MatchingResponse> MatchAsync(Guid buyer, CancellationToken ct)
+    public async Task<MatchingResponse> MatchAsync(Guid buyer, CancellationToken ct, bool? requireVerifiedL3Scope = null)
     {
         await onboarding.ExpireAsync(ct);
         var record = await db.OnboardingRecords.AsNoTracking().SingleOrDefaultAsync(x => x.OwnerId == buyer && x.Role == "Buyer" && x.Completed, ct);
@@ -271,6 +271,7 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
         Require(categories.Length > 0 && int.TryParse(Text(p, "verificationLevel"), out _) , "BUYER_ONBOARDING_REQUIRED", 409);
         var level = int.Parse(Text(p, "verificationLevel"), CultureInfo.InvariantCulture);
         Require(level is >= 0 and <= 3, "BUYER_ONBOARDING_REQUIRED", 409);
+        var strictScope = requireVerifiedL3Scope ?? (p.TryGetProperty("requireVerifiedL3Scope", out var strict) && strict.ValueKind == JsonValueKind.True);
         var membership = await MembershipAsync(buyer, ct);
         var sellers = await db.SellerProfiles.AsNoTracking().Include(x => x.Categories).Include(x => x.Markets)
             .Where(x => x.Status == SellerProfileStatus.Published && x.OwnerUserId != buyer && x.TrustLevel >= level
@@ -280,18 +281,19 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
         var ownerIds = sellers.Select(x => x.OwnerUserId).ToArray();
         var priorityOwners = (await db.MemberAccounts.AsNoTracking().Where(x => ownerIds.Contains(x.OwnerId) && x.MemberUntil > Now).Select(x => x.OwnerId).ToListAsync(ct)).ToHashSet();
         var products = await db.Products.AsNoTracking().Where(x => ids.Contains(x.SellerProfileId) && x.Status == ProductStatus.Published && categories.Contains(x.CategoryCode)).ToListAsync(ct);
-        var grants = await db.VerificationCases.AsNoTracking().Where(x => ids.Contains(x.SellerProfileId) && x.RequestedLevel >= 2 && x.Status == "Approved" && (x.ValidUntil == null || x.ValidUntil >= Now)).ToListAsync(ct);
+        var grants = await db.VerificationCases.AsNoTracking().Where(x => ids.Contains(x.SellerProfileId) && x.RequestedLevel >= 2 && x.Status == "Approved" && (x.ValidUntil == null || x.ValidUntil > Now)).ToListAsync(ct);
         var country = Text(p, "country");
         var eu = new[] { "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE" };
         var destination = Text(p, "destination").ToUpperInvariant();
-        var market = destination is "VN" or "EU" or "US" or "JP" ? destination : destination != "" ? "" : country == "VN" ? "VN" : eu.Contains(country) ? "EU" : "";
+        var l3Destination = destination.Length > 0 ? destination : country.ToUpperInvariant();
+        var destinationMapped = l3Destination == "EU" || L3ScopePolicy.IsCountry(l3Destination);
+        var market = !destinationMapped ? "" : l3Destination == "EU" || eu.Contains(l3Destination) ? "EU" : l3Destination;
         var quantity = decimal.TryParse(Text(p, "quantity"), NumberStyles.Float, CultureInfo.InvariantCulture, out var q) ? q : 0;
         var unit = Text(p, "unit");
         var requested = p.TryGetProperty("certificates", out var certs) && certs.ValueKind == JsonValueKind.Array
             ? certs.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String).Select(v => v.GetString()!).ToArray() : [];
-        var l3Destination = destination.Length > 0 ? destination : country.ToUpperInvariant();
         var scopedL3 = grants.Where(g => g.RequestedLevel == 3 && L3ScopePolicy.Matches(g.SnapshotJson, categories, l3Destination)).ToArray();
-        if (level == 3) sellers = sellers.Where(s => scopedL3.Any(g => g.SellerProfileId == s.Id)).ToList();
+        if (strictScope) sellers = sellers.Where(s => scopedL3.Any(g => g.SellerProfileId == s.Id)).ToList();
         var matches = sellers.Select(s =>
         {
             var reasons = categories.Where(category => s.Categories.Any(c => c.CategoryCode == category) || products.Any(product => product.SellerProfileId == s.Id && product.CategoryCode == category))
@@ -306,6 +308,11 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
             if (capacity) { score += 20; if (membership.AdvancedMatching) reasons.Add(new("Quantity", quantity + " " + unit)); }
             else warnings.Add("QuantityNotConfirmed");
             var relevantL3 = scopedL3.Where(g => g.SellerProfileId == s.Id).OrderByDescending(g => g.CreatedAt).FirstOrDefault();
+            var categoryL3 = grants.Where(g => g.SellerProfileId == s.Id && g.RequestedLevel == 3
+                && L3ScopePolicy.MatchesCategory(g.SnapshotJson, categories)).OrderByDescending(g => g.CreatedAt).FirstOrDefault();
+            var l3Match = relevantL3 is not null ? "Full" : categoryL3 is not null ? "Category" : "None";
+            if (relevantL3 is not null) { score += 30; reasons.Add(new("L3ScopeMatch", L3ScopePolicy.Scope(relevantL3.SnapshotJson), true)); }
+            else if (categoryL3 is not null) { score += 15; reasons.Add(new("L3CategoryMatch", L3ScopePolicy.Scope(categoryL3.SnapshotJson), true)); }
             var displayedScope = s.TrustLevel == 3 ? relevantL3 is null ? null : L3ScopePolicy.Scope(relevantL3.SnapshotJson) : s.VerificationScope;
             if (s.TrustLevel == 3 && relevantL3 is null) warnings.Add("L3ScopeNotConfirmed");
             if (membership.AdvancedMatching && displayedScope is not null) reasons.Add(new("ReviewedScope", displayedScope, true));
@@ -329,10 +336,13 @@ public sealed partial class TradeService(VygoDbContext db, IOnboardingService on
             if (market == "") warnings.Add("DestinationNotMapped");
             warnings.Add("NotExportEligibility");
             return new MatchResponse(s.Id, s.DisplayName, s.Province, s.TrustLevel, membership.AdvancedMatching ? score : 100,
-                displayedScope, relevantL3?.ValidUntil ?? (s.TrustLevel == 3 ? null : s.VerificationValidUntil), reasons, warnings) { AvatarDataUrl = s.AvatarDataUrl };
-        }).OrderByDescending(x => x.TrustLevel).ThenByDescending(x => x.Reasons.Any(r => r.Code == "MemberPriority"))
+                displayedScope, relevantL3?.ValidUntil ?? (s.TrustLevel == 3 ? null : s.VerificationValidUntil), reasons, warnings) {
+                    AvatarDataUrl = s.AvatarDataUrl, L3Match = l3Match,
+                    ActiveL3ScopeCount = grants.Count(g => g.SellerProfileId == s.Id && g.RequestedLevel == 3) };
+        }).OrderByDescending(x => x.L3Match == "Full").ThenByDescending(x => x.L3Match == "Category")
+            .ThenByDescending(x => x.TrustLevel).ThenByDescending(x => x.Reasons.Any(r => r.Code == "MemberPriority"))
             .ThenByDescending(x => x.Score).ThenBy(x => x.SellerId).ToArray();
         Event(buyer, membership.AdvancedMatching ? "AdvancedMatchingViewed" : "BasicMatchingViewed"); await Save(ct);
-        return new(matches.Take(membership.MatchingLimit).ToArray(), matches.Length, membership.MatchingLimit, membership.AdvancedMatching, "2026-11-11", categories[0], level) { Categories = categories };
+        return new(matches.Take(membership.MatchingLimit).ToArray(), matches.Length, membership.MatchingLimit, membership.AdvancedMatching, "2026-11-26-l3-scope-preference", categories[0], level) { Categories = categories, RequireVerifiedL3Scope = strictScope };
     }
 }

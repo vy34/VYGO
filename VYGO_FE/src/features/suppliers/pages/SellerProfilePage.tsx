@@ -1,3 +1,4 @@
+import '../../../shared/styles/page-titles.css'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -193,7 +194,7 @@ export default function SellerProfilePage() {
   if (loading) return <div className="page-message" role="status">{t.loading}</div>
   if (loadError) return <div className="page-message" role="alert"><p>{t.loadProfileError}</p><button className="button" onClick={() => setAttempt(value => value + 1)}>{t.retry}</button></div>
   return <section className={`seller-profile-editor sp-editor sp-theme-${content.theme}`}>
-    <header className="sp-heading"><div><h1>{t.profileTitle}</h1><p>{vi ? 'Gieo dấu ấn riêng. Nuôi những kết nối bền lâu.' : 'Shape your storefront. Connect with the right buyers.'}</p></div><div className="sp-heading-actions">{own?.status === 'Published' && <Link to={`/suppliers/${own.profile.id}`}><OverviewIcon name="eye" size={16} />{vi ? 'Xem gian hàng công khai' : 'View public storefront'}<OverviewIcon name="arrow" size={15} /></Link>}<button className="button" type="submit" form="storefront-form" disabled={saving || processingAvatar || processingMedia || own?.status === 'Suspended'}>{saving ? t.saving : t.save}</button></div></header>
+    <header className="sp-heading"><div><h1 className="workspace-page-title"><OverviewIcon name="briefcase" size={22} />{t.profileTitle}</h1></div><div className="sp-heading-actions">{own?.status === 'Published' && <Link to={`/suppliers/${own.profile.id}`}><OverviewIcon name="eye" size={16} />{vi ? 'Xem gian hàng công khai' : 'View public storefront'}<OverviewIcon name="arrow" size={15} /></Link>}<button className="button" type="submit" form="storefront-form" disabled={saving || processingAvatar || processingMedia || own?.status === 'Suspended'}>{saving ? t.saving : t.save}</button></div></header>
     <div className={`sp-storefront-intro sp-theme-${content.theme}`}>
       <div className="sp-editorial-hero">
         <svg className="sp-landscape-lines" viewBox="0 0 1200 520" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M-80 410C120 210 235 540 510 365S865 130 1300 285" /><path d="M-80 430C120 230 235 560 510 385S865 150 1300 305" /><path d="M-80 450C120 250 235 580 510 405S865 170 1300 325" /><circle cx="970" cy="126" r="94" /></svg>

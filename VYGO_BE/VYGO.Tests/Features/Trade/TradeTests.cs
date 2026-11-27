@@ -174,7 +174,7 @@ public sealed class TradeTests(AuthApiFactory factory)
     }
 
     [Fact]
-    public async Task MatchingRanksTrustFirst_ExplainsUnknowns_AndMemberAddsDetailsWithoutChangingTrust()
+    public async Task MatchingRanksScopeThenTrust_ExplainsUnknowns_AndMemberAddsDetailsWithoutChangingTrust()
     {
         const string avatar = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFElEQVR4nGMUybNhwAaYsIrSSQIAccoAytwzRwEAAAAASUVORK5CYII=";
         var buyer = await Account(); using var b = buyer.Client;
@@ -187,11 +187,12 @@ public sealed class TradeTests(AuthApiFactory factory)
         }
         var free = (await b.GetFromJsonAsync<MatchingResponse>("/api/v1/matching"))!;
         Assert.False(free.Advanced); Assert.True(free.Items.Count <= 5);
-        Assert.Equal(p.Profile.Id, free.Items[0].SellerId);
-        Assert.Equal(avatar, free.Items[0].AvatarDataUrl);
-        Assert.Contains(free.Items[0].Reasons, x => x.Code == "Category");
-        Assert.Contains("QuantityNotConfirmed", free.Items[0].Warnings);
-        Assert.Contains("RequestedCertificatesNeedScopeReview", free.Items[0].Warnings);
+        var target = Assert.Single(free.Items, item => item.SellerId == p.Profile.Id);
+        Assert.DoesNotContain(free.Items.TakeWhile(item => item.SellerId != p.Profile.Id), item => item.TrustLevel < 3 && item.L3Match == "None");
+        Assert.Equal(avatar, target.AvatarDataUrl);
+        Assert.Contains(target.Reasons, x => x.Code == "Category");
+        Assert.Contains("QuantityNotConfirmed", target.Warnings);
+        Assert.Contains("RequestedCertificatesNeedScopeReview", target.Warnings);
         await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true });
         var premium = (await b.GetFromJsonAsync<MatchingResponse>("/api/v1/matching"))!;
         Assert.True(premium.Advanced); Assert.Equal(20, premium.Limit);

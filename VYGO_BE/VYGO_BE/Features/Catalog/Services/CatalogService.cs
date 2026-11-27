@@ -45,11 +45,15 @@ public sealed class CatalogService(VygoDbContext db, IConfiguration configuratio
     {
         await onboarding.ExpireAsync(ct);
         Require(query.Sort is "newest" or "name-asc" or "trust-desc", "FILTER_INVALID");
-        if (!string.IsNullOrEmpty(query.Category)) Require(await db.SupplierCategories.AnyAsync(c => c.Code == query.Category, ct), "FILTER_INVALID");
+        if (query.Category.Length > 0)
+        {
+            var validCategories = await db.SupplierCategories.Select(c => c.Code).ToArrayAsync(ct);
+            Require(query.Category.All(code => validCategories.Contains(code)), "FILTER_INVALID");
+        }
         if (!string.IsNullOrEmpty(query.Market)) Require(await db.SupplierMarkets.AnyAsync(m => m.Code == query.Market, ct), "FILTER_INVALID");
         var filtered = Visible;
         if (!string.IsNullOrWhiteSpace(query.Q)) { var term = SupplierService.Normalize(query.Q.Trim()); filtered = filtered.Where(p => p.SearchText.Contains(term)); }
-        if (!string.IsNullOrEmpty(query.Category)) filtered = filtered.Where(p => p.CategoryCode == query.Category);
+        if (query.Category.Length > 0) filtered = filtered.Where(p => query.Category.Contains(p.CategoryCode));
         if (!string.IsNullOrEmpty(query.Market)) filtered = filtered.Where(p => p.Markets.Any(m => m.MarketCode == query.Market));
         if (!string.IsNullOrEmpty(query.Province)) filtered = filtered.Where(p => p.Seller.Province == query.Province);
         if (query.MinimumLevel.HasValue) filtered = filtered.Where(p => p.Seller.TrustLevel >= query.MinimumLevel.Value);

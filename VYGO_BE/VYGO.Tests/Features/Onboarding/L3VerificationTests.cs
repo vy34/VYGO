@@ -38,13 +38,19 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
     {
         public bool Configured { get; set; } = true;
         public string State { get; set; } = "Clean";
-        public Task<string> ScanAsync(byte[] bytes, CancellationToken ct) => Task.FromResult(State);
+        public int Calls { get; private set; }
+        public Task<string> ScanAsync(byte[] bytes, CancellationToken ct) { Calls++; return Task.FromResult(State); }
     }
     private sealed record Account(HttpClient Client, Guid Id);
-    private WebApplicationFactory<Program> App(Store? store = null, Scanner? scanner = null) => factory.WithWebHostBuilder(b => {
-        b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> { ["L3:PolicyApproved"] = "true" }));
+    private WebApplicationFactory<Program> App(Store? store = null, Scanner? scanner = null, int grantMonths = 12, bool scanRequired = true, bool allowLocalIssuance = false) => factory.WithWebHostBuilder(b => {
+        b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> {
+            ["L3:PolicyApproved"] = "true", ["L3:GrantMonths"] = grantMonths.ToString(),
+            ["L3:ScanRequired"] = scanRequired.ToString(), ["L3:AllowLocalIssuance"] = allowLocalIssuance.ToString()
+        }));
         b.ConfigureServices(s => {
-            s.RemoveAll<IL3EvidenceStore>(); s.AddSingleton<IL3EvidenceStore>(store ?? new Store());
+            s.RemoveAll<IL3EvidenceStore>();
+            if (allowLocalIssuance) s.AddSingleton<IL3EvidenceStore, LocalL3EvidenceStore>();
+            else s.AddSingleton<IL3EvidenceStore>(store ?? new Store());
             s.RemoveAll<IL3EvidenceScanner>(); s.AddSingleton<IL3EvidenceScanner>(scanner ?? new Scanner());
         });
     });
@@ -128,9 +134,9 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         var codes = (await enabled.Content.ReadFromJsonAsync<string[]>())!; Assert.Equal(10, codes.Length);
         return codes;
     }
-    private static async Task<L3Detail> Reviewed(Account reviewer, L3Detail submitted)
+    private static async Task<L3Detail> Reviewed(Account reviewer, L3Detail submitted, bool enableMfa = true)
     {
-        await EnableMfa(reviewer);
+        if (enableMfa) await EnableMfa(reviewer);
         var current = await Act(reviewer, submitted, "Claim"); var proof = await Upload(reviewer, current, "ReferenceCheck");
         var review = new L3ReferenceReview { VerifiedCategory = submitted.Draft.Category, VerifiedCountry = submitted.Draft.Country, IndependentSource = "Independent registry source", ContactChannel = "Verified corporate telephone", ConfirmedBy = "Test purchasing director",
             Method = "Direct phone", Findings = "The independent contact confirmed the stated export transaction.", VerifiedScope = "Coffee exports to Germany",
@@ -138,6 +144,49 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         return await Act(reviewer, current, "Review", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, review });
     }
     private static object Decision(L3Detail current) => new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, reason = "Verified independent evidence", validUntil = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(20)) };
+
+    [Fact]
+    public async Task L3_ReviewProgress_ResumesPrivately_AndCannotCompleteWithMismatch()
+    {
+        using var app = App(); var (seller, submitted) = await Submitted(app);
+        var reviewer = await Register(app, L3SecurityService.Reviewer); await EnableMfa(reviewer);
+        var current = await Act(reviewer, submitted, "Claim");
+        var proof = await Upload(reviewer, current, "ReferenceCheck");
+        var review = new L3ReferenceReview {
+            VerifiedCategory = submitted.Draft.Category, VerifiedCountry = submitted.Draft.Country,
+            VerifiedScope = "Transaction EXPORT-001 with Reference Company in Germany",
+            IdentityResult = "Matched", TradeResult = "Mismatch", ScopeResult = "Matched",
+            IdentityChecked = true, TradeChecked = true, ScopeChecked = true,
+            IndependentSource = "Independent corporate registry", ContactChannel = "buyer@example.test",
+            ConfirmedBy = "Buyer purchasing manager", Method = "Email",
+            Findings = "The buyer confirmed the transaction but the shipment date differs.",
+            CheckedOn = DateOnly.FromDateTime(DateTime.UtcNow), EvidenceId = proof.Id,
+            DiscrepancyNotes = "Shipment date differs from the submitted document."
+        };
+        current = await Act(reviewer, current, "SaveReview", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, review });
+        Assert.Equal("UnderReview", current.State);
+        var resumed = (await reviewer.Client.GetFromJsonAsync<L3Detail>($"/api/v1/verification/l3/applications/{current.Id}"))!;
+        Assert.Equal(review, resumed.Review);
+        var ownerView = (await seller.Client.GetFromJsonAsync<L3Detail>($"/api/v1/verification/l3/applications/{current.Id}"))!;
+        Assert.Null(ownerView.Review);
+        Assert.DoesNotContain(ownerView.Evidence, file => file.Kind == "ReferenceCheck");
+        var invalid = await reviewer.Client.PostAsJsonAsync($"/api/v1/verification/l3/applications/{current.Id}/Review", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, review });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Contains("L3_REFERENCE_CHECK_REQUIRED", await invalid.Content.ReadAsStringAsync());
+        review = review with { TradeChecked = false, Findings = "Awaiting corrected shipment date from the applicant." };
+        current = await Act(reviewer, current, "RequestChanges", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, reason = review.DiscrepancyNotes, review });
+        Assert.Equal("ChangesRequested", current.State);
+        Assert.Equal(review, current.Review);
+    }
+
+    [Fact]
+    public async Task L3_NewPolicyCannotExceedTwelveMonthsEvenWithLongerConfiguration()
+    {
+        using var app = App(grantMonths: 24);
+        var seller = await Register(app);
+        var eligibility = (await seller.Client.GetFromJsonAsync<L3Eligibility>("/api/v1/verification/l3/eligibility"))!;
+        Assert.Equal(12, eligibility.Policy.GrantMonths);
+    }
 
     [Fact]
     public async Task L3_DifferentScopesCoexist_RenewalAndRevocationAffectOnlyRelatedScope()
@@ -168,11 +217,22 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
             using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             var record = await db.OnboardingRecords.SingleOrDefaultAsync(x => x.OwnerId == buyer.Id && x.Role == "Buyer");
             if (record is null) { record = new OnboardingRecord { OwnerId = buyer.Id, Role = "Buyer", Completed = true, UpdatedAt = DateTimeOffset.UtcNow }; db.Add(record); }
-            record.DraftJson = JsonSerializer.Serialize(new { profile = new { category, country, destination = country, verificationLevel = "3" } });
+            record.DraftJson = JsonSerializer.Serialize(new { profile = new { category, country, destination = country, verificationLevel = "3", requireVerifiedL3Scope = true } });
             await db.SaveChangesAsync();
             var sellerId = await db.SellerProfiles.Where(x => x.OwnerUserId == seller.Id).Select(x => x.Id).SingleAsync();
             var matches = await scope.ServiceProvider.GetRequiredService<VYGO.Api.Features.Trade.Contracts.ITradeService>().MatchAsync(buyer.Id, default);
+            Assert.True(matches.RequireVerifiedL3Scope);
             Assert.Equal(expected, matches.Items.Any(x => x.SellerId == sellerId));
+            var relaxed = await scope.ServiceProvider.GetRequiredService<VYGO.Api.Features.Trade.Contracts.ITradeService>().MatchAsync(buyer.Id, default, false);
+            var match = Assert.Single(relaxed.Items, x => x.SellerId == sellerId);
+            Assert.Equal(expected ? "Full" : "Category", match.L3Match);
+            Assert.Equal(2, match.ActiveL3ScopeCount);
+            if (!expected) Assert.Contains("L3ScopeNotConfirmed", match.Warnings);
+            record.DraftJson = JsonSerializer.Serialize(new { profile = new { category, country, verificationLevel = "3" } });
+            await db.SaveChangesAsync();
+            var defaultMatches = await scope.ServiceProvider.GetRequiredService<VYGO.Api.Features.Trade.Contracts.ITradeService>().MatchAsync(buyer.Id, default);
+            Assert.False(defaultMatches.RequireVerifiedL3Scope);
+            Assert.Contains(defaultMatches.Items, m => m.SellerId == sellerId);
         }
         await AssertMatch("coffee", "DE", true); await AssertMatch("coffee", "JP", false);
         await AssertMatch("fruit", "JP", true); await AssertMatch("fruit", "DE", false);
@@ -187,6 +247,74 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         var current = await finalDb.SellerProfiles.SingleAsync(x => x.OwnerUserId == seller.Id);
         Assert.Equal(3, current.TrustLevel); Assert.Contains("fruit", current.VerificationScope);
         Assert.Equal(1, await finalDb.VerificationCases.CountAsync(x => x.OwnerId == seller.Id && x.RequestedLevel == 3 && x.Status == "Approved"));
+    }
+
+    [Fact]
+    public async Task L3_MatchingRanksFullScopeBeforeSameCategoryInAnotherMarket()
+    {
+        using var app = App();
+        var (sellerA, submittedA) = await Submitted(app);
+        var (sellerB, submittedB) = await Submitted(app, category: "coffee", country: "JP");
+        foreach (var submitted in new[] { submittedA, submittedB }) {
+            var reviewer = await Register(app, L3SecurityService.Reviewer);
+            var reviewed = await Reviewed(reviewer, submitted);
+            var approver = await Register(app, L3SecurityService.Approver); await EnableMfa(approver);
+            await Act(approver, reviewed, "Approve", Decision(reviewed));
+        }
+        var buyer = await Register(app);
+        using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        var profiles = await db.SellerProfiles.Where(p => p.OwnerUserId == sellerA.Id || p.OwnerUserId == sellerB.Id).ToArrayAsync();
+        foreach (var profile in profiles) { profile.Status = SellerProfileStatus.Published; profile.Categories.Add(new SellerCategory { CategoryCode = "coffee" }); }
+        db.Add(new OnboardingRecord { OwnerId = buyer.Id, Role = "Buyer", Completed = true, UpdatedAt = DateTimeOffset.UtcNow,
+            DraftJson = JsonSerializer.Serialize(new { profile = new { category = "coffee", country = "DE", verificationLevel = "3" } }) });
+        await db.SaveChangesAsync();
+        var result = await scope.ServiceProvider.GetRequiredService<VYGO.Api.Features.Trade.Contracts.ITradeService>().MatchAsync(buyer.Id, default);
+        var aId = profiles.Single(p => p.OwnerUserId == sellerA.Id).Id;
+        var bId = profiles.Single(p => p.OwnerUserId == sellerB.Id).Id;
+        var aIndex = Array.FindIndex(result.Items.ToArray(), m => m.SellerId == aId);
+        var bIndex = Array.FindIndex(result.Items.ToArray(), m => m.SellerId == bId);
+        Assert.True(aIndex >= 0 && bIndex > aIndex);
+        Assert.Equal("Full", result.Items[aIndex].L3Match); Assert.Equal("Category", result.Items[bIndex].L3Match);
+        var strict = await scope.ServiceProvider.GetRequiredService<VYGO.Api.Features.Trade.Contracts.ITradeService>().MatchAsync(buyer.Id, default, true);
+        Assert.Contains(strict.Items, m => m.SellerId == aId); Assert.DoesNotContain(strict.Items, m => m.SellerId == bId);
+    }
+
+    [Fact]
+    public async Task L3_RenewalReminders_AreDeduplicated_AndExpiredScopeRemainsInPublicHistory()
+    {
+        using var app = App(); var (seller, submitted) = await Submitted(app);
+        var reviewer = await Register(app, L3SecurityService.Reviewer);
+        var reviewed = await Reviewed(reviewer, submitted);
+        var approver = await Register(app, L3SecurityService.Approver); await EnableMfa(approver);
+        var approved = await Act(approver, reviewed, "Approve", Decision(reviewed));
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        var service = scope.ServiceProvider.GetRequiredService<L3Service>();
+        var application = await db.Set<L3Application>().SingleAsync(a => a.Id == approved.Id);
+        var grant = await db.VerificationCases.SingleAsync(g => g.Id == application.GrantCaseId);
+        var profile = await db.SellerProfiles.SingleAsync(s => s.OwnerUserId == seller.Id);
+        profile.Status = SellerProfileStatus.Published;
+        application.ValidUntil = grant.ValidUntil = DateTimeOffset.UtcNow.AddDays(59);
+        await db.SaveChangesAsync();
+        Assert.Equal(1, await service.SendRenewalRemindersAsync(default, seller.Id));
+        Assert.Equal(0, await service.SendRenewalRemindersAsync(default, seller.Id));
+        application.ValidUntil = grant.ValidUntil = DateTimeOffset.UtcNow.AddDays(29);
+        await db.SaveChangesAsync();
+        Assert.Equal(1, await service.SendRenewalRemindersAsync(default, seller.Id));
+        Assert.Equal(0, await service.SendRenewalRemindersAsync(default, seller.Id));
+        Assert.Equal(2, await db.Set<VYGO.Api.Features.Trade.Models.MarketplaceNotice>().CountAsync(n => n.UserId == seller.Id && n.Title.StartsWith("L3 ·")));
+        Assert.Equal(2, await db.Set<L3Event>().CountAsync(e => e.ApplicationId == approved.Id && e.Action.StartsWith("RenewalReminder")));
+        application.ValidUntil = grant.ValidUntil = DateTimeOffset.UtcNow.AddSeconds(-1);
+        await db.SaveChangesAsync();
+        await scope.ServiceProvider.GetRequiredService<IOnboardingService>().ExpireAsync(default);
+        Assert.Equal(0, await service.SendRenewalRemindersAsync(default, seller.Id));
+        using var guest = app.CreateClient();
+        var report = (await guest.GetFromJsonAsync<SupplierTrustReport>($"/api/v1/suppliers/{profile.Id}/trust-report"))!;
+        Assert.Equal(2, report.Level);
+        Assert.DoesNotContain(report.Checks, c => c.Kind == "TradeReference");
+        var history = Assert.Single(report.L3Scopes);
+        Assert.Equal("Expired", history.Status); Assert.Equal("coffee", history.Category); Assert.Equal("DE", history.Country);
+        Assert.True(history.ValidUntil < report.GeneratedAt);
     }
 
     [Fact]
@@ -214,9 +342,21 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         current = await Act(seller, current, "Save", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, draft });
         var invalid = await seller.Client.PostAsJsonAsync($"/api/v1/verification/l3/applications/{current.Id}/Submit", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version });
         Assert.Contains("L3_ORDER_INVALID", await invalid.Content.ReadAsStringAsync());
-        draft = draft with { OrderId = orderId };
+        var expectedTradeDate = DateOnly.FromDateTime(ownOrders!.Items.Single(x => x.Id == orderId).CompletedAt.UtcDateTime);
+        draft = draft with { OrderId = orderId, TradeDate = new DateOnly(2050, 1, 1) };
         current = await Act(seller, current, "Save", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, draft });
+        Assert.Equal(expectedTradeDate, current.Draft.TradeDate);
+        // Old drafts can lack the date. Reading and submitting must recover it from the owned order.
+        using (var legacyScope = app.Services.CreateScope()) {
+            var legacyDb = legacyScope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var legacy = await legacyDb.Set<L3Application>().SingleAsync(x => x.Id == current.Id);
+            legacy.SnapshotJson = JsonSerializer.Serialize(draft with { TradeDate = null }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            await legacyDb.SaveChangesAsync();
+        }
+        current = (await seller.Client.GetFromJsonAsync<L3Detail>($"/api/v1/verification/l3/applications/{current.Id}"))!;
+        Assert.Equal(expectedTradeDate, current.Draft.TradeDate);
         var submitted = await Act(seller, current, "Submit"); Assert.Equal(orderId, submitted.OrderEvidence!.Id);
+        Assert.Equal(expectedTradeDate, submitted.Draft.TradeDate);
         var reviewer = await Register(app, L3SecurityService.Reviewer); var reviewed = await Reviewed(reviewer, submitted);
         var approver = await Register(app, L3SecurityService.Approver); await EnableMfa(approver);
         using (var scope = app.Services.CreateScope()) {
@@ -318,6 +458,69 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         Assert.False(eligibility.IssuanceReady); Assert.Contains("L3_PRODUCTION_STORAGE_REQUIRED", eligibility.Blockers);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task L3_DeferredScanning_SupportsNewAndExistingPendingFiles_AndCanBeReenabled(bool existingPending)
+    {
+        var scanner = new Scanner { Configured = false, State = "Pending" };
+        using var app = App(scanner: scanner, scanRequired: existingPending);
+        var seller = await Register(app); await Bases(app, seller.Id);
+        var current = await Act(seller, null, "Create");
+        var bol = await Upload(seller, current, "BillOfLading");
+        var co = await Upload(seller, current, "CertificateOfOrigin");
+        Assert.Equal(existingPending ? "Pending" : "Skipped", bol.ScanState);
+        using (var scope = app.Services.CreateScope())
+            scope.ServiceProvider.GetRequiredService<IConfiguration>()["L3:ScanRequired"] = "false";
+        var calls = scanner.Calls;
+        var draft = new L3Draft { Category = "coffee", Country = "DE", PartnerCompany = "Reference Company",
+            ContactName = "Test Contact", ContactRole = "Purchasing Manager", ContactEmail = "contact@example.test",
+            TradeReference = "EXPORT-001", TradeDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-10)),
+            Scope = "Coffee exports to Germany", Consent = true, BillOfLadingId = bol.Id, CertificateOfOriginId = co.Id };
+        current = await Act(seller, current, "Save", new { requestKey = Guid.NewGuid(), expectedVersion = current.Version, draft });
+        Assert.All(current.Evidence, x => Assert.Equal("Skipped", x.ScanState));
+        Assert.Equal(HttpStatusCode.OK, (await seller.Client.GetAsync($"/api/v1/verification/l3/evidence/{bol.Id}")).StatusCode);
+        var eligibility = (await seller.Client.GetFromJsonAsync<L3Eligibility>("/api/v1/verification/l3/eligibility"))!;
+        Assert.True(eligibility.IssuanceReady); Assert.DoesNotContain("L3_SCANNER_UNAVAILABLE", eligibility.Blockers);
+        current = await Act(seller, current, "Submit");
+        var admin = await Register(app, L3SecurityService.Reviewer);
+        using (var scope = app.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.True((await users.AddClaimAsync((await users.FindByIdAsync(admin.Id.ToString()))!, new Claim("permission", L3SecurityService.Approver))).Succeeded);
+        }
+        current = await Reviewed(admin, current);
+        current = await Act(admin, current, "Approve", Decision(current));
+        Assert.Equal("Approved", current.State); Assert.Equal(calls, scanner.Calls);
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            Assert.All(await db.Set<L3Evidence>().Where(x => x.ApplicationId == current.Id).ToArrayAsync(), x => Assert.Equal("Pending", x.ScanState));
+            scope.ServiceProvider.GetRequiredService<IConfiguration>()["L3:ScanRequired"] = "true";
+        }
+        Assert.Equal(HttpStatusCode.Conflict, (await seller.Client.GetAsync($"/api/v1/verification/l3/evidence/{bol.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task L3_DeferredScanning_StillBlocksInfectedAndTamperedFiles_AndRequiresProductionStorage()
+    {
+        var store = new Store { ProductionReady = false };
+        using var app = App(store: store, scanRequired: false);
+        var (seller, submitted) = await Submitted(app);
+        var file = submitted.Evidence.First();
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            (await db.Set<L3Evidence>().SingleAsync(x => x.Id == file.Id)).ScanState = "Infected";
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.Conflict, (await seller.Client.GetAsync($"/api/v1/verification/l3/evidence/{file.Id}")).StatusCode);
+        var other = submitted.Evidence.Last(); store.Files[other.Id] = Encoding.ASCII.GetBytes("tampered");
+        Assert.Equal(HttpStatusCode.Conflict, (await seller.Client.GetAsync($"/api/v1/verification/l3/evidence/{other.Id}")).StatusCode);
+        var eligibility = (await seller.Client.GetFromJsonAsync<L3Eligibility>("/api/v1/verification/l3/eligibility"))!;
+        Assert.False(eligibility.IssuanceReady); Assert.Contains("L3_PRODUCTION_STORAGE_REQUIRED", eligibility.Blockers);
+    }
+
     [Fact]
     public async Task L3_Revision_PreservesSubmittedSnapshot_AndDoesNotReuseEvidence()
     {
@@ -369,7 +572,7 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
     }
 
     [Fact]
-    public async Task L3_ReviewerWithBothPermissions_CannotApproveOwnReview_AndStorageGateBlocksIssuance()
+    public async Task L3_ReviewerWithBothPermissions_StillRequiresProductionStorageForApproval()
     {
         var store = new Store { ProductionReady = false }; using var app = App(store);
         var (seller, submitted) = await Submitted(app); var reviewer = await Register(app, L3SecurityService.Reviewer);
@@ -380,10 +583,106 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         var reviewed = await Reviewed(reviewer, submitted);
         var self = await reviewer.Client.PostAsJsonAsync($"/api/v1/verification/l3/applications/{reviewed.Id}/Approve", Decision(reviewed));
         Assert.Equal(HttpStatusCode.Conflict, self.StatusCode);
-        Assert.Contains("L3_TWO_PERSON_REVIEW_REQUIRED", await self.Content.ReadAsStringAsync());
+        Assert.Contains("L3_ISSUANCE_NOT_READY", await self.Content.ReadAsStringAsync());
         var approver = await Register(app, L3SecurityService.Approver); await EnableMfa(approver);
         var gated = await approver.Client.PostAsJsonAsync($"/api/v1/verification/l3/applications/{reviewed.Id}/Approve", Decision(reviewed));
         Assert.Equal(HttpStatusCode.Conflict, gated.StatusCode); Assert.Contains("L3_ISSUANCE_NOT_READY", await gated.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task L3_DevelopmentWithLocalStorage_SavesTheApprovedGrant()
+    {
+        using var app = App(scanRequired: false, allowLocalIssuance: true);
+        var (seller, submitted) = await Submitted(app);
+        var reviewer = await Register(app, L3SecurityService.Reviewer);
+        var reviewed = await Reviewed(reviewer, submitted);
+        var approver = await Register(app, L3SecurityService.Approver);
+        await EnableMfa(approver);
+        Assert.True(reviewed.IssuanceReady);
+
+        var approved = await Act(approver, reviewed, "Approve", Decision(reviewed));
+
+        Assert.Equal("Approved", approved.State);
+        var page = await approver.Client.GetFromJsonAsync<L3Page>("/api/v1/verification/l3/applications");
+        var row = Assert.Single(page!.Items, item => item.Id == approved.Id);
+        Assert.NotNull(row.ValidUntil);
+        Assert.Equal(approved.ValidUntil, row.ValidUntil);
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        Assert.True(await db.VerificationCases.AnyAsync(item => item.OwnerId == seller.Id
+            && item.RequestedLevel == 3 && item.Status == "Approved"));
+    }
+
+    [Fact]
+    public async Task L3_SingleAdmin_ReviewsThenApproves_WithBothPermissionsAndMfa_AndPublicReportIsAccurate()
+    {
+        using var app = App(); var (seller, submitted) = await Submitted(app);
+        var admin = await Register(app, plainAdmin: true);
+        string email;
+        using (var scope = app.Services.CreateScope())
+            email = (await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByIdAsync(admin.Id.ToString()))!.Email!;
+        var provision = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
+            ["L3Provision:Email"] = email, ["L3Provision:Permission"] = "both"
+        }).Build();
+        await L3PermissionProvisioner.RunAsync(app.Services, provision);
+        await L3PermissionProvisioner.RunAsync(app.Services, provision); // Idempotent.
+        var status = (await admin.Client.GetFromJsonAsync<L3MfaStatus>("/api/v1/auth/l3-mfa"))!;
+        Assert.True(status.Reviewer); Assert.True(status.Approver); Assert.False(status.Recent);
+        var withoutMfa = await admin.Client.PostAsJsonAsync($"/api/v1/verification/l3/applications/{submitted.Id}/Approve", Decision(submitted));
+        Assert.Equal(HttpStatusCode.Forbidden, withoutMfa.StatusCode);
+        Assert.Contains("L3_MFA_REQUIRED", await withoutMfa.Content.ReadAsStringAsync());
+        await EnableMfa(admin);
+        var beforeReview = await admin.Client.PostAsJsonAsync($"/api/v1/verification/l3/applications/{submitted.Id}/Approve", Decision(submitted));
+        Assert.Equal(HttpStatusCode.Conflict, beforeReview.StatusCode);
+        Assert.Contains("L3_REVIEW_REQUIRED", await beforeReview.Content.ReadAsStringAsync());
+        var reviewed = await Reviewed(admin, submitted, enableMfa: false);
+        Assert.Contains("Approve", reviewed.AllowedActions);
+        using (var scope = app.Services.CreateScope()) {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = (await users.FindByIdAsync(admin.Id.ToString()))!;
+            Assert.True((await users.RemoveClaimAsync(user, new Claim("permission", L3SecurityService.Approver))).Succeeded);
+        }
+        var reviewOnly = await admin.Client.PostAsJsonAsync($"/api/v1/verification/l3/applications/{reviewed.Id}/Approve", Decision(reviewed));
+        Assert.Equal(HttpStatusCode.Forbidden, reviewOnly.StatusCode);
+        await L3PermissionProvisioner.RunAsync(app.Services, provision);
+        var approved = await Act(admin, reviewed, "Approve", Decision(reviewed));
+        Assert.Equal(admin.Id, approved.ReviewerId); Assert.Equal(admin.Id, approved.ApproverId);
+        Guid profileId;
+        using (var scope = app.Services.CreateScope()) {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var profile = await db.SellerProfiles.SingleAsync(p => p.OwnerUserId == seller.Id);
+            profile.Status = SellerProfileStatus.Published; profileId = profile.Id;
+            await db.SaveChangesAsync();
+            var claims = await db.UserClaims.CountAsync(c => c.UserId == admin.Id && c.ClaimType == "permission"
+                && (c.ClaimValue == L3SecurityService.Reviewer || c.ClaimValue == L3SecurityService.Approver));
+            Assert.Equal(2, claims);
+        }
+        using var guest = app.CreateClient();
+        var report = (await guest.GetFromJsonAsync<SupplierTrustReport>($"/api/v1/suppliers/{profileId}/trust-report"))!;
+        Assert.Equal("AdminTradeReview", Assert.Single(report.Checks, c => c.Kind == "TradeReference").Method);
+        Assert.Equal("Approved", Assert.Single(report.L3Scopes).Status);
+        var profileResult = (await guest.GetFromJsonAsync<SupplierResponse>($"/api/v1/suppliers/{profileId}"))!;
+        Assert.Equal(1, profileResult.ActiveL3ScopeCount);
+    }
+
+    [Fact]
+    public async Task L3_SingleAdminProvisioning_RefusesAmbiguousAccounts_AndCannotPromoteSeller()
+    {
+        using var app = App();
+        await Register(app, plainAdmin: true); await Register(app, plainAdmin: true);
+        var ambiguous = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
+            ["L3Provision:SingleAdmin"] = "true", ["L3Provision:Permission"] = "both"
+        }).Build();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => L3PermissionProvisioner.RunAsync(app.Services, ambiguous));
+        var seller = await Register(app);
+        using var scope = app.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = (await users.FindByIdAsync(seller.Id.ToString()))!;
+        var nonAdmin = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
+            ["L3Provision:Email"] = user.Email, ["L3Provision:Permission"] = "both"
+        }).Build();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => L3PermissionProvisioner.RunAsync(app.Services, nonAdmin));
+        Assert.DoesNotContain(await users.GetClaimsAsync(user), c => c.Type == "permission");
     }
 
     [Fact]

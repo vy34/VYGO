@@ -25,9 +25,9 @@ import { completeOnboarding, onboardingError, saveRemoteDraft, useOnboardingSave
 
 const companyFields = ['companyName', 'country', 'region', 'companySize', 'businessType', 'website', 'contactName', 'contactEmail', 'phone', 'taxId', 'registrationNumber', 'businessAddress'] as const
 const sourcingFields = ['category', 'productEmailOptIn', 'specifications', 'quantity', 'frequency', 'destination', 'incoterm', 'budget', 'currency', 'paymentTerms', 'packaging', 'sampleRequirements', 'recipientName', 'recipientPhone', 'deliveryAddress', 'postalCode'] as const
-const criteriaFields = ['verificationLevel', 'certificates', 'factoryAudit', 'traceability', 'otherCriteria'] as const
+const criteriaFields = ['verificationLevel', 'requireVerifiedL3Scope', 'certificates', 'factoryAudit', 'traceability', 'otherCriteria'] as const
 const requiredFields = ['companyName', 'country', 'contactName', 'contactEmail', 'category', 'verificationLevel']
-type StringField = Exclude<keyof BuyerProfile, 'categories' | 'certificates' | 'factoryAudit' | 'traceability' | 'productEmailOptIn'>
+type StringField = Exclude<keyof BuyerProfile, 'categories' | 'certificates' | 'factoryAudit' | 'traceability' | 'productEmailOptIn' | 'requireVerifiedL3Scope'>
 type ChoiceField = keyof typeof onboardingMessages.vi.choices
 
 export default function BuyerOnboardingPage() {
@@ -290,6 +290,8 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
                 lookupLabel={copy.levelLookup} noResults={copy.levelNoResults} />
               {fieldError('verificationLevel')}
             </div>
+            <div className="buyer-extra-criteria"><label><input type="checkbox" name="requireVerifiedL3Scope" checked={profile.requireVerifiedL3Scope} onChange={event => update('requireVerifiedL3Scope', event.target.checked)} /><span>{copy.requireVerifiedL3Scope}</span></label></div>
+            <p className="buyer-info">{locale === 'vi' ? 'Mặc định ưu tiên phạm vi L3 phù hợp và vẫn gợi ý nhà cung cấp tại thị trường khác. Bật lựa chọn trên để chỉ nhận phạm vi L3 khớp nhu cầu.' : 'Matching L3 scopes rank first; suppliers verified in other markets can still appear. Enable this option to require matching L3 coverage.'}</p>
             <fieldset className="buyer-option-group"><legend>{copy.certificates}</legend>
               <div className="buyer-certificates">{certificates.map(certificate => <label key={certificate} className={profile.certificates.includes(certificate) ? 'is-selected' : ''}>
                 <input type="checkbox" name="certificates" value={certificate} checked={profile.certificates.includes(certificate)} onChange={() => update('certificates', profile.certificates.includes(certificate) ? profile.certificates.filter(value => value !== certificate) : [...profile.certificates, certificate])} /><span>{certificate}</span>

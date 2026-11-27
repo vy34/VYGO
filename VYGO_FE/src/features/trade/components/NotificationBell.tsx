@@ -84,6 +84,7 @@ export default function NotificationBell() {
   async function openNotice(n: MarketplaceNotice) {
     if (!n.readAt && !await update(`${endpoint}/${n.id}/read`)) return
     if (n.conversationId) { panel.current?.hidePopover(); openChat({ conversationId: n.conversationId }); return }
+    if (n.title.startsWith('L3 · Gia hạn phạm vi / Renew scope')) { panel.current?.hidePopover(); void navigate('/seller/verification?tab=l3'); return }
     const workspace = n.isBuyer === true ? 'buyer' : n.isBuyer === false ? 'seller' : user?.roles.includes('Seller') ? 'seller' : 'buyer'
     const target = user?.roles.includes('Admin') && !n.rfqId
       ? n.documentId ? `/admin/orders/${n.documentId}` : n.title.includes('Overdue debt escalated') ? '/admin/commissions?tab=debts' : '/admin/commissions'

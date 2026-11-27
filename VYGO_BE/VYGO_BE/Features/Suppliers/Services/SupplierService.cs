@@ -45,7 +45,12 @@ public sealed partial class SupplierService(VygoDbContext db, TimeProvider clock
             _ => filtered.OrderByDescending(x => x.TrustLevel).ThenBy(x => x.DisplayName).ThenBy(x => x.Id)
         };
         var profiles = await WithDetails(ordered.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)).ToListAsync(cancellationToken);
-        return new SupplierPage(profiles.Select(profile => ToPublic(profile, false)).ToArray(), count, query.Page, query.PageSize, (int)Math.Ceiling((double)count / query.PageSize));
+        var ids = profiles.Select(p => p.Id).ToArray();
+        var scopeCounts = await db.Set<VYGO.Api.Features.Onboarding.Models.L3Application>().AsNoTracking()
+            .Where(a => ids.Contains(a.SellerProfileId) && a.State == "Approved" && a.ValidUntil > clock.GetUtcNow()
+                && a.ReviewerId != null && a.ApproverId != null && a.ReviewerId != a.OwnerId && a.ApproverId != a.OwnerId)
+            .GroupBy(a => a.SellerProfileId).Select(g => new { Id = g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Id, g => g.Count, cancellationToken);
+        return new SupplierPage(profiles.Select(profile => ToPublic(profile, false) with { ActiveL3ScopeCount = scopeCounts.GetValueOrDefault(profile.Id) }).ToArray(), count, query.Page, query.PageSize, (int)Math.Ceiling((double)count / query.PageSize));
     }
 
     public async Task<SupplierFilterOptions> FiltersAsync(CancellationToken cancellationToken)
@@ -78,10 +83,13 @@ public sealed partial class SupplierService(VygoDbContext db, TimeProvider clock
     {
         await onboarding.ExpireAsync(cancellationToken);
         var profile = await WithDetails(PublicProfiles).SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
-        return profile is null ? null : ToPublic(profile) with
+        if (profile is null) return null;
+        var report = await BuildTrustReport(profile, cancellationToken);
+        return ToPublic(profile) with
         {
             Certificates = await CertificatesAsync(profile, cancellationToken),
-            TrustReport = await BuildTrustReport(profile, cancellationToken),
+            TrustReport = report,
+            ActiveL3ScopeCount = report.L3Scopes.Count(s => s.Status == "Approved"),
             Activity = await ActivityAsync(id, cancellationToken)
         };
     }

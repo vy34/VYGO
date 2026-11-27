@@ -6,8 +6,7 @@ using VYGO.Api.Features.Onboarding.Contracts;
 
 namespace VYGO.Api.Features.Onboarding.Services;
 
-// Local adapter supports development. Real issuance requires a separately registered
-// production private-storage adapter; a configuration boolean cannot bypass this.
+// Local adapter supports development. Deployments require a production private-storage adapter.
 public sealed class LocalL3EvidenceStore(IConfiguration configuration) : IL3EvidenceStore
 {
     public bool ProductionReady => false;

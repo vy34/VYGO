@@ -1,0 +1,1066 @@
+{
+  "reviewedOn": "2026-11-27",
+  "sellers": [
+    {
+      "name": "CÔNG TY CỔ PHẦN SỮA VIỆT NAM",
+      "taxId": "0300588569",
+      "previousDescriptionVi": "Vinamilk sản xuất và kinh doanh sữa cùng các sản phẩm từ sữa. Danh mục Green Farm có sữa tươi tiệt trùng, sữa chua ăn và sữa chua uống.",
+      "descriptionVi": "Vinamilk khởi đầu năm 1976 và phát triển hoạt động từ chăn nuôi bò sữa đến chế biến, phân phối. Danh mục này tập trung vào Green Farm, gồm sữa tươi tiệt trùng A2, Organic, cao đạm ít béo và hai dòng sữa chua ít đường.",
+      "descriptionEn": "Vinamilk traces its origins to 1976 and operates across dairy farming, processing and distribution. This catalogue covers Green Farm A2, Organic and high-protein low-fat UHT milk, plus two low-sugar yogurt lines.",
+      "storefront": {
+        "tagline": "Sữa tươi tiệt trùng và sữa chua Green Farm",
+        "foundedYear": 1976,
+        "businessRole": "producer-trader",
+        "phone": "028 5415 5555",
+        "contactTitle": "Văn phòng công ty",
+        "facilities": "Vinamilk công bố hệ thống 15 trang trại trong tài liệu kỷ niệm 50 năm. Danh mục Green Farm sử dụng nguồn sữa từ hệ thống trang trại sinh thái của hãng.",
+        "packaging": "Danh mục có hộp sữa 110–250 ml tùy dòng, sữa chua ăn 100 g và sữa chua uống 200 ml."
+      },
+      "sources": [
+        "https://www.vinamilk.com.vn/blogs/cam-nang-vnm/hanh-trinh-vinamilk-50-nam-phung-su-khat-vong-viet",
+        "https://www.vinamilk.com.vn/cong-bo-san-pham/wp-content/uploads/cbsp/pa-000005-tcbsp-04-ncpt-25-final.pdf",
+        "https://www.vinamilk.com.vn/brands/green%20farm"
+      ],
+      "products": [
+        {
+          "name": "Sữa tươi nguyên chất tiệt trùng Vinamilk Green Farm A2",
+          "previousDescriptionVi": "Sữa tươi nguyên chất tiệt trùng Vinamilk Green Farm A2 thuộc danh mục sản phẩm Vinamilk. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Hộp 110 ml hoặc 180 ml",
+          "descriptionVi": "Sữa tươi nguyên chất tiệt trùng từ sữa bò A2. Bản công bố ghi hai cỡ hộp và thời hạn 6 tháng kể từ ngày sản xuất.",
+          "descriptionEn": "UHT whole milk made from A2 cow’s milk. The product declaration lists two carton sizes and a shelf life of six months from manufacture.",
+          "sources": [
+            "https://www.vinamilk.com.vn/cong-bo-san-pham/wp-content/uploads/cbsp/pa-000005-tcbsp-04-ncpt-25-final.pdf",
+            "https://www.vinamilk.com.vn/products/sua-tuoi-tiet-trung-green-farm-a2-khong-duong"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "100% sữa tươi nguyên chất từ bò A2",
+                "valueEn": "100% whole A2 cow’s milk"
+              },
+              {
+                "nameVi": "Dinh dưỡng trong 100 ml",
+                "nameEn": "Nutrition per 100 ml",
+                "valueVi": "59,4 kcal, đạm 3,1 g, béo 3,4 g, canxi 110 mg",
+                "valueEn": "59.4 kcal, protein 3.1 g, fat 3.4 g, calcium 110 mg"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "6 tháng từ ngày sản xuất",
+                "valueEn": "6 months from manufacture"
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sữa tươi tiệt trùng Vinamilk Green Farm cao đạm ít béo",
+          "previousDescriptionVi": "Sữa tươi tiệt trùng Vinamilk Green Farm cao đạm ít béo thuộc danh mục sản phẩm Vinamilk. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Hộp 250 ml",
+          "descriptionVi": "Sữa tươi tách béo qua siêu vi lọc chiếm 99,7% công thức. Mỗi 100 ml có 5 g đạm, 1,5 g chất béo và 150 mg canxi.",
+          "descriptionEn": "Ultrafiltered reduced-fat milk accounts for 99.7% of the formulation. Each 100 ml contains 5 g of protein, 1.5 g of fat and 150 mg of calcium.",
+          "sources": [
+            "https://www.vinamilk.com.vn/products/sua-tuoi-tiet-trung-green-farm-cao-dam-it-beo?pack=250ml&size=Th%C3%B9ng+12+h%E1%BB%99p"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Sữa tươi tách béo qua siêu vi lọc, chất ổn định và enzyme lactase",
+                "valueEn": "Ultrafiltered reduced-fat milk, stabilizers and lactase"
+              },
+              {
+                "nameVi": "Dinh dưỡng trong 100 ml",
+                "nameEn": "Nutrition per 100 ml",
+                "valueVi": "44,3 kcal, đạm 5 g, béo 1,5 g, canxi 150 mg, lactose dưới 0,1 g",
+                "valueEn": "44.3 kcal, protein 5 g, fat 1.5 g, calcium 150 mg, lactose under 0.1 g"
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sữa tươi nguyên chất tiệt trùng Vinamilk Green Farm Organic",
+          "previousDescriptionVi": "Sữa tươi nguyên chất tiệt trùng Vinamilk Green Farm Organic thuộc danh mục sản phẩm Vinamilk. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Hộp 110 ml hoặc 180 ml",
+          "descriptionVi": "Sữa tươi nguyên chất tiệt trùng thuộc dòng Green Farm Organic. Vinamilk công bố bảng dinh dưỡng theo 100 ml và các cỡ hộp 110 ml, 180 ml.",
+          "descriptionEn": "Green Farm Organic UHT whole milk. Vinamilk publishes nutrition per 100 ml and lists 110 ml and 180 ml cartons.",
+          "sources": [
+            "https://www.vinamilk.com.vn/products/sua-tuoi-tiet-trung-green-farm-organic?pack=110ml&size=Th%C3%B9ng+48+h%E1%BB%99p",
+            "https://www.vinamilk.com.vn/products/sua-tuoi-tiet-trung-vinamilk-100-sua-tuoi-organic?Quy+c%C3%A1ch=6+L%E1%BB%91c+%2824+h%E1%BB%99p%29&Th%E1%BB%83+t%C3%ADch=180ml"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Chế biến",
+                "nameEn": "Processing",
+                "valueVi": "Sữa tươi nguyên chất, xử lý tiệt trùng",
+                "valueEn": "UHT-treated whole milk"
+              },
+              {
+                "nameVi": "Dinh dưỡng trong 100 ml",
+                "nameEn": "Nutrition per 100 ml",
+                "valueVi": "62,8 kcal, đạm 3,1 g, béo 3,6 g, canxi 110 mg",
+                "valueEn": "62.8 kcal, protein 3.1 g, fat 3.6 g, calcium 110 mg"
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sữa chua ít đường Vinamilk Green Farm",
+          "previousDescriptionVi": "Sữa chua ít đường Vinamilk Green Farm thuộc danh mục sản phẩm Vinamilk. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "Hộp 100 g",
+          "packaging": "Hộp 100 g, vỉ 4 hộp",
+          "descriptionVi": "Sữa chua ăn ít đường lên men từ nền sữa tươi thanh trùng, dùng trực tiếp khi mở hộp. Bản công bố ghi 45 ngày giữa ngày sản xuất và hạn sử dụng.",
+          "descriptionEn": "Low-sugar spoonable yogurt made with pasteurized fresh milk. Serve straight from the cup. The declaration lists a 45-day shelf life.",
+          "sources": [
+            "https://www.vinamilk.com.vn/cong-bo-san-pham/wp-content/uploads/cbsp/pa-000006-tcbsp-11-ncpt-24-final.pdf"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Sữa tươi nguyên chất thanh trùng 90,7%, đường mía 6,5%, kem sữa, gelatin và men sống",
+                "valueEn": "90.7% pasteurized whole milk, 6.5% cane sugar, cream, gelatin and live cultures"
+              },
+              {
+                "nameVi": "Dinh dưỡng trong 100 g",
+                "nameEn": "Nutrition per 100 g",
+                "valueVi": "83,2 kcal, đạm 3,1 g, chất béo 3,2 g, đường tổng số 10 g",
+                "valueEn": "83.2 kcal, protein 3.1 g, fat 3.2 g, total sugars 10 g"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Giữ lạnh và dùng hết sau khi mở",
+                "valueEn": "Keep refrigerated and consume once opened"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "45 ngày theo hồ sơ công bố",
+                "valueEn": "45 days according to the product declaration"
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sữa chua uống thanh trùng Vinamilk Green Farm ít đường 200 ml",
+          "previousDescriptionVi": "Sữa chua uống thanh trùng Vinamilk Green Farm ít đường 200 ml thuộc danh mục sản phẩm Vinamilk. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "descriptionVi": "Sữa chua uống thanh trùng ít đường lên men từ sữa tươi nguyên kem. Dùng trực tiếp và giữ lạnh theo nhãn sản phẩm.",
+          "descriptionEn": "Low-sugar pasteurized drinking yogurt fermented from whole milk. Ready to drink and kept chilled according to the label.",
+          "sources": [
+            "https://www.vinamilk.com.vn/cong-bo-san-pham/wp-content/uploads/cbsp/pa-000001-tcbsp-10-ncpt-24-final.pdf",
+            "https://www.vinamilk.com.vn/products/sua-chua-uong-thanh-trung-green-farm-it-duong?pack=200ml&size=Th%C3%B9ng+16+h%E1%BB%99p"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Sữa tươi nguyên kem thanh trùng 92%, đường mía 7%, sáu loại men sống",
+                "valueEn": "92% pasteurized whole milk, 7% cane sugar and six live cultures"
+              },
+              {
+                "nameVi": "Dinh dưỡng trong 100 ml",
+                "nameEn": "Nutrition per 100 ml",
+                "valueVi": "82,4 kcal, đạm 2,7 g, chất béo 3,2 g, đường tổng số 10,7 g",
+                "valueEn": "82.4 kcal, protein 2.7 g, fat 3.2 g, total sugars 10.7 g"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Giữ lạnh và dùng hết sau khi mở",
+                "valueEn": "Keep refrigerated and consume once opened"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "45 ngày theo hồ sơ công bố",
+                "valueEn": "45 days according to the product declaration"
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CÔNG TY CỔ PHẦN CHUỖI THỰC PHẨM TH",
+      "taxId": "2901899178",
+      "previousDescriptionVi": "Công ty Cổ phần Chuỗi Thực phẩm TH giới thiệu và kinh doanh các sản phẩm mang thương hiệu TH true MILK.",
+      "descriptionVi": "Công ty Cổ phần Chuỗi Thực phẩm TH có trụ sở tại Nghệ An và vận hành kênh thông tin chính thức TH true MILK. Danh mục gồm sữa tiệt trùng hộp 1 L và các phiên bản hộp 180 ml, từ có đường, ít đường đến hương dâu tự nhiên và sô cô la.",
+      "descriptionEn": "TH Food Chain Joint Stock Company is based in Nghe An and operates the official TH true MILK information channel. The range includes 1 L UHT whole milk and 180 ml sweetened, low-sugar, strawberry and chocolate options.",
+      "storefront": {
+        "tagline": "Danh mục sữa tươi tiệt trùng TH true MILK",
+        "businessRole": "trader",
+        "phone": "1800 54 54 40",
+        "contactTitle": "Chăm sóc khách hàng TH",
+        "facilities": "Trang TH true MILK mô tả chuỗi sữa từ trang trại TH đến nhà máy chế biến. Hồ sơ này mang tên pháp nhân Công ty Cổ phần Chuỗi Thực phẩm TH.",
+        "packaging": "Sữa nguyên chất có hộp giấy 1 L. Bốn dòng 180 ml trong danh mục được hãng giới thiệu theo lốc 4 hộp."
+      },
+      "sources": [
+        "https://thmilk.vn/thong-bao-thong-tin-dia-chi-theo-dia-ban-hanh-chinh-moi-cong-ty-co-phan-chuoi-thuc-pham-th/",
+        "https://thmilk.vn/chinh-sach-bao-mat/",
+        "https://thmilk.vn/chinh-sach-quy-dinh-chung/",
+        "https://www.thmilk.vn/san-pham/"
+      ],
+      "products": [
+        {
+          "name": "Sữa tươi tiệt trùng nguyên chất TH true MILK 1 L",
+          "previousDescriptionVi": "Sữa tươi tiệt trùng nguyên chất TH true MILK 1 L thuộc danh mục sản phẩm TH true MILK. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "Hộp 1 L",
+          "packaging": "Hộp giấy 1 L",
+          "descriptionVi": "Sữa tươi nguyên chất xử lý tiệt trùng, đóng hộp giấy 1 L. Sau khi mở, hãng hướng dẫn giữ ở 4–10 °C và dùng trong 3 ngày.",
+          "descriptionEn": "UHT whole milk in a 1 L paper carton. Refrigerate at 4–10 °C after opening and use within three days.",
+          "sources": [
+            "https://www.thmilk.vn/products/sua-tuoi-tiet-trung-nguyen-chat-1-lit/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Sữa tươi nguyên chất từ trang trại TH",
+                "valueEn": "Whole milk from TH farms"
+              },
+              {
+                "nameVi": "Dinh dưỡng trong 100 ml",
+                "nameEn": "Nutrition per 100 ml",
+                "valueVi": "63,2 kcal, đạm 3,1 g, chất béo 3,6 g, canxi 104 mg",
+                "valueEn": "63.2 kcal, protein 3.1 g, fat 3.6 g, calcium 104 mg"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "240 ngày theo trang sản phẩm",
+                "valueEn": "240 days according to the product page"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng khi chưa mở. Sau khi mở, giữ 4–10 °C và dùng trong 3 ngày.",
+                "valueEn": "Store unopened in a cool, dry place. Refrigerate at 4–10 °C after opening and use within 3 days."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sữa tươi tiệt trùng có đường TH true MILK 180 ml",
+          "previousDescriptionVi": "Sữa tươi tiệt trùng có đường TH true MILK 180 ml thuộc danh mục sản phẩm TH true MILK. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "Hộp 180 ml",
+          "packaging": "Hộp 180 ml, lốc 4 hộp",
+          "descriptionVi": "Sữa tươi tiệt trùng có đường, dạng hộp uống liền. Hãng công bố 8,1 g đường tổng số trên 100 ml.",
+          "descriptionEn": "Sweetened ready-to-drink UHT milk. The manufacturer lists 8.1 g of total sugar per 100 ml.",
+          "sources": [
+            "https://thmilk.vn/products/sua-tuoi-tiet-trung-co-duong-180ml/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Dinh dưỡng trong 100 ml",
+                "nameEn": "Nutrition per 100 ml",
+                "valueVi": "75,9 kcal, đạm 2,9 g, béo 3,5 g, đường tổng số 8,1 g, canxi 100 mg",
+                "valueEn": "75.9 kcal, protein 2.9 g, fat 3.5 g, total sugars 8.1 g, calcium 100 mg"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "240 ngày theo trang sản phẩm",
+                "valueEn": "240 days according to the product page"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng, dùng ngay sau khi mở hộp.",
+                "valueEn": "Store in a cool, dry place and consume immediately after opening."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sữa tươi tiệt trùng ít đường TH true MILK 180 ml",
+          "previousDescriptionVi": "Sữa tươi tiệt trùng ít đường TH true MILK 180 ml thuộc danh mục sản phẩm TH true MILK. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "Hộp 180 ml",
+          "packaging": "Hộp 180 ml, lốc 4 hộp",
+          "descriptionVi": "Sữa tươi tiệt trùng ít đường, dạng hộp uống liền. Hãng công bố 7,3 g đường tổng số trên 100 ml.",
+          "descriptionEn": "Low-sugar ready-to-drink UHT milk. The manufacturer lists 7.3 g of total sugar per 100 ml.",
+          "sources": [
+            "https://www.thmilk.vn/products/sua-tuoi-tiet-trung-it-duong-180ml/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Dinh dưỡng trong 100 ml",
+                "nameEn": "Nutrition per 100 ml",
+                "valueVi": "72,7 kcal, đạm 2,9 g, béo 3,5 g, đường tổng số 7,3 g, canxi 100 mg",
+                "valueEn": "72.7 kcal, protein 2.9 g, fat 3.5 g, total sugars 7.3 g, calcium 100 mg"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "240 ngày theo trang sản phẩm",
+                "valueEn": "240 days according to the product page"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng, dùng ngay sau khi mở hộp.",
+                "valueEn": "Store in a cool, dry place and consume immediately after opening."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sữa tươi tiệt trùng hương dâu tự nhiên TH true MILK 180 ml",
+          "previousDescriptionVi": "Sữa tươi tiệt trùng hương dâu tự nhiên TH true MILK 180 ml thuộc danh mục sản phẩm TH true MILK. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "Hộp 180 ml",
+          "packaging": "Hộp 180 ml, lốc 4 hộp",
+          "descriptionVi": "Sữa tươi tiệt trùng hương dâu tự nhiên, đóng hộp 180 ml. Hãng công bố 81,8 kcal và 9,8 g đường tổng số trên 100 ml.",
+          "descriptionEn": "Natural strawberry-flavored UHT milk in a 180 ml carton. The manufacturer lists 81.8 kcal and 9.8 g of total sugar per 100 ml.",
+          "sources": [
+            "https://www.thmilk.vn/products/sua-tuoi-tiet-trung-huong-dau-180ml/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Dinh dưỡng trong 100 ml",
+                "nameEn": "Nutrition per 100 ml",
+                "valueVi": "81,8 kcal, đạm 2,8 g, béo 3,4 g, đường tổng số 9,8 g, canxi 100 mg",
+                "valueEn": "81.8 kcal, protein 2.8 g, fat 3.4 g, total sugars 9.8 g, calcium 100 mg"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "240 ngày theo trang sản phẩm",
+                "valueEn": "240 days according to the product page"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng, dùng ngay sau khi mở hộp.",
+                "valueEn": "Store in a cool, dry place and consume immediately after opening."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sữa tươi tiệt trùng sô cô la nguyên chất TH true MILK 180 ml",
+          "previousDescriptionVi": "Sữa tươi tiệt trùng sô cô la nguyên chất TH true MILK 180 ml thuộc danh mục sản phẩm TH true MILK. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "Hộp 180 ml",
+          "packaging": "Hộp 180 ml, lốc 4 hộp",
+          "descriptionVi": "Sữa tươi tiệt trùng vị sô cô la nguyên chất, đóng hộp 180 ml. Hãng công bố 9,4 g đường tổng số trên 100 ml.",
+          "descriptionEn": "Chocolate UHT milk in a 180 ml carton. The manufacturer lists 9.4 g of total sugar per 100 ml.",
+          "sources": [
+            "https://www.thmilk.vn/products/sua-tuoi-tiet-trung-so-co-la-nguyen-chat-180ml/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Dinh dưỡng trong 100 ml",
+                "nameEn": "Nutrition per 100 ml",
+                "valueVi": "Đường tổng số 9,4 g",
+                "valueEn": "Total sugars 9.4 g"
+              },
+              {
+                "nameVi": "Năng lượng, đạm, béo và canxi trong 100 ml",
+                "nameEn": "Energy, protein, fat and calcium per 100 ml",
+                "valueVi": "83,6 kcal, đạm 3 g, chất béo 3,6 g, canxi 100 mg",
+                "valueEn": "83.6 kcal, protein 3 g, fat 3.6 g, calcium 100 mg"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "240 ngày theo trang sản phẩm",
+                "valueEn": "240 days according to the product page"
+              },
+              {
+                "nameVi": "Chế biến",
+                "nameEn": "Processing",
+                "valueVi": "Sữa tươi tiệt trùng, vị sô cô la",
+                "valueEn": "Chocolate-flavored UHT milk"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng, dùng ngay sau khi mở hộp.",
+                "valueEn": "Store in a cool, dry place and consume immediately after opening."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Sữa",
+                "valueEn": "Milk"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CÔNG TY CỔ PHẦN ACECOOK VIỆT NAM",
+      "taxId": "0300808687",
+      "previousDescriptionVi": "Acecook Việt Nam sản xuất thực phẩm ăn liền, gồm mì, phở và miến.",
+      "descriptionVi": "Acecook Việt Nam bắt đầu từ liên doanh Vifon Acecook năm 1993 và bán sản phẩm đầu tiên năm 1995. Công ty sản xuất thực phẩm ăn liền từ sợi mì, sợi gạo và miến. Danh mục này gồm các phiên bản Hảo Hảo, Modern, Phở Đệ Nhất và Miến Phú Hương.",
+      "descriptionEn": "Acecook Vietnam began as the Vifon Acecook joint venture in 1993 and sold its first products in 1995. It produces wheat noodles, rice noodles and glass noodles. This catalogue brings together Hao Hao, Modern, De Nhat Pho and Phu Huong products.",
+      "storefront": {
+        "tagline": "Mì, phở và miến ăn liền",
+        "foundedYear": 1993,
+        "businessRole": "producer-trader",
+        "phone": "028 3815 0969",
+        "contactTitle": "Chăm sóc khách hàng và đầu mối đăng ký đại lý",
+        "facilities": "Acecook công bố các cơ sở sản xuất tại nhiều khu vực, trong đó có Hưng Yên, Bắc Ninh, Đà Nẵng, TP. Hồ Chí Minh và Vĩnh Long.",
+        "packaging": "Có mì, phở và miến dạng gói, cùng mì Modern dạng ly. Thùng 30 gói cho Hảo Hảo Premium 86 g và thùng 24 gói cho Miến Phú Hương 58 g theo hồ sơ công bố."
+      },
+      "sources": [
+        "https://acecookvietnam.vn/acecook-vietnam/",
+        "https://helpcenter.acecookvietnam.vn/acecook-viet-nam-co-bao-nhieu-chi-nhanh-2/",
+        "https://helpcenter.acecookvietnam.vn/toi-co-nhu-cau-muon-lam-dai-ly-cua-acecook/"
+      ],
+      "products": [
+        {
+          "name": "Mì Hảo Hảo tôm chua cay",
+          "previousDescriptionVi": "Mì Hảo Hảo tôm chua cay thuộc danh mục sản phẩm Acecook Việt Nam. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Gói 75 g",
+          "descriptionVi": "Mì ăn liền Hảo Hảo vị tôm chua cay, dạng gói 75 g. Đây là quy cách gói tiêu chuẩn được Acecook dùng để đối chiếu với dòng BIG 100 g.",
+          "descriptionEn": "Hao Hao hot-and-sour shrimp instant noodles in a standard 75 g packet. Acecook distinguishes this format from the 100 g BIG version.",
+          "sources": [
+            "https://acecookvietnam.vn/wp/wp-content/uploads/2025/06/12.2018_MI-AN-LIEN-HAO-HAO-HUONG-VI-MI-TOM-CHUA-CAY.pdf",
+            "https://acecookvietnam.vn/announcement/mi-an-lien-siu-kay-huong-vi-hai-san/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product type",
+                "valueVi": "Mì ăn liền dạng gói",
+                "valueEn": "Packet instant noodles"
+              },
+              {
+                "nameVi": "Cách dùng",
+                "nameEn": "Preparation",
+                "valueVi": "Cho vắt mì và gia vị vào tô, thêm nước sôi theo hướng dẫn trên bao bì.",
+                "valueEn": "Place noodles and seasoning in a bowl and add boiling water as directed on the label."
+              },
+              {
+                "nameVi": "Hương vị",
+                "nameEn": "Flavor",
+                "valueVi": "Tôm chua cay",
+                "valueEn": "Hot-and-sour shrimp"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Hảo Hảo Premium hương vị mì tôm chua cay",
+          "previousDescriptionVi": "Hảo Hảo Premium hương vị mì tôm chua cay thuộc danh mục sản phẩm Acecook Việt Nam. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Gói 86 g, thùng 30 gói",
+          "descriptionVi": "Mì gói Hảo Hảo Premium vị tôm chua cay. Vắt mì đi cùng gói gia vị có tôm, nước mắm và rau củ sấy theo hồ sơ công bố 53.ACV.2025.",
+          "descriptionEn": "Hao Hao Premium hot-and-sour shrimp noodles. Declaration 53.ACV.2025 lists seasoning with shrimp, fish sauce and dried vegetables.",
+          "sources": [
+            "https://acecookvietnam.vn/wp/wp-content/uploads/2025/11/TCB-HAO-HAO-PREMIUM-HV-MI-TOM-CHUA-CAY-53.ACV_.2025-30.9.2025.pdf",
+            "https://gocamthuc.acecookvietnam.vn/san-pham/hao-hao-premium/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Vắt mì có bột mì và tinh bột khoai mì. Gia vị có tôm, nước mắm, cà rốt và bắp sấy.",
+                "valueEn": "Wheat flour and tapioca starch in the noodles. Seasoning includes shrimp, fish sauce, dried carrots and corn."
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "5 tháng kể từ ngày sản xuất theo hồ sơ 53.ACV.2025",
+                "valueEn": "5 months from manufacture under declaration 53.ACV.2025"
+              },
+              {
+                "nameVi": "Cách dùng",
+                "nameEn": "Preparation",
+                "valueVi": "Ngâm khoảng 3 phút theo hướng dẫn của dòng sản phẩm.",
+                "valueEn": "Steep for about 3 minutes, following the product directions."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Lúa mì, tôm và thành phần từ cá",
+                "valueEn": "Wheat, shrimp and fish-derived ingredients"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Mì ly Modern lẩu Thái tôm",
+          "previousDescriptionVi": "Mì ly Modern lẩu Thái tôm thuộc danh mục sản phẩm Acecook Việt Nam. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Ly 65 g, thùng 24 ly",
+          "descriptionVi": "Mì Modern dạng ly vị lẩu Thái tôm. Có thể pha ngay trong ly bằng nước sôi theo vạch và thời gian ghi trên nhãn.",
+          "descriptionEn": "Modern Thai shrimp hotpot instant noodles in a cup. Prepare in the cup using boiling water as directed on the label.",
+          "sources": [
+            "https://acecookvietnam.vn/wp/wp-content/uploads/2025/06/Mi-ly-an-lien-Modern-huong-vi-Lau-Thai-Tom-khuyen-mai.pdf",
+            "https://acecookvietnam.vn/promotion/chuong-trinh-khuyen-mai-dac-biet-thang-11-2026/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Gia vị công bố có tôm, dịch chiết cá và hành lá sấy.",
+                "valueEn": "The declared seasoning includes shrimp, fish extract and dried spring onion."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Tôm và thành phần từ cá",
+                "valueEn": "Shrimp and fish-derived ingredients"
+              },
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product type",
+                "valueVi": "Mì ăn liền dạng ly",
+                "valueEn": "Instant cup noodles"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Phở Đệ Nhất hương vị phở bò",
+          "previousDescriptionVi": "Phở Đệ Nhất hương vị phở bò thuộc danh mục sản phẩm Acecook Việt Nam. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Gói 65 g",
+          "descriptionVi": "Phở ăn liền Đệ Nhất hương vị phở bò, gồm bánh phở và gia vị để pha nước dùng. Quy cách gói 65 g có trên nhãn công bố.",
+          "descriptionEn": "De Nhat beef-flavored instant pho comes with rice noodles and broth seasonings. The published label shows a 65 g packet.",
+          "sources": [
+            "https://acecookvietnam.vn/wp/wp-content/uploads/2025/06/Pho-De-Nhat-huong-vi-Pho-Bo.pdf"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product type",
+                "valueVi": "Phở nước ăn liền dạng gói",
+                "valueEn": "Instant rice noodle soup in packets"
+              },
+              {
+                "nameVi": "Hương vị",
+                "nameEn": "Flavor",
+                "valueVi": "Phở bò",
+                "valueEn": "Beef pho"
+              },
+              {
+                "nameVi": "Cách dùng",
+                "nameEn": "Preparation",
+                "valueVi": "Cho bánh phở và gia vị vào tô, chế nước sôi theo lượng ghi trên gói.",
+                "valueEn": "Place the rice noodles and seasonings in a bowl and add the amount of boiling water specified on the packet."
+              }
+            ]
+          }
+        },
+        {
+          "name": "Miến Phú Hương hương vị sườn heo",
+          "previousDescriptionVi": "Miến Phú Hương hương vị sườn heo thuộc danh mục sản phẩm Acecook Việt Nam. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Gói 58 g, thùng 24 gói",
+          "descriptionVi": "Miến ăn liền Phú Hương vị sườn heo. Sợi miến có bổ sung tinh bột đậu xanh và dùng kèm gói gia vị.",
+          "descriptionEn": "Phu Huong pork-rib-flavored instant glass noodles. The noodles include mung bean starch and come with seasoning.",
+          "sources": [
+            "https://acecookvietnam.vn/wp/wp-content/uploads/2025/06/MIEN-AN-LIEN-PHU-HUONG-HUONG-VI-SUON-HEO.pdf"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Vắt miến có tinh bột đậu xanh. Gia vị có chả heo sấy, nấm mèo, trứng và đậu nành.",
+                "valueEn": "The noodles contain mung bean starch. Seasonings include dried pork cake, wood ear mushroom, egg and soy."
+              },
+              {
+                "nameVi": "Dinh dưỡng mỗi gói",
+                "nameEn": "Nutrition per packet",
+                "valueVi": "214 kcal, đạm 2,4 g, chất béo 4,7 g, carbohydrate 40,4 g",
+                "valueEn": "214 kcal, protein 2.4 g, fat 4.7 g, carbohydrate 40.4 g"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "8 tháng từ ngày sản xuất",
+                "valueEn": "8 months from manufacture"
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Trứng và đậu nành trong danh sách nguyên liệu",
+                "valueEn": "Egg and soy in the ingredients list"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CÔNG TY CỔ PHẦN THỰC PHẨM CHOLIMEX",
+      "taxId": "0304475742",
+      "previousDescriptionVi": "Cholimex Food chế biến và phân phối nước chấm, gia vị và thực phẩm đông lạnh.",
+      "descriptionVi": "Cholimex Food có tiền thân thành lập năm 1983. Doanh nghiệp chế biến nước mắm, tương ớt, tương đen, sa tế và thực phẩm đông lạnh. Nhà máy thứ hai tại Bến Lức đi vào hoạt động năm 2025, với khu sản xuất gia vị, xưởng thực phẩm đông lạnh và kho lạnh.",
+      "descriptionEn": "Cholimex Food traces its origins to 1983. It makes fish sauce, chili sauce, hoisin-style sauce, satay chili and frozen food. Its second plant in Ben Luc opened in 2025 with condiment and frozen-food production areas and cold storage.",
+      "storefront": {
+        "tagline": "Nước chấm, gia vị và thực phẩm đông lạnh",
+        "foundedYear": 1983,
+        "businessRole": "producer-trader",
+        "phone": "028 3765 3389",
+        "contactTitle": "Văn phòng công ty",
+        "facilities": "Hệ thống có cơ sở tại KCN Vĩnh Lộc và nhà máy thứ hai tại Bến Lức. Tại Bến Lức, doanh nghiệp công bố công suất thiết kế xưởng gia vị – nước chấm 300.000 tấn/năm và xưởng thực phẩm đông lạnh 10.000 tấn/năm.",
+        "packaging": "Nước chấm và gia vị đóng chai hoặc hũ. Chả giò đông lạnh đóng gói 500 g với 30 cuốn/gói."
+      },
+      "sources": [
+        "https://cholimexfood.com.vn/gioi-thieu-chung/",
+        "https://cholimexfood.com.vn/gioi-thieu-chung/lich-su-hinh-thanh/",
+        "https://cholimexfood.com.vn/le-khanh-thanh-nha-may-che-bien-thuc-pham-cholimex-ben-luc/",
+        "https://cholimexfood.com.vn/san-pham/"
+      ],
+      "products": [
+        {
+          "name": "Nước mắm Cholimex 35 độ đạm 150 ml",
+          "previousDescriptionVi": "Nước mắm Cholimex 35 độ đạm 150 ml thuộc danh mục sản phẩm Cholimex Food. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "descriptionVi": "Nước mắm 35 độ đạm từ cốt cá cơm, đóng chai thủy tinh 150 ml. Dùng chấm trực tiếp hoặc nêm nếm.",
+          "descriptionEn": "35°N anchovy fish sauce in a 150 ml glass bottle, suitable for dipping or seasoning.",
+          "sources": [
+            "https://cholimexfood.com.vn/nuoc-mam-cholimex-35-do-dam-chai-thuy-tinh-150ml/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "99% cốt cá cơm theo danh mục hãng",
+                "valueEn": "99% anchovy extract according to the manufacturer"
+              },
+              {
+                "nameVi": "Độ đạm",
+                "nameEn": "Nitrogen grade",
+                "valueVi": "35°N",
+                "valueEn": "35°N"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "18 tháng từ ngày sản xuất",
+                "valueEn": "18 months from manufacture"
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Cá cơm",
+                "valueEn": "Anchovies"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tương ớt Cholimex 270 g",
+          "previousDescriptionVi": "Tương ớt Cholimex 270 g thuộc danh mục sản phẩm Cholimex Food. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "descriptionVi": "Tương ớt làm từ ớt và tỏi, dùng chấm món chiên, hải sản hoặc thêm vào món mì và phở.",
+          "descriptionEn": "Chili and garlic sauce for fried foods and seafood, or for adding to noodles and pho.",
+          "sources": [
+            "https://cholimexfood.com.vn/tuong-ot-270g/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Ớt tươi và tỏi tươi là nguyên liệu đặc trưng",
+                "valueEn": "Fresh chili and garlic are characteristic ingredients"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng. Sau khi mở nắp, giữ lạnh và dùng trong 2 tháng.",
+                "valueEn": "Store in a cool, dry place. Refrigerate after opening and use within 2 months."
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "12 tháng từ ngày sản xuất",
+                "valueEn": "12 months from manufacture"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tương đen Phở Cholimex 520 g",
+          "previousDescriptionVi": "Tương đen Phở Cholimex 520 g thuộc danh mục sản phẩm Cholimex Food. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "Chai 520 g",
+          "packaging": "Chai 520 g, thùng 12 chai",
+          "descriptionVi": "Tương đen chuyên dùng với phở, làm từ đậu nành lên men. Có thể dùng như xốt chấm thịt hoặc hải sản.",
+          "descriptionEn": "Fermented soybean sauce formulated for pho. It can also be served with meat or seafood.",
+          "sources": [
+            "https://cholimexfood.com.vn/tuong-den-pho-520g/",
+            "https://cholimexfood.com.vn/wp-content/uploads/2024/20240516_CBTT/TUONG%20DEN%20PHO%202024%20TCB%20SCAN.pdf"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Tương hột từ đậu nành và bột mì, cùng đường, muối, dấm",
+                "valueEn": "Fermented soybean paste with wheat flour, sugar, salt and vinegar"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng. Sau khi mở nắp, giữ lạnh và dùng trong 2 tháng.",
+                "valueEn": "Store in a cool, dry place. Refrigerate after opening and use within 2 months."
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "12 tháng từ ngày sản xuất",
+                "valueEn": "12 months from manufacture"
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Đậu nành và lúa mì",
+                "valueEn": "Soybeans and wheat"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Ớt sa tế Cholimex 150 g",
+          "previousDescriptionVi": "Ớt sa tế Cholimex 150 g thuộc danh mục sản phẩm Cholimex Food. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "descriptionVi": "Sa tế ớt có tỏi và sả, dùng thêm độ cay và mùi thơm cho bún, phở hoặc món lẩu.",
+          "descriptionEn": "Chili satay with garlic and lemongrass for adding heat and aroma to noodle soups or hotpot.",
+          "sources": [
+            "https://cholimexfood.com.vn/ot-sa-te-150g/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Ớt, tỏi, sả sấy và dầu ăn",
+                "valueEn": "Chili, garlic, dried lemongrass and cooking oil"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng. Sau khi mở nắp, giữ lạnh và dùng trong 2 tháng.",
+                "valueEn": "Store in a cool, dry place. Refrigerate after opening and use within 2 months."
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "12 tháng từ ngày sản xuất",
+                "valueEn": "12 months from manufacture"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chả giò tôm thịt Cholimex 500 g",
+          "previousDescriptionVi": "Chả giò tôm thịt Cholimex 500 g thuộc danh mục sản phẩm Cholimex Food. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "Gói 500 g",
+          "packaging": "Gói 500 g, 30 cuốn",
+          "descriptionVi": "Chả giò đông lạnh có nhân thịt heo và tôm. Hãng hướng dẫn chiên trực tiếp từ trạng thái đông lạnh ở khoảng 170 °C.",
+          "descriptionEn": "Frozen spring rolls with pork and shrimp filling. The manufacturer recommends frying from frozen at about 170 °C.",
+          "sources": [
+            "https://cholimexfood.com.vn/cha-gio-tom-thit/"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Bánh tráng, thịt heo 21%, tôm 11%, củ sắn, khoai môn và cà rốt",
+                "valueEn": "Rice paper, 21% pork, 11% shrimp, jicama, taro and carrots"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Giữ đông ở −18 °C",
+                "valueEn": "Keep frozen at −18 °C"
+              },
+              {
+                "nameVi": "Hạn sử dụng",
+                "nameEn": "Shelf life",
+                "valueVi": "18 tháng từ ngày sản xuất khi giữ ở −18 °C",
+                "valueEn": "18 months from manufacture when stored at −18 °C"
+              },
+              {
+                "nameVi": "Cách dùng",
+                "nameEn": "Preparation",
+                "valueVi": "Cho cuốn đông lạnh vào dầu khoảng 170 °C, chiên đến khi chín vàng và để ráo.",
+                "valueEn": "Fry the frozen rolls in oil at about 170 °C until golden and cooked through, then drain."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Tôm",
+                "valueEn": "Shrimp"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CÔNG TY CỔ PHẦN TẬP ĐOÀN TRUNG NGUYÊN",
+      "taxId": "0304324655",
+      "previousDescriptionVi": "Trung Nguyên Legend kinh doanh cà phê rang xay và cà phê hòa tan, trong đó có các dòng sản phẩm G7.",
+      "descriptionVi": "Trung Nguyên khởi đầu tại Buôn Ma Thuột năm 1996 và giới thiệu cà phê hòa tan G7 năm 2003. Danh mục gồm công thức 3in1, 2in1, cà phê đen, Gu Mạnh X2 và Cappuccino Mocha từ các hồ sơ công bố của Trung Nguyên Legend.",
+      "descriptionEn": "Trung Nguyen started in Buon Ma Thuot in 1996 and introduced G7 instant coffee in 2003. This catalogue covers 3-in-1, 2-in-1, black coffee, Strong X2 and Cappuccino Mocha formulations from Trung Nguyen Legend product declarations.",
+      "storefront": {
+        "tagline": "Cà phê hòa tan G7 và Trung Nguyên Legend",
+        "foundedYear": 1996,
+        "businessRole": "producer-trader",
+        "phone": "1900 6011",
+        "contactTitle": "Chăm sóc khách hàng",
+        "facilities": "Nhãn G7 trong hồ sơ công bố ghi mã nhận diện nhà máy cạnh hạn sử dụng. Một số nhãn liệt kê các cơ sở Bình Dương, Bắc Giang và Mỹ Phước.",
+        "packaging": "Các dòng trong danh mục có gói pha riêng từ 2 g đến 25 g. Cappuccino Mocha có quy cách hộp 216 g gồm 12 gói 18 g."
+      },
+      "sources": [
+        "https://trungnguyenlegend.com/lien-he/",
+        "https://trungnguyenlegend.com/milestones/?lang=en",
+        "https://trungnguyenlegend.com/g7/",
+        "https://trungnguyenlegend.com/cong-bo-san-pham/"
+      ],
+      "products": [
+        {
+          "name": "Cà phê hòa tan G7 3in1",
+          "previousDescriptionVi": "Cà phê hòa tan G7 3in1 thuộc danh mục sản phẩm Trung Nguyên Legend. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Gói 16 g",
+          "descriptionVi": "Cà phê hòa tan pha sẵn theo công thức 3in1 gồm cà phê, đường và bột kem. Bản nhãn công bố có gói 16 g.",
+          "descriptionEn": "A 3-in-1 instant coffee blend with sugar and creamer. The declared label shows a 16 g sachet.",
+          "sources": [
+            "https://trungnguyenlegend.com/files/HO-SO-TU-CONG-BO-SAN-PHAM/2022.02_G73in1_CPHT.pdf"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Đường, bột kem, cà phê hòa tan và một lượng cà phê rang xay",
+                "valueEn": "Sugar, creamer, instant coffee and some ground roasted coffee"
+              },
+              {
+                "nameVi": "Cách dùng",
+                "nameEn": "Preparation",
+                "valueVi": "Pha nóng hoặc pha đá theo tỉ lệ trên bao bì. Nhãn hướng dẫn pha hai gói với 75 ml nước nóng khi dùng với đá.",
+                "valueEn": "Prepare hot or iced as directed. The label specifies two sachets in 75 ml of hot water for iced coffee."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Bột kem có đạm sữa, công thức có đậu nành",
+                "valueEn": "Creamer contains milk protein and the blend includes soy"
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng",
+                "valueEn": "Store in a cool, dry place"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cà phê hòa tan G7 2in1",
+          "previousDescriptionVi": "Cà phê hòa tan G7 2in1 thuộc danh mục sản phẩm Trung Nguyên Legend. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Gói 16 g",
+          "descriptionVi": "Cà phê hòa tan G7 2in1 kiểu cà phê đen có đường. Dạng gói pha riêng 16 g, có hướng dẫn pha đá trên nhãn.",
+          "descriptionEn": "G7 2-in-1 sweetened black instant coffee in a 16 g sachet with iced preparation directions on the label.",
+          "sources": [
+            "https://trungnguyenlegend.com/files/HO-SO-TU-CONG-BO-SAN-PHAM/CPHT-G72in1.pdf"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Dạng sản phẩm",
+                "nameEn": "Product type",
+                "valueVi": "Cà phê đen hòa tan có đường dạng 2in1",
+                "valueEn": "2-in-1 sweetened black instant coffee"
+              },
+              {
+                "nameVi": "Cách dùng",
+                "nameEn": "Preparation",
+                "valueVi": "Pha đá bằng một gói với 40 ml nước nóng, khuấy rồi thêm khoảng 100 g đá.",
+                "valueEn": "For iced coffee, dissolve one sachet in 40 ml of hot water, stir and add about 100 g of ice."
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng",
+                "valueEn": "Store in a cool, dry place"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cà phê đen hòa tan G7",
+          "previousDescriptionVi": "Cà phê đen hòa tan G7 thuộc danh mục sản phẩm Trung Nguyên Legend. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Gói 2 g",
+          "descriptionVi": "Cà phê đen hòa tan G7 phối trộn 95% cà phê hòa tan và 5% cà phê rang xay nhuyễn. Có thể thêm đường hoặc sữa sau khi pha tùy khẩu vị.",
+          "descriptionEn": "G7 black coffee combines 95% instant coffee and 5% finely ground roasted coffee. Add sugar or milk to taste after mixing.",
+          "sources": [
+            "https://trungnguyenlegend.com/files/HO-SO-TU-CONG-BO-SAN-PHAM/CPHT-G7HoaTanDen.pdf"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Cà phê hòa tan 95%, cà phê rang xay nhuyễn 5%",
+                "valueEn": "95% instant coffee and 5% finely ground roasted coffee"
+              },
+              {
+                "nameVi": "Cách dùng",
+                "nameEn": "Preparation",
+                "valueVi": "Hòa một gói với 60 ml nước nóng và khuấy đều.",
+                "valueEn": "Stir one sachet into 60 ml of hot water."
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng",
+                "valueEn": "Store in a cool, dry place"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cà phê hòa tan G7 Gu Mạnh X2",
+          "previousDescriptionVi": "Cà phê hòa tan G7 Gu Mạnh X2 thuộc danh mục sản phẩm Trung Nguyên Legend. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Gói 25 g",
+          "descriptionVi": "G7 Gu Mạnh X2 là cà phê hòa tan 3in1 vị đậm, có cà phê Robusta hòa tan và một phần cà phê rang xay nhuyễn. Nhãn có hướng dẫn riêng cho pha nóng và pha đá.",
+          "descriptionEn": "G7 Strong X2 is a bold 3-in-1 coffee with instant Robusta and finely ground roasted coffee. The label provides separate hot and iced directions.",
+          "sources": [
+            "https://trungnguyenlegend.com/files/HO-SO-TU-CONG-BO-SAN-PHAM/CPHT-G7GuManhX2.pdf"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Đường, bột kem, hỗn hợp cà phê hòa tan và cà phê rang xay nhuyễn",
+                "valueEn": "Sugar, creamer, an instant coffee blend and finely ground roasted coffee"
+              },
+              {
+                "nameVi": "Cách dùng",
+                "nameEn": "Preparation",
+                "valueVi": "Pha nóng với 90 ml nước. Khi pha đá, hòa với 50 ml nước nóng rồi thêm đá.",
+                "valueEn": "Use 90 ml of hot water for hot coffee. For iced coffee, dissolve in 50 ml of hot water and add ice."
+              },
+              {
+                "nameVi": "Thành phần dễ gây dị ứng",
+                "nameEn": "Allergen information",
+                "valueVi": "Đạm sữa và đậu nành",
+                "valueEn": "Milk protein and soy"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Cà phê hòa tan Trung Nguyên Legend Cappuccino Mocha",
+          "previousDescriptionVi": "Cà phê hòa tan Trung Nguyên Legend Cappuccino Mocha thuộc danh mục sản phẩm Trung Nguyên Legend. Quy cách và điều kiện cung ứng cần được xác nhận khi yêu cầu báo giá.",
+          "previousPackaging": "",
+          "packaging": "Gói 18 g, hộp 12 gói (216 g)",
+          "descriptionVi": "Cà phê hòa tan Cappuccino Mocha kết hợp cà phê, bột kem và cacao. Mỗi gói có định lượng 18 g, dùng để pha một ly.",
+          "descriptionEn": "Cappuccino Mocha instant coffee blends coffee, creamer and cocoa. Each 18 g sachet makes one drink.",
+          "sources": [
+            "https://trungnguyenlegend.com/files/HO-SO-TU-CONG-BO-SAN-PHAM/2024.19_TNLCAPPUCCINOMOCHA_CPHTRX.pdf"
+          ],
+          "content": {
+            "specifications": [
+              {
+                "nameVi": "Thành phần chính",
+                "nameEn": "Main ingredients",
+                "valueVi": "Cà phê hòa tan, bột kem, đường, bột cacao và hương liệu theo nhãn",
+                "valueEn": "Instant coffee, creamer, sugar, cocoa powder and flavoring as listed on the label"
+              },
+              {
+                "nameVi": "Cách dùng",
+                "nameEn": "Preparation",
+                "valueVi": "Hòa một gói với 150 ml nước nóng, khuấy đều.",
+                "valueEn": "Stir one sachet into 150 ml of hot water."
+              },
+              {
+                "nameVi": "Bảo quản",
+                "nameEn": "Storage",
+                "valueVi": "Để nơi khô thoáng, tránh nắng trực tiếp.",
+                "valueEn": "Store in a cool, dry place away from direct sunlight."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

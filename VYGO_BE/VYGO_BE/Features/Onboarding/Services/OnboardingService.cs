@@ -245,6 +245,7 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
         Require((Text(p, "quantity") == "" && Text(p, "unit") == "") || new[] { "tons", "kg", "containers" }.Contains(Text(p, "unit")));
         Require(new[] { "", "once", "monthly", "quarterly", "yearly", "as-needed" }.Contains(Text(p, "frequency")));
         Require(new[] { "0", "1", "2", "3" }.Contains(Text(p, "verificationLevel")));
+        Require(Obj(p, "requireVerifiedL3Scope").ValueKind is JsonValueKind.Undefined or JsonValueKind.True or JsonValueKind.False);
         foreach (var field in new[] { "taxId", "registrationNumber", "businessAddress", "recipientName", "recipientPhone", "deliveryAddress", "postalCode", "paymentTerms", "packaging", "sampleRequirements" })
         {
             var value = Obj(p, field);
@@ -373,7 +374,7 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
                 Decision(item.Grant, admin, "Revoke", request.Reason.Trim(), "Underlying L1/L2 approval revoked.", previous, 0);
             }
         }
-        var others = await db.VerificationCases.Where(x => x.OwnerId == c.OwnerId && x.Id != c.Id && x.Status == "Approved" && (x.ValidUntil == null || x.ValidUntil >= Now)).ToListAsync(ct);
+        var others = await db.VerificationCases.Where(x => x.OwnerId == c.OwnerId && x.Id != c.Id && x.Status == "Approved" && (x.ValidUntil == null || x.ValidUntil > Now)).ToListAsync(ct);
         others.RemoveAll(x => x.Status != "Approved");
         if (c.Status == "Approved") others.Add(c);
         // Revoking basic identity invalidates dependent approvals, with an audit entry for each.
@@ -413,7 +414,7 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
         var invalidL3 = await (from a in db.Set<L3Application>()
             join grant in db.VerificationCases on a.GrantCaseId equals grant.Id
             join profile in db.SellerProfiles on a.SellerProfileId equals profile.Id
-            where grant.Status == "Approved" && (grant.ValidUntil < Now || profile.Status == SellerProfileStatus.Suspended
+            where grant.Status == "Approved" && (grant.ValidUntil <= Now || profile.Status == SellerProfileStatus.Suspended
                 || !db.VerificationCases.Any(b => b.Id == a.BasicCaseId && b.Status == "Approved" && (b.ValidUntil == null || b.ValidUntil > Now))
                 || !db.VerificationCases.Any(b => b.Id == a.CertificateCaseId && b.Status == "Approved" && (b.ValidUntil == null || b.ValidUntil > Now)))
             select grant).ToListAsync(ct);
@@ -422,10 +423,10 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
         // Filter on application + grant too: identity revocation can already have
         // revoked the grant through the L1/L2 workflow.
         var ended = await (from a in db.Set<L3Application>() join g in db.VerificationCases on a.GrantCaseId equals g.Id
-            where a.State == "Approved" && (g.Status != "Approved" || g.ValidUntil < Now)
+            where a.State == "Approved" && (g.Status != "Approved" || g.ValidUntil <= Now)
             select new { App = a, g.Status }).ToListAsync(ct);
         foreach (var item in ended) { item.App.State = item.Status == "Revoked" ? "Revoked" : "Expired"; item.App.UpdatedAt = Now; }
-        var expired = await db.VerificationCases.Include(x => x.Decisions).Where(x => x.Status == "Approved" && x.ValidUntil < Now).ToListAsync(ct);
+        var expired = await db.VerificationCases.Include(x => x.Decisions).Where(x => x.Status == "Approved" && x.ValidUntil <= Now).ToListAsync(ct);
         expired = expired.Concat(invalidL3).DistinctBy(x => x.Id).ToList();
         if (expired.Count == 0) { if (ended.Count > 0) await Persist(ct); return; }
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -433,7 +434,7 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
         {
             var profile = await db.SellerProfiles.SingleAsync(x => x.OwnerUserId == group.Key, ct);
             var invalidIds = expired.Select(x => x.Id).ToArray();
-            var next = await db.VerificationCases.Where(x => x.OwnerId == group.Key && !invalidIds.Contains(x.Id) && x.Status == "Approved" && (x.ValidUntil == null || x.ValidUntil >= Now)).ToListAsync(ct);
+            var next = await db.VerificationCases.Where(x => x.OwnerId == group.Key && !invalidIds.Contains(x.Id) && x.Status == "Approved" && (x.ValidUntil == null || x.ValidUntil > Now)).ToListAsync(ct);
             var level = next.Select(x => x.RequestedLevel).DefaultIfEmpty(0).Max();
             foreach (var c in group) { c.Status = "Expired"; Decision(c, null, "Expire", c.RequestedLevel == 3 ? "L3 validity or underlying approval ended, or storefront suspended." : "Supporting certification expired.", "", profile.TrustLevel, level); }
             var grantIds = group.Select(x => x.Id).ToArray();

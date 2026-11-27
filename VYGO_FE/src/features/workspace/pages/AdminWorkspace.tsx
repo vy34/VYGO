@@ -44,7 +44,14 @@ export function AdminVerification() {
   const { locale } = useLocale()
   const { user } = useAuth()
   const [level, setLevel] = useState<'base' | 'l3'>('base')
-  return <div className="ss-verification admin-verification"><h1 className="sr-only">{locale === 'vi' ? 'Thẩm định hồ sơ người bán' : 'Seller verification reviews'}</h1><nav className="verification-tabs" data-l3-navigation aria-label={locale === 'vi' ? 'Cấp xác minh' : 'Verification level'}><button type="button" aria-pressed={level === 'base'} onClick={() => setLevel('base')}>L1 / L2</button><button type="button" aria-pressed={level === 'l3'} onClick={() => setLevel('l3')}>{locale === 'vi' ? 'L3 · Giao dịch' : 'L3 · Trade'}</button></nav>{level === 'l3' ? <L3Workspace key={user?.id} admin /> : <VerificationWorkspace admin />}</div>
+  return <div className="ss-verification admin-verification">
+    <header className="verification-intro"><h1 id="verification-heading" className="workspace-page-title"><OverviewIcon name="shield" size={22} />{locale === 'vi' ? 'Thẩm định hồ sơ người bán' : 'Seller verification reviews'}</h1></header>
+    <nav className="verification-tabs" data-l3-navigation aria-label={locale === 'vi' ? 'Cấp xác minh' : 'Verification level'}>
+      <button type="button" aria-pressed={level === 'base'} onClick={() => setLevel('base')}>L1 / L2</button>
+      <button type="button" aria-pressed={level === 'l3'} onClick={() => setLevel('l3')}>{locale === 'vi' ? 'L3 · Giao dịch' : 'L3 · Trade'}</button>
+    </nav>
+    {level === 'l3' ? <L3Workspace key={user?.id} admin /> : <VerificationWorkspace admin renderHeader={() => null} />}
+  </div>
 }
 
 export function AdminAccount() {

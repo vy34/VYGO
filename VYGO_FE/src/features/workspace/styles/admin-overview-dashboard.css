@@ -18,12 +18,11 @@
 .ad-summary-caption { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: var(--ss-muted); font-size: 10px; letter-spacing: 1.3px; }
 .ad-summary-caption > span:first-child { font-weight: 600; }
 .ad-summary-caption > span:last-child { display: inline-flex; align-items: center; gap: 6px; letter-spacing: 0; font-size: 11px; }
-.ad-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 16px 0 0; }
+.ad-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 16px 0 0; }
 .ad-stat { --ad-stat-accent: #254c32; --ad-stat-surface: #dfe9bf; --ad-stat-muted: #486039; --ad-stat-line: #254c3226; --ad-stat-icon-bg: #ffffff70; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; padding: 20px 28px; border: 1px solid transparent; border-radius: 8px 76px 8px 76px; background: var(--ad-stat-surface); color: var(--ad-stat-accent); text-align: left; text-decoration: none; transition: border-color .18s, box-shadow .18s, transform .18s; }
 .ad-stat:first-child { --ad-stat-accent: #fffcef; --ad-stat-surface: #174e3c; --ad-stat-muted: #d1e0cb; --ad-stat-line: #ffffff30; --ad-stat-icon-bg: #ffffff17; box-shadow: 0 8px 20px #174e3c18; }
 .ad-stat:nth-child(3) { --ad-stat-accent: #174e42; --ad-stat-surface: #c2dfd0; --ad-stat-muted: #365d50; }
 .ad-stat:nth-child(4) { --ad-stat-accent: #624810; --ad-stat-surface: #f1d78c; --ad-stat-muted: #705823; --ad-stat-line: #62481030; }
-.ad-stat:nth-child(5) { --ad-stat-accent: #174e42; --ad-stat-surface: #d9e9c2; --ad-stat-muted: #365d50; }
 .ad-stat::before { content: ''; position: absolute; z-index: -1; width: 150px; height: 150px; top: -65px; right: -60px; border: 1px solid currentColor; border-radius: 50%; box-shadow: 0 0 0 24px var(--ad-stat-line), 0 0 0 48px var(--ad-stat-line); opacity: .14; pointer-events: none; }
 .ad-stat-top { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; line-height: 1.5; }
 .ad-stat-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50% 50% 12% 50%; background: var(--ad-stat-icon-bg); }

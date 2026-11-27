@@ -32,6 +32,8 @@
 .catalog-price > small { color: var(--vygo-muted); font-size: var(--vygo-text-xs); }
 .catalog-price > strong { color: var(--vygo-brand); font-size: var(--vygo-text-lead); font-weight: var(--vygo-weight-semibold); overflow-wrap: anywhere; }
 .catalog-price strong > span { color: var(--vygo-muted); font-size: var(--vygo-text-sm); font-weight: var(--vygo-weight-normal); }
+.catalog-price--market > a { color: var(--vygo-muted); font-size: var(--vygo-text-xs); text-decoration: underline; text-underline-offset: 2px; }
+.catalog-price--market > a:hover { color: var(--vygo-brand); }
 .catalog-card-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 12px; border-top: 1px solid var(--vygo-line); }
 .catalog-card-bottom > span { color: var(--vygo-muted); font-size: var(--vygo-text-xs); }
 .catalog-card-bottom > span > strong { color: var(--vygo-ink); font-weight: var(--vygo-weight-medium); }

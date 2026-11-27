@@ -53,9 +53,15 @@ public sealed record SupplierResponse(Guid Id, string DisplayName, string Seller
 {
     public SupplierActivityResponse? Activity { get; init; }
     public SupplierTrustReport? TrustReport { get; init; }
+    public int ActiveL3ScopeCount { get; init; }
 }
 public sealed record SupplierTrustReport(Guid SupplierId, string SupplierName, int Level, DateTimeOffset GeneratedAt,
-    IReadOnlyList<PublicVerificationCheck> Checks, IReadOnlyList<string> SelfDeclaredFields);
+    IReadOnlyList<PublicVerificationCheck> Checks, IReadOnlyList<string> SelfDeclaredFields)
+{
+    public IReadOnlyList<PublicL3Scope> L3Scopes { get; init; } = [];
+}
+public sealed record PublicL3Scope(string Category, string Country, string Scope, DateTimeOffset ReviewedAt,
+    DateTimeOffset? ValidUntil, string Status);
 public sealed record PublicVerificationCheck(string Kind, string Name, int Level, string SubjectName, string? Scope,
     DateTimeOffset? ReviewedAt, DateTimeOffset? ValidUntil, string Method,
     string? Issuer = null, string? CertificateNumber = null, string? FacilityAddress = null);

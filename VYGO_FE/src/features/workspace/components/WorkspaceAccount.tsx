@@ -7,8 +7,10 @@ import '../../../shared/styles/page-titles.css'
 import MemberPanel from '../../trade/components/MemberPanel'
 import ProductEmailRecipient from '../../catalog/components/ProductEmailRecipient'
 import ReceivingBankAccounts from '../../banking/components/ReceivingBankAccounts'
+import { readBuyerOnboarding } from '../../onboarding/model/buyerOnboarding'
+import { readSellerOnboarding } from '../../onboarding/model/sellerOnboarding'
 
-export default function WorkspaceAccount({ showBanking = false }: { showBanking?: boolean }) {
+export default function WorkspaceAccount({ showBanking = false, role = 'Buyer' }: { showBanking?: boolean; role?: 'Buyer' | 'Seller' }) {
   const { user } = useAuth()
   const { locale, t } = useLocale()
   const vi = locale === 'vi'
@@ -16,10 +18,14 @@ export default function WorkspaceAccount({ showBanking = false }: { showBanking?
   useEffect(() => {
     if (showBanking && hash === '#banking') document.getElementById('banking')?.scrollIntoView({ block: 'start' })
   }, [showBanking, hash])
+  const profileCompanyName = user ? role === 'Buyer'
+    ? readBuyerOnboarding(user).profile.companyName
+    : readSellerOnboarding(user).company.companyName : ''
+  const companyName = profileCompanyName.trim() || user?.companyName
   const details = [
     [t.displayName, user?.displayName],
     [t.accountEmail, user?.email],
-    [vi ? 'Doanh nghiệp' : 'Company', user?.companyName],
+    [vi ? 'Doanh nghiệp' : 'Company', companyName],
     [t.accountRoles, user?.roles.map(role => t[role]).join(', ')],
   ]
 

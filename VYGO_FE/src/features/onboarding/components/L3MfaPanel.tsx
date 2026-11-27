@@ -1,4 +1,5 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
+import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../../shared/api/client'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -28,10 +29,16 @@ export default function L3MfaPanel({ onStatus }: { onStatus: (status: L3MfaStatu
     finally { setBusy(false); setPassword('') }
   }
   return <section className="l3-mfa" aria-labelledby="l3-security-title">
-    <h3 id="l3-security-title">{vi ? 'Bảo mật thẩm định L3' : 'L3 review security'}</h3>
-    <p>{vi ? 'Quyền thẩm định và phê duyệt được cấp riêng. Mỗi thao tác đặc quyền yêu cầu xác thực gần đây trong phiên hiện tại (10 phút).' : 'Review and approval permissions are assigned separately. Privileged actions require recent verification in this session (10 minutes).'}</p>
-    {status && <p role="status">{vi ? `Thẩm định: ${status.reviewer ? 'Có' : 'Chưa cấp'} · Phê duyệt: ${status.approver ? 'Có' : 'Chưa cấp'} · Xác thực: ${status.recent ? 'Đã xác thực gần đây' : 'Cần xác thực'}` : `Reviewer: ${status.reviewer ? 'Yes' : 'Not assigned'} · Approver: ${status.approver ? 'Yes' : 'Not assigned'} · Verification: ${status.recent ? 'Recent' : 'Required'}`}</p>}
-    {(!status || status.reviewer || status.approver) && <form onSubmit={e => { e.preventDefault(); void submit(status?.enabled ? 'verify' : key ? 'enable' : 'setup') }}>
+    <header className="l3-mfa-heading">
+      <h3 id="l3-security-title"><OverviewIcon name="shield" size={18} />{vi ? 'Bảo mật thẩm định L3' : 'L3 review security'}</h3>
+      {status && <div className="l3-mfa-status" role="status">
+        <span>{vi ? 'Thẩm định' : 'Reviewer'}: {status.reviewer ? (vi ? 'Có' : 'Yes') : (vi ? 'Chưa cấp' : 'Not assigned')}</span>
+        <span>{vi ? 'Phê duyệt' : 'Approver'}: {status.approver ? (vi ? 'Có' : 'Yes') : (vi ? 'Chưa cấp' : 'Not assigned')}</span>
+        <span className="l3-mfa-session" data-verified={status.recent}>{status.recent ? (vi ? 'Đã xác thực gần đây' : 'Recently verified') : (vi ? 'Cần xác thực' : 'Verification required')}</span>
+      </div>}
+    </header>
+    <div className="l3-mfa-settings">
+    {(!status || status.reviewer || status.approver) && <form data-auth-step={key ? 'enable' : status?.enabled ? 'verify' : 'setup'} onSubmit={e => { e.preventDefault(); void submit(status?.enabled ? 'verify' : key ? 'enable' : 'setup') }}>
       <label data-field-size="standard">{vi ? 'Mật khẩu hiện tại' : 'Current password'}<input type="password" autoComplete="current-password" maxLength={128} value={password} onChange={e => setPassword(e.target.value)} required disabled={busy} /></label>
       {key && <div role="status"><p>{vi ? 'Thêm khóa này vào ứng dụng Authenticator, rồi nhập mã 6 số để hoàn tất. Không chia sẻ khóa.' : 'Add this key to your authenticator app, then enter its 6-digit code. Do not share the key.'}</p><code className="l3-secret">{key}</code></div>}
       {(status?.enabled || key) && <><label data-field-size="code">{recovery ? (vi ? 'Mã khôi phục' : 'Recovery code') : (vi ? 'Mã Authenticator' : 'Authenticator code')}<input autoComplete="one-time-code" maxLength={100} value={code} onChange={e => setCode(e.target.value)} required disabled={busy} /></label>
@@ -40,6 +47,7 @@ export default function L3MfaPanel({ onStatus }: { onStatus: (status: L3MfaStatu
         {status?.enabled && <button type="button" disabled={busy || !password || !code} onClick={() => { void submit('recovery-codes') }}>{vi ? 'Tạo lại mã khôi phục' : 'Regenerate recovery codes'}</button>}</div>
       {status?.enabled && <p><button type="button" disabled={busy || !password || !code} onClick={() => { if (window.confirm(vi ? 'Đổi khóa Authenticator sẽ đăng xuất các phiên khác. Bạn cần hoàn tất thiết lập khóa mới để tiếp tục thẩm định.' : 'Changing the authenticator key signs out other sessions. You must finish setting up the new key before reviewing applications.')) void submit('rotate') }}>{vi ? 'Đổi / khôi phục ứng dụng Authenticator' : 'Change / recover authenticator app'}</button></p>}
     </form>}
+    </div>
     {codes.length > 0 && <div role="status"><p>{vi ? 'Lưu các mã này ở nơi an toàn. Mỗi mã dùng một lần; các mã khôi phục cũ đã hết hiệu lực.' : 'Store these codes securely. Each works once; previous recovery codes are now invalid.'}</p><pre className="l3-secret">{codes.join('\n')}</pre><button onClick={() => setCodes([])}>{vi ? 'Đã lưu, ẩn mã' : 'Saved, hide codes'}</button></div>}
     {error && <ToastNotice variant="error">{error} <button type="button" disabled={busy} onClick={() => { setError(''); setAttempt(v => v + 1) }}>{vi ? 'Tải lại trạng thái' : 'Refresh status'}</button></ToastNotice>}
   </section>

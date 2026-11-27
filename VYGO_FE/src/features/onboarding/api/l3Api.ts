@@ -9,12 +9,13 @@ export type L3Draft = {
 export type L3Policy = { version: string; tradeAgeMonths: number; referenceAgeDays: number; grantMonths: number }
 export type L3Eligibility = { enabled: boolean; policyApproved: boolean; issuanceReady: boolean; blockers: string[]; policy: L3Policy }
 export type L3Review = {
+  identityResult?: string; tradeResult?: string; scopeResult?: string; discrepancyNotes?: string;
   verifiedCategory: string; verifiedCountry: string;
   verifiedScope: string; independentSource: string; contactChannel: string; confirmedBy: string; method: string;
   findings: string; checkedOn: string | null; evidenceId: string | null; identityChecked: boolean; tradeChecked: boolean; scopeChecked: boolean;
 }
 export type L3Evidence = { id: string; kind: string; name: string; type: string; size: number; scanState: string }
-export type L3Row = { id: string; companyName: string; revision: number; state: string; updatedAt: string; version: string }
+export type L3Row = { id: string; companyName: string; revision: number; state: string; updatedAt: string; version: string; validUntil?: string | null }
 export type L3Page = { items: L3Row[]; totalCount: number; page: number; pageSize: number }
 export type L3Detail = L3Row & {
   draft: L3Draft; policy: L3Policy | null; review: L3Review | null; reviewerId: string | null; approverId: string | null;
@@ -59,7 +60,7 @@ const errors: Record<string, [string, string]> = {
   L3_PRODUCTION_STORAGE_REQUIRED: ['Kho bằng chứng hiện chưa sẵn sàng cho cấp L3 thật.', 'Evidence storage is not ready for real L3 issuance.'],
   L3_STORAGE_NOT_PRIVATE: ['Kho bằng chứng chưa ở chế độ riêng tư. Cần quản trị hệ thống kiểm tra cấu hình.', 'Evidence storage is not private. Contact the system administrator.'],
   L3_STORAGE_UNAVAILABLE: ['Chưa kết nối được kho bằng chứng. Giữ nội dung và thử lại sau.', 'Evidence storage is unavailable. Keep your entries and retry later.'],
-  L3_ISSUANCE_NOT_READY: ['Chưa đủ cấu hình chính sách, kho bằng chứng hoặc quét tệp để cấp L3 thật.', 'Policy, storage or scanning is not ready for real L3 issuance.'],
+  L3_ISSUANCE_NOT_READY: ['Hệ thống chưa sẵn sàng cấp L3.', 'L3 issuance is unavailable.'],
   L3_PERMISSION_REQUIRED: ['Tài khoản chưa được cấp quyền thẩm định/phê duyệt L3.', 'L3 review or approval permission has not been assigned to this account.'],
   L3_MFA_REQUIRED: ['Xác thực bằng mật khẩu và mã bảo mật trước khi tiếp tục.', 'Verify your password and security code to continue.'],
   L3_MFA_INVALID: ['Mật khẩu hoặc mã bảo mật chưa đúng; tài khoản có thể tạm bị khóa sau nhiều lần sai.', 'Invalid password or security code. Repeated failures may temporarily lock the account.'],
@@ -76,7 +77,7 @@ const errors: Record<string, [string, string]> = {
   L3_FILE_INTEGRITY_FAILED: ['Nội dung tệp không khớp bằng chứng đã lưu. Cần kiểm tra lại.', 'File contents do not match the recorded evidence. Review is required.'],
   L3_REFERENCE_CHECK_REQUIRED: ['Hoàn tất xác minh tham chiếu, checklist và bằng chứng kết quả.', 'Complete the reference check, checklist and supporting evidence.'],
   L3_REFERENCE_EXPIRED: ['Kết quả xác minh tham chiếu đã quá hạn; cần thẩm định lại.', 'The reference check is too old and must be repeated.'],
-  L3_TWO_PERSON_REVIEW_REQUIRED: ['Người phê duyệt phải khác người thẩm định.', 'The approver must be different from the reviewer.'],
+  L3_REVIEW_REQUIRED: ['Hoàn tất bước thẩm định trước khi phê duyệt L3.', 'Complete the review before approving L3.'],
   L3_VALIDITY_INVALID: ['Hạn L3 phải trong giới hạn chính sách và không vượt hạn L1/L2.', 'L3 validity must fit the policy and its L1/L2 dependencies.'],
   L3_REASON_REQUIRED: ['Nhập lý do tối thiểu 10 ký tự và ngày hết hạn nếu phê duyệt.', 'Enter at least 10 characters of reasoning and an expiry date when approving.'],
   L3_STATE_INVALID: ['Thao tác không còn phù hợp với trạng thái hồ sơ. Tải lại để kiểm tra.', 'This action is no longer available. Reload the application.'],
@@ -88,7 +89,7 @@ export function l3Error(code: string, vi: boolean) {
 }
 export const l3States: Record<string, [string, string]> = {
   Draft: ['Bản nháp', 'Draft'], Submitted: ['Chờ thẩm định', 'Submitted'], UnderReview: ['Đang thẩm định', 'Under review'],
-  ReadyForApproval: ['Chờ người thứ hai phê duyệt', 'Awaiting independent approval'], Approved: ['Đã cấp L3', 'L3 granted'],
+  ReadyForApproval: ['Chờ phê duyệt', 'Awaiting approval'], Approved: ['Đã cấp L3', 'L3 granted'],
   ChangesRequested: ['Cần bổ sung', 'Changes requested'], Rejected: ['Từ chối', 'Rejected'], Withdrawn: ['Đã rút', 'Withdrawn'],
   Superseded: ['Đã có bản thay thế', 'Superseded'], Revoked: ['Đã thu hồi', 'Revoked'], Expired: ['Hết hiệu lực', 'Expired'],
 }

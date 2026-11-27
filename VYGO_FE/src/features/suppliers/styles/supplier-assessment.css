@@ -1,61 +1,49 @@
-.assessment-summary { margin-top: 22px; padding: 18px; border: 1px solid #d9e2d3; border-radius: 14px; background: var(--vygo-paper); box-shadow: 0 4px 18px #24483606; }
-.supplier-showcase #verification > .assessment-summary { margin: 0 0 20px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.supplier-showcase #verification > .assessment-summary .assessment-summary-heading { align-items: center; }
-.supplier-showcase #verification > .assessment-summary h2 { margin: 0; }
-.assessment-summary-description { margin: 12px 0 18px; color: var(--vygo-muted); font-size: 14px; line-height: 1.8; }
-.supplier-showcase #verification > .assessment-summary .assessment-summary-footer { padding-bottom: 24px; border-bottom: 1px solid var(--vygo-line); }
+.assessment-summary { margin: 0 0 28px; }
 .supplier-showcase #verification > .trust-report.is-embedded { max-width: 100%; }
-.trust-report.is-embedded .trust-report-section-heading { margin-bottom: 16px; }
-.trust-report.is-embedded .trust-report-checks { border: 1px solid var(--vygo-line); border-radius: 10px; overflow: hidden; }
-.trust-report.is-embedded .trust-check > summary, .trust-report.is-embedded .trust-check:nth-child(even) > summary { background: var(--vygo-paper); }
-.trust-report.is-embedded .trust-check > summary { padding: 18px; }
-.trust-report.is-embedded .trust-check:last-child:not([open]) > summary { border-bottom: 0; }
-.trust-report.is-embedded .trust-check[open] > summary { background: var(--vygo-soft); }
+.trust-report.is-embedded .trust-report-section-heading { align-items: baseline; margin-bottom: 12px; }
+.trust-report.is-embedded .trust-report-section-heading h3 { color: var(--sd-accent); font-size: var(--vygo-text-base); font-weight: var(--vygo-weight-semibold); }
+.trust-report.is-embedded .trust-report-section-heading .trust-source { padding: 0; border: 0; background: transparent; font-size: var(--vygo-text-xs); }
+.trust-report.is-embedded .trust-check > summary { grid-template-columns: clamp(160px, 20%, 240px) minmax(0, 1fr) auto 17px; gap: 20px; padding: 12px 16px; }
+.trust-report.is-embedded .trust-check-icon { display: none; }
+.trust-report.is-embedded .trust-check-overview { display: contents; }
+.trust-report.is-embedded .trust-check-overview > strong,
+.trust-report.is-embedded .trust-check-overview > small,
+.trust-report.is-embedded .trust-check dd { margin: 0; color: var(--vygo-ink); font-size: var(--vygo-text-sm); line-height: 1.7; overflow-wrap: anywhere; }
+.trust-report.is-embedded .trust-check-overview > strong,
+.trust-report.is-embedded .trust-check dt { color: var(--vygo-muted); font-size: var(--vygo-text-sm); font-weight: var(--vygo-weight-normal); line-height: 1.7; }
+.trust-report.is-embedded .trust-check-status small { margin: 0; font-size: var(--vygo-text-xs); }
 .trust-report.is-embedded .trust-check-status > span[hidden] { display: none; }
-.trust-report.is-embedded .trust-check-icon { background: var(--vygo-soft); }
 .verification-reading-note { display: flex; align-items: start; gap: 9px; max-width: 840px; margin: 20px 0 0; color: var(--vygo-muted); font-size: 12px; line-height: 1.8; }
 .verification-reading-note > svg { flex-shrink: 0; margin-top: 3px; }
-.supplier-showcase #verification > .assessment-summary .assessment-summary-facts { margin: 22px 0 14px; padding: 18px 0; gap: 24px; }
-.supplier-showcase #verification > .assessment-summary .assessment-summary-facts dt { font-size: 12px; }
-.supplier-showcase #verification > .assessment-summary .assessment-summary-facts dd { font-size: 14px; }
-.assessment-summary-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.assessment-summary-footer .assessment-summary-date { margin: 0; font-size: 12px; }
-.assessment-summary-footer .assessment-open-report { flex-shrink: 0; width: auto; gap: 10px; padding-inline: 14px; }
-.assessment-summary-footer .assessment-open-report > span { flex: none; }
 .supplier-showcase #verification > .trust-report.is-embedded { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .trust-report.is-embedded > .trust-report-actions { margin: 0 0 28px; padding-bottom: 22px; border-bottom: 1px solid var(--vygo-line); }
 .trust-report.is-embedded .trust-check { border: 0; border-radius: 0; background: transparent; }
-.trust-report.is-embedded .trust-check > header { padding: 14px 16px; border-block: 1px solid var(--vygo-line); }
-.trust-report.is-embedded .trust-check dl { display: block; margin: 0; padding: 0; }
-.trust-report.is-embedded .trust-check dl > div { display: grid; grid-template-columns: clamp(160px, 22%, 240px) minmax(0, 1fr); gap: 20px; padding: 13px 16px; border-bottom: 1px solid var(--vygo-line); }
-.trust-report.is-embedded .trust-check dl > div:nth-child(even) { background: var(--vygo-soft); }
-.trust-report.is-embedded .trust-check dt { margin: 0; padding-top: 2px; }
+.trust-report.is-embedded .trust-check-body { margin: 12px 0 16px; padding: 14px 16px; border: 1px solid var(--vygo-line); border-radius: 6px; background: var(--vygo-paper); }
+.trust-report.is-embedded .trust-check-body dl { display: grid; gap: 8px; margin: 0; padding: 0; }
+.trust-report.is-embedded .trust-check-body dl > div { display: grid; grid-template-columns: clamp(160px, 25%, 210px) minmax(0, 1fr); gap: 16px; }
+.trust-report.is-embedded .trust-check dt { margin: 0; }
+.trust-report.is-embedded .trust-check-body .trust-check-scope { padding-bottom: 10px; border-bottom: 1px solid var(--vygo-line); }
+.trust-report.is-embedded .trust-check-scope dt,
+.trust-report.is-embedded .trust-check[open] > summary strong { color: var(--sd-accent); font-weight: var(--vygo-weight-semibold); }
 .trust-report.is-embedded .trust-declarations { padding: 24px 0 0; border: 0; border-top: 1px solid var(--vygo-line); border-radius: 0; background: transparent; }
 .trust-report.is-embedded .facility-record { border: 0; border-radius: 0; }
 .trust-report.is-embedded .facility-record > header { border-block: 1px solid var(--vygo-line); }
 .trust-report.is-embedded .facility-sources { padding: 16px; border-bottom: 1px solid var(--vygo-line); }
 .trust-report.is-embedded .facility-media { border-inline: 0; border-radius: 0; }
 .sd-gallery-section .sd-profile-heading, .sd-media-section .sd-profile-heading { flex-wrap: wrap; }
-.assessment-summary-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.assessment-summary-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 24px; }
 .assessment-summary-heading > div { min-width: 0; }
 .assessment-eyebrow { display: block; margin-bottom: 5px; color: var(--vygo-muted); font-size: 10px; font-weight: 500; letter-spacing: .7px; line-height: 1.6; }
-.assessment-summary h2 { margin: 0; color: var(--vygo-ink); font-family: var(--vygo-font-sans); font-size: 15px; font-weight: 600; line-height: 1.5; }
+#verification .assessment-summary h2 { margin: 0; color: var(--sd-accent); }
 .assessment-badge-button { flex-shrink: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
-.assessment-summary .supplier-trust { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 7px 9px; border-radius: 8px; background: #fbf1d4; border: 1px solid #e9d89d; color: #71500e; text-align: left; }
+.assessment-summary .supplier-trust { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 7px 9px; border-radius: 20px; background: color-mix(in srgb, var(--vygo-yellow) 16%, var(--vygo-paper)); border: 1px solid var(--vygo-yellow-line); color: var(--vygo-yellow-ink); text-align: left; }
 .assessment-summary .supplier-trust > svg { width: 20px; height: 20px; flex-shrink: 0; }
 .assessment-summary .supplier-trust > span { display: grid; gap: 1px; }
 .assessment-summary .supplier-trust strong { font-size: 13px; line-height: 1.3; }
-.assessment-summary .supplier-trust > span > span { display: block; max-width: 110px; font-size: 10px; line-height: 1.4; }
+.assessment-summary .supplier-trust > span > span { display: block; font-size: 10px; line-height: 1.4; }
 .assessment-summary .supplier-trust.level-0 { color: var(--vygo-muted); border-color: var(--vygo-line); background: var(--vygo-soft); }
-.assessment-summary-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 12px; padding: 14px 0; border-block: 1px solid var(--vygo-line); }
-.assessment-summary-facts > div { min-width: 0; }
-.assessment-summary-facts dt { margin: 0 0 5px; color: var(--vygo-muted); font-size: 11px; }
-.assessment-summary-facts dd { display: flex; align-items: start; gap: 4px; margin: 0; color: var(--vygo-brand); font-size: 12px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
-.assessment-summary-facts dd svg { flex-shrink: 0; margin-top: 3px; }
-.assessment-summary-date { display: flex; align-items: start; gap: 7px; margin: 0 0 13px; color: var(--vygo-muted); font-size: 11px; line-height: 1.6; }
-.assessment-summary-date svg { flex-shrink: 0; margin-top: 2px; }
-.assessment-open-report { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid var(--vygo-brand); border-radius: 7px; background: var(--vygo-paper); color: var(--vygo-brand); font: 600 13px/1.5 var(--vygo-font-sans); cursor: pointer; }
-.assessment-open-report > span { flex: 1; text-align: left; }
+.assessment-open-report { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 9px 14px; border: 1px solid var(--vygo-brand); border-radius: 7px; background: var(--vygo-paper); color: var(--vygo-brand); font: 600 13px/1.5 var(--vygo-font-sans); cursor: pointer; text-align: left; }
+.assessment-open-report > svg { flex-shrink: 0; }
 .assessment-open-report:hover { background: var(--vygo-soft); }
 .assessment-report-dialog { position: fixed; inset: 0; box-sizing: border-box; width: min(980px, calc(100vw - 40px)); max-width: none; max-height: calc(100dvh - 40px); margin: auto; padding: 0; border: 1px solid var(--vygo-line); border-radius: 14px; background: var(--vygo-paper); color: var(--vygo-ink); box-shadow: 0 18px 80px #17372833; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .assessment-report-dialog::-webkit-scrollbar { display: none; }
@@ -159,17 +147,12 @@
 .trust-check:focus { outline: 2px solid var(--vygo-brand); outline-offset: 3px; }
 .assessment-summary button:focus-visible, .assessment-report-dialog button:focus-visible, .facility-review button:focus-visible, .facility-media > summary:focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: 3px; }
 @media (width <= 600px) {
-  .assessment-summary-footer { align-items: start; flex-direction: column; gap: 12px; }
-  .trust-report.is-embedded .trust-check dl > div { grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 12px 14px; }
-  .assessment-summary { padding: 14px; }
-  .assessment-summary-heading { align-items: start; }
-  .assessment-summary-heading { flex-wrap: wrap; }
-  .assessment-summary-heading > div { flex-basis: 100%; }
-  .assessment-summary .supplier-trust > span > span { max-width: 74px; }
-  .assessment-summary-facts { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .assessment-summary-facts > div { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-  .assessment-summary-facts dt { margin: 0; font-size: 12px; }
-  .assessment-summary-facts dd { justify-content: end; text-align: right; }
+  .trust-report.is-embedded .trust-check > summary { grid-template-columns: minmax(0, 1fr) 17px; gap: 4px 12px; padding: 12px 14px; }
+  .trust-report.is-embedded .trust-check-overview > *,
+  .trust-report.is-embedded .trust-check-status { grid-column: 1; }
+  .trust-report.is-embedded .trust-check > summary > svg:last-child { grid-column: 2; grid-row: 1 / 4; }
+  .trust-report.is-embedded .trust-check-body { padding: 12px; }
+  .trust-report.is-embedded .trust-check-body dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .assessment-report-dialog { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 12px; }
   .assessment-dialog-heading { gap: 10px; padding: 16px; }
   .assessment-dialog-symbol { display: none; }

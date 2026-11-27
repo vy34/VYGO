@@ -22,7 +22,19 @@
 .admin-studio .sales-page { width: 100%; max-width: 1280px; margin-inline: auto; }
 .admin-studio .sales-heading { padding-right: 72px; }
 .admin-verification .verification-intro { margin-bottom: 16px; padding: 4px 72px 0 0; }
-.admin-studio .verification-intro h2 { margin: 0; font-family: var(--vygo-page-title-font); font-size: var(--vygo-page-title-size); line-height: var(--vygo-page-title-leading); letter-spacing: var(--vygo-page-title-tracking); }
+.admin-studio .verification-intro :is(h1, h2) { margin: 0; font-family: var(--vygo-page-title-font); font-size: var(--vygo-page-title-size); line-height: var(--vygo-page-title-leading); letter-spacing: var(--vygo-page-title-tracking); }
+.admin-verification > .verification-tabs { margin-top: 0; }
+.admin-verification > .verification-workspace { margin-top: 16px; }
+.admin-verification .verification-admin-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 20px; }
+.admin-verification .verification-admin-controls > .verification-tabs { flex: 1 0 auto; margin: 0; }
+.admin-verification .verification-admin-controls > .verification-toolbar { gap: 12px; margin: 0; }
+.admin-verification .verification-admin-controls .setup-summary-actions { align-items: center; }
+.admin-verification .verification-admin-controls .verification-refresh { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; min-height: 40px; padding: 0; }
+.admin-verification .verification-admin-controls--history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.admin-verification .verification-admin-controls--history > .verification-toolbar { min-width: 0; }
+.admin-verification .verification-admin-controls--history .verification-history-search { order: -1; flex: 0 1 480px; }
+.admin-verification .verification-admin-controls--history .verification-history-search > span { white-space: nowrap; }
+.admin-verification .verification-admin-controls--history .setup-summary-actions { margin-left: auto; }
 .admin-account > .ss-account-details { padding: 24px; border: 1px solid var(--ss-line); border-radius: var(--vygo-form-radius); background: var(--ss-cream); }
 .admin-studio .admin-verification { box-sizing: border-box; width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: 0; }
 .admin-studio .admin-verification .verification-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
@@ -71,6 +83,10 @@
   .admin-dashboard .ss-shortcuts > a { padding: 16px 0; }
 }
 @media (width <= 760px) {
+  .admin-verification .verification-admin-controls--history .verification-history-search { flex-basis: 100%; }
+  .admin-verification .verification-admin-controls--history .setup-summary-actions { width: 100%; }
+  .admin-verification .verification-admin-controls--history .setup-summary-actions label { flex: 1; min-width: 0; }
+  .admin-verification .verification-admin-controls--history .setup-summary-actions select { width: 100%; min-width: 0; }
   .admin-studio .admin-verification .verification-layout { grid-template-columns: minmax(0, 1fr); }
   .admin-verification .verification-detail { padding: 16px; }
   .admin-review-evidence .verification-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
