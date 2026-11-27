@@ -1,29 +1,11 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
-import type { SalesDoc } from '../../trade/api/salesApi'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import BankPaymentPanel from './BankPaymentPanel'
+import '../styles/banking.css'
 
-export default function BankPaymentDialog({
-  doc,
-  installmentKey,
-  vi,
-  onClose,
-}: {
-  doc: SalesDoc
-  installmentKey: string
-  vi: boolean
-  onClose: () => void
-}) {
-  return (
-    <BankPaymentModal title={vi ? 'Thanh toán chuyển khoản' : 'Bank transfer payment'} vi={vi} onClose={onClose}>
-      <BankPaymentPanel doc={doc} installmentKey={installmentKey} vi={vi} />
-    </BankPaymentModal>
-  )
-}
-
-export function BankPaymentModal({
+/** Modal shell for bank-transfer payment flows; closes on Escape or the close button. */
+export default function BankPaymentModal({
   title,
   vi,
   onClose,

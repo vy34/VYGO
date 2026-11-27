@@ -3,7 +3,7 @@ import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { getRealtimeAccessToken } from '../../../shared/api/client'
 import { bankingApi, bankingError } from '../../banking/api/bankingApi'
 import type { BankPayment, PaymentContext } from '../../banking/api/bankingApi'
-import { BankPaymentModal } from '../../banking/components/BankPaymentDialog'
+import BankPaymentModal from '../../banking/components/BankPaymentModal'
 import BankTransferDetails from '../../banking/components/BankTransferDetails'
 import '../../banking/styles/banking.css'
 

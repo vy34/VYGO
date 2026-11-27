@@ -2,14 +2,14 @@
 import { Link } from 'react-router'
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { getRealtimeAccessToken } from '../../../shared/api/client'
-import BankTransferDetails from './BankTransferDetails'
-import { bankingApi, bankingError } from '../api/bankingApi'
-import type { BankPayment, PaymentContext } from '../api/bankingApi'
-import type { SalesDoc } from '../../trade/api/salesApi'
-import { salesApi } from '../../trade/api/salesApi'
-import '../styles/banking.css'
+import BankTransferDetails from '../../banking/components/BankTransferDetails'
+import { bankingApi, bankingError } from '../../banking/api/bankingApi'
+import type { BankPayment, PaymentContext } from '../../banking/api/bankingApi'
+import type { SalesDoc } from '../api/salesApi'
+import { salesApi } from '../api/salesApi'
+import '../../banking/styles/banking.css'
 
-export default function BankPaymentPanel({
+export default function OrderBankPaymentPanel({
   doc,
   installmentKey,
   vi,

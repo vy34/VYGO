@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useState } from 'react'
-import BankPaymentDialog from '../../banking/components/BankPaymentDialog'
+import OrderBankPaymentDialog from './OrderBankPaymentDialog'
 import type { SalesDoc } from '../api/salesApi'
 import { paymentTriggerLabel } from '../model/paymentSchedule'
 import '../styles/payment-schedule.css'
@@ -197,7 +197,7 @@ export default function OrderPaymentSchedule({ doc, base, vi }: { doc: SalesDoc;
         </>
       )}
       {payingKey && (
-        <BankPaymentDialog doc={doc} installmentKey={payingKey} vi={vi} onClose={() => setPayingKey(null)} />
+        <OrderBankPaymentDialog doc={doc} installmentKey={payingKey} vi={vi} onClose={() => setPayingKey(null)} />
       )}
     </section>
   )
