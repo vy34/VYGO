@@ -14,7 +14,7 @@ import {
 } from '../../onboarding/model/sellerOnboarding'
 import type { SellerCertificate } from '../../onboarding/model/sellerOnboarding'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { sellerOnboardingMessages } from '../../../shared/i18n/sellerOnboardingMessages'
+import { sellerOnboardingMessages } from '../../onboarding/i18n/sellerOnboardingMessages'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import '../../onboarding/styles/seller-onboarding.css'

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { supplierMessages } from '../../../shared/i18n/supplierMessages'
+import { supplierMessages } from '../i18n/supplierMessages'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { fold, tagName } from '../api/suppliersApi'
 import type { CategoryGroupOption, FilterOption } from '../api/suppliersApi'

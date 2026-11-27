@@ -10,7 +10,7 @@ import VerificationWorkspace from '../../onboarding/components/VerificationWorks
 import BuyerSetupSummary from '../../onboarding/components/BuyerSetupSummary'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import type { OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
-import { workspaceMessages } from '../../../shared/i18n/workspaceMessages'
+import { workspaceMessages } from '../i18n/workspaceMessages'
 import '../styles/workspace.css'
 import MemberPanel from '../../trade/components/MemberPanel'
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { supplierMessages } from '../../../shared/i18n/supplierMessages'
+import { supplierMessages } from '../i18n/supplierMessages'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import SupplierCard from '../components/SupplierCard'

@@ -2,11 +2,11 @@ import { Link } from 'react-router'
 import { useAuth } from '../../features/auth/providers/AuthProvider'
 import { workspacePath } from '../../features/auth/api/authApi'
 import { useLocale } from '../../shared/i18n/LocaleProvider'
-import { overviewMessages } from '../../shared/i18n/overviewMessages'
+import { overviewMessages } from '../../features/overview/i18n/overviewMessages'
 import OverviewIcon from '../../shared/components/icons/OverviewIcon'
 import './OverviewFooter.css'
-import { plansMessages } from '../../shared/i18n/plansMessages'
-import { guideLabels } from '../../shared/i18n/guideMessages'
+import { plansMessages } from '../../features/plans/i18n/plansMessages'
+import { guideLabels } from '../../features/guide/i18n/guideMessages'
 
 export default function OverviewFooter() {
   const { locale, setLocale, t } = useLocale()

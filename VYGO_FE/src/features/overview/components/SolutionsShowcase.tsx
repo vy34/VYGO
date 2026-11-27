@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { overviewMessages } from '../../../shared/i18n/overviewMessages'
-import { solutionsMessages } from '../../../shared/i18n/solutionsMessages'
-import type { SolutionId } from '../../../shared/i18n/solutionsMessages'
+import { overviewMessages } from '../i18n/overviewMessages'
+import { solutionsMessages } from '../i18n/solutionsMessages'
+import type { SolutionId } from '../i18n/solutionsMessages'
 import '../styles/SolutionsShowcase.css'
 
 const images = {

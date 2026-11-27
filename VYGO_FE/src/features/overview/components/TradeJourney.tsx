@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { overviewMessages } from '../../../shared/i18n/overviewMessages'
-import { showcaseMessages } from '../../../shared/i18n/showcaseMessages'
-import type { TradeFlow } from '../../../shared/i18n/overviewMessages'
+import { overviewMessages } from '../i18n/overviewMessages'
+import { showcaseMessages } from '../i18n/showcaseMessages'
+import type { TradeFlow } from '../i18n/overviewMessages'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import '../styles/TradeJourney.css'
 

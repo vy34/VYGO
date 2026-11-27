@@ -1,5 +1,5 @@
 ﻿import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { authAppearanceMessages } from '../../../shared/i18n/authAppearanceMessages'
+import { authAppearanceMessages } from '../i18n/authAppearanceMessages'
 
 export default function AuthStoryArtwork() {
   const { locale } = useLocale()

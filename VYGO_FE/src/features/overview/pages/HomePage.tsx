@@ -10,7 +10,7 @@ import TradeJourney from '../components/TradeJourney'
 import FaqCarousel from '../components/FaqCarousel'
 import TrustShowcase from '../components/TrustShowcase'
 import HeroBackdrop from '../components/HeroBackdrop'
-import { overviewMessages } from '../../../shared/i18n/overviewMessages'
+import { overviewMessages } from '../i18n/overviewMessages'
 import '../styles/HeroBackdrop.css'
 
 export default function HomePage() {

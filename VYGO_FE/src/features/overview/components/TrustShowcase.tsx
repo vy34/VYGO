@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { overviewMessages } from '../../../shared/i18n/overviewMessages'
+import { overviewMessages } from '../i18n/overviewMessages'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import '../styles/TrustShowcase.css'
 

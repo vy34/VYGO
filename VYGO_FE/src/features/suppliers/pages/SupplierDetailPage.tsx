@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { supplierMessages } from '../../../shared/i18n/supplierMessages'
+import { supplierMessages } from '../i18n/supplierMessages'
 import { ApiError } from '../../../shared/api/client'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { SupplierAvatar } from '../components/SupplierCard'

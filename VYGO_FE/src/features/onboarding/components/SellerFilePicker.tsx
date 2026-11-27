@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { sellerOnboardingMessages } from '../../../shared/i18n/sellerOnboardingMessages'
+import { sellerOnboardingMessages } from '../i18n/sellerOnboardingMessages'
 import { storeSellerFile } from '../model/sellerOnboarding'
 import type { SellerAttachment } from '../model/sellerOnboarding'
 import { useSellerFileUrl } from '../hooks/useSellerFileUrl'

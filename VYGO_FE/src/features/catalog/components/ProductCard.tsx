@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { catalogMessages, catalogUnit } from '../../../shared/i18n/catalogMessages'
+import { catalogMessages, catalogUnit } from '../i18n/catalogMessages'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { TrustBadge } from '../../suppliers/components/SupplierCard'
 import { tagName } from '../../suppliers/api/suppliersApi'

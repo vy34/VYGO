@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { workspacePath } from '../../auth/api/authApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { plansMessages } from '../../../shared/i18n/plansMessages'
+import { plansMessages } from '../i18n/plansMessages'
 import '../styles/plans.css'
 import MemberPanel from '../../trade/components/MemberPanel'
 

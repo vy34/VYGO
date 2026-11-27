@@ -9,7 +9,7 @@ import SellerFilePicker from './SellerFilePicker'
 import SellerVerificationSummary from './SellerVerificationSummary'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { sellerOnboardingMessages } from '../../../shared/i18n/sellerOnboardingMessages'
+import { sellerOnboardingMessages } from '../i18n/sellerOnboardingMessages'
 import { usePendingUploads } from '../model/uploadActivity'
 import '../styles/seller-onboarding.css'
 

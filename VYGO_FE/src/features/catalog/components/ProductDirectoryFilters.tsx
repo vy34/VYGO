@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { catalogMessages } from '../../../shared/i18n/catalogMessages'
-import { supplierMessages } from '../../../shared/i18n/supplierMessages'
+import { catalogMessages } from '../i18n/catalogMessages'
+import { supplierMessages } from '../../suppliers/i18n/supplierMessages'
 import { fold, tagName } from '../../suppliers/api/suppliersApi'
 import type { SupplierFilters } from '../../suppliers/api/suppliersApi'
 

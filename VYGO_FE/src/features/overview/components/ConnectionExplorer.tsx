@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { connectionMessages } from '../../../shared/i18n/connectionMessages'
+import { connectionMessages } from '../i18n/connectionMessages'
 import '../styles/ConnectionExplorer.css'
 
 // Equirectangular coordinates shared with the generated world map.

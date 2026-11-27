@@ -2,7 +2,7 @@ import { useState } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
-import { sellerOnboardingMessages } from '../../../shared/i18n/sellerOnboardingMessages'
+import { sellerOnboardingMessages } from '../i18n/sellerOnboardingMessages'
 import type { SellerCertificate } from '../model/sellerOnboarding'
 import { useSellerFileUrl } from '../hooks/useSellerFileUrl'
 
