@@ -1,14 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
+using VYGO.Api.Features.Catalog.Contracts;
 
 namespace VYGO.Api.Features.Catalog.Services;
-
-public interface IProductEmailVerificationSender
-{
-    Task SendAsync(Guid requestId, string email, string code, string locale, CancellationToken ct);
-}
 
 public sealed class ProductEmailVerificationSender(HttpClient client, IConfiguration configuration)
     : IProductEmailVerificationSender

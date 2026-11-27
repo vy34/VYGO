@@ -1,34 +1,13 @@
-using System.ComponentModel.DataAnnotations;
 using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Catalog.Models;
 using VYGO.Api.Shared.Persistence;
 
 namespace VYGO.Api.Features.Catalog.Services;
-
-public sealed class ProductEmailRecipientException(string code, int status = 400) : Exception(code)
-{
-    public string Code { get; } = code;
-    public int Status { get; } = status;
-}
-
-public sealed class ChangeProductEmailRecipient
-{
-    [Required, EmailAddress, StringLength(254)]
-    public string Email { get; init; } = "";
-
-    [RegularExpression("^(vi|en)$")]
-    public string Locale { get; init; } = "vi";
-}
-
-public sealed class ConfirmProductEmailRecipient
-{
-    [Required, RegularExpression("^[0-9]{6}$")]
-    public string Code { get; init; } = "";
-}
 
 public sealed class ProductEmailRecipientService(
     VygoDbContext db,

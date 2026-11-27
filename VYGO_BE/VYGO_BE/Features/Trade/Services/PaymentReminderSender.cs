@@ -1,15 +1,9 @@
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Trade.Models;
 
 namespace VYGO.Api.Features.Trade.Services;
-
-public interface IPaymentReminderSender
-{
-    Task SendAsync(PaymentReminderEmail reminder, CancellationToken ct);
-}
 
 public sealed class PaymentReminderSender(HttpClient client, IConfiguration configuration) : IPaymentReminderSender
 {

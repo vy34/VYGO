@@ -1,20 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
+using VYGO.Api.Features.Catalog.Contracts;
 
 namespace VYGO.Api.Features.Catalog.Services;
-
-public interface IProductDigestSender
-{
-    Task<string> SendAsync(Guid digestId, string payload, CancellationToken ct);
-}
-
-public sealed class ProductEmailSendException(string code, bool retryable) : Exception(code)
-{
-    public string Code { get; } = code;
-    public bool Retryable { get; } = retryable;
-}
 
 public sealed class ResendProductDigestSender(HttpClient client, IConfiguration configuration) : IProductDigestSender
 {

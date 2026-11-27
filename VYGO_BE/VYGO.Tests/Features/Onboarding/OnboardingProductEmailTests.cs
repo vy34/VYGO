@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using VYGO.Api.Features.Catalog.Services;
+using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Onboarding.Contracts;
 using Xunit;
 

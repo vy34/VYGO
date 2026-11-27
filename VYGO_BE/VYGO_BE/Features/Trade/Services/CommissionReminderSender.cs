@@ -1,13 +1,8 @@
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
+using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Trade.Models;
 
 namespace VYGO.Api.Features.Trade.Services;
-
-public interface ICommissionReminderSender
-{
-    Task SendAsync(CommissionReminder reminder, CancellationToken ct);
-}
 
 public sealed class CommissionReminderSender(HttpClient client, IConfiguration configuration)
     : ICommissionReminderSender

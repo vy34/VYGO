@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VYGO.Api.Features.Auth.Models;
+using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Catalog.Services;
 
 namespace VYGO.Api.Features.Catalog.Controllers;

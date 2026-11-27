@@ -12,6 +12,9 @@ max_line_length = 120
 csharp_style_namespace_declarations = file_scoped:suggestion
 csharp_new_line_before_open_brace = all
 dotnet_sort_system_directives_first = true
+# Unused using directives; remove with:
+#   GenerateDocumentationFile=true dotnet format style --diagnostics IDE0005
+dotnet_diagnostic.IDE0005.severity = warning
 
 [*.{json,csproj,props,xml}]
 indent_style = space

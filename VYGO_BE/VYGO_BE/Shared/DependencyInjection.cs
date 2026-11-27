@@ -1,8 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using VYGO.Api.Features.Auth.Models;
 using VYGO.Api.Features.Suppliers.Contracts;
 using VYGO.Api.Features.Suppliers.Services;
@@ -29,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<VYGO.Api.Features.Trade.Services.SalesService>();
         services.AddScoped<VYGO.Api.Features.Banking.Services.BankAccountService>();
         services.AddScoped<VYGO.Api.Features.Banking.Services.BankWebhookService>();
+        services.AddScoped<VYGO.Api.Features.Banking.Services.BankReviewService>();
         services
             .AddHttpClient<
                 VYGO.Api.Features.Banking.Contracts.IBankHubClient,
@@ -44,6 +42,7 @@ public static class DependencyInjection
         services.AddHostedService<VYGO.Api.Features.Banking.Services.BankHubWorker>();
         VYGO.Api.Features.Banking.Services.BankHubConfiguration.Validate(configuration, environment);
         services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<VYGO.Api.Features.Workspace.Services.AdminBusinessService>();
         services.AddSingleton<Microsoft.Extensions.Caching.Memory.IMemoryCache>(
             _ => new Microsoft.Extensions.Caching.Memory.MemoryCache(
                 new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions { SizeLimit = 500 }
@@ -75,23 +74,23 @@ public static class DependencyInjection
         services.AddHostedService<VYGO.Api.Features.Trade.Services.NoticeRetentionService>();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.PaymentScheduleReminderWorker>();
         services.AddHttpClient<
-            VYGO.Api.Features.Trade.Services.IPaymentReminderSender,
+            VYGO.Api.Features.Trade.Contracts.IPaymentReminderSender,
             VYGO.Api.Features.Trade.Services.PaymentReminderSender
         >(client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddScoped<VYGO.Api.Features.Trade.Services.CommissionCollectionService>();
         services.AddHttpClient<
-            VYGO.Api.Features.Trade.Services.ICommissionReminderSender,
+            VYGO.Api.Features.Trade.Contracts.ICommissionReminderSender,
             VYGO.Api.Features.Trade.Services.CommissionReminderSender
         >(client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddHostedService<VYGO.Api.Features.Trade.Services.CommissionCollectionWorker>();
         services.AddScoped<VYGO.Api.Features.Catalog.Services.ProductDigestService>();
         services.AddScoped<VYGO.Api.Features.Catalog.Services.ProductEmailRecipientService>();
         services.AddHttpClient<
-            VYGO.Api.Features.Catalog.Services.IProductEmailVerificationSender,
+            VYGO.Api.Features.Catalog.Contracts.IProductEmailVerificationSender,
             VYGO.Api.Features.Catalog.Services.ProductEmailVerificationSender
         >(client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient<
-            VYGO.Api.Features.Catalog.Services.IProductDigestSender,
+            VYGO.Api.Features.Catalog.Contracts.IProductDigestSender,
             VYGO.Api.Features.Catalog.Services.ResendProductDigestSender
         >(client => client.Timeout = TimeSpan.FromSeconds(20));
         services.AddHostedService<VYGO.Api.Features.Catalog.Services.ProductDigestWorker>();

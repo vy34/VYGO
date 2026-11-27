@@ -60,3 +60,14 @@ public interface IBankHubClient
 }
 
 public sealed record BankLinkResponseData(string Xid, string HostedLinkUrl, DateTimeOffset ExpiresAt);
+
+public sealed record BankCredit(
+    string Id,
+    string AccountXid,
+    string AccountNumber,
+    string Direction,
+    decimal Amount,
+    string Content,
+    string? PaymentCode,
+    DateTimeOffset OccurredAt
+);

@@ -2,20 +2,10 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using VYGO.Api.Features.Banking.Contracts;
 using VYGO.Api.Features.Trade.Contracts;
 
 namespace VYGO.Api.Features.Banking.Services;
-
-public sealed record BankCredit(
-    string Id,
-    string AccountXid,
-    string AccountNumber,
-    string Direction,
-    decimal Amount,
-    string Content,
-    string? PaymentCode,
-    DateTimeOffset OccurredAt
-);
 
 public static partial class BankHubPayload
 {

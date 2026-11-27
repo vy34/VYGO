@@ -2,7 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Catalog.Models;
 using VYGO.Api.Features.Onboarding.Services;
 using VYGO.Api.Features.Suppliers.Models;
@@ -10,26 +10,6 @@ using VYGO.Api.Features.Trade.Models;
 using VYGO.Api.Shared.Persistence;
 
 namespace VYGO.Api.Features.Catalog.Services;
-
-public sealed record ProductEmailSettings(bool Enabled, string Locale, string[] Categories)
-{
-    public int SendHourVietnam { get; init; } = 9;
-    public string? Recipient { get; init; }
-    public string? PendingRecipient { get; init; }
-    public DateTimeOffset? VerificationExpiresAt { get; init; }
-}
-
-public sealed record SaveProductEmailSettings(bool Enabled, string Locale);
-
-public sealed record ProductEmailHistory(
-    Guid Id,
-    DateOnly Day,
-    string State,
-    int Attempts,
-    DateTimeOffset? SentAt,
-    string? ErrorCode,
-    int ProductCount
-);
 
 public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, IConfiguration configuration)
 {

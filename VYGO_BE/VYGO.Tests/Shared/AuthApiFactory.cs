@@ -74,8 +74,10 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             services.AddDbContext<VygoDbContext>(options => options.UseSqlServer(connectionString));
             services.RemoveAll<IAccountEmailSender>();
             services.AddSingleton<IAccountEmailSender>(AccountEmails);
-            services.RemoveAll<VYGO.Api.Features.Catalog.Services.IProductEmailVerificationSender>();
-            services.AddSingleton<VYGO.Api.Features.Catalog.Services.IProductEmailVerificationSender>(NewsletterEmails);
+            services.RemoveAll<VYGO.Api.Features.Catalog.Contracts.IProductEmailVerificationSender>();
+            services.AddSingleton<VYGO.Api.Features.Catalog.Contracts.IProductEmailVerificationSender>(
+                NewsletterEmails
+            );
         });
     }
 
@@ -147,7 +149,7 @@ public sealed class TestAccountEmailSender : IAccountEmailSender
 }
 
 public sealed class TestProductEmailVerificationSender
-    : VYGO.Api.Features.Catalog.Services.IProductEmailVerificationSender
+    : VYGO.Api.Features.Catalog.Contracts.IProductEmailVerificationSender
 {
     public System.Collections.Concurrent.ConcurrentDictionary<string, string> Codes { get; } = new();
     public bool Fail { get; set; }
@@ -155,7 +157,7 @@ public sealed class TestProductEmailVerificationSender
     public Task SendAsync(Guid requestId, string email, string code, string locale, CancellationToken ct)
     {
         if (Fail)
-            throw new VYGO.Api.Features.Catalog.Services.ProductEmailRecipientException(
+            throw new VYGO.Api.Features.Catalog.Contracts.ProductEmailRecipientException(
                 "EMAIL_DELIVERY_UNAVAILABLE",
                 503
             );

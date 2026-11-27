@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Configuration;
+using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Catalog.Services;
 using Xunit;
 

@@ -24,6 +24,18 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
             ct
         );
 
+    /// <summary>True once the platform (VYGO) bank company has been linked.</summary>
+    public Task<bool> PlatformLinkedAsync(CancellationToken ct) =>
+        db.Set<BankCompany>().AnyAsync(x => x.IsPlatform, ct);
+
+    /// <summary>The account owner id of the platform bank company, or null before it is linked.</summary>
+    public Task<Guid?> LinkedPlatformOwnerAsync(CancellationToken ct) =>
+        db.Set<BankCompany>().Where(x => x.IsPlatform).Select(x => (Guid?)x.SellerId).SingleOrDefaultAsync(ct);
+
+    public Task<SellerBankAccount?> DefaultActiveAccountAsync(Guid owner, CancellationToken ct) =>
+        db.Set<SellerBankAccount>()
+            .SingleOrDefaultAsync(x => x.SellerId == owner && x.IsDefault && x.Status == "Active", ct);
+
     public async Task<IReadOnlyList<BankAccountResponse>> ListAsync(Guid seller, CancellationToken ct) =>
         (
             await db.Set<SellerBankAccount>()

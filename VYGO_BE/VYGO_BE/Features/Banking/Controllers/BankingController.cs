@@ -1,14 +1,11 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VYGO.Api.Features.Auth.Models;
-using VYGO.Api.Features.Banking.Models;
 using VYGO.Api.Features.Banking.Services;
 using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Trade.Services;
-using VYGO.Api.Shared.Persistence;
 
 namespace VYGO.Api.Features.Banking.Controllers;
 
@@ -18,7 +15,8 @@ namespace VYGO.Api.Features.Banking.Controllers;
     Route("api/v1/banking"),
     ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)
 ]
-public sealed class BankingController(BankAccountService banks, SalesService sales, VygoDbContext db) : ControllerBase
+public sealed class BankingController(BankAccountService banks, BankReviewService review, SalesService sales)
+    : ControllerBase
 {
     private Guid Actor => Guid.Parse(User.FindFirst("sub")!.Value);
 
@@ -66,9 +64,7 @@ public sealed class BankingController(BankAccountService banks, SalesService sal
             return new
             {
                 enabled = banks.Enabled,
-                accounts = await db.Set<BankCompany>().AnyAsync(x => x.IsPlatform, ct)
-                    ? await banks.ListAsync(owner, ct)
-                    : [],
+                accounts = await banks.PlatformLinkedAsync(ct) ? await banks.ListAsync(owner, ct) : [],
             };
         });
 
@@ -85,7 +81,7 @@ public sealed class BankingController(BankAccountService banks, SalesService sal
         Run(async () =>
         {
             var owner = await banks.PlatformOwnerAsync(Actor, ct);
-            if (!await db.Set<BankCompany>().AnyAsync(x => x.IsPlatform, ct))
+            if (!await banks.PlatformLinkedAsync(ct))
                 return Array.Empty<VYGO.Api.Features.Banking.Contracts.BankAccountResponse>();
             await banks.SyncAsync(owner, ct);
             return await banks.ListAsync(owner, ct);
@@ -110,8 +106,7 @@ public sealed class BankingController(BankAccountService banks, SalesService sal
             var owner = await banks.PlatformOwnerAsync(Actor, ct, requireLinked: true);
             await banks.SyncAsync(owner, ct);
             var account =
-                await db.Set<SellerBankAccount>()
-                    .SingleOrDefaultAsync(x => x.SellerId == owner && x.IsDefault && x.Status == "Active", ct)
+                await banks.DefaultActiveAccountAsync(owner, ct)
                 ?? throw new TradeException("BANK_ACCOUNT_UNAVAILABLE", 409);
             return await sales.SaveCommissionBankAsync(
                 Actor,
@@ -137,10 +132,7 @@ public sealed class BankingController(BankAccountService banks, SalesService sal
         {
             banks.RequireEnabled();
             await sales.CommissionBankPaymentsAsync(Actor, id, true, ct);
-            var owner = await db.Set<BankCompany>()
-                .Where(x => x.IsPlatform)
-                .Select(x => (Guid?)x.SellerId)
-                .SingleOrDefaultAsync(ct);
+            var owner = await banks.LinkedPlatformOwnerAsync(ct);
             if (owner != null)
                 await banks.SyncAsync(owner.Value, ct);
             return await sales.CreateCommissionBankPaymentAsync(Actor, id, ct);
@@ -187,127 +179,16 @@ public sealed class BankingController(BankAccountService banks, SalesService sal
 
     [HttpGet("review"), Authorize(Roles = UserRoles.Admin)]
     public Task<IActionResult> Review([FromQuery] int page = 1, CancellationToken ct = default) =>
-        Run(async () =>
-            new
-            {
-                transactions = await db.Set<BankTransaction>()
-                    .AsNoTracking()
-                    .Where(x => x.Status == "ReviewRequired" || x.Status == "Unmatched")
-                    .OrderByDescending(x => x.CreatedAt)
-                    .Skip((Math.Clamp(page, 1, 100000) - 1) * 50)
-                    .Take(50)
-                    .Select(x => new
-                    {
-                        x.Id,
-                        x.TransactionId,
-                        x.Amount,
-                        x.AllocatedAmount,
-                        x.Status,
-                        x.ReviewReason,
-                        x.PaymentRequestId,
-                        x.TransactionDate,
-                        x.CreatedAt,
-                    })
-                    .ToArrayAsync(ct),
-                failedEvents = await db.Set<BankWebhookInbox>()
-                    .AsNoTracking()
-                    .Where(x => x.Status == "DeadLetter")
-                    .OrderBy(x => x.ReceivedAt)
-                    .Take(50)
-                    .Select(x => new
-                    {
-                        x.Id,
-                        x.EventType,
-                        x.ErrorCode,
-                        x.RetryCount,
-                        x.ReceivedAt,
-                    })
-                    .ToArrayAsync(ct),
-            }
-        );
+        Run(() => review.QueueAsync(page, ct));
 
     [HttpPost("events/{id:guid}/retry"), Authorize(Roles = UserRoles.Admin)]
     public Task<IActionResult> Retry(Guid id, CancellationToken ct) =>
         Run(async () =>
         {
-            var inbox =
-                await db.Set<BankWebhookInbox>().SingleOrDefaultAsync(x => x.Id == id && x.Status == "DeadLetter", ct)
-                ?? throw new TradeException("BANK_EVENT_NOT_FOUND", 404);
-            inbox.Status = "Received";
-            inbox.RetryCount = 0;
-            inbox.NextAttemptAt = DateTimeOffset.UtcNow;
-            // Retain the operator's retry in the existing audit store rather than replacing the raw payload.
-            db.Add(
-                new BankAuditEvent
-                {
-                    ActorId = Actor,
-                    ResourceId = id,
-                    Action = "BankInboxRetry",
-                }
-            );
-            await db.SaveChangesAsync(ct);
+            await review.RetryEventAsync(Actor, id, ct);
             return new { success = true };
         });
 
     [HttpGet("transactions/{id:guid}"), Authorize(Roles = UserRoles.Admin)]
-    public Task<IActionResult> Transaction(Guid id, CancellationToken ct) =>
-        Run(async () =>
-        {
-            var transaction =
-                await db.Set<BankTransaction>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct)
-                ?? throw new TradeException("BANK_TRANSACTION_NOT_FOUND", 404);
-            var source = await db.Set<BankWebhookInbox>()
-                .AsNoTracking()
-                .Where(x => x.Id == transaction.InboxId)
-                .Select(x => new
-                {
-                    x.ReceivedAt,
-                    x.ProcessedAt,
-                    x.Payload,
-                })
-                .SingleAsync(ct);
-            var allocations = await db.Set<BankPaymentAllocation>()
-                .AsNoTracking()
-                .Where(x => x.BankTransactionId == id)
-                .ToArrayAsync(ct);
-            var commissionAllocations = await db.Set<CommissionBankAllocation>()
-                .AsNoTracking()
-                .Where(x => x.BankTransactionId == id)
-                .ToArrayAsync(ct);
-            return new
-            {
-                transaction,
-                source,
-                allocations,
-                commissionAllocations,
-            };
-        });
-}
-
-[ApiController, AllowAnonymous, Route("api/webhooks/sepay"), RequestSizeLimit(65536)]
-public sealed class SePayWebhooksController(BankWebhookService inbox) : ControllerBase
-{
-    [HttpPost("ipn")]
-    public Task<IActionResult> Ipn(JsonElement payload, CancellationToken ct) => Receive(payload, false, ct);
-
-    [HttpPost("bank-events")]
-    public Task<IActionResult> Events(JsonElement payload, CancellationToken ct) => Receive(payload, true, ct);
-
-    private async Task<IActionResult> Receive(JsonElement payload, bool bankEvent, CancellationToken ct)
-    {
-        var header = bankEvent ? Request.Headers["X-Secret-Key"].ToString() : Request.Headers.Authorization.ToString();
-        if (!inbox.Authenticate(header, bankEvent))
-            return Unauthorized(new { success = false });
-        if (payload.ValueKind != JsonValueKind.Object)
-            return BadRequest(new { success = false });
-        try
-        {
-            await inbox.EnqueueAsync(payload, bankEvent, ct);
-            return Ok(new { success = true });
-        }
-        catch (TradeException)
-        {
-            return BadRequest(new { success = false });
-        }
-    }
+    public Task<IActionResult> Transaction(Guid id, CancellationToken ct) => Run(() => review.TransactionAsync(id, ct));
 }
