@@ -4,7 +4,7 @@ import { request } from '../../../shared/api/client'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ListCount from '../../../shared/components/tables/ListCount'
-import { salesError } from '../api/salesApi'
+import { salesError } from '../model/salesLabels'
 import { commissionPaymentsApi } from '../api/commissionPaymentsApi'
 import type {
   CommissionBank,

@@ -1,6 +1,7 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
-import { salesApi, salesError } from '../api/salesApi'
+import { salesApi } from '../api/salesApi'
+import { salesError } from '../model/salesLabels'
 import type { SalesAllocation, SalesOption } from '../api/salesApi'
 
 export function SalesAllocationEditor({

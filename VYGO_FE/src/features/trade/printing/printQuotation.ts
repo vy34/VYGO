@@ -2,7 +2,7 @@ import type { SalesDoc } from '../api/salesApi'
 import { paymentSchedulePrintHtml } from './printPaymentSchedule'
 import { commercialPrintStyles } from './commercialPrintStyles'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
-import { stateLabel } from '../api/salesApi'
+import { stateLabel } from '../model/salesLabels'
 import { orderStatusLabel } from '../model/orderStatus'
 
 /** Shared quotation layout for partner-visible quotations, orders, delivery notes and goods receipts. */

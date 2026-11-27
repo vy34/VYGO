@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { request } from '../../../shared/api/client'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import { salesError } from '../api/salesApi'
+import { salesError } from '../model/salesLabels'
 
 type Debt = {
   orderId: string

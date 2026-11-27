@@ -1,6 +1,6 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import LocalizedDateTimeInput from '../../../shared/components/forms/LocalizedDateTimeInput'
-import { stateLabel } from '../api/salesApi'
+import { stateLabel } from '../model/salesLabels'
 import type { SalesDoc, SalesInput } from '../api/salesApi'
 import { dayTime } from '../model/salesDraft'
 import { quotationExpired } from '../model/quotationValidity'

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { PaymentScheduleAction, SalesDoc } from '../api/salesApi'
-import { salesApi, salesError } from '../api/salesApi'
+import { salesApi } from '../api/salesApi'
+import { salesError } from '../model/salesLabels'
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import PaymentScheduleEditor from './PaymentScheduleEditor'

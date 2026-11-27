@@ -4,7 +4,8 @@ import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { SalesDoc, SalesRevision, SalesTeam } from '../api/salesApi'
-import { actionLabel, isCash, salesApi, salesError, stateLabel } from '../api/salesApi'
+import { isCash, salesApi } from '../api/salesApi'
+import { actionLabel, salesError, stateLabel } from '../model/salesLabels'
 import '../styles/sales-history.css'
 
 export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; team: SalesTeam[]; vi: boolean }) {

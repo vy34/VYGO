@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { SalesDoc, SalesFlow } from '../api/salesApi'
-import { kindLabel, salesApi, salesError, stateLabel } from '../api/salesApi'
+import { salesApi } from '../api/salesApi'
+import { kindLabel, salesError, stateLabel } from '../model/salesLabels'
 import GoodsReceiptDialog from './GoodsReceiptDialog'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 

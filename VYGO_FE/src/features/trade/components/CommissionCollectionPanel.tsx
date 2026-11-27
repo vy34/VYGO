@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { request } from '../../../shared/api/client'
 import ConfirmDialog from '../../../shared/components/dialogs/ConfirmDialog'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import { salesError } from '../api/salesApi'
+import { salesError } from '../model/salesLabels'
 import '../styles/commission-collection.css'
 
 type Collection = {

@@ -2,7 +2,8 @@ import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { paymentScheduleEventText } from '../model/paymentSchedule'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { actionLabel, salesApi, salesError } from '../api/salesApi'
+import { salesApi } from '../api/salesApi'
+import { actionLabel, salesError } from '../model/salesLabels'
 import type { SalesDoc, SalesFlow } from '../api/salesApi'
 
 export default function OrderProcessPanel({ doc, base, vi }: { doc: SalesDoc; base: string; vi: boolean }) {

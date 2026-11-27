@@ -4,7 +4,8 @@ import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { salesApi, salesError, kindLabel, stateLabel, isCash } from '../api/salesApi'
+import { salesApi, isCash } from '../api/salesApi'
+import { salesError, kindLabel, stateLabel } from '../model/salesLabels'
 import type { SalesDoc, SalesFlow } from '../api/salesApi'
 
 export function SalesFlowPanel({

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { SalesDoc } from '../api/salesApi'
-import { salesApi, salesError } from '../api/salesApi'
+import { salesApi } from '../api/salesApi'
+import { salesError } from '../model/salesLabels'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 
 export default function CancelledOrderFunds({ doc, base, vi }: { doc: SalesDoc; base: string; vi: boolean }) {

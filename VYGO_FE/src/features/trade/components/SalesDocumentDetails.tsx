@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { stateLabel } from '../api/salesApi'
+import { stateLabel } from '../model/salesLabels'
 import type { SalesDoc, SalesKind } from '../api/salesApi'
 import { contractExpired } from '../model/contractValidity'
 import { orderStatusLabel } from '../model/orderStatus'

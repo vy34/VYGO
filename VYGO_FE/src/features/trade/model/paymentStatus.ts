@@ -1,4 +1,4 @@
-import { stateLabel } from '../api/salesApi'
+import { stateLabel } from './salesLabels'
 
 export function paymentStatusLabel(state: string, vi: boolean, sellerRecorded = false) {
   if (state === 'Draft' && sellerRecorded)
