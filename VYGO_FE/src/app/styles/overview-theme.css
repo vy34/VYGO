@@ -16,11 +16,15 @@
   --overview-button-radius: 999px;
   --overview-section-space: 88px;
   --overview-serif: var(--vygo-font-serif);
-  --overview-panel-shadow: 0 6px 0 -3px var(--vygo-soft), 0 6px 0 -2px var(--vygo-tint), 0 16px 36px color-mix(in srgb, var(--vygo-ink) 2.75%, transparent);
-  --overview-ease: cubic-bezier(.2, .65, .3, 1);
+  --overview-panel-shadow:
+    0 6px 0 -3px var(--vygo-soft), 0 6px 0 -2px var(--vygo-tint),
+    0 16px 36px color-mix(in srgb, var(--vygo-ink) 2.75%, transparent);
+  --overview-ease: cubic-bezier(0.2, 0.65, 0.3, 1);
   color: var(--overview-ink);
 }
-.overview-page { background: var(--overview-canvas); }
+.overview-page {
+  background: var(--overview-canvas);
+}
 .overview-page .overview-heading {
   margin: 0;
   max-width: 650px;
@@ -53,7 +57,13 @@
   line-height: 1.6;
   letter-spacing: 1.6px;
 }
-.overview-page .section-kicker::before { content: ''; width: 25px; height: 2px; background: var(--vygo-yellow); flex-shrink: 0; }
+.overview-page .section-kicker::before {
+  content: '';
+  width: 25px;
+  height: 2px;
+  background: var(--vygo-yellow);
+  flex-shrink: 0;
+}
 .overview-page .overview-panel {
   border: 1px solid var(--overview-line);
   border-radius: var(--overview-radius);
@@ -65,7 +75,11 @@
   border-radius: var(--overview-button-radius);
   font-size: var(--vygo-text-sm);
   font-weight: var(--vygo-weight-semibold);
-  transition: background .2s, border-color .2s, transform .2s var(--overview-ease), box-shadow .2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s var(--overview-ease),
+    box-shadow 0.2s;
 }
 .overview-shell :is(.overview-primary, .connection-explore-link, .solution-action, .button-small) {
   background: var(--overview-brand);
@@ -78,42 +92,135 @@
   transform: translateY(-2px);
   box-shadow: 0 7px 18px color-mix(in srgb, var(--vygo-brand) 8.24%, transparent);
 }
-.overview-shell .overview-secondary { background: transparent; border-color: var(--overview-line-strong); color: var(--overview-brand); }
-.overview-shell .overview-secondary:hover { background: var(--overview-tint); border-color: var(--overview-accent); }
-.overview-shell :is(a, button, select, [tabindex]):focus-visible { outline: 2px solid var(--overview-accent); outline-offset: 4px; }
-.overview-page :is(.solutions-showcase, .trade-journey, .trust-section, .faq-section) { padding-block: var(--overview-section-space); }
-.overview-page :is(.solutions-intro, .trust-description, .faq-description) { color: var(--overview-muted); font-size: var(--vygo-text-md); line-height: 1.9; }
-.overview-page :is(.solutions-heading, .journey-heading) { margin-bottom: 36px; }
-.overview-page .solutions-filters, .overview-page .solutions-filters button { border-radius: var(--overview-button-radius); }
-.overview-page .solutions-filters { background: var(--overview-tint); }
-.overview-page .solution-photo img { filter: saturate(.82); }
-.overview-page .journey-step-number { width: 40px; height: 40px; font-family: var(--overview-serif); font-size: var(--vygo-text-input); font-weight: var(--vygo-weight-normal); }
-.overview-page .journey-controls button { border-radius: var(--overview-button-radius); }
-.overview-page .journey-detail-index { color: var(--overview-accent); }
-.overview-page .journey-position { font-family: var(--overview-serif); }
-.overview-page :is(.trust-section, .faq-section)::before { background: url('/images/overview/field-lines.svg') right top / 380px auto no-repeat; opacity: .23; mask-image: none; }
-.overview-page .trust-section { --overview-section-space: clamp(40px, 5vw, 64px); background: var(--overview-canvas); }
-.overview-page .faq-section { --overview-section-space: clamp(32px, 4vw, 52px); background: var(--overview-soft); }
-.overview-page .faq-viewport::before { opacity: .55; }
-.overview-page .faq-slide-number { color: var(--overview-line-strong); }
+.overview-shell .overview-secondary {
+  background: transparent;
+  border-color: var(--overview-line-strong);
+  color: var(--overview-brand);
+}
+.overview-shell .overview-secondary:hover {
+  background: var(--overview-tint);
+  border-color: var(--overview-accent);
+}
+.overview-shell :is(a, button, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--overview-accent);
+  outline-offset: 4px;
+}
+.overview-page :is(.solutions-showcase, .trade-journey, .trust-section, .faq-section) {
+  padding-block: var(--overview-section-space);
+}
+.overview-page :is(.solutions-intro, .trust-description, .faq-description) {
+  color: var(--overview-muted);
+  font-size: var(--vygo-text-md);
+  line-height: 1.9;
+}
+.overview-page :is(.solutions-heading, .journey-heading) {
+  margin-bottom: 36px;
+}
+.overview-page .solutions-filters,
+.overview-page .solutions-filters button {
+  border-radius: var(--overview-button-radius);
+}
+.overview-page .solutions-filters {
+  background: var(--overview-tint);
+}
+.overview-page .solution-photo img {
+  filter: saturate(0.82);
+}
+.overview-page .journey-step-number {
+  width: 40px;
+  height: 40px;
+  font-family: var(--overview-serif);
+  font-size: var(--vygo-text-input);
+  font-weight: var(--vygo-weight-normal);
+}
+.overview-page .journey-controls button {
+  border-radius: var(--overview-button-radius);
+}
+.overview-page .journey-detail-index {
+  color: var(--overview-accent);
+}
+.overview-page .journey-position {
+  font-family: var(--overview-serif);
+}
+.overview-page :is(.trust-section, .faq-section)::before {
+  background: url('/images/overview/field-lines.svg') right top / 380px auto no-repeat;
+  opacity: 0.23;
+  mask-image: none;
+}
+.overview-page .trust-section {
+  --overview-section-space: clamp(40px, 5vw, 64px);
+  background: var(--overview-canvas);
+}
+.overview-page .faq-section {
+  --overview-section-space: clamp(32px, 4vw, 52px);
+  background: var(--overview-soft);
+}
+.overview-page .faq-viewport::before {
+  opacity: 0.55;
+}
+.overview-page .faq-slide-number {
+  color: var(--overview-line-strong);
+}
 
 /* Keep yellow to small decorative accents; actions and selected controls use green. */
-.overview-page .overview-hero h1 span::after { content: ''; display: block; width: 64px; height: 3px; margin: 17px auto 0; border-radius: 2px; background: var(--vygo-yellow); }
+.overview-page .overview-hero h1 span::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin: 17px auto 0;
+  border-radius: 2px;
+  background: var(--vygo-yellow);
+}
 @media (max-width: 800px) {
-  .overview-shell { --overview-section-space: 60px; }
-  .overview-page .overview-heading { font-size: var(--vygo-title-section); letter-spacing: -1px; }
-  .overview-page .overview-heading-accent { letter-spacing: -1px; }
+  .overview-shell {
+    --overview-section-space: 60px;
+  }
+  .overview-page .overview-heading {
+    font-size: var(--vygo-title-section);
+    letter-spacing: -1px;
+  }
+  .overview-page .overview-heading-accent {
+    letter-spacing: -1px;
+  }
 }
 @media (max-width: 500px) {
-  .overview-shell { --overview-section-space: 52px; --overview-radius: 12px; }
-  .overview-page .overview-heading { font-size: var(--vygo-title-section); line-height: 1.23; }
-  .overview-page .overview-heading-accent { font-size: var(--vygo-type-accent-scale); line-height: 1.25; }
-  .overview-page .section-kicker { font-size: var(--vygo-text-xs); letter-spacing: 1.2px; margin-bottom: 19px; }
-  .overview-page :is(.solutions-intro, .trust-description, .faq-description) { font-size: var(--vygo-text-sm); }
-  .overview-page .journey-step-number { width: 32px; height: 32px; font-size: var(--vygo-text-sm); }
-  .overview-shell :is(.overview-primary, .overview-secondary, .connection-explore-link, .solution-action, .button-small) { font-size: var(--vygo-text-xs); }
+  .overview-shell {
+    --overview-section-space: 52px;
+    --overview-radius: 12px;
+  }
+  .overview-page .overview-heading {
+    font-size: var(--vygo-title-section);
+    line-height: 1.23;
+  }
+  .overview-page .overview-heading-accent {
+    font-size: var(--vygo-type-accent-scale);
+    line-height: 1.25;
+  }
+  .overview-page .section-kicker {
+    font-size: var(--vygo-text-xs);
+    letter-spacing: 1.2px;
+    margin-bottom: 19px;
+  }
+  .overview-page :is(.solutions-intro, .trust-description, .faq-description) {
+    font-size: var(--vygo-text-sm);
+  }
+  .overview-page .journey-step-number {
+    width: 32px;
+    height: 32px;
+    font-size: var(--vygo-text-sm);
+  }
+  .overview-shell
+    :is(.overview-primary, .overview-secondary, .connection-explore-link, .solution-action, .button-small) {
+    font-size: var(--vygo-text-xs);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .overview-shell :is(.overview-primary, .overview-secondary, .connection-explore-link, .solution-action, .button-small) { transition: none; }
-  .overview-shell :is(.overview-primary, .connection-explore-link, .solution-action, .button-small):hover { transform: none; }
+  .overview-shell
+    :is(.overview-primary, .overview-secondary, .connection-explore-link, .solution-action, .button-small) {
+    transition: none;
+  }
+  .overview-shell :is(.overview-primary, .connection-explore-link, .solution-action, .button-small):hover {
+    transform: none;
+  }
 }

@@ -9,8 +9,15 @@ import './toast-notice.css'
 const Viewport = createContext<HTMLDivElement | null>(null)
 
 function noticeText(content: ReactNode): string {
-  return Children.toArray(content).map(child => isValidElement<{ children?: ReactNode }>(child)
-    ? noticeText(child.props.children) : typeof child === 'string' || typeof child === 'number' ? String(child) : '').join('')
+  return Children.toArray(content)
+    .map((child) =>
+      isValidElement<{ children?: ReactNode }>(child)
+        ? noticeText(child.props.children)
+        : typeof child === 'string' || typeof child === 'number'
+          ? String(child)
+          : '',
+    )
+    .join('')
 }
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
@@ -40,13 +47,29 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     return () => observer.disconnect()
   }, [viewport])
 
-  return <Viewport.Provider value={viewport}>{children}{createPortal(
-    <div ref={setViewport} className="vygo-toast-viewport" popover="manual" role="region" aria-label={locale === 'vi' ? 'Thông báo' : 'Notifications'} />,
-    modal ?? document.body,
-  )}</Viewport.Provider>
+  return (
+    <Viewport.Provider value={viewport}>
+      {children}
+      {createPortal(
+        <div
+          ref={setViewport}
+          className="vygo-toast-viewport"
+          popover="manual"
+          role="region"
+          aria-label={locale === 'vi' ? 'Thông báo' : 'Notifications'}
+        />,
+        modal ?? document.body,
+      )}
+    </Viewport.Provider>
+  )
 }
 
-export default function ToastNotice({ children, variant = 'info', onDismiss, duration }: {
+export default function ToastNotice({
+  children,
+  variant = 'info',
+  onDismiss,
+  duration,
+}: {
   children: ReactNode
   variant?: 'success' | 'info' | 'warning' | 'error'
   onDismiss?: () => void
@@ -56,7 +79,7 @@ export default function ToastNotice({ children, variant = 'info', onDismiss, dur
   const { locale } = useLocale()
   const [dismissedContent, setDismissedContent] = useState<string | null>(null)
   const [paused, setPaused] = useState(false)
-  const timeout = variant === 'success' ? duration ?? 6000 : 0
+  const timeout = variant === 'success' ? (duration ?? 6000) : 0
   const contentKey = noticeText(children)
 
   useEffect(() => {
@@ -66,19 +89,54 @@ export default function ToastNotice({ children, variant = 'info', onDismiss, dur
   }, [viewport, timeout, paused, contentKey])
 
   if (!viewport || dismissedContent === contentKey) return null
-  const titles = locale === 'vi'
-    ? { success: 'Thành công', info: 'Thông báo', warning: 'Cần chú ý', error: 'Có lỗi xảy ra' }
-    : { success: 'Success', info: 'Notification', warning: 'Attention', error: 'Something went wrong' }
-  if (variant !== 'success') return createPortal(
-    <NoticeDialog key={contentKey} message={children} title={titles[variant]} variant={variant}
-      onAcknowledge={() => { setDismissedContent(contentKey); onDismiss?.() }} />,
-    document.body,
+  const titles =
+    locale === 'vi'
+      ? { success: 'Thành công', info: 'Thông báo', warning: 'Cần chú ý', error: 'Có lỗi xảy ra' }
+      : { success: 'Success', info: 'Notification', warning: 'Attention', error: 'Something went wrong' }
+  if (variant !== 'success')
+    return createPortal(
+      <NoticeDialog
+        key={contentKey}
+        message={children}
+        title={titles[variant]}
+        variant={variant}
+        onAcknowledge={() => {
+          setDismissedContent(contentKey)
+          onDismiss?.()
+        }}
+      />,
+      document.body,
+    )
+  return createPortal(
+    <div
+      className={`vygo-toast vygo-toast-${variant}`}
+      role="status"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false)
+      }}
+    >
+      <span className="vygo-toast-icon" aria-hidden="true">
+        <OverviewIcon name={variant === 'success' ? 'check' : 'info'} size={18} />
+      </span>
+      <div className="vygo-toast-body">
+        <strong>{titles[variant]}</strong>
+        <div>{children}</div>
+      </div>
+      <button
+        className="vygo-toast-close"
+        type="button"
+        aria-label={locale === 'vi' ? 'Đóng thông báo' : 'Dismiss notification'}
+        onClick={() => {
+          setDismissedContent(contentKey)
+          onDismiss?.()
+        }}
+      >
+        <OverviewIcon name="close" size={17} />
+      </button>
+    </div>,
+    viewport,
   )
-  return createPortal(<div className={`vygo-toast vygo-toast-${variant}`} role="status"
-    onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-    onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false) }}>
-    <span className="vygo-toast-icon" aria-hidden="true"><OverviewIcon name={variant === 'success' ? 'check' : 'info'} size={18} /></span>
-    <div className="vygo-toast-body"><strong>{titles[variant]}</strong><div>{children}</div></div>
-    <button className="vygo-toast-close" type="button" aria-label={locale === 'vi' ? 'Đóng thông báo' : 'Dismiss notification'} onClick={() => { setDismissedContent(contentKey); onDismiss?.() }}><OverviewIcon name="close" size={17} /></button>
-  </div>, viewport)
 }

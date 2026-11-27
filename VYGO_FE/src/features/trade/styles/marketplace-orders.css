@@ -1,32 +1,134 @@
-.marketplace-orders-grid table { table-layout: fixed; min-width: 1100px; }
-.marketplace-orders-grid :is(th, td) { overflow-wrap: anywhere; }
-.marketplace-orders-grid td.sales-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.marketplace-orders-grid :is(th, td):first-child:not([colspan]) { text-align: center; padding-inline: 8px; }
-.marketplace-orders-grid td input[type='radio'] { width: 17px; min-width: 17px; accent-color: var(--vygo-brand); }
+.marketplace-orders-grid table {
+  table-layout: fixed;
+  min-width: 1100px;
+}
+.marketplace-orders-grid :is(th, td) {
+  overflow-wrap: anywhere;
+}
+.marketplace-orders-grid td.sales-number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.marketplace-orders-grid :is(th, td):first-child:not([colspan]) {
+  text-align: center;
+  padding-inline: 8px;
+}
+.marketplace-orders-grid td input[type='radio'] {
+  width: 17px;
+  min-width: 17px;
+  accent-color: var(--vygo-brand);
+}
 
-.marketplace-order-detail > .sales-toolbar { margin-bottom: 20px; border: 1px solid var(--list-line); border-radius: 5px; }
-.marketplace-order-detail .sales-document { overflow: hidden; border: 1px solid var(--list-line); border-radius: 5px; background: var(--vygo-canvas); }
-.marketplace-order-summary-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--list-line); background: var(--list-soft); }
-.marketplace-order-detail .marketplace-order-summary-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
-.marketplace-order-detail .sales-header-fields { gap: 10px 24px; padding: 16px 20px; border-bottom: 1px solid var(--list-line); background: var(--vygo-canvas); }
-.marketplace-order-detail .sales-header-fields > div { flex-wrap: wrap; gap: 4px 10px; }
-.marketplace-order-detail .sales-tab-content { min-height: 0; padding: 18px 20px; }
-.marketplace-order-detail .marketplace-order-totals { background: var(--list-surface); }
-.marketplace-order-detail .sales-reconciliation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.marketplace-order-detail .sales-reconciliation > div { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; padding: 14px 16px; border: 1px solid var(--list-line); border-radius: 5px; background: var(--vygo-canvas); }
-.marketplace-order-detail .sales-reconciliation dt { font-size: 12px; }
-.marketplace-order-detail .sales-reconciliation dd { text-align: left; font-size: 17px; }
-.marketplace-order-detail .sales-document > .sales-grid { border-block: 1px solid var(--list-line); }
-.marketplace-order-detail .sales-grid :is(th, td) { padding: 10px 14px; }
-.marketplace-order-detail .sales-document > .sales-tab-content + .sales-tab-content { border-top: 1px solid var(--list-line); }
-.marketplace-order-detail .sales-document > .commission-card { margin: 0; border-top: 1px solid var(--list-line); background: var(--vygo-canvas); }
-.marketplace-order-detail .commission-statements > h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 18px; }
-.marketplace-order-detail .sales-tab-content > p { margin: 8px 0; font-size: 13px; }
+.marketplace-order-detail > .sales-toolbar {
+  margin-bottom: 20px;
+  border: 1px solid var(--list-line);
+  border-radius: 5px;
+}
+.marketplace-order-detail .sales-document {
+  overflow: hidden;
+  border: 1px solid var(--list-line);
+  border-radius: 5px;
+  background: var(--vygo-canvas);
+}
+.marketplace-order-summary-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--list-line);
+  background: var(--list-soft);
+}
+.marketplace-order-detail .marketplace-order-summary-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.marketplace-order-detail .sales-header-fields {
+  gap: 10px 24px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--list-line);
+  background: var(--vygo-canvas);
+}
+.marketplace-order-detail .sales-header-fields > div {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.marketplace-order-detail .sales-tab-content {
+  min-height: 0;
+  padding: 18px 20px;
+}
+.marketplace-order-detail .marketplace-order-totals {
+  background: var(--list-surface);
+}
+.marketplace-order-detail .sales-reconciliation {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.marketplace-order-detail .sales-reconciliation > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--list-line);
+  border-radius: 5px;
+  background: var(--vygo-canvas);
+}
+.marketplace-order-detail .sales-reconciliation dt {
+  font-size: 12px;
+}
+.marketplace-order-detail .sales-reconciliation dd {
+  text-align: left;
+  font-size: 17px;
+}
+.marketplace-order-detail .sales-document > .sales-grid {
+  border-block: 1px solid var(--list-line);
+}
+.marketplace-order-detail .sales-grid :is(th, td) {
+  padding: 10px 14px;
+}
+.marketplace-order-detail .sales-document > .sales-tab-content + .sales-tab-content {
+  border-top: 1px solid var(--list-line);
+}
+.marketplace-order-detail .sales-document > .commission-card {
+  margin: 0;
+  border-top: 1px solid var(--list-line);
+  background: var(--vygo-canvas);
+}
+.marketplace-order-detail .commission-statements > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.marketplace-order-detail .sales-tab-content > p {
+  margin: 8px 0;
+  font-size: 13px;
+}
 @media (width <= 900px) {
-  .marketplace-order-detail .sales-reconciliation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .marketplace-order-detail .sales-reconciliation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (width <= 600px) {
-  .marketplace-order-detail .sales-header-fields { grid-template-columns: minmax(0, 1fr); }
-  .marketplace-order-detail .sales-tab-content { padding: 16px; }
-  .marketplace-order-detail .sales-reconciliation { grid-template-columns: minmax(0, 1fr); }
+  .marketplace-order-detail .sales-header-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .marketplace-order-detail .sales-tab-content {
+    padding: 16px;
+  }
+  .marketplace-order-detail .sales-reconciliation {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

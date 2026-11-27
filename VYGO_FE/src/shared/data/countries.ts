@@ -14,32 +14,51 @@ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(/\s+/)
 
 // Market groupings used by the onboarding region selector; users can adjust the suggestion.
 const regionCountries = {
-  europe: 'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA',
+  europe:
+    'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA',
   'north-america': 'BM CA GL PM US',
   asia: 'AF AM AZ BD BT BN CC CN CX GE HK ID IN JP KG KH KP KR KZ LA LK MM MN MO MV MY NP PK PH SG TH TJ TL TM TW UZ VN',
   'middle-east': 'AE BH IL IQ IR JO KW LB OM PS QA SA SY TR YE',
   oceania: 'AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PN PW SB TK TO TV VU WF WS',
-  africa: 'AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW IO KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG YT ZA ZM ZW',
-  'latin-america': 'AG AI AR AW BB BL BO BQ BR BS BZ CL CO CR CU CW DM DO EC FK GD GF GP GT GY HN HT JM KN KY LC MF MQ MS MX NI PA PE PR PY SR SV SX TC TT UY VC VE VG VI',
+  africa:
+    'AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW IO KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG YT ZA ZM ZW',
+  'latin-america':
+    'AG AI AR AW BB BL BO BQ BR BS BZ CL CO CR CU CW DM DO EC FK GD GF GP GT GY HN HT JM KN KY LC MF MQ MS MX NI PA PE PR PY SR SV SX TC TT UY VC VE VG VI',
   other: 'AQ BV GS HM TF UM',
 }
-const regionByCountry = new Map(Object.entries(regionCountries).flatMap(([region, codes]) => codes.split(' ').map(code => [code, region] as const)))
+const regionByCountry = new Map(
+  Object.entries(regionCountries).flatMap(([region, codes]) => codes.split(' ').map((code) => [code, region] as const)),
+)
 
 const names = {
   vi: new Intl.DisplayNames(['vi'], { type: 'region' }),
   en: new Intl.DisplayNames(['en'], { type: 'region' }),
 }
-export const countries = countryCodes.map(code => ({ code, vi: names.vi.of(code) ?? code, en: names.en.of(code) ?? code }))
-export type Country = typeof countries[number]
+export const countries = countryCodes.map((code) => ({
+  code,
+  vi: names.vi.of(code) ?? code,
+  en: names.en.of(code) ?? code,
+}))
+export type Country = (typeof countries)[number]
 
-export const normalizeCountrySearch = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[đĐ]/g, 'd').trim().toLowerCase()
+export const normalizeCountrySearch = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[đĐ]/g, 'd')
+    .trim()
+    .toLowerCase()
 
 export function findCountry(value: string): Country | undefined {
   const query = normalizeCountrySearch(value)
-  return query ? countries.find(country => [country.code, country.vi, country.en].some(name => normalizeCountrySearch(name) === query)) : undefined
+  return query
+    ? countries.find((country) =>
+        [country.code, country.vi, country.en].some((name) => normalizeCountrySearch(name) === query),
+      )
+    : undefined
 }
 
 export function countryRegion(value: string): string {
   const country = findCountry(value)
-  return country ? regionByCountry.get(country.code) ?? '' : ''
+  return country ? (regionByCountry.get(country.code) ?? '') : ''
 }

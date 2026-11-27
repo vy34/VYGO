@@ -23,7 +23,7 @@ export default function PublicPageMotion() {
         anchors: true,
         allowNestedScroll: true,
         stopInertiaOnNavigate: true,
-        prevent: node => node.matches('textarea, select, [contenteditable="true"], [role="dialog"], dialog'),
+        prevent: (node) => node.matches('textarea, select, [contenteditable="true"], [role="dialog"], dialog'),
       })
     }
 
@@ -40,8 +40,11 @@ export default function PublicPageMotion() {
     if (!hash) return
     const frame = requestAnimationFrame(() => {
       let id: string
-      try { id = decodeURIComponent(hash.slice(1)) }
-      catch { return }
+      try {
+        id = decodeURIComponent(hash.slice(1))
+      } catch {
+        return
+      }
       const target = document.getElementById(id)
       if (!target) return
       if (scroller.current) scroller.current.scrollTo(target)

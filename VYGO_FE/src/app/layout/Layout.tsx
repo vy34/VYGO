@@ -26,8 +26,17 @@ export default function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
   const isOverview = location.pathname === '/'
-  const isAuthPage = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'].includes(location.pathname)
-  const isPublicPage = isOverview || location.pathname === '/guide' || location.pathname === '/plans' || location.pathname === '/suppliers' || location.pathname.startsWith('/suppliers/') || location.pathname === '/products' || location.pathname.startsWith('/products/')
+  const isAuthPage = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'].includes(
+    location.pathname,
+  )
+  const isPublicPage =
+    isOverview ||
+    location.pathname === '/guide' ||
+    location.pathname === '/plans' ||
+    location.pathname === '/suppliers' ||
+    location.pathname.startsWith('/suppliers/') ||
+    location.pathname === '/products' ||
+    location.pathname.startsWith('/products/')
   const isWorkspacePage = /^\/(seller|buyer|admin)(\/|$)/.test(location.pathname)
   const sharedNavigation = isPublicPage || isWorkspacePage
   const copy = overviewMessages[locale]
@@ -58,11 +67,15 @@ export default function Layout() {
       shell.style.removeProperty('--home-header-height')
     }
   }, [isOverview, menuOpen])
-  useEffect(() => { setMenuOpen(false) }, [location.pathname])
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [location.pathname])
   useEffect(() => {
     const previous = window.history.scrollRestoration
     window.history.scrollRestoration = 'manual'
-    return () => { window.history.scrollRestoration = previous }
+    return () => {
+      window.history.scrollRestoration = previous
+    }
   }, [])
   useLayoutEffect(() => {
     if (location.hash) return
@@ -71,7 +84,10 @@ export default function Layout() {
   useEffect(() => {
     if (!menuOpen) return
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setMenuOpen(false); menuButton.current?.focus() }
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        menuButton.current?.focus()
+      }
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
@@ -79,54 +95,148 @@ export default function Layout() {
   async function signOut() {
     setSigningOut(true)
     setLogoutError(false)
-    try { await logout(); void navigate('/login', { replace: true }) }
-    catch { setLogoutError(true) }
-    finally { setSigningOut(false) }
+    try {
+      await logout()
+      void navigate('/login', { replace: true })
+    } catch {
+      setLogoutError(true)
+    } finally {
+      setSigningOut(false)
+    }
   }
-  return <SupplierChatProvider><div className={`shell app-shell ${sharedNavigation || isAuthPage ? 'overview-shell' : ''}${isPublicPage ? ' public-shell' : ''}${isAuthPage ? ' auth-shell' : ''}${isWorkspacePage ? ' workspace-shell' : ''}${isOverview ? ' hero-header-shell' : ''}`}>
-    {isPublicPage && <PublicPageMotion />}
-    <a className="skip-link" href="#main-content">{copy.skip}</a>
-    <header ref={headerRef} className="header app-header">
-      <Link className="brand" to="/" aria-label="VYGO">
-        <span className="brand-symbol" aria-hidden="true">V</span>
-        <span><strong>VYGO</strong></span>
-      </Link>
-      {sharedNavigation && <>
-        <button className="overview-menu-toggle" type="button" ref={menuButton}
-          aria-label={menuOpen ? copy.menuClose : copy.menuOpen} aria-expanded={menuOpen}
-          aria-controls="overview-navigation" onClick={() => setMenuOpen(current => !current)}>
-          <OverviewIcon name={menuOpen ? 'close' : 'menu'} />
-        </button>
-        <nav id="overview-navigation" className={`overview-navigation ${menuOpen ? 'is-open' : ''}`} aria-label={copy.nav.overview}>
-          <Link to={isOverview ? '#overview' : '/'} onClick={() => setMenuOpen(false)}>{copy.nav.overview}</Link>
-          <Link to="/suppliers" aria-current={location.pathname.startsWith('/suppliers') ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{copy.nav.suppliers}</Link>
-          <Link to="/products" aria-current={location.pathname === '/products' || location.pathname.startsWith('/products/') ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{copy.nav.products}</Link>
-          <Link to="/plans" aria-current={location.pathname === '/plans' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{plansMessages[locale].nav}</Link>
-          <Link to="/guide" aria-current={location.pathname === '/guide' ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{guideLabels[locale]}</Link>
-        </nav>
-      </>}
-      <div className="header-actions app-header-actions">
-        <div className="language-switch" role="group" aria-label={t.language}>
-          {(['vi', 'en'] as const).map(language => <button type="button" key={language}
-            aria-label={language === 'vi' ? 'Tiếng Việt' : 'English'} title={language === 'vi' ? 'Tiếng Việt' : 'English'}
-            aria-pressed={locale === language} onClick={() => setLocale(language)}><LanguageFlag locale={language} /><span>{language.toUpperCase()}</span></button>)}
-        </div>
-        <nav className="account-nav" aria-label={t.account}>
-          {!loading && (user ? <>
-            <NotificationBell key={user.id} />
-            <Link to={workspacePath(user)} className="nav-link">{t.account}</Link>
-            <button type="button" className="nav-button" onClick={() => { void signOut() }} disabled={signingOut}>
-              {signingOut ? t.signingOut : t.signOut}
-            </button>
-          </> : <>
-            <Link to="/login" className="nav-link">{t.signIn}</Link>
-            <Link to="/register" className="button button-small">{t.signUp}</Link>
-          </>)}
-        </nav>
+  return (
+    <SupplierChatProvider>
+      <div
+        className={`shell app-shell ${sharedNavigation || isAuthPage ? 'overview-shell' : ''}${isPublicPage ? ' public-shell' : ''}${isAuthPage ? ' auth-shell' : ''}${isWorkspacePage ? ' workspace-shell' : ''}${isOverview ? ' hero-header-shell' : ''}`}
+      >
+        {isPublicPage && <PublicPageMotion />}
+        <a className="skip-link" href="#main-content">
+          {copy.skip}
+        </a>
+        <header ref={headerRef} className="header app-header">
+          <Link className="brand" to="/" aria-label="VYGO">
+            <span className="brand-symbol" aria-hidden="true">
+              V
+            </span>
+            <span>
+              <strong>VYGO</strong>
+            </span>
+          </Link>
+          {sharedNavigation && (
+            <>
+              <button
+                className="overview-menu-toggle"
+                type="button"
+                ref={menuButton}
+                aria-label={menuOpen ? copy.menuClose : copy.menuOpen}
+                aria-expanded={menuOpen}
+                aria-controls="overview-navigation"
+                onClick={() => setMenuOpen((current) => !current)}
+              >
+                <OverviewIcon name={menuOpen ? 'close' : 'menu'} />
+              </button>
+              <nav
+                id="overview-navigation"
+                className={`overview-navigation ${menuOpen ? 'is-open' : ''}`}
+                aria-label={copy.nav.overview}
+              >
+                <Link to={isOverview ? '#overview' : '/'} onClick={() => setMenuOpen(false)}>
+                  {copy.nav.overview}
+                </Link>
+                <Link
+                  to="/suppliers"
+                  aria-current={location.pathname.startsWith('/suppliers') ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {copy.nav.suppliers}
+                </Link>
+                <Link
+                  to="/products"
+                  aria-current={
+                    location.pathname === '/products' || location.pathname.startsWith('/products/') ? 'page' : undefined
+                  }
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {copy.nav.products}
+                </Link>
+                <Link
+                  to="/plans"
+                  aria-current={location.pathname === '/plans' ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {plansMessages[locale].nav}
+                </Link>
+                <Link
+                  to="/guide"
+                  aria-current={location.pathname === '/guide' ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {guideLabels[locale]}
+                </Link>
+              </nav>
+            </>
+          )}
+          <div className="header-actions app-header-actions">
+            <div className="language-switch" role="group" aria-label={t.language}>
+              {(['vi', 'en'] as const).map((language) => (
+                <button
+                  type="button"
+                  key={language}
+                  aria-label={language === 'vi' ? 'Tiếng Việt' : 'English'}
+                  title={language === 'vi' ? 'Tiếng Việt' : 'English'}
+                  aria-pressed={locale === language}
+                  onClick={() => setLocale(language)}
+                >
+                  <LanguageFlag locale={language} />
+                  <span>{language.toUpperCase()}</span>
+                </button>
+              ))}
+            </div>
+            <nav className="account-nav" aria-label={t.account}>
+              {!loading &&
+                (user ? (
+                  <>
+                    <NotificationBell key={user.id} />
+                    <Link to={workspacePath(user)} className="nav-link">
+                      {t.account}
+                    </Link>
+                    <button
+                      type="button"
+                      className="nav-button"
+                      onClick={() => {
+                        void signOut()
+                      }}
+                      disabled={signingOut}
+                    >
+                      {signingOut ? t.signingOut : t.signOut}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login" className="nav-link">
+                      {t.signIn}
+                    </Link>
+                    <Link to="/register" className="button button-small">
+                      {t.signUp}
+                    </Link>
+                  </>
+                ))}
+            </nav>
+          </div>
+        </header>
+        {logoutError && <ToastNotice variant="error">{t.connectionError}</ToastNotice>}
+        <main className="app-main" id="main-content">
+          <Outlet />
+        </main>
+        {isPublicPage ? (
+          <OverviewFooter />
+        ) : (
+          <footer>
+            <span>© {new Date().getFullYear()} VYGO</span>
+            <span>{t.publicFooter}</span>
+          </footer>
+        )}
       </div>
-    </header>
-    {logoutError && <ToastNotice variant="error">{t.connectionError}</ToastNotice>}
-    <main className="app-main" id="main-content"><Outlet /></main>
-    {isPublicPage ? <OverviewFooter /> : <footer><span>© {new Date().getFullYear()} VYGO</span><span>{t.publicFooter}</span></footer>}
-  </div></SupplierChatProvider>
+    </SupplierChatProvider>
+  )
 }

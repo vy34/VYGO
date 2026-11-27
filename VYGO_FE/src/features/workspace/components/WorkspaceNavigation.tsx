@@ -53,7 +53,18 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
   const seller = role === 'Seller'
   const sections = role === 'Admin' ? adminSections : seller ? sellerSections : buyerSections
   const navigationId = `ss-${role.toLowerCase()}-navigation`
-  const roleName = role === 'Admin' ? (vi ? 'quản trị' : 'admin') : vi ? (seller ? 'người bán' : 'người mua') : (seller ? 'seller' : 'buyer')
+  const roleName =
+    role === 'Admin'
+      ? vi
+        ? 'quản trị'
+        : 'admin'
+      : vi
+        ? seller
+          ? 'người bán'
+          : 'người mua'
+        : seller
+          ? 'seller'
+          : 'buyer'
 
   useLayoutEffect(() => {
     if (!open) return
@@ -71,7 +82,8 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
         setOpenPath(null)
         return
       }
-      const gap = 8, inset = 12
+      const gap = 8,
+        inset = 12
       const below = Math.max(0, viewportBottom - rect.bottom - gap - inset)
       const above = Math.max(0, rect.top - viewportTop - gap - inset)
       const fullHeight = element.scrollHeight + element.offsetHeight - element.clientHeight
@@ -105,14 +117,18 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
       window.removeEventListener('scroll', onScroll, true)
       window.visualViewport?.removeEventListener('resize', position)
       window.visualViewport?.removeEventListener('scroll', position)
-      for (const property of ['position', 'top', 'left', 'right', 'bottom', 'max-height']) element.style.removeProperty(property)
+      for (const property of ['position', 'top', 'left', 'right', 'bottom', 'max-height'])
+        element.style.removeProperty(property)
     }
   }, [open, vi])
 
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setOpenPath(null); button.current?.focus() }
+      if (event.key === 'Escape') {
+        setOpenPath(null)
+        button.current?.focus()
+      }
     }
     const onPointerDown = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpenPath(null)
@@ -126,8 +142,49 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
   }, [open])
 
   if (!visible) return null
-  return <aside ref={root} className="seller-navigation">
-    <button ref={button} type="button" className="ss-menu-toggle" aria-expanded={open} aria-controls={navigationId} aria-label={open ? (vi ? `Thu gọn menu ${roleName}` : `Collapse ${roleName} menu`) : (vi ? `Mở menu ${roleName}` : `Open ${roleName} menu`)} title={open ? (vi ? 'Thu gọn menu' : 'Collapse menu') : (vi ? 'Mở menu' : 'Open menu')} onClick={() => setOpenPath(open ? null : pathname)}><span className="ss-menu-sprout"><OverviewIcon name="sprout" size={28} /></span></button>
-    <nav ref={menu} id={navigationId} className="ss-tabs" hidden={!open} aria-label={vi ? `Chức năng ${roleName}` : `${roleName} navigation`}>{sections.map(section => <NavLink key={section.path} to={section.path} end={section.path === `/${role.toLowerCase()}`} onClick={() => setOpenPath(null)}><OverviewIcon name={section.icon} size={18} /><span>{vi ? section.vi : section.en}</span></NavLink>)}</nav>
-  </aside>
+  return (
+    <aside ref={root} className="seller-navigation">
+      <button
+        ref={button}
+        type="button"
+        className="ss-menu-toggle"
+        aria-expanded={open}
+        aria-controls={navigationId}
+        aria-label={
+          open
+            ? vi
+              ? `Thu gọn menu ${roleName}`
+              : `Collapse ${roleName} menu`
+            : vi
+              ? `Mở menu ${roleName}`
+              : `Open ${roleName} menu`
+        }
+        title={open ? (vi ? 'Thu gọn menu' : 'Collapse menu') : vi ? 'Mở menu' : 'Open menu'}
+        onClick={() => setOpenPath(open ? null : pathname)}
+      >
+        <span className="ss-menu-sprout">
+          <OverviewIcon name="sprout" size={28} />
+        </span>
+      </button>
+      <nav
+        ref={menu}
+        id={navigationId}
+        className="ss-tabs"
+        hidden={!open}
+        aria-label={vi ? `Chức năng ${roleName}` : `${roleName} navigation`}
+      >
+        {sections.map((section) => (
+          <NavLink
+            key={section.path}
+            to={section.path}
+            end={section.path === `/${role.toLowerCase()}`}
+            onClick={() => setOpenPath(null)}
+          >
+            <OverviewIcon name={section.icon} size={18} />
+            <span>{vi ? section.vi : section.en}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </aside>
+  )
 }

@@ -10,10 +10,31 @@
   color: var(--vygo-ink);
   box-shadow: 0 8px 24px #163d2914;
 }
-.vygo-confirm-dialog::backdrop { background: #204d3c26; backdrop-filter: blur(4px); }
-.vygo-confirm-content h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
-.vygo-confirm-content p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--vygo-muted); overflow-wrap: anywhere; }
-.vygo-confirm-dialog > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; padding: 0; border: 0; }
+.vygo-confirm-dialog::backdrop {
+  background: #204d3c26;
+  backdrop-filter: blur(4px);
+}
+.vygo-confirm-content h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.vygo-confirm-content p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--vygo-muted);
+  overflow-wrap: anywhere;
+}
+.vygo-confirm-dialog > footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+}
 .vygo-confirm-dialog > footer > button {
   min-height: 40px;
   max-width: 100%;
@@ -26,11 +47,27 @@
   font-size: 13px;
   cursor: pointer;
 }
-.vygo-confirm-dialog > footer > button:hover { background: var(--vygo-soft); }
-.vygo-confirm-dialog > footer > button[data-tone='primary'] { border-color: var(--vygo-brand); background: var(--vygo-brand); color: #fff; }
-.vygo-confirm-dialog > footer > button[data-tone='primary']:hover { background: color-mix(in srgb, var(--vygo-brand) 85%, #000); }
-.vygo-confirm-dialog > footer > button:focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: 2px; }
+.vygo-confirm-dialog > footer > button:hover {
+  background: var(--vygo-soft);
+}
+.vygo-confirm-dialog > footer > button[data-tone='primary'] {
+  border-color: var(--vygo-brand);
+  background: var(--vygo-brand);
+  color: #fff;
+}
+.vygo-confirm-dialog > footer > button[data-tone='primary']:hover {
+  background: color-mix(in srgb, var(--vygo-brand) 85%, #000);
+}
+.vygo-confirm-dialog > footer > button:focus-visible {
+  outline: 2px solid var(--vygo-brand);
+  outline-offset: 2px;
+}
 @media (width <= 360px) {
-  .vygo-confirm-dialog { padding: 18px; }
-  .vygo-confirm-dialog > footer { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .vygo-confirm-dialog {
+    padding: 18px;
+  }
+  .vygo-confirm-dialog > footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

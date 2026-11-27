@@ -1,97 +1,422 @@
-﻿.admin-studio .ss-page-heading { padding-right: 72px; }
-.admin-overview { margin-inline: auto; }
-.admin-dashboard { gap: 28px 36px; }
-.admin-dashboard .ss-next { min-height: 252px; padding: 28px; }
-.admin-studio .admin-dashboard .ss-next h2 { max-width: 480px; margin-top: 20px; font-size: clamp(26px, 2.3vw, 34px); }
-.admin-dashboard .ss-next > p { max-width: 500px; }
-.admin-dashboard .ss-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding-top: 20px; }
-.admin-dashboard .ss-shortcuts > a { padding: 8px 24px; }
-.admin-dashboard .ss-shortcuts > a:first-child { padding-left: 0; }
-.admin-dashboard .ss-shortcuts > a:last-child { padding-right: 0; }
-.admin-dashboard .ss-shortcuts strong { font-size: 16px; }
-.admin-overview .admin-review-note { margin-top: 16px; }
-.admin-studio :is(a, button, select, input, textarea):focus-visible { outline: 2px solid var(--ss-forest); outline-offset: 3px; }
-.admin-review-note { margin-top: 24px; border-block: 1px solid var(--ss-line); color: var(--ss-forest); }
-.admin-review-note summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 12px 0; font-size: 12px; cursor: pointer; list-style: none; }
-.admin-review-note summary::-webkit-details-marker { display: none; }
-.admin-review-note summary > span { flex: 1; }
-.admin-review-note summary > svg { flex-shrink: 0; }
-.admin-review-note[open] summary > svg:last-child { transform: rotate(180deg); }
-.admin-review-note summary:focus-visible { outline: 2px solid var(--ss-forest); outline-offset: 3px; }
-.admin-review-note p { max-width: 850px; margin: 0 0 16px 28px; color: var(--ss-muted); font-size: 12px; line-height: 1.85; }
-.admin-studio .sales-page { width: 100%; max-width: 1280px; margin-inline: auto; }
-.admin-studio .sales-heading { padding-right: 72px; }
-.admin-verification .verification-intro { margin-bottom: 16px; padding: 4px 72px 0 0; }
-.admin-studio .verification-intro :is(h1, h2) { margin: 0; font-family: var(--vygo-page-title-font); font-size: var(--vygo-page-title-size); line-height: var(--vygo-page-title-leading); letter-spacing: var(--vygo-page-title-tracking); }
-.admin-verification > .verification-tabs { margin-top: 0; }
-.admin-verification > .verification-workspace { margin-top: 16px; }
-.admin-verification .verification-admin-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 20px; }
-.admin-verification .verification-admin-controls > .verification-tabs { flex: 1 0 auto; margin: 0; }
-.admin-verification .verification-admin-controls > .verification-toolbar { gap: 12px; margin: 0; }
-.admin-verification .verification-admin-controls .setup-summary-actions { align-items: center; }
-.admin-verification .verification-admin-controls .verification-refresh { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; min-height: 40px; padding: 0; }
-.admin-verification .verification-admin-controls--history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.admin-verification .verification-admin-controls--history > .verification-toolbar { min-width: 0; }
-.admin-verification .verification-admin-controls--history .verification-history-search { order: -1; flex: 0 1 480px; }
-.admin-verification .verification-admin-controls--history .verification-history-search > span { white-space: nowrap; }
-.admin-verification .verification-admin-controls--history .setup-summary-actions { margin-left: auto; }
-.admin-account > .ss-account-details { padding: 24px; border: 1px solid var(--ss-line); border-radius: var(--vygo-form-radius); background: var(--ss-cream); }
-.admin-studio .admin-verification { box-sizing: border-box; width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: 0; }
-.admin-studio .admin-verification .verification-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 20px; }
-.admin-verification .verification-detail { padding: 20px; background: var(--vygo-canvas); }
-.admin-review-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 24px; align-items: start; margin-top: 20px; }
-.admin-review-evidence { min-width: 0; }
-.admin-review-evidence .verification-detail-section { padding: 0 0 20px; }
-.admin-review-evidence .verification-detail-section + .verification-detail-section { padding-top: 20px; }
-.admin-review-evidence .verification-section-title { margin-bottom: 14px; font-size: 14px; gap: 8px; }
-.admin-review-evidence .verification-section-number { width: 26px; height: 26px; border-radius: 6px; font-size: 10px; }
-.admin-review-evidence .verification-facts > div { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; padding: 5px 0; }
-.admin-review-evidence .verification-facts dd { padding: 4px 0; border: 0; border-radius: 0; }
-.admin-review-evidence .verification-facts dt { color: var(--ss-muted); }
-.admin-review-evidence .verification-attachment-row { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; }
-.admin-review-evidence .verification-attachment-row > span { display: none; }
-.admin-review-evidence .verification-file-button { flex-wrap: wrap; }
-.admin-review-evidence .verification-file-button > .verification-file-action { margin-left: 33px; }
-.admin-verification .admin-decision-panel { min-width: 0; padding: 18px; margin: 0; border: 1px solid var(--ss-line); border-radius: 10px; background: var(--vygo-soft); }
-.admin-decision-panel > header { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--ss-line); }
-.admin-decision-panel > header h4 { margin: 0; font-size: 15px; font-weight: 600; }
-.admin-decision-panel > header p { margin: 6px 0 0; color: var(--ss-muted); font-size: 11px; line-height: 1.7; }
-.admin-decision-panel > .onboarding-form-fields { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
-.admin-decision-panel .admin-decision-options, .admin-decision-panel .verification-checks { min-width: 0; padding: 0; margin: 0 0 18px; border: 0; }
-.admin-decision-panel legend { padding: 0; margin-bottom: 10px; font-size: 12px; font-weight: 600; }
-.admin-verification .admin-decision-panel .admin-decision-options > label { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 7px; padding: 10px; border: 1px solid var(--ss-line); border-radius: 7px; background: var(--vygo-canvas); cursor: pointer; }
-.admin-decision-panel .admin-decision-options > label[data-selected='true'] { border-color: var(--ss-forest); background: var(--vygo-paper); }
-.admin-decision-panel input:is([type='radio'], [type='checkbox']) { flex: 0 0 auto; width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--ss-forest); }
-.admin-decision-panel .admin-decision-options strong { display: block; font-size: 12px; font-weight: 600; }
-.admin-decision-panel .admin-decision-options small { display: block; margin-top: 3px; color: var(--ss-muted); font-size: 10px; line-height: 1.6; }
-.admin-decision-panel .verification-checks { display: grid; gap: 9px; }
-.admin-decision-panel .verification-checks label { display: flex; gap: 9px; margin: 0; font-size: 11px; line-height: 1.65; cursor: pointer; }
-.admin-decision-panel.verification-review .admin-review-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0 0 16px; font-size: 12px; }
-.admin-decision-panel .admin-review-field textarea { width: min(100%, var(--vygo-field-width-text)); min-height: 80px; padding: 9px; font-size: 12px; line-height: 1.6; resize: vertical; }
-.admin-review-field > small { color: var(--ss-muted); font-size: 10px; line-height: 1.6; }
-.admin-decision-panel [role='status'], .admin-decision-panel [role='alert'] { font-size: 11px; line-height: 1.7; }
-.admin-decision-footer { padding-top: 12px; border-top: 1px solid var(--ss-line); }
-.admin-decision-footer p { margin: 0 0 10px; color: var(--ss-muted); }
-.admin-decision-panel .verification-decision-button { width: 100%; margin: 0; min-height: 40px; padding: 10px 14px; font-size: 12px; cursor: pointer; }
-.admin-decision-panel .verification-decision-button[data-action='Reject'], .admin-decision-panel .verification-decision-button[data-action='Revoke'] { background: var(--vygo-error); }
+﻿.admin-studio .ss-page-heading {
+  padding-right: 72px;
+}
+.admin-overview {
+  margin-inline: auto;
+}
+.admin-dashboard {
+  gap: 28px 36px;
+}
+.admin-dashboard .ss-next {
+  min-height: 252px;
+  padding: 28px;
+}
+.admin-studio .admin-dashboard .ss-next h2 {
+  max-width: 480px;
+  margin-top: 20px;
+  font-size: clamp(26px, 2.3vw, 34px);
+}
+.admin-dashboard .ss-next > p {
+  max-width: 500px;
+}
+.admin-dashboard .ss-shortcuts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding-top: 20px;
+}
+.admin-dashboard .ss-shortcuts > a {
+  padding: 8px 24px;
+}
+.admin-dashboard .ss-shortcuts > a:first-child {
+  padding-left: 0;
+}
+.admin-dashboard .ss-shortcuts > a:last-child {
+  padding-right: 0;
+}
+.admin-dashboard .ss-shortcuts strong {
+  font-size: 16px;
+}
+.admin-overview .admin-review-note {
+  margin-top: 16px;
+}
+.admin-studio :is(a, button, select, input, textarea):focus-visible {
+  outline: 2px solid var(--ss-forest);
+  outline-offset: 3px;
+}
+.admin-review-note {
+  margin-top: 24px;
+  border-block: 1px solid var(--ss-line);
+  color: var(--ss-forest);
+}
+.admin-review-note summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 0;
+  font-size: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.admin-review-note summary::-webkit-details-marker {
+  display: none;
+}
+.admin-review-note summary > span {
+  flex: 1;
+}
+.admin-review-note summary > svg {
+  flex-shrink: 0;
+}
+.admin-review-note[open] summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.admin-review-note summary:focus-visible {
+  outline: 2px solid var(--ss-forest);
+  outline-offset: 3px;
+}
+.admin-review-note p {
+  max-width: 850px;
+  margin: 0 0 16px 28px;
+  color: var(--ss-muted);
+  font-size: 12px;
+  line-height: 1.85;
+}
+.admin-studio .sales-page {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+.admin-studio .sales-heading {
+  padding-right: 72px;
+}
+.admin-verification .verification-intro {
+  margin-bottom: 16px;
+  padding: 4px 72px 0 0;
+}
+.admin-studio .verification-intro :is(h1, h2) {
+  margin: 0;
+  font-family: var(--vygo-page-title-font);
+  font-size: var(--vygo-page-title-size);
+  line-height: var(--vygo-page-title-leading);
+  letter-spacing: var(--vygo-page-title-tracking);
+}
+.admin-verification > .verification-tabs {
+  margin-top: 0;
+}
+.admin-verification > .verification-workspace {
+  margin-top: 16px;
+}
+.admin-verification .verification-admin-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+.admin-verification .verification-admin-controls > .verification-tabs {
+  flex: 1 0 auto;
+  margin: 0;
+}
+.admin-verification .verification-admin-controls > .verification-toolbar {
+  gap: 12px;
+  margin: 0;
+}
+.admin-verification .verification-admin-controls .setup-summary-actions {
+  align-items: center;
+}
+.admin-verification .verification-admin-controls .verification-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+.admin-verification .verification-admin-controls--history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.admin-verification .verification-admin-controls--history > .verification-toolbar {
+  min-width: 0;
+}
+.admin-verification .verification-admin-controls--history .verification-history-search {
+  order: -1;
+  flex: 0 1 480px;
+}
+.admin-verification .verification-admin-controls--history .verification-history-search > span {
+  white-space: nowrap;
+}
+.admin-verification .verification-admin-controls--history .setup-summary-actions {
+  margin-left: auto;
+}
+.admin-account > .ss-account-details {
+  padding: 24px;
+  border: 1px solid var(--ss-line);
+  border-radius: var(--vygo-form-radius);
+  background: var(--ss-cream);
+}
+.admin-studio .admin-verification {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+.admin-studio .admin-verification .verification-layout {
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 20px;
+}
+.admin-verification .verification-detail {
+  padding: 20px;
+  background: var(--vygo-canvas);
+}
+.admin-review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 24px;
+  align-items: start;
+  margin-top: 20px;
+}
+.admin-review-evidence {
+  min-width: 0;
+}
+.admin-review-evidence .verification-detail-section {
+  padding: 0 0 20px;
+}
+.admin-review-evidence .verification-detail-section + .verification-detail-section {
+  padding-top: 20px;
+}
+.admin-review-evidence .verification-section-title {
+  margin-bottom: 14px;
+  font-size: 14px;
+  gap: 8px;
+}
+.admin-review-evidence .verification-section-number {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 10px;
+}
+.admin-review-evidence .verification-facts > div {
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 12px;
+  padding: 5px 0;
+}
+.admin-review-evidence .verification-facts dd {
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+}
+.admin-review-evidence .verification-facts dt {
+  color: var(--ss-muted);
+}
+.admin-review-evidence .verification-attachment-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.admin-review-evidence .verification-attachment-row > span {
+  display: none;
+}
+.admin-review-evidence .verification-file-button {
+  flex-wrap: wrap;
+}
+.admin-review-evidence .verification-file-button > .verification-file-action {
+  margin-left: 33px;
+}
+.admin-verification .admin-decision-panel {
+  min-width: 0;
+  padding: 18px;
+  margin: 0;
+  border: 1px solid var(--ss-line);
+  border-radius: 10px;
+  background: var(--vygo-soft);
+}
+.admin-decision-panel > header {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ss-line);
+}
+.admin-decision-panel > header h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.admin-decision-panel > header p {
+  margin: 6px 0 0;
+  color: var(--ss-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.admin-decision-panel > .onboarding-form-fields {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.admin-decision-panel .admin-decision-options,
+.admin-decision-panel .verification-checks {
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 18px;
+  border: 0;
+}
+.admin-decision-panel legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.admin-verification .admin-decision-panel .admin-decision-options > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 7px;
+  padding: 10px;
+  border: 1px solid var(--ss-line);
+  border-radius: 7px;
+  background: var(--vygo-canvas);
+  cursor: pointer;
+}
+.admin-decision-panel .admin-decision-options > label[data-selected='true'] {
+  border-color: var(--ss-forest);
+  background: var(--vygo-paper);
+}
+.admin-decision-panel input:is([type='radio'], [type='checkbox']) {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: var(--ss-forest);
+}
+.admin-decision-panel .admin-decision-options strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+.admin-decision-panel .admin-decision-options small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ss-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.admin-decision-panel .verification-checks {
+  display: grid;
+  gap: 9px;
+}
+.admin-decision-panel .verification-checks label {
+  display: flex;
+  gap: 9px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.65;
+  cursor: pointer;
+}
+.admin-decision-panel.verification-review .admin-review-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0 0 16px;
+  font-size: 12px;
+}
+.admin-decision-panel .admin-review-field textarea {
+  width: min(100%, var(--vygo-field-width-text));
+  min-height: 80px;
+  padding: 9px;
+  font-size: 12px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.admin-review-field > small {
+  color: var(--ss-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.admin-decision-panel [role='status'],
+.admin-decision-panel [role='alert'] {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.admin-decision-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--ss-line);
+}
+.admin-decision-footer p {
+  margin: 0 0 10px;
+  color: var(--ss-muted);
+}
+.admin-decision-panel .verification-decision-button {
+  width: 100%;
+  margin: 0;
+  min-height: 40px;
+  padding: 10px 14px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.admin-decision-panel .verification-decision-button[data-action='Reject'],
+.admin-decision-panel .verification-decision-button[data-action='Revoke'] {
+  background: var(--vygo-error);
+}
 @media (width <= 1200px) {
-  .admin-review-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin-review-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (width <= 1000px) {
-  .admin-dashboard .ss-next { margin-top: 20px; min-height: 0; }
-  .admin-dashboard .ss-shortcuts { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
-  .admin-dashboard .ss-shortcuts > a { padding: 16px 0; }
+  .admin-dashboard .ss-next {
+    margin-top: 20px;
+    min-height: 0;
+  }
+  .admin-dashboard .ss-shortcuts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 24px;
+  }
+  .admin-dashboard .ss-shortcuts > a {
+    padding: 16px 0;
+  }
 }
 @media (width <= 760px) {
-  .admin-verification .verification-admin-controls--history .verification-history-search { flex-basis: 100%; }
-  .admin-verification .verification-admin-controls--history .setup-summary-actions { width: 100%; }
-  .admin-verification .verification-admin-controls--history .setup-summary-actions label { flex: 1; min-width: 0; }
-  .admin-verification .verification-admin-controls--history .setup-summary-actions select { width: 100%; min-width: 0; }
-  .admin-studio .admin-verification .verification-layout { grid-template-columns: minmax(0, 1fr); }
-  .admin-verification .verification-detail { padding: 16px; }
-  .admin-review-evidence .verification-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .admin-studio .ss-page-heading, .admin-studio .sales-heading { padding-right: 56px; }
-  .admin-verification .verification-intro { padding-right: 56px; }
-  .admin-dashboard .ss-next { padding: 24px; }
-  .admin-dashboard .ss-shortcuts { padding: 16px 0 0; }
+  .admin-verification .verification-admin-controls--history .verification-history-search {
+    flex-basis: 100%;
+  }
+  .admin-verification .verification-admin-controls--history .setup-summary-actions {
+    width: 100%;
+  }
+  .admin-verification .verification-admin-controls--history .setup-summary-actions label {
+    flex: 1;
+    min-width: 0;
+  }
+  .admin-verification .verification-admin-controls--history .setup-summary-actions select {
+    width: 100%;
+    min-width: 0;
+  }
+  .admin-studio .admin-verification .verification-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-verification .verification-detail {
+    padding: 16px;
+  }
+  .admin-review-evidence .verification-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .admin-studio .ss-page-heading,
+  .admin-studio .sales-heading {
+    padding-right: 56px;
+  }
+  .admin-verification .verification-intro {
+    padding-right: 56px;
+  }
+  .admin-dashboard .ss-next {
+    padding: 24px;
+  }
+  .admin-dashboard .ss-shortcuts {
+    padding: 16px 0 0;
+  }
 }

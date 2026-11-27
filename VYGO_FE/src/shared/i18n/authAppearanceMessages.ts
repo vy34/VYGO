@@ -8,7 +8,8 @@ const vi = {
     eyebrow: 'KHỞI NGUỒN VIỆT · VƯƠN TẦM XA',
     lead: 'Từ đất lành,',
     accent: 'vươn ra thế giới.',
-    description: 'Mỗi sản vật mang một câu chuyện. VYGO kết nối câu chuyện ấy với những đối tác mới, trong nước và khắp thế giới.',
+    description:
+      'Mỗi sản vật mang một câu chuyện. VYGO kết nối câu chuyện ấy với những đối tác mới, trong nước và khắp thế giới.',
     photoAlt: 'Tranh màu nước ruộng đồng Việt Nam uốn theo chiếc lá, bên nhành lúa chín và đàn chim đang bay',
     noteLead: 'Gieo kết nối,',
     noteAccent: 'gặt cơ hội.',
@@ -26,8 +27,10 @@ const en: typeof vi = {
     eyebrow: 'VIETNAMESE ROOTS · OPEN HORIZONS',
     lead: 'From good earth,',
     accent: 'to new horizons.',
-    description: 'Every harvest has a story. VYGO connects that story with new partners, here at home and around the world.',
-    photoAlt: 'Watercolor illustration of Vietnamese fields unfolding from a leaf, with golden rice stems and birds in flight',
+    description:
+      'Every harvest has a story. VYGO connects that story with new partners, here at home and around the world.',
+    photoAlt:
+      'Watercolor illustration of Vietnamese fields unfolding from a leaf, with golden rice stems and birds in flight',
     noteLead: 'Plant a connection,',
     noteAccent: 'grow a possibility.',
   },

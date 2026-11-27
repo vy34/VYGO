@@ -2,13 +2,15 @@ import { commercialPrintStyles } from './commercialPrintStyles'
 import type { Rfq } from '../api/tradeApi'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 
-const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!))
-
-
+const escapeHtml = (value: unknown) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!,
+  )
 
 /** Keep the print document independent of the editor's active tab and screen styles. */
 export function rfqPrintHtml(value: Rfq, vi: boolean) {
-  const t = (vietnamese: string, english: string) => vi ? vietnamese : english
+  const t = (vietnamese: string, english: string) => (vi ? vietnamese : english)
   const esc = escapeHtml
   const terms = value.terms
   const date = (input?: string | null, withTime = false) => {
@@ -17,12 +19,23 @@ export function rfqPrintHtml(value: Rfq, vi: boolean) {
     const parsed = new Date(input)
     if (Number.isNaN(parsed.getTime())) return ''
     const day = parsed.toLocaleDateString('en-GB')
-    return withTime ? `${day} ${parsed.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}` : day
+    return withTime
+      ? `${day} ${parsed.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`
+      : day
   }
-  const field = (label: string, content: unknown, full = false) => `<div class="term${full ? ' full' : ''}"><dt>${esc(label)}</dt><dd>${esc(content)}</dd></div>`
+  const field = (label: string, content: unknown, full = false) =>
+    `<div class="term${full ? ' full' : ''}"><dt>${esc(label)}</dt><dd>${esc(content)}</dd></div>`
   const quantity = new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { maximumFractionDigits: 3 })
-  const rows = value.items.map((item, index) => `<tr><td class="center">${index + 1}</td><td>${esc(item.name)}</td><td class="center">${esc(item.unit)}</td><td class="quantity">${esc(quantity.format(item.quantity))}</td><td>${esc(item.specifications)}</td></tr>`).join('')
-  const blankRows = Array.from({ length: Math.max(0, 5 - value.items.length) }, () => '<tr class="blank" aria-hidden="true"><td></td><td></td><td></td><td></td><td></td></tr>').join('')
+  const rows = value.items
+    .map(
+      (item, index) =>
+        `<tr><td class="center">${index + 1}</td><td>${esc(item.name)}</td><td class="center">${esc(item.unit)}</td><td class="quantity">${esc(quantity.format(item.quantity))}</td><td>${esc(item.specifications)}</td></tr>`,
+    )
+    .join('')
+  const blankRows = Array.from(
+    { length: Math.max(0, 5 - value.items.length) },
+    () => '<tr class="blank" aria-hidden="true"><td></td><td></td><td></td><td></td><td></td></tr>',
+  ).join('')
   return `<!doctype html><html lang="${vi ? 'vi' : 'en'}"><head><meta charset="utf-8"><title>${esc(t('Yêu cầu báo giá', 'Request for quotation'))} ${esc(value.number || value.id)}</title><style>${commercialPrintStyles}</style></head><body><main class="sheet">
     <header class="masthead"><div><p class="eyebrow">${t('Đơn vị yêu cầu', 'Requesting company')}</p><div class="company">${esc(value.buyerName)}</div></div><div class="reference"><strong>VYGO · RFQ</strong><div>${t('Số phiếu', 'Request no.')}: <b>${esc(value.number || value.id)}</b></div><div>${t('Phiên bản', 'Revision')}: ${esc(value.revision || 1)}</div></div></header>
     <div class="title"><h1>${value.kind === 'Sample' ? t('PHIẾU YÊU CẦU MẪU', 'SAMPLE REQUEST') : t('PHIẾU YÊU CẦU BÁO GIÁ', 'REQUEST FOR QUOTATION')}</h1><p>${t('Ngày lập', 'Document date')}: ${esc(date(value.createdAt))}</p>${value.status === 'Draft' ? `<div class="draft">${t('BẢN NHÁP · CHƯA GỬI', 'DRAFT · NOT SUBMITTED')}</div>` : ''}</div>
@@ -51,5 +64,8 @@ export function printRfq(value: Rfq, vi: boolean) {
   if (!win) return false
   win.opener = null
   win.document.write(rfqPrintHtml(value, vi))
-  win.document.close(); win.focus(); win.print(); return true
+  win.document.close()
+  win.focus()
+  win.print()
+  return true
 }

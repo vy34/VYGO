@@ -12,22 +12,33 @@ export default function PdfScanPage({ url, onPreview }: { url: string; onPreview
     let rendering: RenderTask | undefined
     const task = getDocument({ url })
     // A locked PDF must not leave the preview or the verification waiting for a password.
-    task.onPassword = () => { if (active) onPreview(false); void task.destroy().catch(() => {}) }
-    void task.promise.then(async document => {
-      const page = await document.getPage(1)
-      const canvas = ref.current
-      if (!active || !canvas) return
-      const viewport = page.getViewport({ scale: 1 })
-      const scaled = page.getViewport({ scale: 720 / Math.max(viewport.width, viewport.height) })
-      const context = canvas.getContext('2d')
-      if (!context) throw new Error('Canvas unavailable')
-      canvas.width = Math.ceil(scaled.width)
-      canvas.height = Math.ceil(scaled.height)
-      rendering = page.render({ canvas, canvasContext: context, viewport: scaled })
-      await rendering.promise
-      if (active) onPreview(true)
-    }).catch(() => { if (active) onPreview(false) })
-    return () => { active = false; rendering?.cancel(); void task.destroy().catch(() => {}) }
+    task.onPassword = () => {
+      if (active) onPreview(false)
+      void task.destroy().catch(() => {})
+    }
+    void task.promise
+      .then(async (document) => {
+        const page = await document.getPage(1)
+        const canvas = ref.current
+        if (!active || !canvas) return
+        const viewport = page.getViewport({ scale: 1 })
+        const scaled = page.getViewport({ scale: 720 / Math.max(viewport.width, viewport.height) })
+        const context = canvas.getContext('2d')
+        if (!context) throw new Error('Canvas unavailable')
+        canvas.width = Math.ceil(scaled.width)
+        canvas.height = Math.ceil(scaled.height)
+        rendering = page.render({ canvas, canvasContext: context, viewport: scaled })
+        await rendering.promise
+        if (active) onPreview(true)
+      })
+      .catch(() => {
+        if (active) onPreview(false)
+      })
+    return () => {
+      active = false
+      rendering?.cancel()
+      void task.destroy().catch(() => {})
+    }
   }, [url, onPreview])
   return <canvas ref={ref} aria-hidden="true" />
 }

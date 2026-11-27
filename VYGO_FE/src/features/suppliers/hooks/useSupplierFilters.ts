@@ -8,9 +8,12 @@ export function useSupplierFilters(attempt = 0) {
   useEffect(() => {
     const controller = new AbortController()
     setError(false)
-    void suppliersApi.filters(controller.signal).then(setFilters).catch(() => {
-      if (!controller.signal.aborted) setError(true)
-    })
+    void suppliersApi
+      .filters(controller.signal)
+      .then(setFilters)
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true)
+      })
     return () => controller.abort()
   }, [attempt])
   return { filters, error }

@@ -1,20 +1,99 @@
-.sales-page.order-source-dialog { width: min(920px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 40px)); max-height: calc(100dvh - 40px); }
-.order-source-dialog > .rfq-form-dialog-content { display: flex; flex-direction: column; overflow: hidden; }
-.order-source-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px; }
-.order-source-content h3 { margin: 0 0 12px; font-size: 14px; font-weight: 500; }
-.order-source-kinds { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-.sales-page .order-source-kinds > button { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 160px; padding: 12px 20px; background: var(--rfq-form-surface); }
-.sales-page .order-source-kinds > button[aria-pressed='true'] { border-color: var(--vygo-brand); color: var(--vygo-brand); background: var(--rfq-form-heading); font-weight: 600; }
-.order-source-search { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 16px; }
-.order-source-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--vygo-form-line); border-radius: 6px; }
-.order-source-table table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 13px; }
-.order-source-table :is(th, td) { padding: 10px 12px; border-bottom: 1px solid var(--vygo-form-line); text-align: left; }
-.order-source-table th { background: var(--rfq-form-heading); font-weight: 500; }
-.order-source-table td.sales-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.order-source-table td:last-child { text-align: right; }
-.order-source-footer { display: flex; flex-shrink: 0; justify-content: flex-end; padding: 12px 24px; border-top: 1px solid var(--vygo-form-line); background: var(--rfq-form-heading); }
+.sales-page.order-source-dialog {
+  width: min(920px, calc(100vw - 32px));
+  height: min(640px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+}
+.order-source-dialog > .rfq-form-dialog-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.order-source-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px;
+}
+.order-source-content h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.order-source-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.sales-page .order-source-kinds > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 160px;
+  padding: 12px 20px;
+  background: var(--rfq-form-surface);
+}
+.sales-page .order-source-kinds > button[aria-pressed='true'] {
+  border-color: var(--vygo-brand);
+  color: var(--vygo-brand);
+  background: var(--rfq-form-heading);
+  font-weight: 600;
+}
+.order-source-search {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.order-source-table {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 6px;
+}
+.order-source-table table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.order-source-table :is(th, td) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--vygo-form-line);
+  text-align: left;
+}
+.order-source-table th {
+  background: var(--rfq-form-heading);
+  font-weight: 500;
+}
+.order-source-table td.sales-number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.order-source-table td:last-child {
+  text-align: right;
+}
+.order-source-footer {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  padding: 12px 24px;
+  border-top: 1px solid var(--vygo-form-line);
+  background: var(--rfq-form-heading);
+}
 @media (max-width: 600px) {
-  .order-source-content { padding: 16px; }
-  .order-source-search { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .order-source-footer { padding-inline: 16px; }
+  .order-source-content {
+    padding: 16px;
+  }
+  .order-source-search {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .order-source-footer {
+    padding-inline: 16px;
+  }
 }

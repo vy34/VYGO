@@ -4,51 +4,221 @@
   gap: 16px;
   min-width: 0;
 }
-.commission-workspace .commission-bank-settings > .commission-card { min-width: 0; margin: 0; padding: 0; border-radius: 5px; background: var(--list-surface); }
+.commission-workspace .commission-bank-settings > .commission-card {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 5px;
+  background: var(--list-surface);
+}
 .commission-bank-settings .account-banking-heading,
-.commission-bank-details-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0; padding: 10px 20px; border-bottom: 1px solid var(--sales-border); border-radius: 5px 5px 0 0; background: var(--list-soft); }
-.commission-bank-settings .account-banking-mark { display: none; }
+.commission-bank-details-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--sales-border);
+  border-radius: 5px 5px 0 0;
+  background: var(--list-soft);
+}
+.commission-bank-settings .account-banking-mark {
+  display: none;
+}
 .commission-bank-settings .account-banking h2,
-.commission-bank-details-heading h2 { margin: 0; font: 600 14px/1.6 var(--vygo-font-sans); letter-spacing: 0; }
-.commission-bank-settings .account-banking-intro p { margin-top: 2px; font-size: 12px; }
-.commission-bank-settings .account-banking-tools { gap: 6px; }
-.commission-workspace .commission-bank-settings .account-banking-tools button { min-height: 36px; padding: 7px 12px; border-radius: 5px; font-size: 12px; }
-.commission-workspace .commission-bank-settings .banking-refresh-button { width: 36px; padding: 7px; }
-.commission-workspace .commission-bank-settings .banking-link-button { border-color: var(--sales-border); background: var(--vygo-paper); color: var(--vygo-brand); }
-.commission-workspace .commission-bank-settings .banking-link-button svg { color: var(--vygo-brand); }
-.commission-workspace .commission-bank-settings .banking-link-button:hover:not(:disabled) { background: var(--vygo-tint); border-color: var(--vygo-brand); color: var(--vygo-brand-hover); }
-.commission-bank-settings .account-banking .banking-empty-state { gap: 12px; margin: 0; padding: 18px 20px; border: 0; border-radius: 0; background: transparent; }
-.commission-bank-settings .account-banking .banking-empty-icon { flex-basis: 36px; height: 36px; border: 1px solid var(--sales-border); border-radius: 5px; background: var(--vygo-canvas); }
-.commission-bank-settings .banking-empty-icon svg { width: 22px; height: 22px; }
-.commission-bank-settings .account-banking .banking-empty-state strong { font-size: 13px; }
-.commission-bank-settings .account-banking .banking-empty-state p { margin-top: 3px; font-size: 12px; }
-.commission-bank-settings .account-banking .bank-account-list { gap: 0; }
-.commission-bank-settings .account-banking .bank-account-list > li { padding: 14px 20px; border: 0; border-radius: 0; background: transparent; }
-.commission-bank-settings .account-banking .bank-account-list > li + li { border-top: 1px solid var(--sales-border); }
-.commission-bank-settings .account-banking-note { margin: 0; padding: 10px 20px; border-top: 1px solid var(--sales-border); font-size: 12px; }
-.commission-bank-settings .account-banking :is(.banking-error, .banking-service-status) { margin: 12px 20px; padding: 12px; font-size: 12px; }
-.commission-bank-form-body { padding: 12px 24px 0; }
-.commission-bank-settings .commission-bank-form label { display: grid; grid-template-columns: var(--commission-bank-label-width) minmax(0, 1fr); align-items: center; gap: 16px; margin: 8px 0; font-size: 14px; }
-.commission-bank-settings .commission-bank-form label > :is(input, select) { box-sizing: border-box; width: min(100%, var(--vygo-field-width)); min-height: 36px; padding: 7px 8px; border: 0; border-bottom: 1px solid var(--sales-border); border-radius: 0 0 5px 5px; background: transparent; color: var(--vygo-ink); font: inherit; }
-.commission-bank-details-heading > div { min-width: 0; }
-.commission-workspace .commission-bank-use-linked { flex-shrink: 0; min-height: 36px; padding: 7px 10px; border-radius: 5px; font-size: 12px; }
-.commission-bank-details-heading p { margin: 3px 0 0; color: var(--vygo-muted); font-size: 12px; line-height: 1.6; }
-.commission-bank-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px -24px 0; padding: 10px 20px; border-top: 1px solid var(--sales-border); }
-.commission-bank-footer > span { color: var(--vygo-muted); font-size: 12px; line-height: 1.7; }
-.commission-workspace .commission-bank-form .commission-bank-footer > button[type='submit'] { flex-shrink: 0; min-height: 36px; margin: 0; padding: 7px 12px; border-radius: 5px; font-size: 12px; }
+.commission-bank-details-heading h2 {
+  margin: 0;
+  font: 600 14px/1.6 var(--vygo-font-sans);
+  letter-spacing: 0;
+}
+.commission-bank-settings .account-banking-intro p {
+  margin-top: 2px;
+  font-size: 12px;
+}
+.commission-bank-settings .account-banking-tools {
+  gap: 6px;
+}
+.commission-workspace .commission-bank-settings .account-banking-tools button {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.commission-workspace .commission-bank-settings .banking-refresh-button {
+  width: 36px;
+  padding: 7px;
+}
+.commission-workspace .commission-bank-settings .banking-link-button {
+  border-color: var(--sales-border);
+  background: var(--vygo-paper);
+  color: var(--vygo-brand);
+}
+.commission-workspace .commission-bank-settings .banking-link-button svg {
+  color: var(--vygo-brand);
+}
+.commission-workspace .commission-bank-settings .banking-link-button:hover:not(:disabled) {
+  background: var(--vygo-tint);
+  border-color: var(--vygo-brand);
+  color: var(--vygo-brand-hover);
+}
+.commission-bank-settings .account-banking .banking-empty-state {
+  gap: 12px;
+  margin: 0;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.commission-bank-settings .account-banking .banking-empty-icon {
+  flex-basis: 36px;
+  height: 36px;
+  border: 1px solid var(--sales-border);
+  border-radius: 5px;
+  background: var(--vygo-canvas);
+}
+.commission-bank-settings .banking-empty-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.commission-bank-settings .account-banking .banking-empty-state strong {
+  font-size: 13px;
+}
+.commission-bank-settings .account-banking .banking-empty-state p {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.commission-bank-settings .account-banking .bank-account-list {
+  gap: 0;
+}
+.commission-bank-settings .account-banking .bank-account-list > li {
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.commission-bank-settings .account-banking .bank-account-list > li + li {
+  border-top: 1px solid var(--sales-border);
+}
+.commission-bank-settings .account-banking-note {
+  margin: 0;
+  padding: 10px 20px;
+  border-top: 1px solid var(--sales-border);
+  font-size: 12px;
+}
+.commission-bank-settings .account-banking :is(.banking-error, .banking-service-status) {
+  margin: 12px 20px;
+  padding: 12px;
+  font-size: 12px;
+}
+.commission-bank-form-body {
+  padding: 12px 24px 0;
+}
+.commission-bank-settings .commission-bank-form label {
+  display: grid;
+  grid-template-columns: var(--commission-bank-label-width) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.commission-bank-settings .commission-bank-form label > :is(input, select) {
+  box-sizing: border-box;
+  width: min(100%, var(--vygo-field-width));
+  min-height: 36px;
+  padding: 7px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--sales-border);
+  border-radius: 0 0 5px 5px;
+  background: transparent;
+  color: var(--vygo-ink);
+  font: inherit;
+}
+.commission-bank-details-heading > div {
+  min-width: 0;
+}
+.commission-workspace .commission-bank-use-linked {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.commission-bank-details-heading p {
+  margin: 3px 0 0;
+  color: var(--vygo-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.commission-bank-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 16px -24px 0;
+  padding: 10px 20px;
+  border-top: 1px solid var(--sales-border);
+}
+.commission-bank-footer > span {
+  color: var(--vygo-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.commission-workspace .commission-bank-form .commission-bank-footer > button[type='submit'] {
+  flex-shrink: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 5px;
+  font-size: 12px;
+}
 @media (max-width: 900px) {
-  .commission-bank-settings .account-banking-heading { flex-direction: column; align-items: stretch; gap: 10px; }
-  .commission-bank-settings .account-banking-tools { align-self: flex-start; }
+  .commission-bank-settings .account-banking-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .commission-bank-settings .account-banking-tools {
+    align-self: flex-start;
+  }
 }
 @media (max-width: 600px) {
   .commission-bank-settings .account-banking-heading,
-  .commission-bank-details-heading { padding: 12px 16px; }
-  .commission-bank-settings .account-banking-tools { align-self: stretch; }
-  .commission-bank-settings .account-banking :is(.banking-empty-state, .bank-account-list > li) { padding: 16px; }
-  .commission-bank-settings .account-banking-note { padding: 10px 16px; }
-  .commission-bank-form-body { padding: 8px 16px 0; }
-  .commission-bank-settings .commission-bank-form label { grid-template-columns: minmax(0, 1fr); gap: 4px; margin-block: 12px; }
-  .commission-bank-details-heading { flex-direction: column; align-items: stretch; gap: 10px; }
-  .commission-bank-footer { flex-direction: column; align-items: stretch; gap: 10px; margin-inline: -16px; padding: 12px 16px; }
-  .commission-workspace .commission-bank-settings :is(.account-banking-tools button, .commission-bank-use-linked, .commission-bank-footer > button[type='submit']) { min-height: 44px; }
+  .commission-bank-details-heading {
+    padding: 12px 16px;
+  }
+  .commission-bank-settings .account-banking-tools {
+    align-self: stretch;
+  }
+  .commission-bank-settings .account-banking :is(.banking-empty-state, .bank-account-list > li) {
+    padding: 16px;
+  }
+  .commission-bank-settings .account-banking-note {
+    padding: 10px 16px;
+  }
+  .commission-bank-form-body {
+    padding: 8px 16px 0;
+  }
+  .commission-bank-settings .commission-bank-form label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    margin-block: 12px;
+  }
+  .commission-bank-details-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .commission-bank-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-inline: -16px;
+    padding: 12px 16px;
+  }
+  .commission-workspace
+    .commission-bank-settings
+    :is(.account-banking-tools button, .commission-bank-use-linked, .commission-bank-footer > button[type='submit']) {
+    min-height: 44px;
+  }
 }

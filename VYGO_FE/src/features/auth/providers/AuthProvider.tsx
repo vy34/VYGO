@@ -6,11 +6,15 @@ import type { AuthSession, AuthUser } from '../api/authApi'
 import { hydrateOnboarding, setOnboardingAccount } from '../../onboarding/api/onboardingApi'
 
 type AuthContextValue = {
-  user: AuthUser | null; loading: boolean; bootstrapError: boolean
-  onboardingLoading: boolean; onboardingError: boolean
+  user: AuthUser | null
+  loading: boolean
+  bootstrapError: boolean
+  onboardingLoading: boolean
+  onboardingError: boolean
   acceptSession: (session: AuthSession) => void
   clearSession: () => void
-  logout: () => Promise<void>; retry: () => void
+  logout: () => Promise<void>
+  retry: () => void
 }
 const AuthContext = createContext<AuthContextValue | null>(null)
 
@@ -22,12 +26,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [onboardingOwner, setOnboardingOwner] = useState<string | null>(null)
   const [onboardingError, setOnboardingError] = useState(false)
   useEffect(() => {
-    if (!user || needsEmailVerification(user)) { setOnboardingOwner(null); return }
+    if (!user || needsEmailVerification(user)) {
+      setOnboardingOwner(null)
+      return
+    }
     let active = true
     setOnboardingError(false)
-    void hydrateOnboarding(user).then(() => { if (active) setOnboardingOwner(user.id) })
-      .catch(() => { if (active) setOnboardingError(true) })
-    return () => { active = false }
+    void hydrateOnboarding(user)
+      .then(() => {
+        if (active) setOnboardingOwner(user.id)
+      })
+      .catch(() => {
+        if (active) setOnboardingError(true)
+      })
+    return () => {
+      active = false
+    }
     // Refresh tokens do not reload or overwrite an in-progress form.
   }, [user?.id, attempt])
   const acceptSession = useCallback((session: AuthSession) => {
@@ -36,28 +50,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(session.user)
     setBootstrapError(false)
   }, [])
-  const clear = useCallback(() => { setOnboardingAccount(null); setAccessToken(null); setUser(null) }, [])
+  const clear = useCallback(() => {
+    setOnboardingAccount(null)
+    setAccessToken(null)
+    setUser(null)
+  }, [])
 
-  useEffect(() => setAuthHandlers(async () => { acceptSession(await authApi.refresh()) }, clear), [acceptSession, clear])
+  useEffect(
+    () =>
+      setAuthHandlers(async () => {
+        acceptSession(await authApi.refresh())
+      }, clear),
+    [acceptSession, clear],
+  )
 
   useEffect(() => {
     let active = true
     setLoading(true)
     setBootstrapError(false)
-    void authApi.refresh().then(session => {
-      if (active) acceptSession(session)
-    }).catch(error => {
-      if (!active) return
-      clear()
-      setBootstrapError(!(error instanceof ApiError && error.status === 401))
-    }).finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
+    void authApi
+      .refresh()
+      .then((session) => {
+        if (active) acceptSession(session)
+      })
+      .catch((error) => {
+        if (!active) return
+        clear()
+        setBootstrapError(!(error instanceof ApiError && error.status === 401))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [attempt, acceptSession, clear])
 
-  const logout = useCallback(async () => { await authApi.logout(); clear() }, [clear])
-  return <AuthContext.Provider value={{ user, loading, bootstrapError, onboardingLoading: !!user && onboardingOwner !== user.id, onboardingError, acceptSession, clearSession: clear, logout, retry: () => setAttempt(current => current + 1) }}>
-    {children}
-  </AuthContext.Provider>
+  const logout = useCallback(async () => {
+    await authApi.logout()
+    clear()
+  }, [clear])
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        bootstrapError,
+        onboardingLoading: !!user && onboardingOwner !== user.id,
+        onboardingError,
+        acceptSession,
+        clearSession: clear,
+        logout,
+        retry: () => setAttempt((current) => current + 1),
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth() {

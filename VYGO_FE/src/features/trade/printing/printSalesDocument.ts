@@ -12,25 +12,50 @@ export function salesDocumentPrintHtml(doc: SalesDoc, vi: boolean) {
   if (doc.kind === 'Delivery') return quotationPrintHtml(doc, vi, 'Delivery')
   if (doc.kind === 'Receipt') return quotationPrintHtml(doc, vi, 'Receipt')
   if (doc.kind === 'Payment') return paymentPrintHtml(doc, vi)
-  const t = (vn: string, en: string) => vi ? vn : en
-  const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!))
-  const number = (value: number) => esc(new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { maximumFractionDigits: 6 }).format(value))
-  const money = (value: number) => esc(new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency: doc.currency }).format(value))
+  const t = (vn: string, en: string) => (vi ? vn : en)
+  const esc = (value: unknown) =>
+    String(value ?? '').replace(
+      /[&<>"']/g,
+      (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
+    )
+  const number = (value: number) =>
+    esc(new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { maximumFractionDigits: 6 }).format(value))
+  const money = (value: number) =>
+    esc(new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency: doc.currency }).format(value))
   const date = (value: string | null | undefined) => {
     if (!value) return ''
     const parsed = new Date(value)
     return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleDateString('en-GB')
   }
-  const field = (label: string, value: unknown) => value === null || value === undefined || value === '' ? '' : `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`
-  const unit = (value: string) => vi ? ({ tons: 'tấn', containers: 'container', pieces: 'cái', boxes: 'thùng' } as Record<string, string>)[value] ?? value : value
-  const rows = doc.lines.map((line, index) => {
-    const tax = line.taxTreatment === 'Rate' ? `${number(line.taxRate)}%` : esc(line.taxTreatment === 'Exempt' ? t('Không chịu thuế', 'Exempt') : line.taxTreatment === 'NotDeclared' ? t('Không kê khai', 'Not declared') : t('Chưa xác định', 'Unspecified'))
-    return `<tr><td class="center">${index + 1}</td><td><strong>${esc(line.name)}</strong>${line.specifications ? `<small>${esc(line.specifications)}</small>` : ''}</td><td class="numeric">${number(line.quantity)}<small>${esc(unit(line.unit))}</small></td><td class="numeric">${number(line.unitPrice)}</td><td class="numeric">${number(line.discount)}<small>${number(line.discountRate)}%</small></td><td class="numeric">${number(line.tax)}<small>${tax}</small></td><td class="numeric"><strong>${number(line.total)}</strong></td></tr>`
-  }).join('')
+  const field = (label: string, value: unknown) =>
+    value === null || value === undefined || value === ''
+      ? ''
+      : `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`
+  const unit = (value: string) =>
+    vi
+      ? (({ tons: 'tấn', containers: 'container', pieces: 'cái', boxes: 'thùng' } as Record<string, string>)[value] ??
+        value)
+      : value
+  const rows = doc.lines
+    .map((line, index) => {
+      const tax =
+        line.taxTreatment === 'Rate'
+          ? `${number(line.taxRate)}%`
+          : esc(
+              line.taxTreatment === 'Exempt'
+                ? t('Không chịu thuế', 'Exempt')
+                : line.taxTreatment === 'NotDeclared'
+                  ? t('Không kê khai', 'Not declared')
+                  : t('Chưa xác định', 'Unspecified'),
+            )
+      return `<tr><td class="center">${index + 1}</td><td><strong>${esc(line.name)}</strong>${line.specifications ? `<small>${esc(line.specifications)}</small>` : ''}</td><td class="numeric">${number(line.quantity)}<small>${esc(unit(line.unit))}</small></td><td class="numeric">${number(line.unitPrice)}</td><td class="numeric">${number(line.discount)}<small>${number(line.discountRate)}%</small></td><td class="numeric">${number(line.tax)}<small>${tax}</small></td><td class="numeric"><strong>${number(line.total)}</strong></td></tr>`
+    })
+    .join('')
   const goods = doc.lines.reduce((sum, line) => sum + line.net + line.discount, 0)
   const discount = doc.lines.reduce((sum, line) => sum + line.discount, 0)
   const tax = doc.total - doc.lines.reduce((sum, line) => sum + line.net, 0) - doc.fee
-  const totalRow = (label: string, value: number, grand = false) => `<tr${grand ? ' class="grand-total"' : ''}><th scope="row">${esc(label)}</th><td>${money(value)}</td></tr>`
+  const totalRow = (label: string, value: number, grand = false) =>
+    `<tr${grand ? ' class="grand-total"' : ''}><th scope="row">${esc(label)}</th><td>${money(value)}</td></tr>`
   const reference = ['Issue', 'Invoice', 'Payment', 'Advance', 'Refund', 'Return', 'Credit'].includes(doc.kind)
   return `<!doctype html><html lang="${vi ? 'vi' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(kindLabel(doc.kind, vi))} ${esc(doc.number)}</title><style>${commercialPrintStyles}
     body { font-family: Arial, sans-serif; font-size: 10pt; line-height: 1.5; }
@@ -66,9 +91,9 @@ export function salesDocumentPrintHtml(doc: SalesDoc, vi: boolean) {
   </style></head><body><main class="sheet">
     <header class="print-brand"><strong>VYGO</strong><span>${esc(doc.number)} · ${t('Phiên bản', 'Revision')} ${esc(doc.revision)}</span></header>
     <div class="print-title"><h1>${esc(kindLabel(doc.kind, vi))}</h1><p>${t('Số', 'No.')} <strong>${esc(doc.number)}</strong> · ${t('Ngày lập', 'Created')} ${esc(date(doc.createdAt))}</p>${['Draft', 'PendingApproval', 'Approved'].includes(doc.state) ? `<span class="draft">${t('BẢN NHÁP / CHƯA PHÁT HÀNH CHÍNH THỨC', 'DRAFT / NOT ISSUED')}</span>` : ''}</div>
-    <dl class="print-meta">${field(t('Trạng thái', 'Status'), doc.completedAt ? t('Đã hoàn thành giao dịch', 'Trade completed') : contractExpired(doc) ? t('Hết hiệu lực', 'Expired') : stateLabel(doc.state, vi))}${doc.kind === 'Contract' ? field(t('Ngày hiệu lực', 'Effective from'), date(doc.effectiveFrom)) + field(t('Ngày hết hiệu lực', 'Effective until'), doc.effectiveUntil ? date(doc.effectiveUntil) : doc.effectiveFrom ? t('Không xác định thời hạn', 'Open-ended') : '') : ''}${doc.kind === 'Contract' ? '' : field(t('Hiệu lực đến', 'Valid until'), date(doc.validUntil))}${field(t('Giao dịch', 'Market'), doc.market === 'Domestic' ? t('Nội địa', 'Domestic') : t('Quốc tế', 'International'))}${field(t('Tham chiếu', 'References'), doc.sources?.map(source => `${source.number} / ${source.revision}`).join(', '))}</dl>
+    <dl class="print-meta">${field(t('Trạng thái', 'Status'), doc.completedAt ? t('Đã hoàn thành giao dịch', 'Trade completed') : contractExpired(doc) ? t('Hết hiệu lực', 'Expired') : stateLabel(doc.state, vi))}${doc.kind === 'Contract' ? field(t('Ngày hiệu lực', 'Effective from'), date(doc.effectiveFrom)) + field(t('Ngày hết hiệu lực', 'Effective until'), doc.effectiveUntil ? date(doc.effectiveUntil) : doc.effectiveFrom ? t('Không xác định thời hạn', 'Open-ended') : '') : ''}${doc.kind === 'Contract' ? '' : field(t('Hiệu lực đến', 'Valid until'), date(doc.validUntil))}${field(t('Giao dịch', 'Market'), doc.market === 'Domestic' ? t('Nội địa', 'Domestic') : t('Quốc tế', 'International'))}${field(t('Tham chiếu', 'References'), doc.sources?.map((source) => `${source.number} / ${source.revision}`).join(', '))}</dl>
     <section class="print-parties"><div><h2>${t('Bên bán', 'Seller')}</h2><p>${esc(doc.sellerName)}</p></div><div><h2>${t('Bên mua', 'Buyer')}</h2><p>${esc(doc.buyerName)}</p></div></section>
-    ${!isCash(doc.kind) ? `<p class="currency">${t('Đơn vị tiền', 'Currency')}: ${esc(doc.currency)}</p><table class="items"><colgroup><col style="width:4%"><col style="width:27%"><col style="width:10%"><col style="width:15%"><col style="width:13%"><col style="width:13%"><col style="width:18%"></colgroup><thead><tr>${[t('STT', 'No.'), t('Hàng hóa / Quy cách', 'Item / Specifications'), t('Số lượng', 'Quantity'), t('Đơn giá', 'Unit price'), t('Chiết khấu', 'Discount'), t('Thuế', 'Tax'), t('Thành tiền', 'Amount')].map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` : ''}
+    ${!isCash(doc.kind) ? `<p class="currency">${t('Đơn vị tiền', 'Currency')}: ${esc(doc.currency)}</p><table class="items"><colgroup><col style="width:4%"><col style="width:27%"><col style="width:10%"><col style="width:15%"><col style="width:13%"><col style="width:13%"><col style="width:18%"></colgroup><thead><tr>${[t('STT', 'No.'), t('Hàng hóa / Quy cách', 'Item / Specifications'), t('Số lượng', 'Quantity'), t('Đơn giá', 'Unit price'), t('Chiết khấu', 'Discount'), t('Thuế', 'Tax'), t('Thành tiền', 'Amount')].map((label) => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` : ''}
     <table class="print-totals" aria-label="${t('Tổng tiền', 'Totals')}"><tbody>${!isCash(doc.kind) ? totalRow(t('Tiền hàng', 'Goods amount'), goods) + totalRow(t('Chiết khấu', 'Discount'), discount) + (doc.fee ? totalRow(t('Chi phí chưa thuế', 'Charges before tax'), doc.fee) : '') + totalRow(t('Tiền thuế', 'Tax'), tax) : ''}${totalRow(isCash(doc.kind) ? t('Số tiền ghi nhận', 'Recorded amount') : t('Tổng cộng', 'Total'), isCash(doc.kind) ? doc.paidAmount : doc.total, true)}</tbody></table>
     ${!isCash(doc.kind) ? `<section class="print-section"><h2>${t('Giao hàng & thanh toán', 'Delivery & payment')}</h2><dl class="print-terms">${field(t('Nơi giao hàng', 'Destination'), doc.destination)}${field(t('Hình thức giao', 'Delivery method'), doc.deliveryMethod)}${field(t('Ngày cần hàng', 'Required date'), date(doc.neededOn))}${field('Incoterms® 2020', [doc.incoterm, doc.incotermPlace].filter(Boolean).join(' · '))}${field(t('Đóng gói', 'Packaging'), doc.packaging)}${field(t('Thanh toán', 'Payment terms'), doc.paymentTerms)}</dl></section>` : ''}
     ${paymentSchedulePrintHtml(doc, vi)}
