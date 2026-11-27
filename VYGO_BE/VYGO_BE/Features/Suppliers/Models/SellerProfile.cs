@@ -1,7 +1,18 @@
 namespace VYGO.Api.Features.Suppliers.Models;
 
-public enum SellerType { Farmer, Cooperative, Company }
-public enum SellerProfileStatus { Draft, Published, Suspended }
+public enum SellerType
+{
+    Farmer,
+    Cooperative,
+    Company,
+}
+
+public enum SellerProfileStatus
+{
+    Draft,
+    Published,
+    Suspended,
+}
 
 public sealed class SellerProfile
 {

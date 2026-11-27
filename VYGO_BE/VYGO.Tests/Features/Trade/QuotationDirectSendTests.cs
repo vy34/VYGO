@@ -53,7 +53,15 @@ public sealed partial class SalesWorkflowTests
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             var saved = await db.Set<SalesDocument>().SingleAsync(d => d.Id == quote.Id);
             saved.State = "PendingApproval";
-            db.Add(new SalesApproval { DocumentId = quote.Id, UserId = fixture.Seller, Round = 1, Active = true });
+            db.Add(
+                new SalesApproval
+                {
+                    DocumentId = quote.Id,
+                    UserId = fixture.Seller,
+                    Round = 1,
+                    Active = true,
+                }
+            );
             await db.SaveChangesAsync();
         }
         quote = await Call(s => s.GetAsync(fixture.Seller, quote.Id, default));

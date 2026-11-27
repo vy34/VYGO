@@ -7,7 +7,8 @@ public sealed partial class SalesWorkflowTests
     [Fact]
     public async Task BuyerCanCreateAnOrderFromAnAcceptedContract_AndSubmittedOrdersReserveTheRemainingQuantity()
     {
-        var f = await Seed(); var quote = await Quote(f);
+        var f = await Seed();
+        var quote = await Quote(f);
         var contract = await Approved(f.Seller, await Create(f.Seller, Input(f.Rfq, quote, "Contract")));
         contract = await Act(f.Buyer, contract, "Accept");
         Assert.Contains("Create:Order", contract.AllowedActions);
@@ -27,7 +28,8 @@ public sealed partial class SalesWorkflowTests
     [Fact]
     public async Task ContractAllocation_SeparatesConfirmedOrdersFromReservations_AndReleasesCancelledOrDeclinedOrders()
     {
-        var f = await Seed(); var quote = await Quote(f);
+        var f = await Seed();
+        var quote = await Quote(f);
         var contract = await Approved(f.Seller, await Create(f.Seller, Input(f.Rfq, quote, "Contract")));
         contract = await Act(f.Buyer, contract, "Accept");
         var confirmed = await Approved(f.Seller, await Create(f.Seller, Input(f.Rfq, contract, "Order", 3)));

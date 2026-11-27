@@ -48,22 +48,47 @@ public sealed class SePayBankHubClientTests
     private sealed class Provider(string status, string? active) : HttpMessageHandler
     {
         public int AccountQueries { get; private set; }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             object body;
-            switch (request.RequestUri!.AbsolutePath) {
-                case "/v1/token": body = new { access_token = "test-only-token" }; break;
+            switch (request.RequestUri!.AbsolutePath)
+            {
+                case "/v1/token":
+                    body = new { access_token = "test-only-token" };
+                    break;
                 case "/v1/company/company-test":
                     var company = new Dictionary<string, string> { ["xid"] = "company-test", ["status"] = status };
-                    if (active != null) company["active"] = active;
-                    body = new { data = company }; break;
+                    if (active != null)
+                        company["active"] = active;
+                    body = new { data = company };
+                    break;
                 case "/v1/bank-account":
                     AccountQueries++;
-                    body = new { data = new[] { new { xid = "account-test", company_xid = "company-test", active = 1, bank_api_connected = 1 } }, meta = new { has_more = false } };
+                    body = new
+                    {
+                        data = new[]
+                        {
+                            new
+                            {
+                                xid = "account-test",
+                                company_xid = "company-test",
+                                active = 1,
+                                bank_api_connected = 1,
+                            },
+                        },
+                        meta = new { has_more = false },
+                    };
                     break;
-                default: throw new InvalidOperationException("Unexpected Bank Hub request");
+                default:
+                    throw new InvalidOperationException("Unexpected Bank Hub request");
             }
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") });
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"),
+                }
+            );
         }
     }
 }

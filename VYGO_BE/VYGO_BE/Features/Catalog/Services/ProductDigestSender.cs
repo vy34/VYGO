@@ -29,7 +29,10 @@ public sealed class ResendProductDigestSender(HttpClient client, IConfiguration 
         {
             var status = (int)response.StatusCode;
             // Do not store response bodies: provider errors may contain addresses or API details.
-            throw new ProductEmailSendException($"PROVIDER_HTTP_{status}", status is 408 or 429 || status >= 500 || status == 409);
+            throw new ProductEmailSendException(
+                $"PROVIDER_HTTP_{status}",
+                status is 408 or 429 || status >= 500 || status == 409
+            );
         }
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
         return json.RootElement.GetProperty("id").GetString()!;

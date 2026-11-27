@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using VYGO.Api.Features.Auth.Models;
 using VYGO.Api.Features.Onboarding.Models;
 using VYGO.Api.Features.Suppliers.Models;
-using VYGO.Api.Features.Auth.Models;
 
 namespace VYGO.Api.Features.Onboarding.Persistence;
 
@@ -39,17 +39,30 @@ internal static class OnboardingConfiguration
             e.Property(x => x.PolicyVersion).HasMaxLength(30);
             e.Property(x => x.RowVersion).IsRowVersion();
             e.HasIndex(x => new { x.OwnerId, x.CreatedAt });
-            e.HasOne<SellerProfile>().WithMany().HasForeignKey(x => x.SellerProfileId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<SellerProfile>()
+                .WithMany()
+                .HasForeignKey(x => x.SellerProfileId)
+                .OnDelete(DeleteBehavior.Restrict);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<VerificationDecision>(e =>
         {
-            e.ToTable("VerificationDecisions", table => { table.IsTemporal(); table.HasTrigger("TR_VerificationDecisions_AppendOnly"); });
+            e.ToTable(
+                "VerificationDecisions",
+                table =>
+                {
+                    table.IsTemporal();
+                    table.HasTrigger("TR_VerificationDecisions_AppendOnly");
+                }
+            );
             e.Property(x => x.ActorType).HasMaxLength(10);
             e.Property(x => x.Action).HasMaxLength(30);
             e.Property(x => x.Reason).HasMaxLength(2000);
             e.Property(x => x.SourceNotes).HasMaxLength(4000);
-            e.HasOne(x => x.Case).WithMany(x => x.Decisions).HasForeignKey(x => x.CaseId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Case)
+                .WithMany(x => x.Decisions)
+                .HasForeignKey(x => x.CaseId)
+                .OnDelete(DeleteBehavior.Restrict);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.AdminId).OnDelete(DeleteBehavior.Restrict);
         });
     }

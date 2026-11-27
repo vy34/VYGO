@@ -15,7 +15,10 @@ internal static class EInvoiceConfiguration
             e.Property(x => x.TaxCode).HasMaxLength(20);
             e.Property(x => x.Address).HasMaxLength(500);
             e.Property(x => x.RowVersion).IsRowVersion();
-            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(x => x.OrganizationId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<EInvoiceDraft>(e =>
         {

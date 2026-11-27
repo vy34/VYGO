@@ -22,8 +22,17 @@ public sealed partial class SalesWorkflowTests
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            db.Add(new OnboardingRecord { OwnerId = f.Buyer, Role = "Buyer", Completed = true,
-                DraftJson = JsonSerializer.Serialize(new { profile = new { companyName = "  " + legalName + "  " } }) });
+            db.Add(
+                new OnboardingRecord
+                {
+                    OwnerId = f.Buyer,
+                    Role = "Buyer",
+                    Completed = true,
+                    DraftJson = JsonSerializer.Serialize(
+                        new { profile = new { companyName = "  " + legalName + "  " } }
+                    ),
+                }
+            );
             await db.SaveChangesAsync();
         }
         foreach (var actor in new[] { f.Seller, f.Buyer })

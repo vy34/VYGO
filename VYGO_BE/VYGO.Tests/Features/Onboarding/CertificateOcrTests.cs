@@ -61,9 +61,13 @@ public sealed class CertificateOcrTests
     [Fact]
     public void ExtractsLabelledFields_AndDoesNotInventMissingOrAmbiguousValues()
     {
-        var fields = CertificateVerificationService.Extract("Certificate No.: ISO-001\nIssued by: Certification Body\nCompany Name: Seller A\nScope: Packing rice\nValid until: 2027-11-10\nAddress: Hanoi\nAddress: HCM City");
-        Assert.Equal("ISO-001", fields["number"]); Assert.Equal("Seller A", fields["companyName"]);
-        Assert.Equal("Certification Body", fields["issuer"]); Assert.Equal("2027-11-10", fields["expiry"]);
+        var fields = CertificateVerificationService.Extract(
+            "Certificate No.: ISO-001\nIssued by: Certification Body\nCompany Name: Seller A\nScope: Packing rice\nValid until: 2027-11-10\nAddress: Hanoi\nAddress: HCM City"
+        );
+        Assert.Equal("ISO-001", fields["number"]);
+        Assert.Equal("Seller A", fields["companyName"]);
+        Assert.Equal("Certification Body", fields["issuer"]);
+        Assert.Equal("2027-11-10", fields["expiry"]);
         Assert.False(fields.ContainsKey("address"));
         Assert.Empty(CertificateVerificationService.Extract("A certificate image without labelled fields"));
         Assert.Equal("VN-002", CertificateVerificationService.Extract("Số chứng nhận: VN-002")["number"]);
@@ -83,7 +87,9 @@ public sealed class CertificateOcrTests
     public void IssuerSourcesRequireExplicitConfiguration_AndFdaIsRegistrationOnly()
     {
         Assert.False(CertificateVerificationPolicy.AllowedSource("VietGAP", "https://issuer.example/record", []));
-        Assert.True(CertificateVerificationPolicy.AllowedSource("VietGAP", "https://issuer.example/record", ["issuer.example"]));
+        Assert.True(
+            CertificateVerificationPolicy.AllowedSource("VietGAP", "https://issuer.example/record", ["issuer.example"])
+        );
         Assert.True(CertificateVerificationPolicy.Source("FDA Food Facility").RegistrationOnly);
         Assert.Contains("tracesnt", CertificateVerificationPolicy.Source("EU Organic").LookupUrl);
     }

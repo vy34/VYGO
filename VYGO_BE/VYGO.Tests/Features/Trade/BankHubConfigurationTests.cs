@@ -8,11 +8,20 @@ namespace VYGO.Tests;
 
 public sealed class BankHubConfigurationTests
 {
-    private static IConfigurationRoot Settings() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
-        ["BankHub:Enabled"] = "true", ["BankHub:ClientId"] = "test-client", ["BankHub:ClientSecret"] = "test-client-secret",
-        ["BankHub:IpnApiKey"] = "test-ipn-secret", ["BankHub:EventSecretKey"] = "test-event-secret",
-        ["BankHub:CompletionRedirectUri"] = "https://example.test/seller/banking"
-    }).Build();
+    private static IConfigurationRoot Settings() =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["BankHub:Enabled"] = "true",
+                    ["BankHub:ClientId"] = "test-client",
+                    ["BankHub:ClientSecret"] = "test-client-secret",
+                    ["BankHub:IpnApiKey"] = "test-ipn-secret",
+                    ["BankHub:EventSecretKey"] = "test-event-secret",
+                    ["BankHub:CompletionRedirectUri"] = "https://example.test/seller/banking",
+                }
+            )
+            .Build();
 
     private sealed class TestEnvironment(string name) : IHostEnvironment
     {
@@ -41,16 +50,20 @@ public sealed class BankHubConfigurationTests
     [InlineData("Staging", "http://localhost:5174/seller/banking", false)]
     public void RedirectAllowsHttpOnlyForLoopbackInDevelopment(string environment, string redirect, bool allowed)
     {
-        var config = Settings(); config["BankHub:CompletionRedirectUri"] = redirect;
+        var config = Settings();
+        config["BankHub:CompletionRedirectUri"] = redirect;
         var error = Record.Exception(() => BankHubConfiguration.Validate(config, new TestEnvironment(environment)));
-        if (allowed) Assert.Null(error);
-        else Assert.Contains("BankHub:CompletionRedirectUri", Assert.IsType<InvalidOperationException>(error).Message);
+        if (allowed)
+            Assert.Null(error);
+        else
+            Assert.Contains("BankHub:CompletionRedirectUri", Assert.IsType<InvalidOperationException>(error).Message);
     }
 
     [Fact]
     public void MissingEnvironmentDoesNotAllowHttpRedirect()
     {
-        var config = Settings(); config["BankHub:CompletionRedirectUri"] = "http://localhost:5174/seller/banking";
+        var config = Settings();
+        config["BankHub:CompletionRedirectUri"] = "http://localhost:5174/seller/banking";
         Assert.Throws<InvalidOperationException>(() => BankHubConfiguration.Validate(config));
     }
 
@@ -62,7 +75,8 @@ public sealed class BankHubConfigurationTests
     [InlineData("[REDACTED]")]
     public void MaskedIpnKeyCannotStartOrAuthenticateEvenWhenHeaderMatches(string mask)
     {
-        var config = Settings(); config["BankHub:IpnApiKey"] = mask;
+        var config = Settings();
+        config["BankHub:IpnApiKey"] = mask;
         var error = Assert.Throws<InvalidOperationException>(() => BankHubConfiguration.Validate(config));
         Assert.Contains("BankHub:IpnApiKey", error.Message);
         Assert.DoesNotContain(mask, error.Message);
@@ -74,7 +88,8 @@ public sealed class BankHubConfigurationTests
     [InlineData("EventSecretKey")]
     public void MaskedProviderOrEventSecretFailsStartupWithoutPrintingSecret(string key)
     {
-        var config = Settings(); config["BankHub:" + key] = "****private-suffix";
+        var config = Settings();
+        config["BankHub:" + key] = "****private-suffix";
         var error = Assert.Throws<InvalidOperationException>(() => BankHubConfiguration.Validate(config));
         Assert.Contains("BankHub:" + key, error.Message);
         Assert.DoesNotContain("private-suffix", error.Message);
@@ -83,7 +98,8 @@ public sealed class BankHubConfigurationTests
     [Fact]
     public void OriginalSecretAcceptsOnlyMatchingApiKeyAndCanReload()
     {
-        var config = Settings(); BankHubConfiguration.Validate(config);
+        var config = Settings();
+        BankHubConfiguration.Validate(config);
         var service = new BankWebhookService(null!, config);
         Assert.True(service.Authenticate("Apikey test-ipn-secret", false));
         Assert.False(service.Authenticate("Apikey wrong", false));

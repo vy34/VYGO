@@ -11,39 +11,79 @@ namespace VYGO.Tests;
 public sealed partial class SalesWorkflowTests
 {
     // Seed historical receipt evidence directly; new receipts are no longer an API operation.
-    private async Task<SalesDocumentResponse> LegacyReceipt(Guid buyer, SaveSalesRequest input, string state = "Confirmed")
+    private async Task<SalesDocumentResponse> LegacyReceipt(
+        Guid buyer,
+        SaveSalesRequest input,
+        string state = "Confirmed"
+    )
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        var source = await db.Set<SalesDocument>().AsNoTracking().Include(d => d.Lines).SingleAsync(d => d.Id == input.SourceId);
+        var source = await db.Set<SalesDocument>()
+            .AsNoTracking()
+            .Include(d => d.Lines)
+            .SingleAsync(d => d.Id == input.SourceId);
         var receipt = JsonSerializer.Deserialize<SalesDocument>(JsonSerializer.Serialize(source))!;
-        receipt.Id = Guid.NewGuid(); receipt.RootId = receipt.Id; receipt.SourceId = source.Id;
-        receipt.Kind = "Receipt"; receipt.State = state; receipt.Number = "LEGACY-" + receipt.Id.ToString("N");
-        receipt.CompletedAt = null; receipt.RowVersion = []; receipt.Events = []; receipt.Holds = []; receipt.Approvals = [];
-        receipt.Lines = input.Lines.Select((line, position) => {
-            var origin = source.Lines.Single(l => l.Id == line.SourceLineId);
-            return new SalesLine { DocumentId = receipt.Id, SourceLineId = origin.Id, ProductId = origin.ProductId,
-                Position = position, Name = origin.Name, Unit = origin.Unit, Specifications = origin.Specifications,
-                Quantity = line.Quantity, AcceptedQuantity = line.AcceptedQuantity, RejectedQuantity = line.RejectedQuantity,
-                UnitPrice = origin.UnitPrice, DiscountRate = origin.DiscountRate, TaxTreatment = origin.TaxTreatment, TaxCode = origin.TaxCode,
-                TaxRate = origin.TaxRate, Net = origin.Net * line.Quantity / origin.Quantity,
-                Tax = origin.Tax * line.Quantity / origin.Quantity, Total = origin.Total * line.Quantity / origin.Quantity };
-        }).ToList();
+        receipt.Id = Guid.NewGuid();
+        receipt.RootId = receipt.Id;
+        receipt.SourceId = source.Id;
+        receipt.Kind = "Receipt";
+        receipt.State = state;
+        receipt.Number = "LEGACY-" + receipt.Id.ToString("N");
+        receipt.CompletedAt = null;
+        receipt.RowVersion = [];
+        receipt.Events = [];
+        receipt.Holds = [];
+        receipt.Approvals = [];
+        receipt.Lines = input
+            .Lines.Select(
+                (line, position) =>
+                {
+                    var origin = source.Lines.Single(l => l.Id == line.SourceLineId);
+                    return new SalesLine
+                    {
+                        DocumentId = receipt.Id,
+                        SourceLineId = origin.Id,
+                        ProductId = origin.ProductId,
+                        Position = position,
+                        Name = origin.Name,
+                        Unit = origin.Unit,
+                        Specifications = origin.Specifications,
+                        Quantity = line.Quantity,
+                        AcceptedQuantity = line.AcceptedQuantity,
+                        RejectedQuantity = line.RejectedQuantity,
+                        UnitPrice = origin.UnitPrice,
+                        DiscountRate = origin.DiscountRate,
+                        TaxTreatment = origin.TaxTreatment,
+                        TaxCode = origin.TaxCode,
+                        TaxRate = origin.TaxRate,
+                        Net = origin.Net * line.Quantity / origin.Quantity,
+                        Tax = origin.Tax * line.Quantity / origin.Quantity,
+                        Total = origin.Total * line.Quantity / origin.Quantity,
+                    };
+                }
+            )
+            .ToList();
         receipt.Total = receipt.Lines.Sum(l => l.Total);
-        db.Add(receipt); await db.SaveChangesAsync();
+        db.Add(receipt);
+        await db.SaveChangesAsync();
         return await Call(s => s.GetAsync(buyer, receipt.Id, default));
     }
 
     [Fact]
     public async Task Buyer_MustAcknowledgePaidShipment_WithoutManuallyCreatingReceipt()
     {
-        var f = await Seed(); var order = await Order(f);
+        var f = await Seed();
+        var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
         var buyerDelivery = await Call(s => s.GetAsync(f.Buyer, delivery.Id, default));
         Assert.DoesNotContain("Create:Receipt", buyerDelivery.AllowedActions);
         await Error("SOURCE_UNAVAILABLE", () => Create(f.Buyer, Input(f.Rfq, delivery, "Receipt")));
         var invoice = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Invoice")), "Confirm");
-        Assert.DoesNotContain("Create:Receipt", (await Call(s => s.GetAsync(f.Buyer, invoice.Id, default))).AllowedActions);
+        Assert.DoesNotContain(
+            "Create:Receipt",
+            (await Call(s => s.GetAsync(f.Buyer, invoice.Id, default))).AllowedActions
+        );
         await Error("SOURCE_UNAVAILABLE", () => Create(f.Buyer, Input(f.Rfq, invoice, "Receipt")));
         var beforePayment = await Flow(f.Buyer, order.Id);
         Assert.Contains("OUTSTANDING_BALANCE", beforePayment.CompletionBlockers);
@@ -60,7 +100,10 @@ public sealed partial class SalesWorkflowTests
         Assert.Empty(completed.CompletionBlockers);
         Assert.DoesNotContain(completed.Documents, d => d.Kind == "Receipt");
         using var scope = factory.Services.CreateScope();
-        var line = await scope.ServiceProvider.GetRequiredService<VygoDbContext>().Set<SalesLine>().SingleAsync(l => l.DocumentId == order.Id);
+        var line = await scope
+            .ServiceProvider.GetRequiredService<VygoDbContext>()
+            .Set<SalesLine>()
+            .SingleAsync(l => l.DocumentId == order.Id);
         Assert.Equal(10, line.CompletedAcceptedQuantity);
     }
 
@@ -70,7 +113,8 @@ public sealed partial class SalesWorkflowTests
     [InlineData("Approved")]
     public async Task LegacyReceiptDraft_DoesNotBlockPaymentOrCompletion_AndCanBeCancelled(string state)
     {
-        var f = await Seed(); var order = await Order(f);
+        var f = await Seed();
+        var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
         var receipt = await LegacyReceipt(f.Buyer, Input(f.Rfq, delivery, "Receipt"), state);
         Assert.Contains("Cancel", receipt.AllowedActions);

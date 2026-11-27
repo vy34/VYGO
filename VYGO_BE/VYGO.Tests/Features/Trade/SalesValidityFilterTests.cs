@@ -28,14 +28,21 @@ public sealed partial class SalesWorkflowTests
             documents.Single(d => d.Id == noExpiry.Id).ValidUntil = null;
             await db.SaveChangesAsync();
         }
-        var filtered = await Call(s => s.ListAsync(fixture.Seller, "Quotation", null, null, 1, default, null, from, before));
+        var filtered = await Call(s =>
+            s.ListAsync(fixture.Seller, "Quotation", null, null, 1, default, null, from, before)
+        );
         Assert.Equal(2, filtered.TotalCount);
         Assert.Contains(filtered.Items, d => d.Id == atStart.Id);
         Assert.Contains(filtered.Items, d => d.Id == atEndOfDay.Id);
         var startOnly = await Call(s => s.ListAsync(fixture.Seller, "Quotation", null, null, 1, default, null, from));
         Assert.Equal(3, startOnly.TotalCount);
-        var endOnly = await Call(s => s.ListAsync(fixture.Seller, "Quotation", null, null, 1, default, null, validUntilBefore: before));
+        var endOnly = await Call(s =>
+            s.ListAsync(fixture.Seller, "Quotation", null, null, 1, default, null, validUntilBefore: before)
+        );
         Assert.Equal(2, endOnly.TotalCount);
-        await Error("FILTER_INVALID", () => Call(s => s.ListAsync(fixture.Seller, "Quotation", null, null, 1, default, null, before, from)));
+        await Error(
+            "FILTER_INVALID",
+            () => Call(s => s.ListAsync(fixture.Seller, "Quotation", null, null, 1, default, null, before, from))
+        );
     }
 }

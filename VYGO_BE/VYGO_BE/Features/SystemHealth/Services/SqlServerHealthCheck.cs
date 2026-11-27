@@ -6,7 +6,9 @@ namespace VYGO.Api.Features.SystemHealth.Services;
 public sealed class SqlServerHealthCheck(VygoDbContext dbContext) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(
-        HealthCheckContext context, CancellationToken cancellationToken = default)
+        HealthCheckContext context,
+        CancellationToken cancellationToken = default
+    )
     {
         return await dbContext.Database.CanConnectAsync(cancellationToken)
             ? HealthCheckResult.Healthy()

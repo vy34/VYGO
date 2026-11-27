@@ -19,10 +19,12 @@ public sealed class AccountEmailSenderTests
         public string ContentRootPath { get; set; } = ".";
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
+
     private sealed class Handler(HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
     {
         public int Calls { get; private set; }
         public string? Payload { get; private set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Calls++;
@@ -33,10 +35,19 @@ public sealed class AccountEmailSenderTests
             return new HttpResponseMessage(status);
         }
     }
+
     private static IConfiguration Config(string website = "https://vygo.example", string? key = "fake-key") =>
-        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
-            ["AccountEmail:WebsiteUrl"] = website, ["AccountEmail:From"] = "VYGO <account@vygo.example>",
-            ["AccountEmail:ApiKey"] = "", ["ProductEmail:ApiKey"] = key }).Build();
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["AccountEmail:WebsiteUrl"] = website,
+                    ["AccountEmail:From"] = "VYGO <account@vygo.example>",
+                    ["AccountEmail:ApiKey"] = "",
+                    ["ProductEmail:ApiKey"] = key,
+                }
+            )
+            .Build();
 
     [Fact]
     public async Task VerificationEmail_EncodesFragmentToken_UsesSharedKey_AndLimitsRepeatSending()
@@ -80,7 +91,9 @@ public sealed class AccountEmailSenderTests
         using var client = new HttpClient(handler);
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var sender = new AccountEmailSender(client, Config(website, key), new Environment(), cache);
-        var error = await Assert.ThrowsAsync<AuthException>(() => sender.SendAsync("a@example.test", "secret", true, default));
+        var error = await Assert.ThrowsAsync<AuthException>(() =>
+            sender.SendAsync("a@example.test", "secret", true, default)
+        );
         Assert.Equal("EMAIL_DELIVERY_UNAVAILABLE", error.Code);
         Assert.Equal(0, handler.Calls);
     }
@@ -95,6 +108,13 @@ public sealed class AccountEmailSenderTests
         using var client = new HttpClient(handler);
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var sender = new AccountEmailSender(client, Config(), new Environment(), cache);
-        Assert.Equal("EMAIL_DELIVERY_UNAVAILABLE", (await Assert.ThrowsAsync<AuthException>(() => sender.SendAsync("a@example.test", "secret", false, default))).Code);
+        Assert.Equal(
+            "EMAIL_DELIVERY_UNAVAILABLE",
+            (
+                await Assert.ThrowsAsync<AuthException>(() =>
+                    sender.SendAsync("a@example.test", "secret", false, default)
+                )
+            ).Code
+        );
     }
 }

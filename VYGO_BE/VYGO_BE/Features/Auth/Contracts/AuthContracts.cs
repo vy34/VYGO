@@ -38,35 +38,54 @@ public sealed class LoginRequest
     public string Password { get; init; } = string.Empty;
 }
 
-public sealed record AuthUserResponse(Guid Id, string DisplayName, string Email, IReadOnlyList<string> Roles, string? CompanyName = null, bool EmailConfirmed = false, bool EmailVerificationRequired = false);
+public sealed record AuthUserResponse(
+    Guid Id,
+    string DisplayName,
+    string Email,
+    IReadOnlyList<string> Roles,
+    string? CompanyName = null,
+    bool EmailConfirmed = false,
+    bool EmailVerificationRequired = false
+);
+
 public sealed class EmailRequest
 {
     [Required, EmailAddress, StringLength(254)]
     public string Email { get; init; } = string.Empty;
 }
+
 public sealed class AccountTokenRequest
 {
     [Required, EmailAddress, StringLength(254)]
     public string Email { get; init; } = string.Empty;
+
     [Required, StringLength(4096)]
     public string Token { get; init; } = string.Empty;
 }
+
 public sealed class ResetPasswordRequest
 {
     [Required, EmailAddress, StringLength(254)]
     public string Email { get; init; } = string.Empty;
+
     [Required, StringLength(4096)]
     public string Token { get; init; } = string.Empty;
+
     [Required, StringLength(128, MinimumLength = 10, ErrorMessage = "PASSWORD_LENGTH")]
     public string Password { get; init; } = string.Empty;
 }
+
 public sealed record SessionResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, bool IsCurrent);
+
 public sealed record PasswordResetCodeResponse(string Token, DateTimeOffset ExpiresAt);
+
 public interface IAccountEmailSender
 {
     Task SendAsync(string email, string token, bool verification, CancellationToken ct);
 }
+
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, AuthUserResponse User);
+
 public sealed record AuthSessionResult(AuthResponse Response, string RefreshToken, DateTimeOffset RefreshExpiresAt);
 
 public sealed class AuthException(string code, int statusCode, IReadOnlyDictionary<string, string[]>? errors = null)

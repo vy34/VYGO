@@ -1,39 +1,55 @@
 using System.Diagnostics;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using VYGO.Api.Shared;
-using VYGO.Api.Features.Auth.Services;
-using Microsoft.AspNetCore.Mvc;
 using System.Threading.RateLimiting;
-using Microsoft.OpenApi.Models;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-using VYGO.Api.Features.Trade.Realtime;
+using Microsoft.OpenApi.Models;
+using VYGO.Api.Features.Auth.Services;
 using VYGO.Api.Features.Trade.Contracts;
+using VYGO.Api.Features.Trade.Realtime;
+using VYGO.Api.Shared;
 
 var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
 var importSuppliers = args.Contains("--import-suppliers", StringComparer.Ordinal);
 var grantL3 = args.Contains("--grant-l3-permission", StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(argument => argument is not ("--bootstrap-admin" or "--import-suppliers" or "--grant-l3-permission")).ToArray());
+var builder = WebApplication.CreateBuilder(
+    args.Where(argument => argument is not ("--bootstrap-admin" or "--import-suppliers" or "--grant-l3-permission"))
+        .ToArray()
+);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT"
-    });
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } }] = []
-    });
+    options.AddSecurityDefinition(
+        "Bearer",
+        new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+        }
+    );
+    options.AddSecurityRequirement(
+        new OpenApiSecurityRequirement
+        {
+            [
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" },
+                }
+            ] = [],
+        }
+    );
 });
 builder.Services.AddProblemDetails(options =>
     options.CustomizeProblemDetails = context =>
-        context.ProblemDetails.Extensions["traceId"] =
-            Activity.Current?.Id ?? context.HttpContext.TraceIdentifier);
+        context.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier
+);
 builder.Services.AddBackendServices(builder.Configuration, builder.Environment);
 builder.Services.AddSessionAuthentication(builder.Configuration, builder.Environment);
-builder.Services.AddSignalR(options => {
+builder.Services.AddSignalR(options =>
+{
     options.MaximumReceiveMessageSize = 8192;
     options.AddFilter<ChatSessionFilter>();
 });
@@ -46,61 +62,110 @@ builder.Services.AddAntiforgery(options =>
     options.Cookie.Name = "vygo.csrf";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
 });
-builder.Services.Configure<ApiBehaviorOptions>(options => options.InvalidModelStateResponseFactory = context =>
-{
-    var problem = new ValidationProblemDetails(context.ModelState) { Status = 400, Title = "VALIDATION_FAILED" };
-    problem.Extensions["errorCode"] = "VALIDATION_FAILED";
-    problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
-    return new BadRequestObjectResult(problem);
-});
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var problem = new ValidationProblemDetails(context.ModelState) { Status = 400, Title = "VALIDATION_FAILED" };
+        problem.Extensions["errorCode"] = "VALIDATION_FAILED";
+        problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+        return new BadRequestObjectResult(problem);
+    }
+);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
-    options.AddPolicy("l3", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions {
-            PermitLimit = 100, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
-        }));
-    options.AddPolicy("l3-upload", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions {
-            PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
-        }));
-    options.AddPolicy("translation", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
-        }));
-    options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = Math.Clamp(builder.Configuration.GetValue("Auth:RateLimitPermitLimit", 60), 1, 1000),
-            Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true
-        }));
+    options.AddPolicy(
+        "l3",
+        context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 100,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true,
+                }
+            )
+    );
+    options.AddPolicy(
+        "l3-upload",
+        context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true,
+                }
+            )
+    );
+    options.AddPolicy(
+        "translation",
+        context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true,
+                }
+            )
+    );
+    options.AddPolicy(
+        "auth",
+        context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = Math.Clamp(builder.Configuration.GetValue("Auth:RateLimitPermitLimit", 60), 1, 1000),
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true,
+                }
+            )
+    );
     options.OnRejected = async (context, cancellationToken) =>
     {
         context.HttpContext.Response.Headers.RetryAfter = "60";
-        await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
-        {
-            Status = 429, Title = "RATE_LIMITED", Extensions =
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new ProblemDetails
             {
-                ["errorCode"] = "RATE_LIMITED", ["traceId"] = context.HttpContext.TraceIdentifier
-            }
-        }, cancellationToken);
+                Status = 429,
+                Title = "RATE_LIMITED",
+                Extensions = { ["errorCode"] = "RATE_LIMITED", ["traceId"] = context.HttpContext.TraceIdentifier },
+            },
+            cancellationToken
+        );
     };
 });
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
-{
-    if (allowedOrigins.Length > 0)
-        policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
-}));
+builder.Services.AddCors(options =>
+    options.AddPolicy(
+        "Frontend",
+        policy =>
+        {
+            if (allowedOrigins.Length > 0)
+                policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+        }
+    )
+);
 
 var app = builder.Build();
 if (grantL3)
 {
-    if (bootstrapAdmin || importSuppliers) throw new InvalidOperationException("Run provisioning commands separately.");
+    if (bootstrapAdmin || importSuppliers)
+        throw new InvalidOperationException("Run provisioning commands separately.");
     await VYGO.Api.Features.Onboarding.Services.L3PermissionProvisioner.RunAsync(app.Services, app.Configuration);
     app.Logger.LogInformation("L3 permission updated. No server started.");
     return;
@@ -109,10 +174,17 @@ if (importSuppliers)
 {
     if (!app.Environment.IsDevelopment())
         throw new InvalidOperationException("Supplier catalogue import is available only in Development.");
-    if (bootstrapAdmin) throw new InvalidOperationException("Run provisioning commands separately.");
-    var result = await VYGO.Api.Features.Suppliers.Services.SupplierCatalogImporter.ImportAsync(app.Services,
-        Path.Combine(app.Environment.ContentRootPath, "Data", "supplier-catalog.json"));
-    app.Logger.LogInformation("Supplier import: {Suppliers} suppliers, {Products} products added. No server started.", result.Suppliers, result.Products);
+    if (bootstrapAdmin)
+        throw new InvalidOperationException("Run provisioning commands separately.");
+    var result = await VYGO.Api.Features.Suppliers.Services.SupplierCatalogImporter.ImportAsync(
+        app.Services,
+        Path.Combine(app.Environment.ContentRootPath, "Data", "supplier-catalog.json")
+    );
+    app.Logger.LogInformation(
+        "Supplier import: {Suppliers} suppliers, {Products} products added. No server started.",
+        result.Suppliers,
+        result.Products
+    );
     return;
 }
 if (bootstrapAdmin)
@@ -138,47 +210,60 @@ else
 app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
-app.Use(async (context, next) =>
-{
-    if (builder.Configuration.GetValue("Auth:RequireConfirmedEmail", false) &&
-        context.User.Identity?.IsAuthenticated == true && !context.User.HasClaim("email_confirmed", "true") &&
-        !context.Request.Path.StartsWithSegments("/api/v1/auth"))
+app.Use(
+    async (context, next) =>
     {
-        context.Response.StatusCode = 403;
-        await context.Response.WriteAsJsonAsync(new { errorCode = "EMAIL_NOT_CONFIRMED" });
-        return;
+        if (
+            builder.Configuration.GetValue("Auth:RequireConfirmedEmail", false)
+            && context.User.Identity?.IsAuthenticated == true
+            && !context.User.HasClaim("email_confirmed", "true")
+            && !context.Request.Path.StartsWithSegments("/api/v1/auth")
+        )
+        {
+            context.Response.StatusCode = 403;
+            await context.Response.WriteAsJsonAsync(new { errorCode = "EMAIL_NOT_CONFIRMED" });
+            return;
+        }
+        await next();
     }
-    await next();
-});
+);
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<SupplierChatHub>("/api/v1/chat/hub", options => options.CloseOnAuthenticationExpiration = true);
-app.MapHub<VYGO.Api.Features.Banking.Realtime.BankPaymentsHub>("/api/v1/banking/hub", options => options.CloseOnAuthenticationExpiration = true);
-app.MapHealthChecks("/health/live", new HealthCheckOptions
-{   
-    Predicate = _ => false,
-    ResponseWriter = WriteHealthResponse
-});
-app.MapHealthChecks("/health/ready", new HealthCheckOptions
-{
-    Predicate = registration => registration.Tags.Contains("ready"),
-    ResponseWriter = WriteHealthResponse
-});
+app.MapHub<VYGO.Api.Features.Banking.Realtime.BankPaymentsHub>(
+    "/api/v1/banking/hub",
+    options => options.CloseOnAuthenticationExpiration = true
+);
+app.MapHealthChecks(
+    "/health/live",
+    new HealthCheckOptions { Predicate = _ => false, ResponseWriter = WriteHealthResponse }
+);
+app.MapHealthChecks(
+    "/health/ready",
+    new HealthCheckOptions
+    {
+        Predicate = registration => registration.Tags.Contains("ready"),
+        ResponseWriter = WriteHealthResponse,
+    }
+);
 app.Run();
 
-static Task WriteHealthResponse(HttpContext context,
-    Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report)
+static Task WriteHealthResponse(HttpContext context, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report)
 {
-    return context.Response.WriteAsJsonAsync(new
-    {
-        status = report.Status.ToString().ToLowerInvariant(),
-        service = "VYGO.Api",
-        checkedAt = DateTimeOffset.UtcNow,
-        traceId = Activity.Current?.Id ?? context.TraceIdentifier,
-        checks = report.Entries.ToDictionary(
-            entry => entry.Key,
-            entry => entry.Value.Status.ToString().ToLowerInvariant())
-    }, cancellationToken: context.RequestAborted);
+    return context.Response.WriteAsJsonAsync(
+        new
+        {
+            status = report.Status.ToString().ToLowerInvariant(),
+            service = "VYGO.Api",
+            checkedAt = DateTimeOffset.UtcNow,
+            traceId = Activity.Current?.Id ?? context.TraceIdentifier,
+            checks = report.Entries.ToDictionary(
+                entry => entry.Key,
+                entry => entry.Value.Status.ToString().ToLowerInvariant()
+            ),
+        },
+        cancellationToken: context.RequestAborted
+    );
 }
 
 public partial class Program { }

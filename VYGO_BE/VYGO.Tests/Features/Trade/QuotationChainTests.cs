@@ -14,12 +14,27 @@ public sealed partial class SalesWorkflowTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
         var source = await db.Rfqs.SingleAsync(x => x.Id == sourceId);
-        var copy = new Rfq { BuyerId = source.BuyerId, SellerProfileId = source.SellerProfileId, BuyerName = source.BuyerName,
-            SellerName = source.SellerName, Subject = source.Subject, Message = source.Message, Status = source.Status,
-            ItemsJson = source.ItemsJson, TermsJson = source.TermsJson, RequestKey = Guid.NewGuid(), RequestFingerprint = new string('A', 64),
-            CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow };
-        db.Add(copy); await db.SaveChangesAsync(); return copy.Id;
+        var copy = new Rfq
+        {
+            BuyerId = source.BuyerId,
+            SellerProfileId = source.SellerProfileId,
+            BuyerName = source.BuyerName,
+            SellerName = source.SellerName,
+            Subject = source.Subject,
+            Message = source.Message,
+            Status = source.Status,
+            ItemsJson = source.ItemsJson,
+            TermsJson = source.TermsJson,
+            RequestKey = Guid.NewGuid(),
+            RequestFingerprint = new string('A', 64),
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow,
+        };
+        db.Add(copy);
+        await db.SaveChangesAsync();
+        return copy.Id;
     }
+
     private async Task<T> Trade<T>(Func<ITradeService, Task<T>> task)
     {
         using var scope = factory.Services.CreateScope();
@@ -32,14 +47,23 @@ public sealed partial class SalesWorkflowTests
         var f = await Seed();
         async Task<string> Attempt()
         {
-            try { await Create(f.Seller, Input(f.Rfq)); return "Created"; }
-            catch (TradeException error) { return error.Code; }
+            try
+            {
+                await Create(f.Seller, Input(f.Rfq));
+                return "Created";
+            }
+            catch (TradeException error)
+            {
+                return error.Code;
+            }
         }
         var results = await Task.WhenAll(Attempt(), Attempt());
         Assert.Single(results, x => x == "Created");
         Assert.Single(results, x => x == "RFQ_QUOTATION_EXISTS");
-        await Error("RFQ_QUOTATION_EXISTS", () => Call(s => s.ReserveQuotationNumberAsync(f.Seller,
-            new(f.Rfq, Guid.NewGuid()), default)));
+        await Error(
+            "RFQ_QUOTATION_EXISTS",
+            () => Call(s => s.ReserveQuotationNumberAsync(f.Seller, new(f.Rfq, Guid.NewGuid()), default))
+        );
     }
 
     [Fact]
@@ -84,8 +108,11 @@ public sealed partial class SalesWorkflowTests
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            await db.Set<SalesDocument>().Where(x => x.Id == revision.Id || rootAlsoMissing && x.Id == original.Id)
-                .ExecuteUpdateAsync(update => update.SetProperty(x => x.BuyerName, "").SetProperty(x => x.SellerName, ""));
+            await db.Set<SalesDocument>()
+                .Where(x => x.Id == revision.Id || rootAlsoMissing && x.Id == original.Id)
+                .ExecuteUpdateAsync(update =>
+                    update.SetProperty(x => x.BuyerName, "").SetProperty(x => x.SellerName, "")
+                );
         }
         revision = await Call(s => s.GetAsync(f.Seller, revision.Id, default));
         Assert.Equal(original.BuyerName, revision.BuyerName);
@@ -105,27 +132,41 @@ public sealed partial class SalesWorkflowTests
             publication = saved.PublicationJson;
             Assert.Contains(original.BuyerName, publication);
             Assert.Contains(original.SellerName, publication);
-            await db.Set<SalesDocument>().Where(x => x.Id == revision.Id)
-                .ExecuteUpdateAsync(update => update.SetProperty(x => x.BuyerName, "").SetProperty(x => x.SellerName, ""));
+            await db.Set<SalesDocument>()
+                .Where(x => x.Id == revision.Id)
+                .ExecuteUpdateAsync(update =>
+                    update.SetProperty(x => x.BuyerName, "").SetProperty(x => x.SellerName, "")
+                );
         }
         received = await Call(s => s.GetAsync(f.Buyer, revision.Id, default));
         Assert.Equal(original.BuyerName, received.BuyerName);
         Assert.Equal(original.SellerName, received.SellerName);
         var page = await Call(s => s.ListAsync(f.Buyer, "Quotation", null, null, 1, default, f.Rfq));
-        Assert.All(page.Items, x => { Assert.Equal(original.BuyerName, x.BuyerName); Assert.Equal(original.SellerName, x.SellerName); });
+        Assert.All(
+            page.Items,
+            x =>
+            {
+                Assert.Equal(original.BuyerName, x.BuyerName);
+                Assert.Equal(original.SellerName, x.SellerName);
+            }
+        );
         var next = await Act(f.Seller, await Call(s => s.GetAsync(f.Seller, revision.Id, default)), "Revise");
         Assert.Equal(original.BuyerName, next.BuyerName);
         Assert.Equal(original.SellerName, next.SellerName);
         using var finalScope = factory.Services.CreateScope();
         var finalDb = finalScope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        Assert.Equal(publication, (await finalDb.Set<SalesDocument>().SingleAsync(x => x.Id == revision.Id)).PublicationJson);
+        Assert.Equal(
+            publication,
+            (await finalDb.Set<SalesDocument>().SingleAsync(x => x.Id == revision.Id)).PublicationJson
+        );
     }
 
     [Fact]
     public async Task ClosedRfq_BlocksNewPublications_ButExistingQuoteCanBeAccepted()
     {
         var f = await Seed();
-        using (var scope = factory.Services.CreateScope()) {
+        using (var scope = factory.Services.CreateScope())
+        {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             var rfq = await db.Rfqs.SingleAsync(x => x.Id == f.Rfq);
             rfq.Status = "Open";
@@ -134,13 +175,22 @@ public sealed partial class SalesWorkflowTests
         var quote = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq)), "SendQuote");
         var revision = await Act(f.Seller, quote, "Revise");
         var buyerRfq = await Trade(s => s.GetAsync(f.Buyer, f.Rfq, default));
-        var close = new RfqActionRequest { ExpectedVersion = buyerRfq.Version, Action = "Close", Message = "Stop receiving quotes", RequestKey = Guid.NewGuid() };
+        var close = new RfqActionRequest
+        {
+            ExpectedVersion = buyerRfq.Version,
+            Action = "Close",
+            Message = "Stop receiving quotes",
+            RequestKey = Guid.NewGuid(),
+        };
         var closed = await Trade(s => s.ActAsync(f.Buyer, f.Rfq, close, default));
         Assert.Equal("Closed", closed.Status);
         Assert.Equal("Closed", (await Trade(s => s.ActAsync(f.Buyer, f.Rfq, close, default))).Status);
         Assert.True(closed.HasSentQuotation);
         await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Seller, revision, "SendQuote"));
-        Assert.Equal("Accepted", (await Act(f.Buyer, await Call(s => s.GetAsync(f.Buyer, quote.Id, default)), "Accept")).State);
+        Assert.Equal(
+            "Accepted",
+            (await Act(f.Buyer, await Call(s => s.GetAsync(f.Buyer, quote.Id, default)), "Accept")).State
+        );
     }
 
     [Theory]
@@ -149,15 +199,47 @@ public sealed partial class SalesWorkflowTests
     public async Task CancelledDocument_HasNoActions_AndRejectsMutations(string kind)
     {
         var f = await Seed();
-        var draft = kind == "Quotation" ? await Create(f.Seller, Input(f.Rfq)) : await Create(f.Seller, Input(f.Rfq, await Quote(f), "Order"));
-        var file = await Call(s => s.UploadAsync(f.Seller, draft.Id, "terms.pdf", "application/pdf", true, "%PDF-1.4 QA"u8.ToArray(), default));
+        var draft =
+            kind == "Quotation"
+                ? await Create(f.Seller, Input(f.Rfq))
+                : await Create(f.Seller, Input(f.Rfq, await Quote(f), "Order"));
+        var file = await Call(s =>
+            s.UploadAsync(f.Seller, draft.Id, "terms.pdf", "application/pdf", true, "%PDF-1.4 QA"u8.ToArray(), default)
+        );
         draft = await Call(s => s.GetAsync(f.Seller, draft.Id, default));
         var cancelled = await Act(f.Seller, draft, "Cancel");
         Assert.Empty(cancelled.AllowedActions);
         Assert.Empty((await Call(s => s.GetAsync(f.Seller, cancelled.Id, default))).AllowedActions);
-        foreach (var action in new[] { "Revise", "Message", "Reopen", "SendQuote", "Accept", "Cancel", "Hold", "Release", "Confirm" })
+        foreach (
+            var action in new[]
+            {
+                "Revise",
+                "Message",
+                "Reopen",
+                "SendQuote",
+                "Accept",
+                "Cancel",
+                "Hold",
+                "Release",
+                "Confirm",
+            }
+        )
             await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Seller, cancelled, action));
-        await Error("DOCUMENT_LOCKED", () => Call(s => s.UploadAsync(f.Seller, cancelled.Id, "extra.pdf", "application/pdf", true, "%PDF-1.4 extra"u8.ToArray(), default)));
+        await Error(
+            "DOCUMENT_LOCKED",
+            () =>
+                Call(s =>
+                    s.UploadAsync(
+                        f.Seller,
+                        cancelled.Id,
+                        "extra.pdf",
+                        "application/pdf",
+                        true,
+                        "%PDF-1.4 extra"u8.ToArray(),
+                        default
+                    )
+                )
+        );
         await Error("DOCUMENT_LOCKED", () => Call(s => s.DeleteFileAsync(f.Seller, cancelled.Id, file.Id, default)));
         await Error("RFQ_QUOTATION_EXISTS", () => Create(f.Seller, Input(f.Rfq)));
         var unchanged = await Call(s => s.GetAsync(f.Seller, cancelled.Id, default));

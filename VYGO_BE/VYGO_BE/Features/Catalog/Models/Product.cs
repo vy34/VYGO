@@ -2,7 +2,11 @@ using VYGO.Api.Features.Suppliers.Models;
 
 namespace VYGO.Api.Features.Catalog.Models;
 
-public enum ProductStatus { Draft, Published }
+public enum ProductStatus
+{
+    Draft,
+    Published,
+}
 
 public sealed class Product
 {
@@ -60,6 +64,7 @@ public sealed class ProductAsset
     public long Size { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
+
 public sealed class ProductReview
 {
     public Guid Id { get; set; } = Guid.NewGuid();
