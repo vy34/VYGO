@@ -1,0 +1,83 @@
+import type { ReactNode } from 'react'
+import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
+import { isCash } from '../api/salesApi'
+import type { SalesDoc, SalesInput, SalesKind } from '../api/salesApi'
+
+type Props = {
+  vi: boolean
+  doc: SalesDoc | null
+  input: SalesInput
+  currentKind: SalesKind
+  parties: { buyer: string; seller: string }
+  update: <K extends keyof SalesInput>(key: K, value: SalesInput[K]) => void
+  field: (label: string, key: keyof SalesInput, type?: string, size?: string) => ReactNode
+}
+
+/** Header fields for delivery, payment, advance, refund, return and inspection documents. */
+export default function FulfillmentHeaderFields({ vi, doc, input, currentKind, parties, update, field }: Props) {
+  return (
+    <>
+      <div>
+        <span>{vi ? 'Bên mua' : 'Buyer'}</span>
+        <strong>{doc?.buyerName || parties.buyer}</strong>
+      </div>
+      <div>
+        <span>{vi ? 'Bên bán' : 'Seller'}</span>
+        <strong>{doc?.sellerName || parties.seller}</strong>
+      </div>
+      {doc && (
+        <div>
+          <span>{vi ? 'Nguồn giao dịch' : 'Source transaction'}</span>
+          <strong>
+            {doc.number} · {input.currency}
+          </strong>
+        </div>
+      )}
+      {isCash(currentKind) && (
+        <>
+          {field(vi ? 'Số tiền' : 'Amount', 'paidAmount', 'number', 'short')}
+          <label data-field-size="short">
+            <span>{vi ? 'Ngày chuyển / nhận tiền' : 'Transfer / receipt date'}</span>
+            <LocalizedDateInput
+              id="cash-payment-date"
+              value={input.paymentDate ?? ''}
+              dayFirst
+              onChange={(value) => update('paymentDate', value || null)}
+            />
+          </label>
+          {field(vi ? 'Mã giao dịch ngân hàng' : 'Bank transaction reference', 'externalReference', 'text', 'code')}
+          {(!doc?.isBuyer || currentKind === 'Refund' || currentKind === 'Advance') &&
+            field(vi ? 'Ngân hàng / Nguồn xác nhận' : 'Bank / Confirmation source', 'issuer', 'text', 'text')}
+        </>
+      )}
+      {currentKind === 'Return' && (
+        <label data-field-size="standard">
+          <span>{vi ? 'Phương án trả hàng' : 'Return resolution'}</span>
+          <select
+            value={input.returnTreatment ?? 'Refund'}
+            onChange={(event) => update('returnTreatment', event.target.value as 'Refund' | 'Replacement')}
+          >
+            <option value="Refund">
+              {vi ? 'Trả hàng, giảm tiền phải trả / hoàn tiền' : 'Return and reduce balance / refund'}
+            </option>
+            <option value="Replacement">
+              {vi ? 'Đổi hàng, giao thay thế cùng mặt hàng' : 'Exchange for replacement goods'}
+            </option>
+          </select>
+        </label>
+      )}
+      {currentKind === 'Delivery' && (
+        <>
+          {field(vi ? 'Nơi giao hàng' : 'Delivery destination', 'destination', 'text', 'text')}
+          {field(vi ? 'Ngày giao dự kiến' : 'Expected delivery date', 'neededOn', 'date', 'short')}
+          {field(
+            vi ? 'Thông tin vận chuyển (nếu có)' : 'Shipping reference (optional)',
+            'externalReference',
+            'text',
+            'text',
+          )}
+        </>
+      )}
+    </>
+  )
+}
