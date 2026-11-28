@@ -16,11 +16,27 @@ public sealed partial class SalesWorkflowTests
         var original = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq)), "SendQuote");
         var revision = await Act(f.Seller, original, "Revise", "");
         const string reason = "Thực hiện theo yêu cầu của khách hàng";
-        var request = new SaveSalesRequest {
-            RequestKey = Guid.NewGuid(), ExpectedVersion = revision.Version, RfqId = f.Rfq,
-            ValidUntil = revision.ValidUntil, Destination = revision.Destination, PaymentTerms = revision.PaymentTerms,
+        var request = new SaveSalesRequest
+        {
+            RequestKey = Guid.NewGuid(),
+            ExpectedVersion = revision.Version,
+            RfqId = f.Rfq,
+            ValidUntil = revision.ValidUntil,
+            Destination = revision.Destination,
+            PaymentTerms = revision.PaymentTerms,
             ActionMessage = reason,
-            Lines = [new() { Name = "Coffee", Unit = "kg", Quantity = 10, UnitPrice = 160000, TaxTreatment = "Rate", TaxRate = 5 }]
+            Lines =
+            [
+                new()
+                {
+                    Name = "Coffee",
+                    Unit = "kg",
+                    Quantity = 10,
+                    UnitPrice = 160000,
+                    TaxTreatment = "Rate",
+                    TaxRate = 5,
+                },
+            ],
         };
         revision = await Call(s => s.SaveAsync(f.Seller, revision.Id, request, default));
         Assert.Equal("Draft", revision.State);
@@ -50,7 +66,10 @@ public sealed partial class SalesWorkflowTests
         var revised = Assert.Single(history.Single(x => x.Id == revision.Id).Events, x => x.Action == "Revise");
         Assert.Equal(reason, revised.Message);
         Assert.Equal(f.Seller, revised.ActorId);
-        Assert.Equal("Gửi báo giá đã điều chỉnh theo yêu cầu", Assert.Single(history[0].Events, x => x.Action == "SendQuote").Message);
+        Assert.Equal(
+            "Gửi báo giá đã điều chỉnh theo yêu cầu",
+            Assert.Single(history[0].Events, x => x.Action == "SendQuote").Message
+        );
         Assert.Contains(history[0].Events, x => x.Action == "RevisedFrom" && x.Message == original.Id.ToString());
     }
 
@@ -65,7 +84,8 @@ public sealed partial class SalesWorkflowTests
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            await db.Set<SalesDocument>().Where(x => x.Id == original.Id)
+            await db.Set<SalesDocument>()
+                .Where(x => x.Id == original.Id)
                 .ExecuteUpdateAsync(update => update.SetProperty(x => x.UpdatedAt, DateTimeOffset.UtcNow.AddDays(1)));
         }
         var list = await Call(s => s.ListAsync(f.Seller, "Quotation", null, null, 1, default));

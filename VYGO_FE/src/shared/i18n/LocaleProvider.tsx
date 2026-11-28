@@ -5,22 +5,41 @@ import type { Locale } from './messages'
 import { authErrors } from './authMessages'
 
 type LocaleContextValue = {
-  locale: Locale; setLocale: (locale: Locale) => void; t: typeof messages.vi
+  locale: Locale
+  setLocale: (locale: Locale) => void
+  t: typeof messages.vi
   errorText: (code?: string) => string
 }
 const LocaleContext = createContext<LocaleContextValue | null>(null)
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(() => {
-    try { return localStorage.getItem('vygo.locale') === 'en' ? 'en' : 'vi' } catch { return 'vi' }
+    try {
+      return localStorage.getItem('vygo.locale') === 'en' ? 'en' : 'vi'
+    } catch {
+      return 'vi'
+    }
   })
   useEffect(() => {
     document.documentElement.lang = locale
-    try { localStorage.setItem('vygo.locale', locale) } catch { /* Browser storage is optional. */ }
+    try {
+      localStorage.setItem('vygo.locale', locale)
+    } catch {
+      /* Browser storage is optional. */
+    }
   }, [locale])
-  return <LocaleContext.Provider value={{ locale, setLocale, t: messages[locale], errorText: code => authErrors[locale][code ?? ''] ?? messages[locale].genericError }}>
-    {children}
-  </LocaleContext.Provider>
+  return (
+    <LocaleContext.Provider
+      value={{
+        locale,
+        setLocale,
+        t: messages[locale],
+        errorText: (code) => authErrors[locale][code ?? ''] ?? messages[locale].genericError,
+      }}
+    >
+      {children}
+    </LocaleContext.Provider>
+  )
 }
 
 export function useLocale() {

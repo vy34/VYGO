@@ -53,6 +53,7 @@ public sealed class RfqSnapshot
     public string TermsJson { get; set; } = "";
     public DateTimeOffset PublishedAt { get; set; }
 }
+
 public sealed class RfqCommand
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -61,6 +62,7 @@ public sealed class RfqCommand
     public Guid RfqId { get; set; }
     public string Fingerprint { get; set; } = "";
 }
+
 public sealed class RfqAttachment
 {
     public Guid Id { get; set; } = Guid.NewGuid();

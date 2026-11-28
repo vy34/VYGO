@@ -32,7 +32,9 @@ public sealed partial class SalesWorkflowTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ExpiredQuotation_BlocksNewOrdersAndSendingEarlierDrafts_ButExistingOrderRemainsExecutable(bool acceptedQuote)
+    public async Task ExpiredQuotation_BlocksNewOrdersAndSendingEarlierDrafts_ButExistingOrderRemainsExecutable(
+        bool acceptedQuote
+    )
     {
         var f = await Seed();
         var quote = acceptedQuote ? await Quote(f) : await Published(f);
@@ -42,8 +44,11 @@ public sealed partial class SalesWorkflowTests
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            await db.Set<SalesDocument>().Where(d => d.Id == quote.Id)
-                .ExecuteUpdateAsync(update => update.SetProperty(d => d.ValidUntil, DateTimeOffset.UtcNow.AddSeconds(-1)));
+            await db.Set<SalesDocument>()
+                .Where(d => d.Id == quote.Id)
+                .ExecuteUpdateAsync(update =>
+                    update.SetProperty(d => d.ValidUntil, DateTimeOffset.UtcNow.AddSeconds(-1))
+                );
         }
         var expired = await Call(s => s.GetAsync(f.Buyer, quote.Id, default));
         Assert.DoesNotContain("Create:Order", expired.AllowedActions);
@@ -58,18 +63,59 @@ public sealed partial class SalesWorkflowTests
     public async Task RepeatedBuyerOrders_IndependentlyApplyDiscountTaxAndFees()
     {
         var f = await Seed();
-        var quote = await Create(f.Seller, new() {
-            RfqId = f.Rfq, RequestKey = Guid.NewGuid(), ValidUntil = DateTimeOffset.UtcNow.AddDays(7),
-            Destination = "Warehouse", PaymentTerms = "On receipt", DocumentDiscount = 3, Fee = 5, FeeTaxRate = 8,
-            Lines = [new() { Name = "Coffee", Unit = "tons", Quantity = 10, UnitPrice = 17, DiscountRate = 2, TaxTreatment = "Rate", TaxRate = 8 }]
-        });
+        var quote = await Create(
+            f.Seller,
+            new()
+            {
+                RfqId = f.Rfq,
+                RequestKey = Guid.NewGuid(),
+                ValidUntil = DateTimeOffset.UtcNow.AddDays(7),
+                Destination = "Warehouse",
+                PaymentTerms = "On receipt",
+                DocumentDiscount = 3,
+                Fee = 5,
+                FeeTaxRate = 8,
+                Lines =
+                [
+                    new()
+                    {
+                        Name = "Coffee",
+                        Unit = "tons",
+                        Quantity = 10,
+                        UnitPrice = 17,
+                        DiscountRate = 2,
+                        TaxTreatment = "Rate",
+                        TaxRate = 8,
+                    },
+                ],
+            }
+        );
         quote = await Act(f.Seller, quote, "SendQuote");
         for (var i = 0; i < 3; i++)
         {
-            var request = new VYGO.Api.Features.Trade.Contracts.SaveSalesRequest {
-                RfqId = f.Rfq, RequestKey = Guid.NewGuid(), Kind = "Order", SourceId = quote.Id, ValidUntil = quote.ValidUntil,
-                Destination = quote.Destination, PaymentTerms = quote.PaymentTerms,
-                Lines = [new() { SourceLineId = quote.Lines[0].Id, Name = "Coffee", Unit = "tons", Quantity = 10, UnitPrice = 17, DiscountRate = 2, TaxTreatment = "Rate", TaxRate = 8 }]
+            var request = new VYGO.Api.Features.Trade.Contracts.SaveSalesRequest
+            {
+                RfqId = f.Rfq,
+                RequestKey = Guid.NewGuid(),
+                Kind = "Order",
+                SourceId = quote.Id,
+                ValidUntil = quote.ValidUntil,
+                Destination = quote.Destination,
+                PaymentTerms = quote.PaymentTerms,
+                Lines =
+                [
+                    new()
+                    {
+                        SourceLineId = quote.Lines[0].Id,
+                        Name = "Coffee",
+                        Unit = "tons",
+                        Quantity = 10,
+                        UnitPrice = 17,
+                        DiscountRate = 2,
+                        TaxTreatment = "Rate",
+                        TaxRate = 8,
+                    },
+                ],
             };
             var order = await Act(f.Buyer, await Create(f.Buyer, request), "PlaceOrder");
             Assert.Equal(quote.Total, order.Total);

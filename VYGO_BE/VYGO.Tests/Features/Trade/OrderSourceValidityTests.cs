@@ -13,17 +13,24 @@ public sealed partial class SalesWorkflowTests
     [InlineData(true)]
     public async Task FutureContract_CannotSupplyNewOrdersOrSendEarlierDrafts(bool buyerPlaces)
     {
-        var f = await Seed(); var quote = await Quote(f);
+        var f = await Seed();
+        var quote = await Quote(f);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var contract = await Approved(f.Seller, await Create(f.Seller,
-            Input(f.Rfq, quote, "Contract", effectiveFrom: today, effectiveUntil: today.AddYears(1))));
+        var contract = await Approved(
+            f.Seller,
+            await Create(
+                f.Seller,
+                Input(f.Rfq, quote, "Contract", effectiveFrom: today, effectiveUntil: today.AddYears(1))
+            )
+        );
         contract = await Act(f.Buyer, contract, "Accept");
         var actor = buyerPlaces ? f.Buyer : f.Seller;
         var draft = await Create(actor, Input(f.Rfq, contract, "Order", 1));
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            await db.Set<SalesDocument>().Where(x => x.Id == contract.Id)
+            await db.Set<SalesDocument>()
+                .Where(x => x.Id == contract.Id)
                 .ExecuteUpdateAsync(update => update.SetProperty(d => d.EffectiveFrom, today.AddDays(1)));
         }
         var future = await Call(s => s.GetAsync(actor, contract.Id, default));
@@ -38,7 +45,8 @@ public sealed partial class SalesWorkflowTests
     [Fact]
     public async Task EffectiveSources_AreFilteredBeforePagination_WithoutChangingRegularLists()
     {
-        var f = await Seed(); var valid = await Quote(f);
+        var f = await Seed();
+        var valid = await Quote(f);
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
@@ -46,7 +54,9 @@ public sealed partial class SalesWorkflowTests
             for (var i = 0; i < 13; i++)
             {
                 var expired = (SalesDocument)db.Entry(template).CurrentValues.ToObject();
-                expired.Id = Guid.NewGuid(); expired.RootId = expired.Id; expired.RowVersion = [];
+                expired.Id = Guid.NewGuid();
+                expired.RootId = expired.Id;
+                expired.RowVersion = [];
                 expired.Number = $"EXPIRED-{i}";
                 expired.ValidUntil = DateTimeOffset.UtcNow.AddDays(-1);
                 expired.UpdatedAt = DateTimeOffset.UtcNow;

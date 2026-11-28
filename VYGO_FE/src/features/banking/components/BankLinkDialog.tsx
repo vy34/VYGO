@@ -1,7 +1,11 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
-export default function BankLinkDialog({ url, vi, onClose }: {
+export default function BankLinkDialog({
+  url,
+  vi,
+  onClose,
+}: {
   url: string
   vi: boolean
   onClose: (expired?: boolean) => void
@@ -10,7 +14,9 @@ export default function BankLinkDialog({ url, vi, onClose }: {
   const frame = useRef<HTMLIFrameElement>(null)
   const titleId = useId()
   const close = useRef(onClose)
-  useEffect(() => { close.current = onClose }, [onClose])
+  useEffect(() => {
+    close.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     const element = dialog.current!
@@ -37,14 +43,32 @@ export default function BankLinkDialog({ url, vi, onClose }: {
     }
     window.addEventListener('message', onMessage)
     element.showModal()
-    return () => { window.removeEventListener('message', onMessage); element.close() }
+    return () => {
+      window.removeEventListener('message', onMessage)
+      element.close()
+    }
   }, [url])
 
-  return createPortal(<dialog ref={dialog} className="bank-link-dialog" aria-labelledby={titleId}
-    onCancel={event => { event.preventDefault(); onClose() }}>
-    <header>
-      <h2 id={titleId}>{vi ? 'Liên kết ngân hàng' : 'Bank connection'}</h2>
-    </header>
-    <iframe ref={frame} src={url} title={vi ? 'Liên kết ngân hàng qua SePay' : 'SePay bank connection'} allow="clipboard-write" />
-  </dialog>, document.body)
+  return createPortal(
+    <dialog
+      ref={dialog}
+      className="bank-link-dialog"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+    >
+      <header>
+        <h2 id={titleId}>{vi ? 'Liên kết ngân hàng' : 'Bank connection'}</h2>
+      </header>
+      <iframe
+        ref={frame}
+        src={url}
+        title={vi ? 'Liên kết ngân hàng qua SePay' : 'SePay bank connection'}
+        allow="clipboard-write"
+      />
+    </dialog>,
+    document.body,
+  )
 }

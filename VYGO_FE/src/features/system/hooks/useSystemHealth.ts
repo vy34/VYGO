@@ -23,13 +23,12 @@ export function useSystemHealth() {
       } catch {
         // Connection failures are represented by the status and a retry action.
       }
-      if (active) setHealth(current => ({ ...current, [key]: status }))
+      if (active) setHealth((current) => ({ ...current, [key]: status }))
     }
 
-    void Promise.all([
-      check('api', '/health/live'),
-      check('database', '/health/ready'),
-    ]).finally(() => window.clearTimeout(timeout))
+    void Promise.all([check('api', '/health/live'), check('database', '/health/ready')]).finally(() =>
+      window.clearTimeout(timeout),
+    )
 
     return () => {
       active = false
@@ -38,6 +37,6 @@ export function useSystemHealth() {
     }
   }, [attempt])
 
-  const retry = useCallback(() => setAttempt(current => current + 1), [])
+  const retry = useCallback(() => setAttempt((current) => current + 1), [])
   return { health, retry, isChecking: health.api === 'checking' || health.database === 'checking' }
 }

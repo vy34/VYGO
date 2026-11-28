@@ -15,10 +15,16 @@ public sealed partial class SalesWorkflowTests
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            db.OnboardingRecords.Add(new OnboardingRecord {
-                OwnerId = fixture.Seller, Role = "Seller", Completed = true,
-                DraftJson = """{"company":{"address":"123 Company Street"}}""", UpdatedAt = DateTimeOffset.UtcNow
-            });
+            db.OnboardingRecords.Add(
+                new OnboardingRecord
+                {
+                    OwnerId = fixture.Seller,
+                    Role = "Seller",
+                    Completed = true,
+                    DraftJson = """{"company":{"address":"123 Company Street"}}""",
+                    UpdatedAt = DateTimeOffset.UtcNow,
+                }
+            );
             await db.SaveChangesAsync();
         }
         var quotation = await Create(fixture.Seller, Input(fixture.Rfq));

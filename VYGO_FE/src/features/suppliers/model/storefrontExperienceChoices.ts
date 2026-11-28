@@ -4,7 +4,7 @@ import type { StorefrontLookupChoice } from '../components/StorefrontMultiLookup
 export const servedMarketChoices: StorefrontLookupChoice[] = [
   ['EU', 'Liên minh châu Âu (EU)', 'European Union (EU)'],
   ['ASEAN', 'Đông Nam Á (ASEAN)', 'Southeast Asia (ASEAN)'],
-  ...countries.map(country => [country.code, country.vi, country.en] as const),
+  ...countries.map((country) => [country.code, country.vi, country.en] as const),
 ]
 
 export const customerSegmentChoices: StorefrontLookupChoice[] = [

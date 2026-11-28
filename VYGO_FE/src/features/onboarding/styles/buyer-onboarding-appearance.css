@@ -11,10 +11,22 @@
   line-height: 1.65;
 }
 
-.buyer-onboarding .onboarding-header-inner { min-height: 68px; padding-block: 10px; }
-.buyer-onboarding .buyer-topbar { box-shadow: 0 3px 14px color-mix(in srgb, var(--vygo-ink) 3%, transparent); }
-.buyer-onboarding .buyer-progress { background: var(--vygo-paper); border-color: var(--vygo-form-line); }
-.buyer-onboarding .buyer-progress ol { gap: 16px; min-height: 68px; padding-block: 10px; }
+.buyer-onboarding .onboarding-header-inner {
+  min-height: 68px;
+  padding-block: 10px;
+}
+.buyer-onboarding .buyer-topbar {
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--vygo-ink) 3%, transparent);
+}
+.buyer-onboarding .buyer-progress {
+  background: var(--vygo-paper);
+  border-color: var(--vygo-form-line);
+}
+.buyer-onboarding .buyer-progress ol {
+  gap: 16px;
+  min-height: 68px;
+  padding-block: 10px;
+}
 .buyer-onboarding .buyer-progress button {
   flex-direction: row;
   align-items: center;
@@ -27,104 +39,407 @@
   font-weight: var(--vygo-weight-medium);
   line-height: 1.45;
 }
-.buyer-onboarding .buyer-progress button:disabled { opacity: 1; }
-.buyer-onboarding .buyer-progress .is-current button { background: var(--vygo-soft); color: var(--vygo-brand); font-weight: var(--vygo-weight-semibold); }
-.buyer-onboarding .buyer-progress .is-complete button:hover { background: var(--vygo-soft); }
-.buyer-onboarding .buyer-step-number { width: 32px; height: 32px; background: var(--vygo-paper); border-color: var(--vygo-form-line); color: var(--vygo-muted); font-size: var(--vygo-text-md); }
-.buyer-onboarding .buyer-progress .is-current .buyer-step-number { background: var(--vygo-brand); border-color: var(--vygo-brand); color: var(--vygo-paper); }
-.buyer-onboarding .buyer-progress .is-complete .buyer-step-number { background: var(--vygo-soft); border-color: var(--vygo-form-line); color: var(--vygo-brand); }
-.buyer-onboarding .buyer-step-label-short { display: none; }
+.buyer-onboarding .buyer-progress button:disabled {
+  opacity: 1;
+}
+.buyer-onboarding .buyer-progress .is-current button {
+  background: var(--vygo-soft);
+  color: var(--vygo-brand);
+  font-weight: var(--vygo-weight-semibold);
+}
+.buyer-onboarding .buyer-progress .is-complete button:hover {
+  background: var(--vygo-soft);
+}
+.buyer-onboarding .buyer-step-number {
+  width: 32px;
+  height: 32px;
+  background: var(--vygo-paper);
+  border-color: var(--vygo-form-line);
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-md);
+}
+.buyer-onboarding .buyer-progress .is-current .buyer-step-number {
+  background: var(--vygo-brand);
+  border-color: var(--vygo-brand);
+  color: var(--vygo-paper);
+}
+.buyer-onboarding .buyer-progress .is-complete .buyer-step-number {
+  background: var(--vygo-soft);
+  border-color: var(--vygo-form-line);
+  color: var(--vygo-brand);
+}
+.buyer-onboarding .buyer-step-label-short {
+  display: none;
+}
 
-.buyer-onboarding .buyer-main { grid-template-columns: 264px minmax(0, 1fr); align-items: start; gap: 32px; max-width: 1240px; padding: 24px 32px 32px; }
-.buyer-onboarding .onboarding-guide { top: calc(var(--buyer-topbar-height, 136px) + 24px); padding: 24px 20px; border-color: var(--vygo-form-line); border-radius: 14px; background: color-mix(in srgb, var(--vygo-soft) 55%, var(--vygo-paper)); }
-.buyer-onboarding .onboarding-guide-eyebrow { margin: 0 0 16px; color: var(--vygo-brand); font-size: var(--vygo-text-xs); line-height: 1.7; letter-spacing: .5px; }
-.buyer-onboarding .onboarding-guide h2 { margin: 0 0 10px; color: var(--vygo-ink); font-size: var(--vygo-text-lg); font-weight: var(--vygo-weight-semibold); line-height: 1.45; letter-spacing: -.4px; }
-.buyer-onboarding .onboarding-guide > p:not(.onboarding-guide-eyebrow) { color: var(--vygo-muted); font-size: var(--vygo-text-md); line-height: 1.75; }
-.buyer-onboarding .onboarding-guide ul { gap: 12px; padding-block: 20px; }
-.buyer-onboarding .onboarding-guide li { gap: 10px; color: var(--vygo-ink); font-size: var(--vygo-text-sm); line-height: 1.7; }
-.buyer-onboarding .onboarding-guide-note { gap: 10px; padding-top: 16px; border-color: var(--vygo-form-line); }
-.buyer-onboarding .onboarding-guide-note p { color: var(--vygo-muted); font-size: var(--vygo-text-sm); line-height: 1.75; }
+.buyer-onboarding .buyer-main {
+  grid-template-columns: 264px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  max-width: 1240px;
+  padding: 24px 32px 32px;
+}
+.buyer-onboarding .onboarding-guide {
+  top: calc(var(--buyer-topbar-height, 136px) + 24px);
+  padding: 24px 20px;
+  border-color: var(--vygo-form-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--vygo-soft) 55%, var(--vygo-paper));
+}
+.buyer-onboarding .onboarding-guide-eyebrow {
+  margin: 0 0 16px;
+  color: var(--vygo-brand);
+  font-size: var(--vygo-text-xs);
+  line-height: 1.7;
+  letter-spacing: 0.5px;
+}
+.buyer-onboarding .onboarding-guide h2 {
+  margin: 0 0 10px;
+  color: var(--vygo-ink);
+  font-size: var(--vygo-text-lg);
+  font-weight: var(--vygo-weight-semibold);
+  line-height: 1.45;
+  letter-spacing: -0.4px;
+}
+.buyer-onboarding .onboarding-guide > p:not(.onboarding-guide-eyebrow) {
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-md);
+  line-height: 1.75;
+}
+.buyer-onboarding .onboarding-guide ul {
+  gap: 12px;
+  padding-block: 20px;
+}
+.buyer-onboarding .onboarding-guide li {
+  gap: 10px;
+  color: var(--vygo-ink);
+  font-size: var(--vygo-text-sm);
+  line-height: 1.7;
+}
+.buyer-onboarding .onboarding-guide-note {
+  gap: 10px;
+  padding-top: 16px;
+  border-color: var(--vygo-form-line);
+}
+.buyer-onboarding .onboarding-guide-note p {
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-sm);
+  line-height: 1.75;
+}
 
-.buyer-onboarding .buyer-panel { border-color: var(--vygo-form-line); border-radius: 16px; background: var(--vygo-form-surface); box-shadow: 0 8px 28px color-mix(in srgb, var(--vygo-ink) 4%, transparent); }
-.buyer-onboarding .buyer-panel .buyer-panel-heading { align-items: center; gap: 6px 16px; margin-bottom: 0; padding: 14px var(--vygo-form-padding); border-color: var(--vygo-form-line); background: var(--vygo-form-heading); }
-.buyer-onboarding .buyer-panel .buyer-panel-heading h1 { gap: 10px; font-size: var(--vygo-text-lg); font-weight: var(--vygo-weight-semibold); line-height: 1.4; letter-spacing: -.3px; }
-.buyer-onboarding .buyer-panel-heading > .buyer-eyebrow { margin: 0; padding: 4px 8px; border: 1px solid var(--vygo-form-line); border-radius: 6px; background: var(--vygo-paper); color: var(--vygo-brand); font-size: var(--vygo-text-xs); font-weight: var(--vygo-weight-medium); line-height: 1.5; }
-.buyer-onboarding .buyer-panel .buyer-panel-heading > p:not(.buyer-eyebrow) { margin: 0; color: var(--vygo-muted); font-size: var(--vygo-text-sm); line-height: 1.7; }
-.buyer-onboarding .buyer-panel > form { padding: 20px var(--vygo-form-padding) 0; }
-.buyer-onboarding .buyer-panel > :is(.onboarding-save-status, .onboarding-submit-error, .buyer-warning) { margin-inline: var(--vygo-form-padding); }
-.buyer-onboarding .buyer-form-grid { gap: 8px; }
-.buyer-onboarding .buyer-field > label { padding-block: 10px; font-size: var(--vygo-text-md); }
-.buyer-onboarding .buyer-field textarea { min-height: 72px; }
-.buyer-onboarding #buyer-specifications { min-height: var(--buyer-control-height, var(--vygo-form-control-height)); }
-.buyer-onboarding .buyer-field > label > .form-required { color: var(--vygo-error); }
-.buyer-onboarding .buyer-field-error { font-size: var(--vygo-text-sm); line-height: 1.5; }
-.buyer-onboarding .buyer-quantity { gap: 8px; }
+.buyer-onboarding .buyer-panel {
+  border-color: var(--vygo-form-line);
+  border-radius: 16px;
+  background: var(--vygo-form-surface);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--vygo-ink) 4%, transparent);
+}
+.buyer-onboarding .buyer-panel .buyer-panel-heading {
+  align-items: center;
+  gap: 6px 16px;
+  margin-bottom: 0;
+  padding: 14px var(--vygo-form-padding);
+  border-color: var(--vygo-form-line);
+  background: var(--vygo-form-heading);
+}
+.buyer-onboarding .buyer-panel .buyer-panel-heading h1 {
+  gap: 10px;
+  font-size: var(--vygo-text-lg);
+  font-weight: var(--vygo-weight-semibold);
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+}
+.buyer-onboarding .buyer-panel-heading > .buyer-eyebrow {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 6px;
+  background: var(--vygo-paper);
+  color: var(--vygo-brand);
+  font-size: var(--vygo-text-xs);
+  font-weight: var(--vygo-weight-medium);
+  line-height: 1.5;
+}
+.buyer-onboarding .buyer-panel .buyer-panel-heading > p:not(.buyer-eyebrow) {
+  margin: 0;
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-sm);
+  line-height: 1.7;
+}
+.buyer-onboarding .buyer-panel > form {
+  padding: 20px var(--vygo-form-padding) 0;
+}
+.buyer-onboarding .buyer-panel > :is(.onboarding-save-status, .onboarding-submit-error, .buyer-warning) {
+  margin-inline: var(--vygo-form-padding);
+}
+.buyer-onboarding .buyer-form-grid {
+  gap: 8px;
+}
+.buyer-onboarding .buyer-field > label {
+  padding-block: 10px;
+  font-size: var(--vygo-text-md);
+}
+.buyer-onboarding .buyer-field textarea {
+  min-height: 72px;
+}
+.buyer-onboarding #buyer-specifications {
+  min-height: var(--buyer-control-height, var(--vygo-form-control-height));
+}
+.buyer-onboarding .buyer-field > label > .form-required {
+  color: var(--vygo-error);
+}
+.buyer-onboarding .buyer-field-error {
+  font-size: var(--vygo-text-sm);
+  line-height: 1.5;
+}
+.buyer-onboarding .buyer-quantity {
+  gap: 8px;
+}
 
-.buyer-onboarding .buyer-code-lookup.is-label-only { grid-template-columns: minmax(0, 1fr); }
-.buyer-onboarding .buyer-code-lookup.is-label-only .buyer-code-control { border-right: 0; }
-.buyer-onboarding .buyer-code-lookup.is-label-only .buyer-code-popup li { grid-template-columns: minmax(0, 1fr) 16px; }
+.buyer-onboarding .buyer-code-lookup.is-label-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+.buyer-onboarding .buyer-code-lookup.is-label-only .buyer-code-control {
+  border-right: 0;
+}
+.buyer-onboarding .buyer-code-lookup.is-label-only .buyer-code-popup li {
+  grid-template-columns: minmax(0, 1fr) 16px;
+}
 
-.buyer-onboarding .buyer-criteria { gap: 12px; }
-.buyer-onboarding .buyer-level-field > .buyer-code-lookup.has-description { width: 100%; }
-.buyer-onboarding .buyer-option-group legend { margin-bottom: 10px; padding: 8px 12px; border-color: var(--vygo-form-line); color: var(--vygo-ink); line-height: 1.5; }
-.buyer-onboarding .buyer-certificates { gap: 8px; }
-.buyer-onboarding .buyer-certificates label { min-height: 40px; padding: 8px 10px; border-color: var(--vygo-form-line); font-size: var(--vygo-text-md); line-height: 1.5; }
-.buyer-onboarding .buyer-certificates label.is-selected { border-color: var(--vygo-brand); background: var(--vygo-form-heading); }
-.buyer-onboarding :is(.buyer-certificates, .buyer-extra-criteria, .buyer-confirm) input { width: 16px; height: 16px; }
-.buyer-onboarding .buyer-extra-criteria { gap: 8px; padding: 10px 12px; }
-.buyer-onboarding .buyer-info { border-color: var(--vygo-form-line); background: var(--vygo-form-heading); color: var(--vygo-muted); line-height: 1.65; }
-.buyer-onboarding .buyer-review-intro { gap: 12px; margin-bottom: 16px; }
-.buyer-onboarding .buyer-review-intro > span { width: 40px; height: 40px; }
-.buyer-onboarding .buyer-review-intro h2 { font-size: var(--vygo-text-lead); }
-.buyer-onboarding .buyer-review-section { padding: 14px 16px; border-color: var(--vygo-form-line); }
-.buyer-onboarding .buyer-review-heading { gap: 8px 12px; margin-bottom: 10px; padding-bottom: 6px; border-color: var(--vygo-form-line); }
-.buyer-onboarding .buyer-review-heading h2 { font-size: var(--vygo-text-base); }
-.buyer-onboarding .buyer-review-heading button { min-height: 36px; padding: 6px; font-size: var(--vygo-text-md); }
-.buyer-onboarding .buyer-review-section dl { gap: 10px 20px; }
-.buyer-onboarding .buyer-confirm { font-size: var(--vygo-text-md); line-height: 1.65; }
+.buyer-onboarding .buyer-criteria {
+  gap: 12px;
+}
+.buyer-onboarding .buyer-level-field > .buyer-code-lookup.has-description {
+  width: 100%;
+}
+.buyer-onboarding .buyer-option-group legend {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-color: var(--vygo-form-line);
+  color: var(--vygo-ink);
+  line-height: 1.5;
+}
+.buyer-onboarding .buyer-certificates {
+  gap: 8px;
+}
+.buyer-onboarding .buyer-certificates label {
+  min-height: 40px;
+  padding: 8px 10px;
+  border-color: var(--vygo-form-line);
+  font-size: var(--vygo-text-md);
+  line-height: 1.5;
+}
+.buyer-onboarding .buyer-certificates label.is-selected {
+  border-color: var(--vygo-brand);
+  background: var(--vygo-form-heading);
+}
+.buyer-onboarding :is(.buyer-certificates, .buyer-extra-criteria, .buyer-confirm) input {
+  width: 16px;
+  height: 16px;
+}
+.buyer-onboarding .buyer-extra-criteria {
+  gap: 8px;
+  padding: 10px 12px;
+}
+.buyer-onboarding .buyer-info {
+  border-color: var(--vygo-form-line);
+  background: var(--vygo-form-heading);
+  color: var(--vygo-muted);
+  line-height: 1.65;
+}
+.buyer-onboarding .buyer-review-intro {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.buyer-onboarding .buyer-review-intro > span {
+  width: 40px;
+  height: 40px;
+}
+.buyer-onboarding .buyer-review-intro h2 {
+  font-size: var(--vygo-text-lead);
+}
+.buyer-onboarding .buyer-review-section {
+  padding: 14px 16px;
+  border-color: var(--vygo-form-line);
+}
+.buyer-onboarding .buyer-review-heading {
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-color: var(--vygo-form-line);
+}
+.buyer-onboarding .buyer-review-heading h2 {
+  font-size: var(--vygo-text-base);
+}
+.buyer-onboarding .buyer-review-heading button {
+  min-height: 36px;
+  padding: 6px;
+  font-size: var(--vygo-text-md);
+}
+.buyer-onboarding .buyer-review-section dl {
+  gap: 10px 20px;
+}
+.buyer-onboarding .buyer-confirm {
+  font-size: var(--vygo-text-md);
+  line-height: 1.65;
+}
 
-.buyer-onboarding .buyer-form-actions { position: static; gap: 10px; margin: 20px calc(-1 * var(--vygo-form-padding)) 0; padding: 14px var(--vygo-form-padding); border-color: var(--vygo-form-line); background: var(--vygo-form-surface); }
-.buyer-onboarding .buyer-form-actions > button { min-height: 44px; min-width: 100px; padding: 8px 16px; border-radius: 8px; font-size: var(--vygo-text-md); font-weight: var(--vygo-weight-semibold); line-height: 1.5; }
-.buyer-onboarding .buyer-footer { max-width: 1240px; margin-inline: auto; padding: 0 32px 24px; color: var(--vygo-muted); font-size: var(--vygo-text-xs); line-height: 1.7; }
+.buyer-onboarding .buyer-form-actions {
+  position: static;
+  gap: 10px;
+  margin: 20px calc(-1 * var(--vygo-form-padding)) 0;
+  padding: 14px var(--vygo-form-padding);
+  border-color: var(--vygo-form-line);
+  background: var(--vygo-form-surface);
+}
+.buyer-onboarding .buyer-form-actions > button {
+  min-height: 44px;
+  min-width: 100px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: var(--vygo-text-md);
+  font-weight: var(--vygo-weight-semibold);
+  line-height: 1.5;
+}
+.buyer-onboarding .buyer-footer {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: 0 32px 24px;
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-xs);
+  line-height: 1.7;
+}
 
 @media (max-width: 1100px) and (min-width: 981px) {
-  .buyer-onboarding .buyer-main { grid-template-columns: 240px minmax(0, 1fr); gap: 24px; padding-inline: 24px; }
+  .buyer-onboarding .buyer-main {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 24px;
+    padding-inline: 24px;
+  }
 }
 
 @media (max-width: 980px) {
-  .buyer-onboarding .buyer-main { grid-template-columns: minmax(0, 1fr); max-width: 800px; gap: 18px; padding: 24px; }
-  .buyer-onboarding .onboarding-guide { position: static; padding: 18px 20px; }
-  .buyer-onboarding .onboarding-guide-eyebrow { margin-bottom: 8px; }
-  .buyer-onboarding .onboarding-guide h2 { margin-bottom: 6px; }
-  .buyer-onboarding .buyer-progress ol { gap: 8px; padding-inline: 24px; }
-  .buyer-onboarding .buyer-progress button { gap: 8px; padding-inline: 6px; font-size: var(--vygo-text-sm); }
+  .buyer-onboarding .buyer-main {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 800px;
+    gap: 18px;
+    padding: 24px;
+  }
+  .buyer-onboarding .onboarding-guide {
+    position: static;
+    padding: 18px 20px;
+  }
+  .buyer-onboarding .onboarding-guide-eyebrow {
+    margin-bottom: 8px;
+  }
+  .buyer-onboarding .onboarding-guide h2 {
+    margin-bottom: 6px;
+  }
+  .buyer-onboarding .buyer-progress ol {
+    gap: 8px;
+    padding-inline: 24px;
+  }
+  .buyer-onboarding .buyer-progress button {
+    gap: 8px;
+    padding-inline: 6px;
+    font-size: var(--vygo-text-sm);
+  }
 }
 
 @media (max-width: 600px) {
-  .buyer-onboarding { --vygo-form-padding: 16px; }
-  .buyer-onboarding .onboarding-header-inner { padding: 12px 16px; }
-  .buyer-onboarding .buyer-progress ol { min-height: 80px; gap: 6px; padding: 8px 12px; }
-  .buyer-onboarding .buyer-progress button { flex-direction: column; justify-content: center; align-self: stretch; gap: 6px; padding: 6px 2px; font-size: var(--vygo-text-xs); line-height: 1.4; }
-  .buyer-onboarding .buyer-step-number { width: 28px; height: 28px; font-size: var(--vygo-text-sm); }
-  .buyer-onboarding .buyer-step-label { display: none; }
-  .buyer-onboarding .buyer-step-label-short { display: block; }
-  .buyer-onboarding .buyer-main { gap: 16px; padding: 18px 12px 24px; }
-  .buyer-onboarding .onboarding-guide { padding: 16px; }
-  .buyer-onboarding .onboarding-guide-eyebrow { display: none; }
-  .buyer-onboarding .onboarding-guide h2 { font-size: var(--vygo-text-lead); }
-  .buyer-onboarding .onboarding-guide > p:not(.onboarding-guide-eyebrow) { font-size: var(--vygo-text-sm); }
-  .buyer-onboarding .buyer-panel { border-radius: 12px; }
-  .buyer-onboarding .buyer-panel .buyer-panel-heading { gap: 6px 10px; padding-block: 12px; }
-  .buyer-onboarding .buyer-panel .buyer-panel-heading h1 { gap: 8px; font-size: var(--vygo-text-input); }
-  .buyer-onboarding .buyer-panel-heading h1 > svg { width: 20px; height: 20px; }
-  .buyer-onboarding .buyer-panel > form { padding-top: 16px; }
-  .buyer-onboarding .buyer-form-grid { gap: 14px; }
-  .buyer-onboarding .buyer-field > label { padding-block: 0; }
-  .buyer-onboarding .buyer-certificates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .buyer-onboarding .buyer-certificates label { min-height: 44px; padding: 8px; font-size: var(--vygo-text-sm); }
-  .buyer-onboarding .buyer-review-heading { flex-wrap: wrap; }
-  .buyer-onboarding .buyer-review-section { padding: 12px; }
-  .buyer-onboarding .buyer-form-actions { padding-block: 12px; }
-  .buyer-onboarding .buyer-form-actions > button { min-width: 0; padding-inline: 12px; }
-  .buyer-onboarding .buyer-footer { padding: 0 16px 20px; text-align: left; }
+  .buyer-onboarding {
+    --vygo-form-padding: 16px;
+  }
+  .buyer-onboarding .onboarding-header-inner {
+    padding: 12px 16px;
+  }
+  .buyer-onboarding .buyer-progress ol {
+    min-height: 80px;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .buyer-onboarding .buyer-progress button {
+    flex-direction: column;
+    justify-content: center;
+    align-self: stretch;
+    gap: 6px;
+    padding: 6px 2px;
+    font-size: var(--vygo-text-xs);
+    line-height: 1.4;
+  }
+  .buyer-onboarding .buyer-step-number {
+    width: 28px;
+    height: 28px;
+    font-size: var(--vygo-text-sm);
+  }
+  .buyer-onboarding .buyer-step-label {
+    display: none;
+  }
+  .buyer-onboarding .buyer-step-label-short {
+    display: block;
+  }
+  .buyer-onboarding .buyer-main {
+    gap: 16px;
+    padding: 18px 12px 24px;
+  }
+  .buyer-onboarding .onboarding-guide {
+    padding: 16px;
+  }
+  .buyer-onboarding .onboarding-guide-eyebrow {
+    display: none;
+  }
+  .buyer-onboarding .onboarding-guide h2 {
+    font-size: var(--vygo-text-lead);
+  }
+  .buyer-onboarding .onboarding-guide > p:not(.onboarding-guide-eyebrow) {
+    font-size: var(--vygo-text-sm);
+  }
+  .buyer-onboarding .buyer-panel {
+    border-radius: 12px;
+  }
+  .buyer-onboarding .buyer-panel .buyer-panel-heading {
+    gap: 6px 10px;
+    padding-block: 12px;
+  }
+  .buyer-onboarding .buyer-panel .buyer-panel-heading h1 {
+    gap: 8px;
+    font-size: var(--vygo-text-input);
+  }
+  .buyer-onboarding .buyer-panel-heading h1 > svg {
+    width: 20px;
+    height: 20px;
+  }
+  .buyer-onboarding .buyer-panel > form {
+    padding-top: 16px;
+  }
+  .buyer-onboarding .buyer-form-grid {
+    gap: 14px;
+  }
+  .buyer-onboarding .buyer-field > label {
+    padding-block: 0;
+  }
+  .buyer-onboarding .buyer-certificates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .buyer-onboarding .buyer-certificates label {
+    min-height: 44px;
+    padding: 8px;
+    font-size: var(--vygo-text-sm);
+  }
+  .buyer-onboarding .buyer-review-heading {
+    flex-wrap: wrap;
+  }
+  .buyer-onboarding .buyer-review-section {
+    padding: 12px;
+  }
+  .buyer-onboarding .buyer-form-actions {
+    padding-block: 12px;
+  }
+  .buyer-onboarding .buyer-form-actions > button {
+    min-width: 0;
+    padding-inline: 12px;
+  }
+  .buyer-onboarding .buyer-footer {
+    padding: 0 16px 20px;
+    text-align: left;
+  }
 }

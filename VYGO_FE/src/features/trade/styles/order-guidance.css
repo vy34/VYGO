@@ -1,31 +1,125 @@
-.order-guidance { margin: 12px 0; padding: 12px 16px; background: #f0f7f2; border: 1px solid #d5e7db; border-radius: 8px; }
-.order-guidance h3 { margin: 0 0 8px; font-size: 1rem; }
-.order-guidance p { margin: 6px 0; }
-.order-guidance ul { padding-left: 20px; margin: 8px 0; }
-.order-guidance li { margin: 6px 0; overflow-wrap: anywhere; }
-.order-guidance li > a, .order-guidance li > button { margin-inline-start: 8px; }
-.order-guidance summary { cursor: pointer; font-weight: 600; }
-.quotation-form-dialog .order-document:not(.is-editing) > .sales-toolbar { z-index: 4; flex-shrink: 0; }
-.marketplace-next-step { display: block; white-space: normal; margin-top: 6px; line-height: 1.5; }
-.order-progress-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
-.order-progress-overview > div, .order-shipment { padding: 12px 16px; border: 1px solid #d5e7db; border-radius: 8px; background: #f5faf6; }
-.order-progress-overview span, .order-progress-overview strong { display: block; }
-.order-progress-overview span { margin-bottom: 6px; }
-.order-shipment { margin: 10px 0; }
-.order-shipment header, .order-inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.order-inline-actions { margin-top: 8px; }
-.order-shipment header strong { margin-inline-end: auto; }
-.order-fulfillment { margin-block: 20px; }
-.order-work-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
-.order-work-filters button[aria-pressed="true"] { background: #255c40; color: white; border-color: #255c40; }
-.order-agreement { margin-bottom: 18px; }
-.order-agreement summary { cursor: pointer; font-weight: 600; }
-.order-agreement dl { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr; gap: 8px 16px; }
-.order-agreement dd { margin: 0; overflow-wrap: anywhere; }
-@media (max-width: 640px) { .order-progress-overview { grid-template-columns: 1fr; } }
+.order-guidance {
+  margin: 12px 0;
+  padding: 12px 16px;
+  background: #f0f7f2;
+  border: 1px solid #d5e7db;
+  border-radius: 8px;
+}
+.order-guidance h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.order-guidance p {
+  margin: 6px 0;
+}
+.order-guidance ul {
+  padding-left: 20px;
+  margin: 8px 0;
+}
+.order-guidance li {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.order-guidance li > a,
+.order-guidance li > button {
+  margin-inline-start: 8px;
+}
+.order-guidance summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.quotation-form-dialog .order-document:not(.is-editing) > .sales-toolbar {
+  z-index: 4;
+  flex-shrink: 0;
+}
+.marketplace-next-step {
+  display: block;
+  white-space: normal;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.order-progress-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.order-progress-overview > div,
+.order-shipment {
+  padding: 12px 16px;
+  border: 1px solid #d5e7db;
+  border-radius: 8px;
+  background: #f5faf6;
+}
+.order-progress-overview span,
+.order-progress-overview strong {
+  display: block;
+}
+.order-progress-overview span {
+  margin-bottom: 6px;
+}
+.order-shipment {
+  margin: 10px 0;
+}
+.order-shipment header,
+.order-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.order-inline-actions {
+  margin-top: 8px;
+}
+.order-shipment header strong {
+  margin-inline-end: auto;
+}
+.order-fulfillment {
+  margin-block: 20px;
+}
+.order-work-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+}
+.order-work-filters button[aria-pressed='true'] {
+  background: #255c40;
+  color: white;
+  border-color: #255c40;
+}
+.order-agreement {
+  margin-bottom: 18px;
+}
+.order-agreement summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.order-agreement dl {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 2fr;
+  gap: 8px 16px;
+}
+.order-agreement dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 640px) {
-  .quotation-form-dialog .order-document:not(.is-editing) .sales-header-fields { position: static; }
-  .quotation-form-dialog .order-document:not(.is-editing) .sales-tabs { top: 0; }
-  .order-agreement dl { grid-template-columns: 1fr; }
-  .order-agreement dd { margin-bottom: 8px; }
+  .order-progress-overview {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .quotation-form-dialog .order-document:not(.is-editing) .sales-header-fields {
+    position: static;
+  }
+  .quotation-form-dialog .order-document:not(.is-editing) .sales-tabs {
+    top: 0;
+  }
+  .order-agreement dl {
+    grid-template-columns: 1fr;
+  }
+  .order-agreement dd {
+    margin-bottom: 8px;
+  }
 }

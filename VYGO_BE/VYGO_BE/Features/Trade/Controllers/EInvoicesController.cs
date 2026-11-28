@@ -10,11 +10,23 @@ namespace VYGO.Api.Features.Trade.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class EInvoicesController : ControllerBase
 {
-    private ObjectResult Gone() => StatusCode(410, new ProblemDetails {
-        Title = "INVOICE_WORKFLOW_RETIRED", Status = 410,
-        Extensions = { ["errorCode"] = "INVOICE_WORKFLOW_RETIRED" }
-    });
-    [HttpGet] public IActionResult Get(Guid id) => Gone();
-    [HttpPut] public IActionResult Save(Guid id) => Gone();
-    [HttpPut("profile")] public IActionResult Profile(Guid id) => Gone();
+    private ObjectResult Gone() =>
+        StatusCode(
+            410,
+            new ProblemDetails
+            {
+                Title = "INVOICE_WORKFLOW_RETIRED",
+                Status = 410,
+                Extensions = { ["errorCode"] = "INVOICE_WORKFLOW_RETIRED" },
+            }
+        );
+
+    [HttpGet]
+    public IActionResult Get(Guid id) => Gone();
+
+    [HttpPut]
+    public IActionResult Save(Guid id) => Gone();
+
+    [HttpPut("profile")]
+    public IActionResult Profile(Guid id) => Gone();
 }

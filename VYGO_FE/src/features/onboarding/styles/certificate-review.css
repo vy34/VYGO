@@ -1,62 +1,370 @@
-.certificate-ocr-check { padding: 16px; background: var(--vygo-soft); }
-.certificate-ocr-check .certificate-ocr-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--vygo-line); }
-.certificate-ocr-heading > div, .certificate-review-panel .certificate-source-guide > header { display: flex; align-items: center; gap: 8px; }
-.certificate-ocr-heading h5, .certificate-review-panel .certificate-source-guide h5 { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.5; }
-.certificate-ocr-heading svg, .certificate-source-guide > header svg { flex-shrink: 0; color: var(--vygo-brand); }
-.certificate-ocr-check .certificate-ocr-state { padding: 4px 8px; border: 1px solid var(--vygo-line); border-radius: 5px; color: var(--vygo-muted); background: var(--vygo-paper); font-size: 10px; line-height: 1.5; }
-.certificate-ocr-check > dl { display: grid; gap: 0; margin: 0; }
-.certificate-ocr-check > dl > div { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: baseline; gap: 16px; padding: 8px 0; font-size: 12px; line-height: 1.7; }
-.certificate-ocr-check > dl > div + div { border-top: 1px solid color-mix(in srgb, var(--vygo-line) 60%, transparent); }
-.certificate-ocr-check > dl dd { width: min(100%, var(--vygo-field-width, var(--vygo-field-width-text))); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.certificate-ocr-check .certificate-ocr-transcript { margin-top: 12px; border: 1px solid var(--vygo-line); border-radius: 7px; background: var(--vygo-canvas); }
-.certificate-ocr-check .certificate-ocr-transcript > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 10px 12px; list-style: none; font-size: 11px; font-weight: 500; cursor: pointer; }
-.certificate-ocr-transcript > summary::-webkit-details-marker { display: none; }
-.certificate-ocr-transcript > summary > span { flex: 1; }
-.certificate-ocr-transcript[open] > summary > svg:last-child { transform: rotate(180deg); }
-.certificate-ocr-check .certificate-ocr-transcript pre { box-sizing: border-box; max-height: 180px; margin: 0; padding: 12px; border-top: 1px solid var(--vygo-line); color: var(--vygo-muted); font-family: var(--vygo-font-sans); font-size: 11px; line-height: 1.55; tab-size: 2; scrollbar-width: thin; }
-.certificate-ocr-footer { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; }
-.certificate-ocr-check .certificate-ocr-footer small { flex: 1 1 240px; margin: 0; font-size: 10px; line-height: 1.7; }
-.certificate-ocr-footer time { color: var(--vygo-muted); font-size: 10px; line-height: 1.7; }
-.certificate-review-panel .certificate-review-status { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 0 0 2px; padding: 5px 8px; border-radius: 5px; background: var(--vygo-yellow-soft); color: var(--vygo-yellow-ink); font-size: 11px; line-height: 1.6; }
-.certificate-review-panel .certificate-review-status.is-verified { color: var(--vygo-brand); background: var(--vygo-tint); }
-.certificate-review-panel .certificate-source-guide { padding: 16px; background: var(--vygo-canvas); }
-.certificate-review-panel .certificate-source-guide > header { margin-bottom: 12px; }
-.certificate-review-panel .certificate-source-guide > strong { display: block; font-size: 12px; font-weight: 500; }
-.certificate-review-panel .certificate-source-guide > p { margin: 8px 0 0; color: var(--vygo-muted); font-size: 12px; line-height: 1.75; }
-.certificate-review-panel .certificate-source-guide > a { display: inline-flex; align-items: center; gap: 8px; padding-block: 6px; color: var(--vygo-brand); font-size: 12px; }
-.certificate-source-help { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--vygo-line); }
-.certificate-source-help > summary { color: var(--vygo-muted); font-size: 11px; cursor: pointer; }
-.certificate-review-panel .certificate-source-help small { font-size: 11px; line-height: 1.75; }
-.certificate-review-panel .certificate-source-entry { --vygo-form-line: var(--vygo-line); --certificate-source-surface: color-mix(in srgb, var(--vygo-soft) 35%, var(--vygo-paper)); padding: 0; overflow: clip; background: var(--certificate-source-surface); }
-.certificate-review-panel .certificate-source-heading { display: flex; align-items: center; gap: 8px; padding: 14px 20px; border-bottom: 1px solid var(--vygo-line); color: var(--vygo-brand); background: var(--vygo-soft); }
-.certificate-source-heading h5 { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
-.certificate-review-panel .certificate-source-form { padding: 8px 20px 20px; background: var(--certificate-source-surface); }
-.certificate-source-form .certificate-source-field, .certificate-source-form .certificate-source-file { display: grid; grid-template-columns: var(--vygo-form-label-width) minmax(0, 1fr); align-items: start; gap: 16px; width: auto; margin: 0 0 16px; }
-.certificate-source-field > label, .certificate-source-form .certificate-source-file > strong { padding: 10px 0; margin: 0; color: var(--vygo-ink); font-size: var(--vygo-text-md); font-weight: 400; line-height: 1.5; }
-.certificate-source-form .certificate-source-field > :is(input, select, textarea, .localized-date-input) { box-sizing: border-box; justify-self: start; width: min(100%, var(--vygo-field-width)); max-width: 100%; min-width: 0; min-height: var(--vygo-form-control-height); padding: 10px 8px; border: 0; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 7px 7px; background: transparent; color: var(--vygo-ink); font: inherit; font-size: var(--vygo-text-md); line-height: 1.5; }
-.certificate-source-field > textarea { resize: vertical; }
-.certificate-source-field > .certificate-source-field-hint { grid-column: 2; width: min(100%, var(--vygo-field-width)); margin-top: -8px; color: var(--vygo-muted); font-size: 11px; line-height: 1.7; }
-.certificate-source-form .certificate-source-field > .localized-date-input { position: relative; padding: 0; }
-.certificate-source-form .certificate-source-field .localized-date-input > input[type='text'] { padding-left: 8px; font-size: var(--vygo-text-md); }
-.certificate-source-file-picker { min-width: 0; width: min(100%, var(--vygo-field-width-standard)); }
-.certificate-source-form .certificate-no-expiry, .certificate-source-form .verification-checks { margin: 0 0 16px calc(var(--vygo-form-label-width) + 16px); font-size: var(--vygo-text-sm); line-height: 1.7; }
-.certificate-source-form .verification-checks > label { font-size: var(--vygo-text-sm); line-height: 1.7; }
-.certificate-source-actions { display: flex; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--vygo-form-line); }
-.certificate-source-actions > button { min-height: 40px; padding: 10px 16px; border: 1px solid var(--vygo-brand); border-radius: 8px; color: var(--vygo-paper); background: var(--vygo-brand); font: inherit; font-size: var(--vygo-text-sm); cursor: pointer; }
-.certificate-source-field :is(input, select, textarea):focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: -1px; }
-.certificate-ocr-check .certificate-ocr-apply { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; margin-top: 12px; padding: 9px 12px; border: 1px solid var(--vygo-brand); border-radius: 7px; color: var(--vygo-paper); background: var(--vygo-brand); font: inherit; font-size: 12px; cursor: pointer; }
-.certificate-ocr-check .certificate-ocr-apply:hover { background: var(--vygo-brand-hover); }
-.certificate-review-panel .certificate-ocr-applied { display: flex; align-items: flex-start; gap: 8px; margin: 12px 16px; padding: 10px; border: 1px solid var(--vygo-line); border-radius: 6px; color: var(--vygo-brand); background: var(--vygo-soft); font-size: 11px; line-height: 1.7; }
-.certificate-ocr-applied > svg { flex-shrink: 0; margin-top: 2px; }
-.certificate-review-panel .certificate-source-entry { scroll-margin-top: 110px; }
-.certificate-ocr-check :is(summary, pre):focus-visible, .certificate-review-panel summary:focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: -3px; }
+.certificate-ocr-check {
+  padding: 16px;
+  background: var(--vygo-soft);
+}
+.certificate-ocr-check .certificate-ocr-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--vygo-line);
+}
+.certificate-ocr-heading > div,
+.certificate-review-panel .certificate-source-guide > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.certificate-ocr-heading h5,
+.certificate-review-panel .certificate-source-guide h5 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.certificate-ocr-heading svg,
+.certificate-source-guide > header svg {
+  flex-shrink: 0;
+  color: var(--vygo-brand);
+}
+.certificate-ocr-check .certificate-ocr-state {
+  padding: 4px 8px;
+  border: 1px solid var(--vygo-line);
+  border-radius: 5px;
+  color: var(--vygo-muted);
+  background: var(--vygo-paper);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.certificate-ocr-check > dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.certificate-ocr-check > dl > div {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+  padding: 8px 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.certificate-ocr-check > dl > div + div {
+  border-top: 1px solid color-mix(in srgb, var(--vygo-line) 60%, transparent);
+}
+.certificate-ocr-check > dl dd {
+  width: min(100%, var(--vygo-field-width, var(--vygo-field-width-text)));
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.certificate-ocr-check .certificate-ocr-transcript {
+  margin-top: 12px;
+  border: 1px solid var(--vygo-line);
+  border-radius: 7px;
+  background: var(--vygo-canvas);
+}
+.certificate-ocr-check .certificate-ocr-transcript > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 12px;
+  list-style: none;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.certificate-ocr-transcript > summary::-webkit-details-marker {
+  display: none;
+}
+.certificate-ocr-transcript > summary > span {
+  flex: 1;
+}
+.certificate-ocr-transcript[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.certificate-ocr-check .certificate-ocr-transcript pre {
+  box-sizing: border-box;
+  max-height: 180px;
+  margin: 0;
+  padding: 12px;
+  border-top: 1px solid var(--vygo-line);
+  color: var(--vygo-muted);
+  font-family: var(--vygo-font-sans);
+  font-size: 11px;
+  line-height: 1.55;
+  tab-size: 2;
+  scrollbar-width: thin;
+}
+.certificate-ocr-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+}
+.certificate-ocr-check .certificate-ocr-footer small {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.certificate-ocr-footer time {
+  color: var(--vygo-muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+.certificate-review-panel .certificate-review-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 2px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--vygo-yellow-soft);
+  color: var(--vygo-yellow-ink);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.certificate-review-panel .certificate-review-status.is-verified {
+  color: var(--vygo-brand);
+  background: var(--vygo-tint);
+}
+.certificate-review-panel .certificate-source-guide {
+  padding: 16px;
+  background: var(--vygo-canvas);
+}
+.certificate-review-panel .certificate-source-guide > header {
+  margin-bottom: 12px;
+}
+.certificate-review-panel .certificate-source-guide > strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+.certificate-review-panel .certificate-source-guide > p {
+  margin: 8px 0 0;
+  color: var(--vygo-muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+.certificate-review-panel .certificate-source-guide > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 6px;
+  color: var(--vygo-brand);
+  font-size: 12px;
+}
+.certificate-source-help {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--vygo-line);
+}
+.certificate-source-help > summary {
+  color: var(--vygo-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.certificate-review-panel .certificate-source-help small {
+  font-size: 11px;
+  line-height: 1.75;
+}
+.certificate-review-panel .certificate-source-entry {
+  --vygo-form-line: var(--vygo-line);
+  --certificate-source-surface: color-mix(in srgb, var(--vygo-soft) 35%, var(--vygo-paper));
+  padding: 0;
+  overflow: clip;
+  background: var(--certificate-source-surface);
+}
+.certificate-review-panel .certificate-source-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--vygo-line);
+  color: var(--vygo-brand);
+  background: var(--vygo-soft);
+}
+.certificate-source-heading h5 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.certificate-review-panel .certificate-source-form {
+  padding: 8px 20px 20px;
+  background: var(--certificate-source-surface);
+}
+.certificate-source-form .certificate-source-field,
+.certificate-source-form .certificate-source-file {
+  display: grid;
+  grid-template-columns: var(--vygo-form-label-width) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  width: auto;
+  margin: 0 0 16px;
+}
+.certificate-source-field > label,
+.certificate-source-form .certificate-source-file > strong {
+  padding: 10px 0;
+  margin: 0;
+  color: var(--vygo-ink);
+  font-size: var(--vygo-text-md);
+  font-weight: 400;
+  line-height: 1.5;
+}
+.certificate-source-form .certificate-source-field > :is(input, select, textarea, .localized-date-input) {
+  box-sizing: border-box;
+  justify-self: start;
+  width: min(100%, var(--vygo-field-width));
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--vygo-form-control-height);
+  padding: 10px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--vygo-form-line);
+  border-radius: 0 0 7px 7px;
+  background: transparent;
+  color: var(--vygo-ink);
+  font: inherit;
+  font-size: var(--vygo-text-md);
+  line-height: 1.5;
+}
+.certificate-source-field > textarea {
+  resize: vertical;
+}
+.certificate-source-field > .certificate-source-field-hint {
+  grid-column: 2;
+  width: min(100%, var(--vygo-field-width));
+  margin-top: -8px;
+  color: var(--vygo-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.certificate-source-form .certificate-source-field > .localized-date-input {
+  position: relative;
+  padding: 0;
+}
+.certificate-source-form .certificate-source-field .localized-date-input > input[type='text'] {
+  padding-left: 8px;
+  font-size: var(--vygo-text-md);
+}
+.certificate-source-file-picker {
+  min-width: 0;
+  width: min(100%, var(--vygo-field-width-standard));
+}
+.certificate-source-form .certificate-no-expiry,
+.certificate-source-form .verification-checks {
+  margin: 0 0 16px calc(var(--vygo-form-label-width) + 16px);
+  font-size: var(--vygo-text-sm);
+  line-height: 1.7;
+}
+.certificate-source-form .verification-checks > label {
+  font-size: var(--vygo-text-sm);
+  line-height: 1.7;
+}
+.certificate-source-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 16px;
+  border-top: 1px solid var(--vygo-form-line);
+}
+.certificate-source-actions > button {
+  min-height: 40px;
+  padding: 10px 16px;
+  border: 1px solid var(--vygo-brand);
+  border-radius: 8px;
+  color: var(--vygo-paper);
+  background: var(--vygo-brand);
+  font: inherit;
+  font-size: var(--vygo-text-sm);
+  cursor: pointer;
+}
+.certificate-source-field :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--vygo-brand);
+  outline-offset: -1px;
+}
+.certificate-ocr-check .certificate-ocr-apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--vygo-brand);
+  border-radius: 7px;
+  color: var(--vygo-paper);
+  background: var(--vygo-brand);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.certificate-ocr-check .certificate-ocr-apply:hover {
+  background: var(--vygo-brand-hover);
+}
+.certificate-review-panel .certificate-ocr-applied {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 16px;
+  padding: 10px;
+  border: 1px solid var(--vygo-line);
+  border-radius: 6px;
+  color: var(--vygo-brand);
+  background: var(--vygo-soft);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.certificate-ocr-applied > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.certificate-review-panel .certificate-source-entry {
+  scroll-margin-top: 110px;
+}
+.certificate-ocr-check :is(summary, pre):focus-visible,
+.certificate-review-panel summary:focus-visible {
+  outline: 2px solid var(--vygo-brand);
+  outline-offset: -3px;
+}
 @media (width <= 600px) {
-  .certificate-ocr-check > dl > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
-  .certificate-ocr-check, .certificate-review-panel .certificate-source-guide { padding: 12px; }
-  .certificate-review-panel .certificate-source-form { padding-inline: 12px; }
-  .certificate-source-form .certificate-source-field, .certificate-source-form .certificate-source-file { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .certificate-source-field > label, .certificate-source-form .certificate-source-file > strong { padding: 0; }
-  .certificate-source-field > .certificate-source-field-hint { grid-column: 1; margin-top: 0; }
-  .certificate-source-form .certificate-no-expiry, .certificate-source-form .verification-checks { margin-left: 0; }
-  .certificate-review-panel .certificate-source-heading { padding-inline: 12px; }
+  .certificate-ocr-check > dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .certificate-ocr-check,
+  .certificate-review-panel .certificate-source-guide {
+    padding: 12px;
+  }
+  .certificate-review-panel .certificate-source-form {
+    padding-inline: 12px;
+  }
+  .certificate-source-form .certificate-source-field,
+  .certificate-source-form .certificate-source-file {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .certificate-source-field > label,
+  .certificate-source-form .certificate-source-file > strong {
+    padding: 0;
+  }
+  .certificate-source-field > .certificate-source-field-hint {
+    grid-column: 1;
+    margin-top: 0;
+  }
+  .certificate-source-form .certificate-no-expiry,
+  .certificate-source-form .verification-checks {
+    margin-left: 0;
+  }
+  .certificate-review-panel .certificate-source-heading {
+    padding-inline: 12px;
+  }
 }

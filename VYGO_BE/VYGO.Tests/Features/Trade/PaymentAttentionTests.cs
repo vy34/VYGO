@@ -9,14 +9,45 @@ public sealed partial class SalesWorkflowTests
     [Fact]
     public async Task PaymentAttention_GroupsInstallments_SeparatesPending_AndRestrictsVisibility()
     {
-        var f = await Seed(); var order = await Order(f);
+        var f = await Seed();
+        var order = await Order(f);
         var today = PaymentScheduleCalculator.Date(DateTimeOffset.UtcNow, null);
-        var terms = new PaymentScheduleTerms { Lines = [
-            new() { Label = "Overdue", AmountType = "Fixed", Value = 2000, Trigger = "FixedDate", DueOn = today.AddDays(-2) },
-            new() { Label = "Today", AmountType = "Fixed", Value = 3000, Trigger = "FixedDate", DueOn = today },
-            new() { Label = "Upcoming", AmountType = "Fixed", Value = 1000, Trigger = "FixedDate", DueOn = today.AddDays(7) },
-            new() { Label = "Later", Trigger = "FixedDate", DueOn = today.AddDays(8) }
-        ] };
+        var terms = new PaymentScheduleTerms
+        {
+            Lines =
+            [
+                new()
+                {
+                    Label = "Overdue",
+                    AmountType = "Fixed",
+                    Value = 2000,
+                    Trigger = "FixedDate",
+                    DueOn = today.AddDays(-2),
+                },
+                new()
+                {
+                    Label = "Today",
+                    AmountType = "Fixed",
+                    Value = 3000,
+                    Trigger = "FixedDate",
+                    DueOn = today,
+                },
+                new()
+                {
+                    Label = "Upcoming",
+                    AmountType = "Fixed",
+                    Value = 1000,
+                    Trigger = "FixedDate",
+                    DueOn = today.AddDays(7),
+                },
+                new()
+                {
+                    Label = "Later",
+                    Trigger = "FixedDate",
+                    DueOn = today.AddDays(8),
+                },
+            ],
+        };
         order = await Schedule(f.Seller, order, "Propose", terms);
         order = await Schedule(f.Buyer, order, "Accept");
         var rows = await Call(s => s.PaymentAttentionAsync(f.Buyer, "buyer", default));
@@ -38,6 +69,7 @@ public sealed partial class SalesWorkflowTests
         Assert.All(rows, r => Assert.Equal(order.BuyerName, r.PartnerName));
         payment = await Act(f.Seller, payment, "Confirm");
         rows = await Call(s => s.PaymentAttentionAsync(f.Buyer, "buyer", default));
-        Assert.Single(rows); Assert.Equal("Upcoming", rows[0].Status);
+        Assert.Single(rows);
+        Assert.Equal("Upcoming", rows[0].Status);
     }
 }

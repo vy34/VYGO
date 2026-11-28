@@ -13,8 +13,11 @@ public sealed partial class SalesWorkflowTests
         var f = await Seed();
         var quote = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq)), "SendQuote");
         if (state != "Published")
-            quote = await Act(f.Buyer, await Call(s => s.GetAsync(f.Buyer, quote.Id, default)),
-                state == "Accepted" ? "Accept" : "Decline");
+            quote = await Act(
+                f.Buyer,
+                await Call(s => s.GetAsync(f.Buyer, quote.Id, default)),
+                state == "Accepted" ? "Accept" : "Decline"
+            );
 
         var buyerView = await Call(s => s.GetAsync(f.Buyer, quote.Id, default));
         Assert.DoesNotContain("Close", buyerView.AllowedActions);

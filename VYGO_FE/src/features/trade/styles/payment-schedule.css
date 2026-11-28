@@ -1,89 +1,443 @@
-.payment-schedule-editor, .order-payment-schedule { min-width: 0; margin: 16px 0; }
-.payment-schedule-editor { scroll-margin-top: calc(var(--quotation-header-height, 0px) + var(--quotation-tabs-height, 0px) + 12px); }
-.payment-schedule-editor h4, .order-payment-schedule h4 { margin: 0 0 12px; }
-.payment-schedule-editor > label, .payment-schedule-command > label { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; }
-.payment-schedule-editor > label > span, .payment-schedule-command > label > span { flex: 0 0 160px; }
-.payment-schedule-lines { display: grid; gap: 12px; width: 100%; min-width: 0; max-width: 100%; padding-bottom: 4px; }
-.payment-schedule-lines:focus-visible { outline: 2px solid var(--vygo-brand, #17634c); outline-offset: 2px; }
-.payment-schedule-line { min-width: 0; margin: 0; padding: 16px 12px 8px; border: 1px solid var(--vygo-border, #cbdcd3); border-radius: 8px; }
-.payment-schedule-line > legend { padding-inline: 6px; font-size: 13px; font-weight: 600; }
-.payment-schedule-line-fields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; gap: 12px; }
-.payment-schedule-editor .payment-schedule-line label[data-field-size] { display: block; width: 100%; min-width: 0; max-width: 100%; margin: 0; }
-.payment-schedule-line-fields label > span, .payment-schedule-balance > span { display: block; margin-bottom: 4px; color: var(--vygo-text-secondary, #53695d); font-size: 12px; line-height: 18px; }
-.payment-schedule-editor .payment-schedule-line [data-field-size='text'] { --vygo-field-width: var(--vygo-field-width-text, 480px); }
-.payment-schedule-editor .payment-schedule-line [data-field-size='standard'] { --vygo-field-width: var(--vygo-field-width-standard, 320px); }
-.payment-schedule-editor .payment-schedule-line [data-field-size='short'] { --vygo-field-width: var(--vygo-field-width-short, 160px); }
-.payment-schedule-editor .payment-schedule-line label[data-field-size] > :is(input, select, .localized-date-input) { width: min(100%, var(--vygo-field-width)); max-width: 100%; min-width: 0; box-sizing: border-box; }
-.payment-schedule-balance { min-width: 0; }
-.payment-schedule-balance > output { display: block; box-sizing: border-box; width: min(100%, var(--vygo-field-width)); min-height: 36px; padding: 6px 4px; border-bottom: 1px solid var(--vygo-form-line, #cbdcd3); border-radius: 0 0 5px 5px; text-align: right; line-height: 23px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.payment-schedule-timing { border: 0; padding: 0; margin: 0; min-width: 0; }
-.payment-schedule-timing input[type='number'] { font-weight: 700; }
-.payment-schedule-line-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; margin-top: 12px; }
-.payment-schedule-line-footer .payment-schedule-check { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; }
-.payment-schedule-line-footer .payment-schedule-check input { width: 18px; height: 18px; min-height: 0; margin: 0; }
-.payment-schedule-line-footer .payment-schedule-line-total { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-left: auto; font-size: 12px; }
-.payment-schedule-line-total strong { font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.payment-schedule-editor .payment-schedule-line input[type='number'] { text-align: right; font-variant-numeric: tabular-nums; }
+.payment-schedule-editor,
+.order-payment-schedule {
+  min-width: 0;
+  margin: 16px 0;
+}
+.payment-schedule-editor {
+  scroll-margin-top: calc(var(--quotation-header-height, 0px) + var(--quotation-tabs-height, 0px) + 12px);
+}
+.payment-schedule-editor h4,
+.order-payment-schedule h4 {
+  margin: 0 0 12px;
+}
+.payment-schedule-editor > label,
+.payment-schedule-command > label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 8px 0;
+}
+.payment-schedule-editor > label > span,
+.payment-schedule-command > label > span {
+  flex: 0 0 160px;
+}
+.payment-schedule-lines {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding-bottom: 4px;
+}
+.payment-schedule-lines:focus-visible {
+  outline: 2px solid var(--vygo-brand, #17634c);
+  outline-offset: 2px;
+}
+.payment-schedule-line {
+  min-width: 0;
+  margin: 0;
+  padding: 16px 12px 8px;
+  border: 1px solid var(--vygo-border, #cbdcd3);
+  border-radius: 8px;
+}
+.payment-schedule-line > legend {
+  padding-inline: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.payment-schedule-line-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.payment-schedule-editor .payment-schedule-line label[data-field-size] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.payment-schedule-line-fields label > span,
+.payment-schedule-balance > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--vygo-text-secondary, #53695d);
+  font-size: 12px;
+  line-height: 18px;
+}
+.payment-schedule-editor .payment-schedule-line [data-field-size='text'] {
+  --vygo-field-width: var(--vygo-field-width-text, 480px);
+}
+.payment-schedule-editor .payment-schedule-line [data-field-size='standard'] {
+  --vygo-field-width: var(--vygo-field-width-standard, 320px);
+}
+.payment-schedule-editor .payment-schedule-line [data-field-size='short'] {
+  --vygo-field-width: var(--vygo-field-width-short, 160px);
+}
+.payment-schedule-editor .payment-schedule-line label[data-field-size] > :is(input, select, .localized-date-input) {
+  width: min(100%, var(--vygo-field-width));
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.payment-schedule-balance {
+  min-width: 0;
+}
+.payment-schedule-balance > output {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, var(--vygo-field-width));
+  min-height: 36px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--vygo-form-line, #cbdcd3);
+  border-radius: 0 0 5px 5px;
+  text-align: right;
+  line-height: 23px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.payment-schedule-timing {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.payment-schedule-timing input[type='number'] {
+  font-weight: 700;
+}
+.payment-schedule-line-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+.payment-schedule-line-footer .payment-schedule-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+}
+.payment-schedule-line-footer .payment-schedule-check input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+}
+.payment-schedule-line-footer .payment-schedule-line-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-left: auto;
+  font-size: 12px;
+}
+.payment-schedule-line-total strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.payment-schedule-editor .payment-schedule-line input[type='number'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 @media (max-width: 900px) {
-  .payment-schedule-line-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .payment-schedule-line-fields > label:first-child { grid-column: 1 / -1; }
+  .payment-schedule-line-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .payment-schedule-line-fields > label:first-child {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 480px) {
-  .payment-schedule-line-fields { grid-template-columns: minmax(0, 1fr); }
-  .payment-schedule-line-footer .payment-schedule-line-total { width: 100%; justify-content: space-between; }
+  .payment-schedule-line-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .payment-schedule-line-footer .payment-schedule-line-total {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
-.sales-page .payment-schedule-editor .localized-date-input { position: relative; height: 36px; border-bottom: 1px solid var(--vygo-form-line, #cbdcd3); border-radius: 0 0 5px 5px; }
-.sales-page .payment-schedule-editor .localized-date-input > input[type='text'] { box-sizing: border-box; width: 100%; max-width: none; height: 35px; padding-right: 34px; border: 0; }
-.sales-page .payment-schedule-editor .localized-date-input > .localized-date-picker { position: absolute; top: 4px; right: 0; width: 28px; height: 28px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
-.sales-page .payment-schedule-editor .localized-date-input > .localized-date-button { position: absolute; top: 3px; right: 0; display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; background: transparent; transform: none; }
-.payment-schedule-help { font-size: 13px; color: var(--vygo-text-secondary, #53695d); line-height: 1.5; }
-.payment-schedule-due { padding: 10px 14px; background: #fff5de; border-radius: 6px; font-size: 14px; }
-.payment-schedule-due[data-overdue='true'] { color: var(--vygo-error, #a52e2e); }
-.payment-installments-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--vygo-border, #cbdcd3); border-radius: 8px; }
-.payment-installments-scroll:focus-visible { outline: 2px solid var(--vygo-brand, #17634c); outline-offset: 2px; }
-.payment-installments-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
-.payment-installments-table th, .payment-installments-table td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--vygo-border, #cbdcd3); }
-.payment-installments-table thead th { background: var(--vygo-soft, #edf1e9); color: var(--vygo-text-secondary, #53695d); font-weight: 600; }
-.payment-installments-table tbody th { min-width: 140px; font-weight: 400; }
-.payment-installments-table tbody tr:last-child > * { border-bottom: 0; }
-.payment-installments-table .payment-installment-money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.payment-installments-table td.payment-installment-money { color: var(--vygo-brand, #17634c); }
-.payment-installments-table td:last-child { width: 180px; min-width: 160px; }
-.payment-installment-name { font-weight: 600; }
-.payment-installment-state { color: var(--vygo-text-secondary, #53695d); font-size: 12px; font-weight: 600; }
-.payment-installment[data-settled='true'] .payment-installment-state { color: #17634c; }
-.payment-installment[data-overdue='true'] .payment-installment-state { color: #a52e2e; }
-.payment-installment-timing { color: var(--vygo-text-secondary, #53695d); }
-.payment-installment-timing small { display: block; margin-top: 4px; font-size: 12px; }
-.payment-installment .payment-installment-pending { margin: 6px 0 0; color: #70501a; font-size: 12px; }
-.payment-installment summary { cursor: pointer; color: var(--vygo-brand, #17634c); }
-.payment-installment-action { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 600; }
-.payment-installment-receipts { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; color: var(--vygo-text-secondary, #53695d); font-size: 12px; }
-.order-payment-terms .payment-schedule-line, .payment-schedule-proposal .payment-schedule-line { padding: 16px 0 8px; border: 0; border-bottom: 1px solid var(--vygo-border, #cbdcd3); border-radius: 0; }
-.payment-schedule-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
-.payment-schedule-summary > div { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--vygo-border, #cbdcd3); border-radius: 8px; padding: 12px; }
-.payment-schedule-summary strong { font-size: 18px; overflow-wrap: anywhere; }
-.payment-schedule-summary [data-overdue="true"], .payment-schedule-table tr[data-overdue="true"] { color: var(--vygo-error, #a52e2e); }
-.payment-schedule-warning { padding: 12px; background: #fff5de; color: #70501a; border-radius: 6px; line-height: 1.5; }
-.payment-schedule-table { width: 100%; border-collapse: collapse; min-width: 880px; }
-.payment-schedule-table th, .payment-schedule-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--vygo-border, #cbdcd3); }
-.payment-schedule-table td:nth-child(n+3):nth-child(-n+6) { white-space: nowrap; text-align: right; }
-.payment-schedule-table small { display: block; margin-top: 5px; line-height: 1.4; }
-.payment-schedule-table details p { margin: 6px 0; }
-.payment-schedule-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-.payment-policy-alert { padding: 12px 16px; border: 1px solid var(--vygo-border, #cbdcd3); background: #fff6df; color: #65470f; line-height: 1.6; }
-.payment-policy-alert a { margin-left: 8px; text-decoration: underline; }
-.cancelled-order-funds { padding: 12px 0; }
-.cancelled-order-funds li { margin: 10px 0; }
-.payment-schedule-proposal, .payment-schedule-command { padding: 14px 0; margin-top: 16px; }
-.marketplace-payment-deadline { display: block; margin-top: 6px; line-height: 1.4; }
-.marketplace-payment-deadline[data-overdue="true"] { color: var(--vygo-error, #a52e2e); }
+.sales-page .payment-schedule-editor .localized-date-input {
+  position: relative;
+  height: 36px;
+  border-bottom: 1px solid var(--vygo-form-line, #cbdcd3);
+  border-radius: 0 0 5px 5px;
+}
+.sales-page .payment-schedule-editor .localized-date-input > input[type='text'] {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 35px;
+  padding-right: 34px;
+  border: 0;
+}
+.sales-page .payment-schedule-editor .localized-date-input > .localized-date-picker {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.sales-page .payment-schedule-editor .localized-date-input > .localized-date-button {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: none;
+}
+.payment-schedule-help {
+  font-size: 13px;
+  color: var(--vygo-text-secondary, #53695d);
+  line-height: 1.5;
+}
+.payment-schedule-due {
+  padding: 10px 14px;
+  background: #fff5de;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.payment-schedule-due[data-overdue='true'] {
+  color: var(--vygo-error, #a52e2e);
+}
+.payment-installments-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--vygo-border, #cbdcd3);
+  border-radius: 8px;
+}
+.payment-installments-scroll:focus-visible {
+  outline: 2px solid var(--vygo-brand, #17634c);
+  outline-offset: 2px;
+}
+.payment-installments-table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.payment-installments-table th,
+.payment-installments-table td {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--vygo-border, #cbdcd3);
+}
+.payment-installments-table thead th {
+  background: var(--vygo-soft, #edf1e9);
+  color: var(--vygo-text-secondary, #53695d);
+  font-weight: 600;
+}
+.payment-installments-table tbody th {
+  min-width: 140px;
+  font-weight: 400;
+}
+.payment-installments-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.payment-installments-table .payment-installment-money {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.payment-installments-table td.payment-installment-money {
+  color: var(--vygo-brand, #17634c);
+}
+.payment-installments-table td:last-child {
+  width: 180px;
+  min-width: 160px;
+}
+.payment-installment-name {
+  font-weight: 600;
+}
+.payment-installment-state {
+  display: block;
+  color: var(--vygo-text-secondary, #53695d);
+  font-size: 12px;
+  font-weight: 600;
+}
+.payment-installments-table td:last-child .payment-installment-pay {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 8px;
+}
+.payment-installment[data-settled='true'] .payment-installment-state {
+  color: #17634c;
+}
+.payment-installment[data-overdue='true'] .payment-installment-state {
+  color: #a52e2e;
+}
+.payment-installment-timing {
+  color: var(--vygo-text-secondary, #53695d);
+}
+.payment-installment-timing small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.payment-installment .payment-installment-pending {
+  margin: 6px 0 0;
+  color: #70501a;
+  font-size: 12px;
+}
+.payment-installment summary {
+  cursor: pointer;
+  color: var(--vygo-brand, #17634c);
+}
+.payment-installment-action {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.payment-installment-receipts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--vygo-text-secondary, #53695d);
+  font-size: 12px;
+}
+.order-payment-terms .payment-schedule-line,
+.payment-schedule-proposal .payment-schedule-line {
+  padding: 16px 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--vygo-border, #cbdcd3);
+  border-radius: 0;
+}
+.payment-schedule-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.payment-schedule-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--vygo-border, #cbdcd3);
+  border-radius: 8px;
+  padding: 12px;
+}
+.payment-schedule-summary strong {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.payment-schedule-summary [data-overdue='true'],
+.payment-schedule-table tr[data-overdue='true'] {
+  color: var(--vygo-error, #a52e2e);
+}
+.payment-schedule-warning {
+  padding: 12px;
+  background: #fff5de;
+  color: #70501a;
+  border-radius: 6px;
+  line-height: 1.5;
+}
+.payment-schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 880px;
+}
+.payment-schedule-table th,
+.payment-schedule-table td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--vygo-border, #cbdcd3);
+}
+.payment-schedule-table td:nth-child(n + 3):nth-child(-n + 6) {
+  white-space: nowrap;
+  text-align: right;
+}
+.payment-schedule-table small {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.4;
+}
+.payment-schedule-table details p {
+  margin: 6px 0;
+}
+.payment-schedule-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.payment-policy-alert {
+  padding: 12px 16px;
+  border: 1px solid var(--vygo-border, #cbdcd3);
+  background: #fff6df;
+  color: #65470f;
+  line-height: 1.6;
+}
+.payment-policy-alert a {
+  margin-left: 8px;
+  text-decoration: underline;
+}
+.cancelled-order-funds {
+  padding: 12px 0;
+}
+.cancelled-order-funds li {
+  margin: 10px 0;
+}
+.payment-schedule-proposal,
+.payment-schedule-command {
+  padding: 14px 0;
+  margin-top: 16px;
+}
+.sales-action-dialog > .sales-action-box.payment-schedule-command {
+  box-sizing: border-box;
+  padding: 12px 24px;
+}
+.marketplace-payment-deadline {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+.marketplace-payment-deadline[data-overdue='true'] {
+  color: var(--vygo-error, #a52e2e);
+}
 @media (max-width: 767px) {
-  .payment-schedule-summary { grid-template-columns: 1fr; }
-  .payment-schedule-editor > label, .payment-schedule-command > label { flex-direction: column; align-items: flex-start; }
-  .payment-schedule-editor > label > span, .payment-schedule-command > label > span { flex-basis: auto; }
-  .payment-schedule-proposal, .payment-schedule-command { padding: 10px 0; }
+  .payment-schedule-summary {
+    grid-template-columns: 1fr;
+  }
+  .payment-schedule-editor > label,
+  .payment-schedule-command > label {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .payment-schedule-editor > label > span,
+  .payment-schedule-command > label > span {
+    flex-basis: auto;
+  }
+  .payment-schedule-proposal,
+  .payment-schedule-command {
+    padding: 10px 0;
+  }
+  .sales-action-dialog > .sales-action-box.payment-schedule-command {
+    padding: 10px 16px;
+  }
 }
 @media (max-width: 600px) {
-  .is-editing .payment-schedule-editor { scroll-margin-top: calc(var(--quotation-tabs-height, 0px) + 12px); }
+  .is-editing .payment-schedule-editor {
+    scroll-margin-top: calc(var(--quotation-tabs-height, 0px) + 12px);
+  }
 }

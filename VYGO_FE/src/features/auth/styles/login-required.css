@@ -10,16 +10,95 @@
   text-align: center;
   box-shadow: 0 24px 80px color-mix(in srgb, var(--vygo-ink) 14.9%, transparent);
 }
-.login-required-dialog::backdrop { background: color-mix(in srgb, var(--vygo-ink) 50.2%, transparent); backdrop-filter: blur(4px); }
-.login-required-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; color: var(--vygo-subtle); background: transparent; }
-.login-required-close:hover { background: var(--vygo-soft); }
-.login-required-symbol { display: grid; place-items: center; width: 64px; height: 64px; margin: 4px auto 22px; border-radius: 20px; background: var(--vygo-soft); color: var(--vygo-brand); }
-.login-required-dialog h2 { margin: 0 0 12px; font-size: var(--vygo-text-2xl); line-height: 1.35; letter-spacing: -.5px; }
-.login-required-dialog p { margin: 0; color: var(--vygo-subtle); font-size: var(--vygo-text-base); line-height: 1.8; }
-.login-required-actions { display: grid; gap: 10px; margin-top: 26px; }
-.login-required-actions .button { justify-content: center; }
-.login-required-register { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px; border: 1px solid var(--vygo-line); border-radius: 9px; color: var(--vygo-brand); text-decoration: none; font-size: var(--vygo-text-base); font-weight: var(--vygo-weight-semibold); }
-.login-required-register:hover { background: var(--vygo-soft); }
-.login-required-browse { min-height: 44px; margin-top: 14px; padding: 10px; border: 0; color: var(--vygo-subtle); background: transparent; font-size: var(--vygo-text-md); text-decoration: underline; text-underline-offset: 4px; }
-.login-required-banner { padding: 14px 16px; margin-bottom: 22px; border: 1px solid var(--vygo-line); border-radius: 9px; background: var(--vygo-soft); color: var(--vygo-accent); font-size: var(--vygo-text-md); line-height: 1.7; }
-@media (max-width: 400px) { .login-required-dialog { padding: 32px 22px 20px; } }
+.login-required-dialog::backdrop {
+  background: color-mix(in srgb, var(--vygo-ink) 50.2%, transparent);
+  backdrop-filter: blur(4px);
+}
+.login-required-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--vygo-subtle);
+  background: transparent;
+}
+.login-required-close:hover {
+  background: var(--vygo-soft);
+}
+.login-required-symbol {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 4px auto 22px;
+  border-radius: 20px;
+  background: var(--vygo-soft);
+  color: var(--vygo-brand);
+}
+.login-required-dialog h2 {
+  margin: 0 0 12px;
+  font-size: var(--vygo-text-2xl);
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+}
+.login-required-dialog p {
+  margin: 0;
+  color: var(--vygo-subtle);
+  font-size: var(--vygo-text-base);
+  line-height: 1.8;
+}
+.login-required-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 26px;
+}
+.login-required-actions .button {
+  justify-content: center;
+}
+.login-required-register {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--vygo-line);
+  border-radius: 9px;
+  color: var(--vygo-brand);
+  text-decoration: none;
+  font-size: var(--vygo-text-base);
+  font-weight: var(--vygo-weight-semibold);
+}
+.login-required-register:hover {
+  background: var(--vygo-soft);
+}
+.login-required-browse {
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 10px;
+  border: 0;
+  color: var(--vygo-subtle);
+  background: transparent;
+  font-size: var(--vygo-text-md);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.login-required-banner {
+  padding: 14px 16px;
+  margin-bottom: 22px;
+  border: 1px solid var(--vygo-line);
+  border-radius: 9px;
+  background: var(--vygo-soft);
+  color: var(--vygo-accent);
+  font-size: var(--vygo-text-md);
+  line-height: 1.7;
+}
+@media (max-width: 400px) {
+  .login-required-dialog {
+    padding: 32px 22px 20px;
+  }
+}

@@ -12,14 +12,19 @@ public sealed partial class SalesWorkflowTests
     [Fact]
     public async Task SentAdvanceAndRefund_RequireCounterpartyConfirmation_AndRetryWithoutDuplicates()
     {
-        var f = await Seed(); var order = await Order(f);
+        var f = await Seed();
+        var order = await Order(f);
         var advance = await CashWithEvidence(f.Buyer, CashInput(f.Rfq, order, "Advance", 1000));
         Assert.Contains("SubmitDocument", advance.AllowedActions);
         await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Buyer, advance, "Confirm"));
-        var advanceVersion = advance.Version; var key = Guid.NewGuid();
+        var advanceVersion = advance.Version;
+        var key = Guid.NewGuid();
         advance = await Act(f.Buyer, advance, "SubmitDocument", "", key);
         Assert.Equal("Approved", advance.State);
-        Assert.Equal("Approved", (await Act(f.Buyer, advance with { Version = advanceVersion }, "SubmitDocument", "", key)).State);
+        Assert.Equal(
+            "Approved",
+            (await Act(f.Buyer, advance with { Version = advanceVersion }, "SubmitDocument", "", key)).State
+        );
         var seller = await Call(s => s.GetAsync(f.Seller, advance.Id, default));
         Assert.Contains("Confirm", seller.AllowedActions);
         advance = await Act(f.Seller, seller, "Confirm");
@@ -37,7 +42,8 @@ public sealed partial class SalesWorkflowTests
     [Fact]
     public async Task SentReturn_RequiresSellerConfirmation()
     {
-        var f = await Seed(); var x = await Executed(f, true);
+        var f = await Seed();
+        var x = await Executed(f, true);
         var returned = await Create(f.Buyer, Input(f.Rfq, x.Receipt, "Return", 2));
         returned = await Act(f.Buyer, returned, "SubmitDocument", "");
         Assert.Equal("Approved", returned.State);
@@ -58,7 +64,15 @@ public sealed partial class SalesWorkflowTests
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             var saved = await db.Set<SalesDocument>().SingleAsync(d => d.Id == order.Id);
             saved.State = "PendingApproval";
-            db.Add(new SalesApproval { DocumentId = order.Id, UserId = fixture.Seller, Round = 1, Active = true });
+            db.Add(
+                new SalesApproval
+                {
+                    DocumentId = order.Id,
+                    UserId = fixture.Seller,
+                    Round = 1,
+                    Active = true,
+                }
+            );
             await db.SaveChangesAsync();
         }
         order = await Call(s => s.GetAsync(fixture.Seller, order.Id, default));
@@ -83,6 +97,11 @@ public sealed partial class SalesWorkflowTests
         Assert.False((await operations.SettingsAsync(fixture.Seller, fixture.Seller, null, default)).RequireApproval);
         Assert.False((await operations.SettingsAsync(fixture.Seller, fixture.Seller, true, default)).RequireApproval);
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        Assert.False(await db.Set<MarketplaceSalesSettings>().Where(s => s.OrganizationId == fixture.Seller).Select(s => s.RequireApproval).SingleAsync());
+        Assert.False(
+            await db.Set<MarketplaceSalesSettings>()
+                .Where(s => s.OrganizationId == fixture.Seller)
+                .Select(s => s.RequireApproval)
+                .SingleAsync()
+        );
     }
 }

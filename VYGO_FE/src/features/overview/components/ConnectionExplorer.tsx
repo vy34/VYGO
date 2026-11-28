@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { connectionMessages } from '../../../shared/i18n/connectionMessages'
+import { connectionMessages } from '../i18n/connectionMessages'
 import '../styles/ConnectionExplorer.css'
 
 // Equirectangular coordinates shared with the generated world map.
@@ -44,45 +44,84 @@ export default function ConnectionExplorer() {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
   const titleId = `connection-title-${id}`
 
-  return <section ref={sceneRef} className="connection-explorer" aria-labelledby={titleId}>
-    <h2 id={titleId} className="sr-only">{copy.mapLabel}</h2>
+  return (
+    <section ref={sceneRef} className="connection-explorer" aria-labelledby={titleId}>
+      <h2 id={titleId} className="sr-only">
+        {copy.mapLabel}
+      </h2>
 
-    <div className="connection-scene">
-      <div className="connection-map-stage">
-        <svg className="connection-world-map" viewBox="0 0 1100 460" fill="none" aria-hidden="true">
-          <defs>
-            <pattern id={`map-dots-${id}`} width="7" height="7" patternUnits="userSpaceOnUse">
-              <circle cx="3.5" cy="3.5" r="1.6" fill="var(--connection-map-dot)" />
-            </pattern>
-            <mask id={`map-land-${id}`} x="0" y="0" width="1100" height="460" maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }}>
-              <image href="/images/connection/world-map.svg" width="1100" height="460" />
-            </mask>
-          </defs>
-          <rect className="connection-map-land" width="1100" height="460" fill={`url(#map-dots-${id})`} mask={`url(#map-land-${id})`} />
-          <g className="connection-route-underlays">
-            {destinations.map(destination => <path key={destination.id} d={destination.path} className="connection-route-underlay" />)}
-          </g>
-          {destinations.map((destination, index) => <g key={destination.id} className="connection-map-route" style={{ '--route-delay': `${index * .35}s` } as CSSProperties}>
-            <path d={destination.path} className="connection-route-base" />
-            <path d={destination.path} className="connection-route-active" pathLength="100" />
-            <path d={destination.path} className="connection-route-particle" pathLength="100" />
-          </g>)}
-        </svg>
-        <div className="connection-markets">
-          {destinations.map((destination, index) => <span key={destination.id} className={`connection-market connection-market-${destination.id}`}
-            style={{ '--point-x': `${destination.x / 11}%`, '--point-y': `${destination.y / 4.6}%`, '--route-delay': `${index * .35}s` } as CSSProperties}>
-            <span className="connection-market-pin" aria-hidden="true" />
-            <span className="connection-market-label">{destination[locale]}</span>
-          </span>)}
-          <span className="connection-market connection-market-VN" style={{ '--point-x': `${876 / 11}%`, '--point-y': `${235 / 4.6}%` } as CSSProperties}>
-            <span className="connection-market-pin" aria-hidden="true" />
-            <span className="connection-market-label">{copy.markets.VN.short}</span>
-          </span>
+      <div className="connection-scene">
+        <div className="connection-map-stage">
+          <svg className="connection-world-map" viewBox="0 0 1100 460" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id={`map-dots-${id}`} width="7" height="7" patternUnits="userSpaceOnUse">
+                <circle cx="3.5" cy="3.5" r="1.6" fill="var(--connection-map-dot)" />
+              </pattern>
+              <mask
+                id={`map-land-${id}`}
+                x="0"
+                y="0"
+                width="1100"
+                height="460"
+                maskUnits="userSpaceOnUse"
+                style={{ maskType: 'alpha' }}
+              >
+                <image href="/images/connection/world-map.svg" width="1100" height="460" />
+              </mask>
+            </defs>
+            <rect
+              className="connection-map-land"
+              width="1100"
+              height="460"
+              fill={`url(#map-dots-${id})`}
+              mask={`url(#map-land-${id})`}
+            />
+            <g className="connection-route-underlays">
+              {destinations.map((destination) => (
+                <path key={destination.id} d={destination.path} className="connection-route-underlay" />
+              ))}
+            </g>
+            {destinations.map((destination, index) => (
+              <g
+                key={destination.id}
+                className="connection-map-route"
+                style={{ '--route-delay': `${index * 0.35}s` } as CSSProperties}
+              >
+                <path d={destination.path} className="connection-route-base" />
+                <path d={destination.path} className="connection-route-active" pathLength="100" />
+                <path d={destination.path} className="connection-route-particle" pathLength="100" />
+              </g>
+            ))}
+          </svg>
+          <div className="connection-markets">
+            {destinations.map((destination, index) => (
+              <span
+                key={destination.id}
+                className={`connection-market connection-market-${destination.id}`}
+                style={
+                  {
+                    '--point-x': `${destination.x / 11}%`,
+                    '--point-y': `${destination.y / 4.6}%`,
+                    '--route-delay': `${index * 0.35}s`,
+                  } as CSSProperties
+                }
+              >
+                <span className="connection-market-pin" aria-hidden="true" />
+                <span className="connection-market-label">{destination[locale]}</span>
+              </span>
+            ))}
+            <span
+              className="connection-market connection-market-VN"
+              style={{ '--point-x': `${876 / 11}%`, '--point-y': `${235 / 4.6}%` } as CSSProperties}
+            >
+              <span className="connection-market-pin" aria-hidden="true" />
+              <span className="connection-market-label">{copy.markets.VN.short}</span>
+            </span>
+          </div>
         </div>
       </div>
 
-    </div>
-
-    <p className="sr-only">{copy.illustration}</p>
-  </section>
+      <p className="sr-only">{copy.illustration}</p>
+    </section>
+  )
 }

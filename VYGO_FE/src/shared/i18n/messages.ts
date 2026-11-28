@@ -6,7 +6,8 @@ const vi = {
   environment: 'Môi trường phát triển',
   phase: 'BƯỚC 01 · NỀN TẢNG DỰ ÁN',
   title: 'Kết nối nông sản Việt. Mở rộng cơ hội giao thương.',
-  introduction: 'VYGO kết nối nông dân, hợp tác xã và doanh nghiệp Việt Nam với người mua trong nước và quốc tế, dựa trên thông tin minh bạch và bằng chứng xác minh.',
+  introduction:
+    'VYGO kết nối nông dân, hợp tác xã và doanh nghiệp Việt Nam với người mua trong nước và quốc tế, dựa trên thông tin minh bạch và bằng chứng xác minh.',
   trust: 'Niềm tin có căn cứ',
   trustText: 'Hồ sơ L0–L3 với bằng chứng và lịch sử xét duyệt.',
   domestic: 'Giao dịch nội địa',
@@ -37,7 +38,8 @@ const en: Messages = {
   environment: 'Development environment',
   phase: 'STEP 01 · PROJECT FOUNDATION',
   title: 'Vietnamese agriculture. Global trade opportunities.',
-  introduction: 'VYGO connects Vietnamese farmers, cooperatives and businesses with domestic and international buyers through transparent information and verification evidence.',
+  introduction:
+    'VYGO connects Vietnamese farmers, cooperatives and businesses with domestic and international buyers through transparent information and verification evidence.',
   trust: 'Evidence behind trust',
   trustText: 'L0–L3 profiles with evidence and a review history.',
   domestic: 'Domestic trade',

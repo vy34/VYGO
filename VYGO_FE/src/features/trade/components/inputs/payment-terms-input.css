@@ -1,31 +1,174 @@
-.payment-terms-input { min-width: 0; width: min(100%, var(--vygo-field-width, 320px)); }
-.payment-terms-control { position: relative; min-width: 0; }
-.sales-page .payment-terms-control > input { width: 100%; max-width: none; padding-right: 36px; }
-.rfq-form-dialog .payment-terms-control > input { width: 100%; max-width: none; min-height: 36px; padding: 6px 36px 6px 4px; border: 0; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0 0 5px 5px; background: transparent; }
-.sales-page .payment-terms-input .payment-terms-control > button { position: absolute; right: 1px; top: 2px; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; background: transparent; }
-.payment-terms-control > button > svg { flex-shrink: 0; }
-.sales-page.payment-terms-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin: auto; padding: 0; overflow: hidden; border: 1px solid var(--vygo-form-line); border-radius: 12px; background: var(--vygo-paper); color: var(--vygo-ink); box-shadow: 0 16px 48px #123d2d26; }
-.payment-terms-dialog[open] { display: flex; flex-direction: column; }
-.payment-terms-dialog::backdrop { background: #204d3c44; }
-.payment-terms-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--vygo-form-line); background: var(--vygo-tint); }
-.payment-terms-dialog > header h2 { margin: 0; font-size: 16px; font-weight: 600; }
-.sales-page.payment-terms-dialog > header > button { min-height: 28px; padding: 4px; border: 0; background: transparent; }
-.payment-terms-search { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--vygo-form-line); color: var(--vygo-brand); }
-.sales-page.payment-terms-dialog .payment-terms-search > input { flex: 1; width: 100%; max-width: none; min-width: 0; min-height: 32px; border: 0; border-bottom: 1px solid var(--vygo-form-line); border-radius: 0; background: transparent; }
-.payment-terms-table { overflow: auto; }
-.payment-terms-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.payment-terms-table :is(th, td) { padding: 9px 16px; text-align: left; border-bottom: 1px solid var(--vygo-form-line); }
-.payment-terms-table th { background: var(--vygo-soft); font-weight: 500; }
-.payment-terms-table th:first-child { width: 130px; white-space: nowrap; }
-.payment-terms-table tbody tr { cursor: pointer; }
-.payment-terms-table tbody tr:nth-child(even) { background: var(--vygo-soft); }
-.payment-terms-table tbody tr:hover { background: var(--vygo-tint); }
-.payment-terms-dialog .payment-terms-table td > button { min-height: 0; padding: 0; border: 0; background: transparent; color: var(--vygo-brand); }
-.payment-terms-table p { margin: 16px; color: var(--vygo-muted); }
-.payment-terms-dialog > footer { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 14px; padding: 8px 16px; background: var(--vygo-paper); color: var(--vygo-muted); font-size: 12px; }
-.payment-terms-dialog > footer > button { min-height: 28px; padding: 4px 8px; font-size: 12px; }
-.sales-page.incoterm-dialog { max-height: min(440px, calc(100dvh - 48px)); }
-.incoterm-dialog > header, .incoterm-dialog > .payment-terms-search, .incoterm-dialog > footer { flex-shrink: 0; }
-.incoterm-dialog > .payment-terms-table { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-.incoterm-dialog > .payment-terms-table::-webkit-scrollbar { display: none; }
-.incoterm-dialog .payment-terms-table thead th { position: sticky; top: 0; z-index: 1; }
+.payment-terms-input {
+  min-width: 0;
+  width: min(100%, var(--vygo-field-width, 320px));
+}
+.payment-terms-control {
+  position: relative;
+  min-width: 0;
+}
+.sales-page .payment-terms-control > input {
+  width: 100%;
+  max-width: none;
+  padding-right: 36px;
+}
+.rfq-form-dialog .payment-terms-control > input {
+  width: 100%;
+  max-width: none;
+  min-height: 36px;
+  padding: 6px 36px 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--vygo-form-line);
+  border-radius: 0 0 5px 5px;
+  background: transparent;
+}
+.sales-page .payment-terms-input .payment-terms-control > button {
+  position: absolute;
+  right: 1px;
+  top: 2px;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.payment-terms-control > button > svg {
+  flex-shrink: 0;
+}
+.sales-page.payment-terms-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 12px;
+  background: var(--vygo-paper);
+  color: var(--vygo-ink);
+  box-shadow: 0 16px 48px #123d2d26;
+}
+.payment-terms-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.payment-terms-dialog::backdrop {
+  background: #204d3c44;
+}
+.payment-terms-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--vygo-form-line);
+  background: var(--vygo-tint);
+}
+.payment-terms-dialog > header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.sales-page.payment-terms-dialog > header > button {
+  min-height: 28px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+}
+.payment-terms-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--vygo-form-line);
+  color: var(--vygo-brand);
+}
+.sales-page.payment-terms-dialog .payment-terms-search > input {
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 32px;
+  border: 0;
+  border-bottom: 1px solid var(--vygo-form-line);
+  border-radius: 0;
+  background: transparent;
+}
+.payment-terms-table {
+  overflow: auto;
+}
+.payment-terms-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.payment-terms-table :is(th, td) {
+  padding: 9px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--vygo-form-line);
+}
+.payment-terms-table th {
+  background: var(--vygo-soft);
+  font-weight: 500;
+}
+.payment-terms-table th:first-child {
+  width: 130px;
+  white-space: nowrap;
+}
+.payment-terms-table tbody tr {
+  cursor: pointer;
+}
+.payment-terms-table tbody tr:nth-child(even) {
+  background: var(--vygo-soft);
+}
+.payment-terms-table tbody tr:hover {
+  background: var(--vygo-tint);
+}
+.payment-terms-dialog .payment-terms-table td > button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vygo-brand);
+}
+.payment-terms-table p {
+  margin: 16px;
+  color: var(--vygo-muted);
+}
+.payment-terms-dialog > footer {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 8px 16px;
+  background: var(--vygo-paper);
+  color: var(--vygo-muted);
+  font-size: 12px;
+}
+.payment-terms-dialog > footer > button {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.sales-page.incoterm-dialog {
+  max-height: min(440px, calc(100dvh - 48px));
+}
+.incoterm-dialog > header,
+.incoterm-dialog > .payment-terms-search,
+.incoterm-dialog > footer {
+  flex-shrink: 0;
+}
+.incoterm-dialog > .payment-terms-table {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.incoterm-dialog > .payment-terms-table::-webkit-scrollbar {
+  display: none;
+}
+.incoterm-dialog .payment-terms-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}

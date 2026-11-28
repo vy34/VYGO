@@ -8,17 +8,21 @@ Mở `VYGO_BE.sln` bằng Visual Studio. Solution có hai project: `VYGO_BE` và
 VYGO_BE/                         # Thư mục chứa solution
   VYGO_BE.sln
   Directory.Build.props
+  .editorconfig                  # Thụt lề, độ dài dòng, quy tắc using thừa
+  .csharpierrc.json              # Cấu hình định dạng CSharpier (bỏ qua Migrations)
+  .config/dotnet-tools.json      # Công cụ local: csharpier
   ARCHITECTURE.md
   VYGO_BE/                       # Project ứng dụng
     VYGO_BE.csproj
     Program.cs                   # Khởi tạo ứng dụng, middleware, route, health
     Features/
       Auth/                      # Tài khoản, phiên, JWT, mật khẩu, email, CSRF
+      Banking/                   # Liên kết ngân hàng (SePay Bank Hub), webhook, đối soát giao dịch
       Catalog/                   # Sản phẩm, ảnh, đánh giá, email sản phẩm
       Onboarding/                # Hồ sơ, giấy tờ, OCR, xác minh L1–L3, MFA L3
       Suppliers/                 # Nhà cung cấp, gian hàng, danh mục, dịch nội dung
       Trade/                     # Matching, RFQ, báo giá, đơn, phí, thanh toán, chat
-      Workspace/                 # Điểm vào khu vực Buyer/Seller/Admin
+      Workspace/                 # Điểm vào khu vực Buyer/Seller/Admin, quản trị doanh nghiệp
       SystemHealth/              # Thông tin hệ thống và kiểm tra SQL Server
     Shared/
       DependencyInjection.cs     # Đăng ký service dùng trong ứng dụng
@@ -46,7 +50,9 @@ VYGO_BE/                         # Thư mục chứa solution
 | `Security/` | Riêng Auth: bộ lọc CSRF |
 | `Realtime/` | Riêng Trade: SignalR hub, kết nối và sự kiện chat |
 
-Chỉ tạo thư mục có code thực sự. Ví dụ Workspace hiện chỉ có controller.
+Chỉ tạo thư mục có code thực sự.
+
+Mỗi file `.cs` chứa một kiểu chính (controller, service, worker, hub...). DTO, interface và exception của một chức năng đặt trong `Contracts/`, gom theo chủ đề trong file `*Contracts.cs` (ví dụ `Catalog/Contracts/ProductEmailContracts.cs`). Không khai báo record request bên trong controller hoặc service.
 
 ## Tìm code thường sửa
 
@@ -61,7 +67,13 @@ Chỉ tạo thư mục có code thực sự. Ví dụ Workspace hiện chỉ có
 | Quy trình L3 và lưu bằng chứng | `VYGO_BE/Features/Onboarding/Services/L3Service.cs`, `L3SecurityService.cs`, `L3EvidenceStorage.cs` |
 | RFQ và matching | `VYGO_BE/Features/Trade/Services/TradeService.cs`, `RfqDocumentService.cs` |
 | Báo giá, hợp đồng, đơn và thanh toán | `VYGO_BE/Features/Trade/Services/SalesService.cs` và các file partial cùng thư mục |
-| Chat | `VYGO_BE/Features/Trade/Services/SupplierChatService.cs`, `Realtime/SupplierChatHub.cs` |
+| Chat | `VYGO_BE/Features/Trade/Services/SupplierChatService.cs`, `Realtime/SupplierChatHub.cs`, `ChatConnections.cs`, `ChatSessionFilter.cs` |
+| Liên kết và đồng bộ tài khoản ngân hàng | `VYGO_BE/Features/Banking/Services/BankAccountService.cs`, `SePayBankHubClient.cs` |
+| Webhook ngân hàng | `VYGO_BE/Features/Banking/Controllers/SePayWebhooksController.cs`, `Services/BankWebhookService.cs` |
+| Hàng chờ đối soát giao dịch (Admin) | `VYGO_BE/Features/Banking/Services/BankReviewService.cs` |
+| Tạm ngưng/khôi phục doanh nghiệp (Admin) | `VYGO_BE/Features/Workspace/Services/AdminBusinessService.cs` |
+| Email bản tin sản phẩm | `VYGO_BE/Features/Catalog/Services/ProductDigestService.cs`, `ProductEmailRecipientService.cs`, `Contracts/ProductEmailContracts.cs` |
+| Nhắc hạn thanh toán và hoa hồng | `VYGO_BE/Features/Trade/Services/SalesPaymentReminders.cs`, `PaymentScheduleReminderWorker.cs`, `CommissionCollectionWorker.cs` |
 | Thêm service vào DI | `VYGO_BE/Shared/DependencyInjection.cs` |
 | Thêm mapping EF | `VYGO_BE/Features/<chức-năng>/Persistence/`; gọi cấu hình từ `Shared/Persistence/VygoDbContext.cs` |
 | Migration | `VYGO_BE/Shared/Persistence/Migrations/` |
@@ -70,11 +82,12 @@ Chỉ tạo thư mục có code thực sự. Ví dụ Workspace hiện chỉ có
 
 1. Chọn chức năng trước, rồi chọn loại file. Giữ controller, DTO, model, service và mapping EF của cùng nghiệp vụ trong một `Features/<tên>/`.
 2. Namespace đi theo thư mục: `VYGO.Api.Features.<Tên>.<Loại>`. Code chung dùng `VYGO.Api.Shared...`.
-3. Controller xử lý HTTP; service xử lý nghiệp vụ. Hạn chế đưa lời gọi HTTP hoặc truy cập database vào model và DTO.
+3. Controller xử lý HTTP; service xử lý nghiệp vụ. Controller kiểm tra đầu vào, gọi service và chuyển kết quả thành status code; không inject `VygoDbContext` hay viết truy vấn EF trong controller. Hạn chế đưa lời gọi HTTP hoặc truy cập database vào model và DTO.
 4. Đặt code trong `Shared` khi nó phục vụ nhiều chức năng. DbContext và đăng ký DI là điểm dùng chung; cấu hình bảng của một nghiệp vụ nằm trong `Persistence/` của nghiệp vụ đó.
 5. Một lớp `partial` phải giữ cùng namespace ở mọi file. Các phần của `SalesService` và `TradeService` tiếp tục nằm cùng thư mục `Features/Trade/Services/` để dễ lần theo.
 6. Test nằm trong `VYGO.Tests/Features/<chức-năng>/`, giữ namespace `VYGO.Tests` hiện có để dùng chung fixture. Không thêm package test vào project API.
 7. Thêm migration từ project `VYGO_BE`; không tạo lại các project Application/Domain/Infrastructure chỉ để thêm file mới.
+8. Định dạng code bằng CSharpier trước khi commit: `dotnet tool restore` rồi `dotnet csharpier format .` trong `VYGO_BE/`. Xóa using thừa ở các file đã sửa: `GenerateDocumentationFile=true dotnet format VYGO_BE.sln style --diagnostics IDE0005 --include <file>`.
 
 ## Chạy và kiểm tra
 

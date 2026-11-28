@@ -33,14 +33,23 @@ export default function HeroBackdrop() {
       }
       // Avoid requesting the video for reduced-motion or data-saving visitors.
       if (!video.hasAttribute('src')) video.src = source
-      void video.play().then(() => {
-        if (disposed || !visible || document.hidden) video.pause()
-      }).catch(() => { /* The poster remains visible if autoplay is unavailable. */ })
+      void video
+        .play()
+        .then(() => {
+          if (disposed || !visible || document.hidden) video.pause()
+        })
+        .catch(() => {
+          /* The poster remains visible if autoplay is unavailable. */
+        })
     }
 
-    const observer = 'IntersectionObserver' in window
-      ? new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; updatePlayback() })
-      : null
+    const observer =
+      'IntersectionObserver' in window
+        ? new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting
+            updatePlayback()
+          })
+        : null
     if (observer) observer.observe(backdrop)
     else visible = true
     updatePlayback()
@@ -57,14 +66,35 @@ export default function HeroBackdrop() {
     }
   }, [])
 
-  return <div className="hero-backdrop" ref={backdropRef}>
-    <div className="hero-backdrop-media" aria-hidden="true">
-      <img className="hero-backdrop-poster" src={poster} alt="" width="1600" height="892" fetchPriority="high" decoding="async" />
-      <video ref={videoRef} className="hero-backdrop-video" muted loop playsInline preload="none" poster={poster} tabIndex={-1}
-        onPlaying={event => { event.currentTarget.dataset.ready = 'true' }}
-        onError={event => {
-          delete event.currentTarget.dataset.ready
-        }} />
+  return (
+    <div className="hero-backdrop" ref={backdropRef}>
+      <div className="hero-backdrop-media" aria-hidden="true">
+        <img
+          className="hero-backdrop-poster"
+          src={poster}
+          alt=""
+          width="1600"
+          height="892"
+          fetchPriority="high"
+          decoding="async"
+        />
+        <video
+          ref={videoRef}
+          className="hero-backdrop-video"
+          muted
+          loop
+          playsInline
+          preload="none"
+          poster={poster}
+          tabIndex={-1}
+          onPlaying={(event) => {
+            event.currentTarget.dataset.ready = 'true'
+          }}
+          onError={(event) => {
+            delete event.currentTarget.dataset.ready
+          }}
+        />
+      </div>
     </div>
-  </div>
+  )
 }

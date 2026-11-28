@@ -1,76 +1,425 @@
-.ss-account-grid > .account-banking { grid-column: 1 / -1; min-width: 0; padding: 24px 20px 0; border-top: 1px solid var(--vygo-form-line); scroll-margin-top: 120px; }
-.account-banking-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
-.account-banking-intro { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
-.account-banking-mark { display: grid; place-items: center; flex: 0 0 36px; height: 36px; border: 1px solid var(--vygo-yellow-line); border-radius: 9px; background: var(--vygo-yellow-soft); color: var(--vygo-brand); }
-.account-banking-mark svg { width: 22px; height: 22px; }
-.account-banking h2 { margin: 0; font: 500 1.375rem/1.5 var(--vygo-font-serif); letter-spacing: -.4px; }
-.account-banking-intro p { margin: 5px 0 0; color: var(--vygo-muted); font-size: .875rem; line-height: 1.7; }
-.account-banking-tools { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
-.account-banking button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 8px 12px; border: 1px solid var(--vygo-form-line); border-radius: 7px; background: var(--vygo-paper); color: var(--vygo-brand); font: 500 .875rem/1.5 var(--vygo-font-sans); cursor: pointer; }
-.account-banking button:hover:not(:disabled) { background: var(--vygo-form-surface); }
-.account-banking button:disabled { opacity: .55; cursor: default; }
-.account-banking .banking-refresh-button { width: 38px; padding: 9px; background: transparent; }
-.account-banking .banking-connect-form { margin: 0; }
-.account-banking .banking-link-button { border-color: var(--vygo-brand); background: var(--vygo-brand); color: var(--vygo-paper); white-space: nowrap; }
-.account-banking .banking-link-button svg { flex-shrink: 0; color: var(--vygo-yellow); }
-.account-banking .banking-link-button:hover:not(:disabled) { background: var(--vygo-brand-hover); border-color: var(--vygo-brand-hover); }
-.account-banking .bank-account-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.account-banking .bank-account-list > li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 142px 32px; align-items: center; gap: 16px; min-width: 0; padding: 16px; border: 1px solid var(--vygo-form-line); border-radius: 10px; background: var(--vygo-paper); }
-.account-banking .banking-account-details { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.account-banking .banking-account-details > div { min-width: 0; }
-.account-banking .banking-account-icon { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border: 1px solid var(--vygo-form-line); border-radius: 9px; background: var(--vygo-form-surface); color: var(--vygo-brand); }
-.account-banking .banking-account-icon svg { width: 22px; height: 22px; }
-.account-banking .banking-account-name { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; line-height: 1.5; overflow-wrap: anywhere; }
-.account-banking .banking-account-name strong { font-size: .9375rem; font-weight: 600; }
-.account-banking .banking-default { padding: 1px 7px; border: 1px solid var(--vygo-yellow-line); border-radius: 4px; background: var(--vygo-yellow-soft); color: var(--vygo-yellow-ink); font-size: .8125rem; white-space: nowrap; }
-.account-banking .banking-account-number { display: block; margin-top: 5px; color: var(--vygo-muted); font-size: .875rem; letter-spacing: 1px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.account-banking .banking-account-holder { min-width: 0; font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
-.account-banking .banking-account-holder > span { display: block; margin-bottom: 4px; color: var(--vygo-muted); }
-.account-banking .banking-account-holder > strong { font-weight: 400; }
-.account-banking .banking-connection { display: inline-flex; align-items: center; justify-self: start; gap: 5px; max-width: 100%; padding: 4px 8px; border-radius: 5px; background: var(--vygo-warning-soft); color: var(--vygo-warning); font-size: .8125rem; line-height: 1.5; }
-.account-banking .banking-connection svg { flex-shrink: 0; }
-.account-banking .banking-connection[data-status='Active'] { background: var(--vygo-form-heading); color: var(--vygo-brand); }
-.account-banking .banking-connection[data-status='Unlinked'] { background: var(--vygo-soft); color: var(--vygo-muted); }
-.account-banking .banking-account-menu { position: relative; justify-self: end; }
-.account-banking .banking-account-menu > summary { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; color: var(--vygo-muted); list-style: none; cursor: pointer; }
-.account-banking .banking-account-menu > summary::-webkit-details-marker { display: none; }
-.account-banking .banking-account-menu > summary:hover, .account-banking .banking-account-menu[open] > summary { background: var(--vygo-form-heading); color: var(--vygo-brand); }
-.account-banking .banking-account-menu > summary:focus-visible { outline: 2px solid var(--vygo-brand); outline-offset: 2px; }
-.account-banking .banking-account-menu > summary[aria-disabled='true'] { opacity: .55; cursor: default; }
-.account-banking .bank-account-actions { position: absolute; z-index: 2; right: 0; bottom: calc(100% + 6px); display: grid; gap: 2px; min-width: 164px; width: max-content; padding: 5px; border: 1px solid var(--vygo-form-line); border-radius: 9px; background: var(--vygo-paper); box-shadow: 0 6px 24px #123b2b1f; }
-.account-banking .bank-account-actions button { justify-content: flex-start; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 5px; background: transparent; font-weight: 400; text-align: left; }
-.account-banking .bank-account-actions .banking-unlink { color: var(--vygo-error); }
-.account-banking .banking-unlink:hover:not(:disabled) { background: var(--vygo-error-soft); }
-.account-banking-note { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; color: var(--vygo-muted); font-size: .8125rem; line-height: 1.7; }
-.account-banking-note svg { flex-shrink: 0; margin-top: 3px; }
-.account-banking .banking-error { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; padding: 12px; border: 1px solid var(--vygo-error-line); border-radius: 8px; background: var(--vygo-error-soft); color: var(--vygo-error); font-size: .875rem; }
-.account-banking .banking-error > svg { flex-shrink: 0; }
-.account-banking .banking-error > span { flex: 1 1 180px; }
-.account-banking .banking-service-status { margin: 0; padding: 24px 16px; border: 1px solid var(--vygo-form-line); border-radius: 9px; background: var(--vygo-form-surface); color: var(--vygo-muted); font-size: .9375rem; line-height: 1.7; }
-.account-banking .banking-empty-state { display: flex; align-items: center; gap: 16px; padding: 24px; border: 1px dashed var(--vygo-form-line); border-radius: 9px; background: var(--vygo-form-surface); }
-.account-banking .banking-empty-icon { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 10px; background: var(--vygo-paper); color: var(--vygo-brand); }
-.account-banking .banking-empty-state strong { font-size: .9375rem; font-weight: 500; }
-.account-banking .banking-empty-state p { margin: 6px 0 0; color: var(--vygo-muted); font-size: .875rem; line-height: 1.7; }
+.ss-account-grid > .account-banking {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 24px 20px 0;
+  border-top: 1px solid var(--vygo-form-line);
+  scroll-margin-top: 120px;
+}
+.account-banking-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.account-banking-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.account-banking-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border: 1px solid var(--vygo-yellow-line);
+  border-radius: 9px;
+  background: var(--vygo-yellow-soft);
+  color: var(--vygo-brand);
+}
+.account-banking-mark svg {
+  width: 22px;
+  height: 22px;
+}
+.account-banking h2 {
+  margin: 0;
+  font: 500 1.375rem/1.5 var(--vygo-font-serif);
+  letter-spacing: -0.4px;
+}
+.account-banking-intro p {
+  margin: 5px 0 0;
+  color: var(--vygo-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+.account-banking-tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+.account-banking button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 7px;
+  background: var(--vygo-paper);
+  color: var(--vygo-brand);
+  font: 500 0.875rem/1.5 var(--vygo-font-sans);
+  cursor: pointer;
+}
+.account-banking button:hover:not(:disabled) {
+  background: var(--vygo-form-surface);
+}
+.account-banking button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.account-banking .banking-refresh-button {
+  width: 38px;
+  padding: 9px;
+  background: transparent;
+}
+.account-banking .banking-connect-form {
+  margin: 0;
+}
+.account-banking .banking-link-button {
+  border-color: var(--vygo-brand);
+  background: var(--vygo-brand);
+  color: var(--vygo-paper);
+  white-space: nowrap;
+}
+.account-banking .banking-link-button svg {
+  flex-shrink: 0;
+  color: var(--vygo-yellow);
+}
+.account-banking .banking-link-button:hover:not(:disabled) {
+  background: var(--vygo-brand-hover);
+  border-color: var(--vygo-brand-hover);
+}
+.account-banking .bank-account-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.account-banking .bank-account-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 142px 32px;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 10px;
+  background: var(--vygo-paper);
+}
+.account-banking .banking-account-details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.account-banking .banking-account-details > div {
+  min-width: 0;
+}
+.account-banking .banking-account-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 9px;
+  background: var(--vygo-form-surface);
+  color: var(--vygo-brand);
+}
+.account-banking .banking-account-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.account-banking .banking-account-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.account-banking .banking-account-name strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.account-banking .banking-default {
+  padding: 1px 7px;
+  border: 1px solid var(--vygo-yellow-line);
+  border-radius: 4px;
+  background: var(--vygo-yellow-soft);
+  color: var(--vygo-yellow-ink);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.account-banking .banking-account-number {
+  display: block;
+  margin-top: 5px;
+  color: var(--vygo-muted);
+  font-size: 0.875rem;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.account-banking .banking-account-holder {
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.account-banking .banking-account-holder > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--vygo-muted);
+}
+.account-banking .banking-account-holder > strong {
+  font-weight: 400;
+}
+.account-banking .banking-connection {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--vygo-warning-soft);
+  color: var(--vygo-warning);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.account-banking .banking-connection svg {
+  flex-shrink: 0;
+}
+.account-banking .banking-connection[data-status='Active'] {
+  background: var(--vygo-form-heading);
+  color: var(--vygo-brand);
+}
+.account-banking .banking-connection[data-status='Unlinked'] {
+  background: var(--vygo-soft);
+  color: var(--vygo-muted);
+}
+.account-banking .banking-account-menu {
+  position: relative;
+  justify-self: end;
+}
+.account-banking .banking-account-menu > summary {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--vygo-muted);
+  list-style: none;
+  cursor: pointer;
+}
+.account-banking .banking-account-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.account-banking .banking-account-menu > summary:hover,
+.account-banking .banking-account-menu[open] > summary {
+  background: var(--vygo-form-heading);
+  color: var(--vygo-brand);
+}
+.account-banking .banking-account-menu > summary:focus-visible {
+  outline: 2px solid var(--vygo-brand);
+  outline-offset: 2px;
+}
+.account-banking .banking-account-menu > summary[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+.account-banking .bank-account-actions {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: calc(100% + 6px);
+  display: grid;
+  gap: 2px;
+  min-width: 164px;
+  width: max-content;
+  padding: 5px;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 9px;
+  background: var(--vygo-paper);
+  box-shadow: 0 6px 24px #123b2b1f;
+}
+.account-banking .bank-account-actions button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-weight: 400;
+  text-align: left;
+}
+.account-banking .bank-account-actions .banking-unlink {
+  color: var(--vygo-error);
+}
+.account-banking .banking-unlink:hover:not(:disabled) {
+  background: var(--vygo-error-soft);
+}
+.account-banking-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  color: var(--vygo-muted);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+.account-banking-note svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.account-banking .banking-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--vygo-error-line);
+  border-radius: 8px;
+  background: var(--vygo-error-soft);
+  color: var(--vygo-error);
+  font-size: 0.875rem;
+}
+.account-banking .banking-error > svg {
+  flex-shrink: 0;
+}
+.account-banking .banking-error > span {
+  flex: 1 1 180px;
+}
+.account-banking .banking-service-status {
+  margin: 0;
+  padding: 24px 16px;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 9px;
+  background: var(--vygo-form-surface);
+  color: var(--vygo-muted);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+.account-banking .banking-empty-state {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  border: 1px dashed var(--vygo-form-line);
+  border-radius: 9px;
+  background: var(--vygo-form-surface);
+}
+.account-banking .banking-empty-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--vygo-paper);
+  color: var(--vygo-brand);
+}
+.account-banking .banking-empty-state strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.account-banking .banking-empty-state p {
+  margin: 6px 0 0;
+  color: var(--vygo-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
 @media (max-width: 1000px) {
-  .account-banking-heading { align-items: flex-start; }
-  .account-banking .bank-account-list > li { grid-template-columns: minmax(0, 1fr) 32px; gap: 12px; }
-  .account-banking .banking-account-details { grid-column: 1; grid-row: 1; }
-  .account-banking .banking-account-menu { grid-column: 2; grid-row: 1; align-self: start; }
-  .account-banking .banking-account-holder { grid-column: 1 / -1; grid-row: 2; padding-left: 52px; }
-  .account-banking .banking-connection { grid-column: 1 / -1; grid-row: 3; margin-left: 52px; }
+  .account-banking-heading {
+    align-items: flex-start;
+  }
+  .account-banking .bank-account-list > li {
+    grid-template-columns: minmax(0, 1fr) 32px;
+    gap: 12px;
+  }
+  .account-banking .banking-account-details {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .account-banking .banking-account-menu {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+  .account-banking .banking-account-holder {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-left: 52px;
+  }
+  .account-banking .banking-connection {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-left: 52px;
+  }
 }
 @media (max-width: 760px) {
-  .ss-account-grid > .account-banking { padding: 20px 0 0; }
-  .account-banking-heading { flex-direction: column; gap: 16px; margin-bottom: 20px; }
-  .account-banking h2 { font-size: 1.25rem; }
-  .account-banking-tools { width: 100%; }
-  .account-banking .banking-connect-form { flex: 1; }
-  .account-banking .banking-link-button { width: 100%; }
-  .account-banking .bank-account-list > li { padding: 14px; }
-  .account-banking .banking-empty-state { align-items: flex-start; padding: 16px; }
+  .ss-account-grid > .account-banking {
+    padding: 20px 0 0;
+  }
+  .account-banking-heading {
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .account-banking h2 {
+    font-size: 1.25rem;
+  }
+  .account-banking-tools {
+    width: 100%;
+  }
+  .account-banking .banking-connect-form {
+    flex: 1;
+  }
+  .account-banking .banking-link-button {
+    width: 100%;
+  }
+  .account-banking .bank-account-list > li {
+    padding: 14px;
+  }
+  .account-banking .banking-empty-state {
+    align-items: flex-start;
+    padding: 16px;
+  }
 }
-.bank-link-dialog { width: min(1100px, calc(100vw - 32px)); max-width: none; height: min(900px, calc(100dvh - 32px)); max-height: none; padding: 0; border: 0; border-radius: 16px; background: var(--vygo-paper, #fff); color: var(--vygo-text, #183b2b); overflow: hidden; }
-.bank-link-dialog::backdrop { background: #102c2466; }
-.bank-link-dialog > header { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 20px; }
-.bank-link-dialog h2 { margin: 0; font-size: 1rem; font-weight: 500; }
-.bank-link-dialog > iframe { display: block; width: 100%; height: calc(100% - 56px); border: 0; }
+.bank-link-dialog {
+  width: min(1100px, calc(100vw - 32px));
+  max-width: none;
+  height: min(900px, calc(100dvh - 32px));
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--vygo-paper, #fff);
+  color: var(--vygo-text, #183b2b);
+  overflow: hidden;
+}
+.bank-link-dialog::backdrop {
+  background: #102c2466;
+}
+.bank-link-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 20px;
+}
+.bank-link-dialog h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.bank-link-dialog > iframe {
+  display: block;
+  width: 100%;
+  height: calc(100% - 56px);
+  border: 0;
+}

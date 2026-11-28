@@ -1,13 +1,13 @@
-using VYGO.Api.Features.Catalog.Persistence;
-using VYGO.Api.Features.Onboarding.Persistence;
-using VYGO.Api.Features.Suppliers.Persistence;
-using VYGO.Api.Features.Trade.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using VYGO.Api.Features.Auth.Models;
-using RoleNames = VYGO.Api.Features.Auth.Models.UserRoles;
+using VYGO.Api.Features.Catalog.Persistence;
+using VYGO.Api.Features.Onboarding.Persistence;
 using VYGO.Api.Features.Suppliers.Models;
+using VYGO.Api.Features.Suppliers.Persistence;
+using VYGO.Api.Features.Trade.Persistence;
+using RoleNames = VYGO.Api.Features.Auth.Models.UserRoles;
 
 namespace VYGO.Api.Shared.Persistence;
 
@@ -18,19 +18,30 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<SellerProfile> SellerProfiles => Set<SellerProfile>();
     public DbSet<VYGO.Api.Features.Catalog.Models.Product> Products => Set<VYGO.Api.Features.Catalog.Models.Product>();
-    public DbSet<VYGO.Api.Features.Catalog.Models.ProductAsset> ProductAssets => Set<VYGO.Api.Features.Catalog.Models.ProductAsset>();
-    public DbSet<VYGO.Api.Features.Catalog.Models.ProductReview> ProductReviews => Set<VYGO.Api.Features.Catalog.Models.ProductReview>();
-    public DbSet<VYGO.Api.Features.Catalog.Models.ProductImage> ProductImages => Set<VYGO.Api.Features.Catalog.Models.ProductImage>();
-    public DbSet<VYGO.Api.Features.Catalog.Models.ProductMarket> ProductMarkets => Set<VYGO.Api.Features.Catalog.Models.ProductMarket>();
-    public DbSet<VYGO.Api.Features.Onboarding.Models.OnboardingRecord> OnboardingRecords => Set<VYGO.Api.Features.Onboarding.Models.OnboardingRecord>();
-    public DbSet<VYGO.Api.Features.Onboarding.Models.PrivateAttachment> PrivateAttachments => Set<VYGO.Api.Features.Onboarding.Models.PrivateAttachment>();
-    public DbSet<VYGO.Api.Features.Onboarding.Models.VerificationCase> VerificationCases => Set<VYGO.Api.Features.Onboarding.Models.VerificationCase>();
-    public DbSet<VYGO.Api.Features.Onboarding.Models.VerificationDecision> VerificationDecisions => Set<VYGO.Api.Features.Onboarding.Models.VerificationDecision>();
-    public DbSet<VYGO.Api.Features.Onboarding.Models.VerificationSource> VerificationSources => Set<VYGO.Api.Features.Onboarding.Models.VerificationSource>();
+    public DbSet<VYGO.Api.Features.Catalog.Models.ProductAsset> ProductAssets =>
+        Set<VYGO.Api.Features.Catalog.Models.ProductAsset>();
+    public DbSet<VYGO.Api.Features.Catalog.Models.ProductReview> ProductReviews =>
+        Set<VYGO.Api.Features.Catalog.Models.ProductReview>();
+    public DbSet<VYGO.Api.Features.Catalog.Models.ProductImage> ProductImages =>
+        Set<VYGO.Api.Features.Catalog.Models.ProductImage>();
+    public DbSet<VYGO.Api.Features.Catalog.Models.ProductMarket> ProductMarkets =>
+        Set<VYGO.Api.Features.Catalog.Models.ProductMarket>();
+    public DbSet<VYGO.Api.Features.Onboarding.Models.OnboardingRecord> OnboardingRecords =>
+        Set<VYGO.Api.Features.Onboarding.Models.OnboardingRecord>();
+    public DbSet<VYGO.Api.Features.Onboarding.Models.PrivateAttachment> PrivateAttachments =>
+        Set<VYGO.Api.Features.Onboarding.Models.PrivateAttachment>();
+    public DbSet<VYGO.Api.Features.Onboarding.Models.VerificationCase> VerificationCases =>
+        Set<VYGO.Api.Features.Onboarding.Models.VerificationCase>();
+    public DbSet<VYGO.Api.Features.Onboarding.Models.VerificationDecision> VerificationDecisions =>
+        Set<VYGO.Api.Features.Onboarding.Models.VerificationDecision>();
+    public DbSet<VYGO.Api.Features.Onboarding.Models.VerificationSource> VerificationSources =>
+        Set<VYGO.Api.Features.Onboarding.Models.VerificationSource>();
     public DbSet<SupplierCategory> SupplierCategories => Set<SupplierCategory>();
     public DbSet<SupplierMarket> SupplierMarkets => Set<SupplierMarket>();
-    public DbSet<VYGO.Api.Features.Trade.Models.MemberAccount> MemberAccounts => Set<VYGO.Api.Features.Trade.Models.MemberAccount>();
-    public DbSet<VYGO.Api.Features.Trade.Models.MembershipEvent> MembershipEvents => Set<VYGO.Api.Features.Trade.Models.MembershipEvent>();
+    public DbSet<VYGO.Api.Features.Trade.Models.MemberAccount> MemberAccounts =>
+        Set<VYGO.Api.Features.Trade.Models.MemberAccount>();
+    public DbSet<VYGO.Api.Features.Trade.Models.MembershipEvent> MembershipEvents =>
+        Set<VYGO.Api.Features.Trade.Models.MembershipEvent>();
     public DbSet<VYGO.Api.Features.Trade.Models.Rfq> Rfqs => Set<VYGO.Api.Features.Trade.Models.Rfq>();
     public DbSet<VYGO.Api.Features.Trade.Models.RfqEvent> RfqEvents => Set<VYGO.Api.Features.Trade.Models.RfqEvent>();
 
@@ -54,13 +65,37 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
             e.Property(x => x.Action).HasMaxLength(20).IsRequired();
             e.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
             e.HasIndex(x => new { x.BusinessUserId, x.CreatedAt });
-            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.BusinessUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(x => x.BusinessUserId)
+                .OnDelete(DeleteBehavior.Restrict);
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.Restrict);
         });
-        builder.Entity<IdentityRole<Guid>>().HasData(
-            new IdentityRole<Guid> { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), Name = RoleNames.Buyer, NormalizedName = "BUYER", ConcurrencyStamp = "vygo-buyer-v1" },
-            new IdentityRole<Guid> { Id = Guid.Parse("00000000-0000-0000-0000-000000000002"), Name = RoleNames.Seller, NormalizedName = "SELLER", ConcurrencyStamp = "vygo-seller-v1" },
-            new IdentityRole<Guid> { Id = Guid.Parse("00000000-0000-0000-0000-000000000003"), Name = RoleNames.Admin, NormalizedName = "ADMIN", ConcurrencyStamp = "vygo-admin-v1" });
+        builder
+            .Entity<IdentityRole<Guid>>()
+            .HasData(
+                new IdentityRole<Guid>
+                {
+                    Id = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+                    Name = RoleNames.Buyer,
+                    NormalizedName = "BUYER",
+                    ConcurrencyStamp = "vygo-buyer-v1",
+                },
+                new IdentityRole<Guid>
+                {
+                    Id = Guid.Parse("00000000-0000-0000-0000-000000000002"),
+                    Name = RoleNames.Seller,
+                    NormalizedName = "SELLER",
+                    ConcurrencyStamp = "vygo-seller-v1",
+                },
+                new IdentityRole<Guid>
+                {
+                    Id = Guid.Parse("00000000-0000-0000-0000-000000000003"),
+                    Name = RoleNames.Admin,
+                    NormalizedName = "ADMIN",
+                    ConcurrencyStamp = "vygo-admin-v1",
+                }
+            );
         builder.Entity<AuthSession>(session =>
         {
             session.HasKey(x => x.Id);

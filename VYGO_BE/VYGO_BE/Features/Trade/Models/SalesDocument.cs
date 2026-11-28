@@ -115,6 +115,7 @@ public sealed class SalesApproval
     public bool Approved { get; set; }
     public bool Active { get; set; }
 }
+
 public sealed class SalesEvent
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -125,6 +126,7 @@ public sealed class SalesEvent
     public bool Internal { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
+
 public sealed class SalesHold
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -143,6 +145,7 @@ public sealed class SalesPaymentAllocation
     public Guid InvoiceId { get; set; }
     public decimal Amount { get; set; }
 }
+
 public sealed class SalesSourceLink
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -151,6 +154,7 @@ public sealed class SalesSourceLink
     public Guid? DirectQuotationRootId { get; set; }
     public bool Active { get; set; } = true;
 }
+
 public sealed class SalesCase
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -163,6 +167,7 @@ public sealed class SalesCase
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ResolvedAt { get; set; }
 }
+
 public sealed class SalesCommand
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -171,6 +176,7 @@ public sealed class SalesCommand
     public Guid DocumentId { get; set; }
     public string Fingerprint { get; set; } = "";
 }
+
 public sealed class SalesTeamMember
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -181,6 +187,7 @@ public sealed class SalesTeamMember
     public bool Accepted { get; set; }
     public bool Active { get; set; } = true;
 }
+
 public sealed class SalesAttachment
 {
     public Guid Id { get; set; } = Guid.NewGuid();

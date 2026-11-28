@@ -31,7 +31,7 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
     void tradeApi.matching(controller.signal, strictScope).then(result => { if (!controller.signal.aborted) setData(result) }).catch(e => { if (!controller.signal.aborted) setError(tradeError(e, vi)) })
     return () => controller.abort()
   }, [attempt, vi, strictScope])
-  const reason = (code: string, value: string) => ({ Category: vi ? `Cùng ngành hàng: ${value} (tự khai)` : `Matching category: ${value} (self-declared)`, Trust: vi ? `Đáp ứng cấp xác minh tối thiểu: ${value}` : `Meets minimum trust level: ${value}`,
+  const reason = (code: string, value: string) => ({ Category: vi ? `Cùng ngành hàng: ${categoryLabel(value)} (tự khai)` : `Matching category: ${categoryLabel(value)} (self-declared)`, Trust: vi ? `Đáp ứng cấp xác minh tối thiểu: ${value}` : `Meets minimum trust level: ${value}`,
     L3ScopeMatch: vi ? `Đã xác minh giao dịch đúng nhóm hàng và nơi giao: ${value}` : `Verified trade for your category and destination: ${value}`,
     L3CategoryMatch: vi ? `Đã xác minh cùng nhóm hàng tại thị trường khác: ${value}` : `Verified in your category in another market: ${value}`,
     Market: vi ? `Có khai báo thị trường: ${value}` : `Declared market: ${value}`, Quantity: vi ? `MOQ và năng lực khai báo phù hợp ${value}` : `Declared MOQ and capacity accommodate ${value}`,
@@ -98,7 +98,8 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
         <div className="matching-supplier-heading"><MatchingSupplierAvatar name={item.name} src={item.avatarDataUrl} rank={start + index + 1} /><div className="matching-supplier-info"><div className="matching-supplier-kicker">{vi ? 'Nhà cung cấp' : 'Supplier'}<TrustBadge level={item.trustLevel} /></div><h3><Link to={`/suppliers/${item.sellerId}`}>{item.name}</Link></h3><div className="matching-supplier-meta">{item.province && <p><OverviewIcon name="pin" size={14} />{item.province}</p>}</div>
         <div className="matching-supplier-tags">{item.reasons.filter(r => r.code === 'Category').map((r, i) => <span key={i}>{categoryLabel(r.value)}</span>)}</div>
         </div></div>
-        <div className="matching-card-side"><div className="matching-card-facts"><p><strong>{item.reasons.length}</strong><span>{vi ? 'tiêu chí phù hợp' : 'matching criteria'}</span></p></div><div className="matching-card-actions"><Link className="matching-primary" to={`/buyer/rfqs/new?seller=${item.sellerId}`}><OverviewIcon name="handshake" size={16} />{vi ? 'Lập yêu cầu báo giá' : 'Prepare RFQ'}</Link><Link className="matching-secondary" to={`/suppliers/${item.sellerId}`}>{vi ? 'Xem hồ sơ doanh nghiệp' : 'View company profile'}<OverviewIcon name="arrow" size={15} /></Link></div>
+        <div className="matching-card-side">
+          <div className="matching-card-actions"><Link className="matching-primary" to={`/buyer/rfqs/new?seller=${item.sellerId}`}><OverviewIcon name="handshake" size={16} />{vi ? 'Lập yêu cầu báo giá' : 'Prepare RFQ'}</Link></div>
           {(item.trustLevel === 3 || item.validUntil) && <div className="matching-card-proof">
             {item.trustLevel === 3 && <p className="matching-l3-summary"><Link to={`/suppliers/${item.sellerId}#verification`}>{item.activeL3ScopeCount ?? 0} {vi ? 'phạm vi L3 còn hiệu lực · Xem chi tiết' : 'active L3 scopes · View details'}</Link></p>}
             {item.validUntil && <p className="matching-validity"><OverviewIcon name="calendar" size={14} /><span>{vi ? 'Xác minh đến' : 'Verified until'} <time dateTime={item.validUntil}>{new Date(item.validUntil).toLocaleDateString(locale, { timeZone: 'UTC' })}</time></span></p>}

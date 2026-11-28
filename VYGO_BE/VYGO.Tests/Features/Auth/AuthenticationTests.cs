@@ -24,6 +24,7 @@ public sealed class AuthenticationCollection : ICollectionFixture<AuthApiFactory
 public sealed class AuthenticationTests(AuthApiFactory factory)
 {
     private const string Password = "Vygo_Test!2026";
+
     private static string Email() => $"test-{Guid.NewGuid():N}@example.test";
 
     private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string action, object? body = null)
@@ -31,13 +32,29 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
         var csrf = await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/csrf");
         using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/auth/{action}");
         request.Headers.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
-        if (body is not null) request.Content = JsonContent.Create(body);
+        if (body is not null)
+            request.Content = JsonContent.Create(body);
         return await client.SendAsync(request);
     }
 
-    private static async Task<AuthResponse> RegisterAsync(HttpClient client, string role = "Buyer", string? email = null)
+    private static async Task<AuthResponse> RegisterAsync(
+        HttpClient client,
+        string role = "Buyer",
+        string? email = null
+    )
     {
-        var response = await PostAsync(client, "register", new { displayName = "Nguyễn VYGO", companyName = "VYGO Test", email = email ?? Email(), password = Password, role });
+        var response = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Nguyễn VYGO",
+                companyName = "VYGO Test",
+                email = email ?? Email(),
+                password = Password,
+                role,
+            }
+        );
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
     }
@@ -63,7 +80,18 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     public async Task PublicRegistration_RejectsPrivilegedOrUnknownRoles(string role)
     {
         using var client = factory.NewClient();
-        var response = await PostAsync(client, "register", new { displayName = "Invalid Role", companyName = "VYGO Test", email = Email(), password = Password, role });
+        var response = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Invalid Role",
+                companyName = "VYGO Test",
+                email = Email(),
+                password = Password,
+                role,
+            }
+        );
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
@@ -75,10 +103,18 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
         using var client = factory.NewClient();
         var email = Email();
         const string company = "Hợp tác xã Nông sản Việt";
-        var response = await PostAsync(client, "register", new
-        {
-            displayName = "Nguyễn Văn An", companyName = $"  {company}  ", email, password = Password, role
-        });
+        var response = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Nguyễn Văn An",
+                companyName = $"  {company}  ",
+                email,
+                password = Password,
+                role,
+            }
+        );
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var session = (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
         Assert.Equal(company, session.User.CompanyName);
@@ -86,7 +122,10 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            Assert.Equal(company, (await db.Users.AsNoTracking().SingleAsync(x => x.Id == session.User.Id)).CompanyName);
+            Assert.Equal(
+                company,
+                (await db.Users.AsNoTracking().SingleAsync(x => x.Id == session.User.Id)).CompanyName
+            );
         }
         var login = await PostAsync(client, "login", new { email, password = Password });
         var loggedIn = (await login.Content.ReadFromJsonAsync<AuthResponse>())!;
@@ -108,7 +147,18 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     public async Task Registration_RequiresCompanyName(string role, string? companyName)
     {
         using var client = factory.NewClient();
-        var response = await PostAsync(client, "register", new { displayName = "Nông dân Việt", companyName, email = Email(), password = Password, role });
+        var response = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Nông dân Việt",
+                companyName,
+                email = Email(),
+                password = Password,
+                role,
+            }
+        );
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("COMPANY_NAME_REQUIRED", await response.Content.ReadAsStringAsync());
     }
@@ -119,7 +169,17 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     public async Task Registration_RejectsMissingCompanyName(string role)
     {
         using var client = factory.NewClient();
-        var response = await PostAsync(client, "register", new { displayName = "Company representative", email = Email(), password = Password, role });
+        var response = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Company representative",
+                email = Email(),
+                password = Password,
+                role,
+            }
+        );
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("COMPANY_NAME_REQUIRED", await response.Content.ReadAsStringAsync());
     }
@@ -130,7 +190,18 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     public async Task Registration_RejectsInvalidCompanyNameLength(int length)
     {
         using var client = factory.NewClient();
-        var response = await PostAsync(client, "register", new { displayName = "Company representative", companyName = new string('A', length), email = Email(), password = Password, role = "Seller" });
+        var response = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Company representative",
+                companyName = new string('A', length),
+                email = Email(),
+                password = Password,
+                role = "Seller",
+            }
+        );
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("COMPANY_NAME_LENGTH", await response.Content.ReadAsStringAsync());
     }
@@ -140,7 +211,20 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     {
         using var client = factory.NewClient();
         var injected = Guid.NewGuid();
-        var response = await PostAsync(client, "register", new { displayName = "Buyer", companyName = "VYGO Test", email = Email(), password = Password, role = "Buyer", roles = new[] { "Admin" }, userId = injected });
+        var response = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Buyer",
+                companyName = "VYGO Test",
+                email = Email(),
+                password = Password,
+                role = "Buyer",
+                roles = new[] { "Admin" },
+                userId = injected,
+            }
+        );
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var session = (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
         Assert.Equal(["Buyer"], session.User.Roles);
@@ -151,9 +235,31 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     public async Task Registration_RejectsWeakPasswords_AndInvalidNames()
     {
         using var client = factory.NewClient();
-        var response = await PostAsync(client, "register", new { displayName = "Valid Name", companyName = "VYGO Test", email = Email(), password = "alllowercase123", role = "Buyer" });
+        var response = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Valid Name",
+                companyName = "VYGO Test",
+                email = Email(),
+                password = "alllowercase123",
+                role = "Buyer",
+            }
+        );
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var name = await PostAsync(client, "register", new { displayName = "   ", companyName = "VYGO Test", email = Email(), password = Password, role = "Buyer" });
+        var name = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "   ",
+                companyName = "VYGO Test",
+                email = Email(),
+                password = Password,
+                role = "Buyer",
+            }
+        );
         Assert.Equal(HttpStatusCode.BadRequest, name.StatusCode);
     }
 
@@ -163,7 +269,18 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
         using var client = factory.NewClient();
         var email = Email();
         await RegisterAsync(client, email: email);
-        var response = await PostAsync(client, "register", new { displayName = "Duplicate", companyName = "VYGO Test", email = email.ToUpperInvariant(), password = Password, role = "Seller" });
+        var response = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Duplicate",
+                companyName = "VYGO Test",
+                email = email.ToUpperInvariant(),
+                password = Password,
+                role = "Seller",
+            }
+        );
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Contains("EMAIL_IN_USE", await response.Content.ReadAsStringAsync());
     }
@@ -200,17 +317,37 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
         using var client = factory.NewClient();
         var email = Email();
         await RegisterAsync(client, email: email);
-        Assert.Equal(HttpStatusCode.OK, (await PostAsync(client, "login", new { email, password = Password })).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await PostAsync(client, "login", new { email, password = Password })).StatusCode
+        );
         for (var attempt = 0; attempt < 5; attempt++)
-            Assert.Equal(HttpStatusCode.Unauthorized, (await PostAsync(client, "login", new { email, password = "wrong-password" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await PostAsync(client, "login", new { email, password = Password })).StatusCode);
+            Assert.Equal(
+                HttpStatusCode.Unauthorized,
+                (await PostAsync(client, "login", new { email, password = "wrong-password" })).StatusCode
+            );
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await PostAsync(client, "login", new { email, password = Password })).StatusCode
+        );
     }
 
     [Fact]
     public async Task Refresh_RotatesHttpOnlyCookie_AndWorksWithoutBearer()
     {
         using var client = factory.NewClient();
-        var registered = await PostAsync(client, "register", new { displayName = "Refresh", companyName = "VYGO Test", email = Email(), password = Password, role = "Buyer" });
+        var registered = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Refresh",
+                companyName = "VYGO Test",
+                email = Email(),
+                password = Password,
+                role = "Buyer",
+            }
+        );
         var cookie = registered.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith("vygo.refresh="));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
@@ -227,14 +364,31 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     public async Task UsedRefreshToken_ReplayRevokesSessionIncludingLatestAccessToken()
     {
         using var client = factory.NewClient();
-        var registered = await PostAsync(client, "register", new { displayName = "Replay", companyName = "VYGO Test", email = Email(), password = Password, role = "Buyer" });
-        var stolenCookie = registered.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith("vygo.refresh=")).Split(';')[0];
+        var registered = await PostAsync(
+            client,
+            "register",
+            new
+            {
+                displayName = "Replay",
+                companyName = "VYGO Test",
+                email = Email(),
+                password = Password,
+                role = "Buyer",
+            }
+        );
+        var stolenCookie = registered
+            .Headers.GetValues("Set-Cookie")
+            .Single(x => x.StartsWith("vygo.refresh="))
+            .Split(';')[0];
         var refreshed = await PostAsync(client, "refresh");
         var session = (await refreshed.Content.ReadFromJsonAsync<AuthResponse>())!;
         using var replay = factory.NewClient(cookies: false);
         var csrfResponse = await replay.GetAsync("/api/v1/auth/csrf");
         var csrf = await csrfResponse.Content.ReadFromJsonAsync<JsonElement>();
-        var csrfCookie = csrfResponse.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith("vygo.csrf=")).Split(';')[0];
+        var csrfCookie = csrfResponse
+            .Headers.GetValues("Set-Cookie")
+            .Single(x => x.StartsWith("vygo.csrf="))
+            .Split(';')[0];
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/refresh");
         request.Headers.Add("Cookie", $"{stolenCookie}; {csrfCookie}");
         request.Headers.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
@@ -264,7 +418,10 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     public async Task MutationWithoutCsrf_IsRejected(string action)
     {
         using var client = factory.NewClient();
-        var response = await client.PostAsJsonAsync($"/api/v1/auth/{action}", new { email = Email(), password = Password });
+        var response = await client.PostAsJsonAsync(
+            $"/api/v1/auth/{action}",
+            new { email = Email(), password = Password }
+        );
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("CSRF_INVALID", await response.Content.ReadAsStringAsync());
     }
@@ -278,7 +435,9 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
         var user = await db.Users.SingleAsync(x => x.Id == session.User.Id);
         Assert.NotEqual(Password, user.PasswordHash);
-        var token = await db.RefreshTokens.SingleAsync(x => db.AuthSessions.Any(s => s.Id == x.SessionId && s.UserId == user.Id));
+        var token = await db.RefreshTokens.SingleAsync(x =>
+            db.AuthSessions.Any(s => s.Id == x.SessionId && s.UserId == user.Id)
+        );
         Assert.Equal(64, token.TokenHash.Length);
         Assert.All(token.TokenHash, character => Assert.True(char.IsAsciiHexDigit(character)));
     }
@@ -290,10 +449,21 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
         var session = await RegisterAsync(client);
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(session.AccessToken);
         var settings = factory.Services.GetRequiredService<JwtSettings>();
-        var expired = new JwtSecurityToken(settings.Issuer, settings.Audience, jwt.Claims,
-            DateTime.UtcNow.AddHours(-2), DateTime.UtcNow.AddMinutes(-2),
-            new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SigningKey)), SecurityAlgorithms.HmacSha256));
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(expired));
+        var expired = new JwtSecurityToken(
+            settings.Issuer,
+            settings.Audience,
+            jwt.Claims,
+            DateTime.UtcNow.AddHours(-2),
+            DateTime.UtcNow.AddMinutes(-2),
+            new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.SigningKey)),
+                SecurityAlgorithms.HmacSha256
+            )
+        );
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            new JwtSecurityTokenHandler().WriteToken(expired)
+        );
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/auth/me")).StatusCode);
     }
 
@@ -301,8 +471,18 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     public async Task ProvisionedAdmin_CanAccessOnlyAdminWorkspace()
     {
         var email = Email();
-        await AdminProvisioner.ProvisionAsync(factory.Services, new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?> { ["BootstrapAdmin:Email"] = email, ["BootstrapAdmin:Password"] = Password }).Build());
+        await AdminProvisioner.ProvisionAsync(
+            factory.Services,
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["BootstrapAdmin:Email"] = email,
+                        ["BootstrapAdmin:Password"] = Password,
+                    }
+                )
+                .Build()
+        );
         using var client = factory.NewClient();
         var response = await PostAsync(client, "login", new { email, password = Password });
         var session = (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
@@ -316,11 +496,18 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     {
         using var client = factory.NewClient();
         var session = await RegisterAsync(client);
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["BootstrapAdmin:Email"] = session.User.Email, ["BootstrapAdmin:Password"] = Password
-        }).Build();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => AdminProvisioner.ProvisionAsync(factory.Services, configuration));
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["BootstrapAdmin:Email"] = session.User.Email,
+                    ["BootstrapAdmin:Password"] = Password,
+                }
+            )
+            .Build();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            AdminProvisioner.ProvisionAsync(factory.Services, configuration)
+        );
         using var scope = factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = (await users.FindByIdAsync(session.User.Id.ToString()))!;
@@ -348,8 +535,11 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            await db.AuthSessions.Where(x => x.UserId == session.User.Id)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.ExpiresAt, DateTimeOffset.UtcNow.AddMinutes(-1)));
+            await db
+                .AuthSessions.Where(x => x.UserId == session.User.Id)
+                .ExecuteUpdateAsync(setters =>
+                    setters.SetProperty(x => x.ExpiresAt, DateTimeOffset.UtcNow.AddMinutes(-1))
+                );
         }
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/auth/me")).StatusCode);
@@ -360,8 +550,14 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
     [Fact]
     public async Task AuthRateLimit_Returns429()
     {
-        using var limited = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
-            config.AddInMemoryCollection(new Dictionary<string, string?> { ["Auth:RateLimitPermitLimit"] = "2" })));
+        using var limited = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration(
+                (_, config) =>
+                    config.AddInMemoryCollection(
+                        new Dictionary<string, string?> { ["Auth:RateLimitPermitLimit"] = "2" }
+                    )
+            )
+        );
         using var client = limited.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/auth/csrf")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/auth/csrf")).StatusCode);

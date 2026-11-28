@@ -16,7 +16,13 @@ public sealed class L3ScopePolicyTests
     [InlineData("coffee", "JP", "coffee", "EU", false)]
     [InlineData("coffee", "DE", "coffee", "Hamburg port", false)]
     [InlineData("coffee", "DE", "coffee", "", false)]
-    public void MatchingRequiresReviewedCategoryAndDestination(string category, string country, string requested, string destination, bool expected)
+    public void MatchingRequiresReviewedCategoryAndDestination(
+        string category,
+        string country,
+        string requested,
+        string destination,
+        bool expected
+    )
     {
         var snapshot = JsonSerializer.Serialize(new { l3Category = category, l3Country = country });
         Assert.Equal(expected, L3ScopePolicy.Matches(snapshot, [requested], destination));

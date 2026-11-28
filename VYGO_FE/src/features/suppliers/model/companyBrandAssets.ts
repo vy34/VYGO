@@ -4,6 +4,9 @@ const brandAvatars: { terms: string[]; src: string }[] = [
 ]
 
 export function companyBrandAvatar(name: string) {
-  const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('vi')
-  return brandAvatars.find(brand => brand.terms.some(term => normalized.includes(term)))?.src ?? null
+  const normalized = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('vi')
+  return brandAvatars.find((brand) => brand.terms.some((term) => normalized.includes(term)))?.src ?? null
 }

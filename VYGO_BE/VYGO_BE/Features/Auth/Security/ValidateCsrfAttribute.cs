@@ -11,7 +11,8 @@ public sealed class ValidateCsrfAttribute : Attribute, IAsyncAuthorizationFilter
     {
         try
         {
-            await context.HttpContext.RequestServices.GetRequiredService<IAntiforgery>()
+            await context
+                .HttpContext.RequestServices.GetRequiredService<IAntiforgery>()
                 .ValidateRequestAsync(context.HttpContext);
         }
         catch (AntiforgeryValidationException)

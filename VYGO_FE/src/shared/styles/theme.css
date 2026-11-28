@@ -25,13 +25,13 @@
   --vygo-weight-bold: 700;
   --vygo-leading-body: 1.7;
   --vygo-leading-heading: 1.25;
-  --vygo-tracking-heading: -.8px;
+  --vygo-tracking-heading: -0.8px;
 
   /* Shared type scale: 12 / 13 / 14 / 15 / 16 / 18 / 20 / 22 / 24 / 28 / 32 / 40 / 48px. */
-  --vygo-text-xs: .75rem;
-  --vygo-text-sm: .8125rem;
-  --vygo-text-md: .875rem;
-  --vygo-text-base: .9375rem;
+  --vygo-text-xs: 0.75rem;
+  --vygo-text-sm: 0.8125rem;
+  --vygo-text-md: 0.875rem;
+  --vygo-text-base: 0.9375rem;
   --vygo-text-input: 1rem;
   --vygo-text-lead: 1.125rem;
   --vygo-text-lg: 1.25rem;
@@ -140,8 +140,15 @@
   background: var(--vygo-canvas);
 }
 
-body { font-size: var(--vygo-text-base); }
-button, input, select, textarea { font-family: inherit; }
+body {
+  font-size: var(--vygo-text-base);
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
 
 @media (max-width: 800px) {
   :root {
@@ -161,5 +168,7 @@ button, input, select, textarea { font-family: inherit; }
     --vygo-title-aside: var(--vygo-text-xl);
   }
   /* Keep text inputs at 16px on small screens to avoid browser auto-zoom. */
-  :is(.app-shell, .buyer-onboarding) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) { font-size: var(--vygo-text-input); }
+  :is(.app-shell, .buyer-onboarding) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+    font-size: var(--vygo-text-input);
+  }
 }

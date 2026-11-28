@@ -11,8 +11,15 @@
   overscroll-behavior: contain;
   color: var(--vygo-ink);
 }
-.vygo-toast-viewport:popover-open { display: flex; flex-direction: column; gap: 10px; }
-.vygo-toast-viewport::backdrop { background: transparent; pointer-events: none; }
+.vygo-toast-viewport:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vygo-toast-viewport::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
 .vygo-toast {
   --toast-accent: var(--vygo-brand);
   display: grid;
@@ -28,15 +35,71 @@
   font: 13px/1.55 var(--vygo-font-sans);
   overflow-wrap: anywhere;
 }
-.vygo-toast-error { --toast-accent: #a23434; }
-.vygo-toast-warning { --toast-accent: #936817; }
-.vygo-toast-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--toast-accent) 8%, var(--vygo-paper)); color: var(--toast-accent); }
-.vygo-toast-body { min-width: 0; padding-top: 2px; color: var(--vygo-muted); }
-.vygo-toast-body > strong { display: block; margin-bottom: 4px; color: var(--vygo-ink); font-size: 14px; font-weight: 600; line-height: 1.4; }
-.vygo-toast-body p { margin: 0; }
-.vygo-toast-body > div > svg { display: none; }
-.vygo-toast-body button, .vygo-toast-body a { color: var(--vygo-brand); font: inherit; }
-.vygo-toast-body button { margin-top: 6px; padding: 4px 10px; border: 1px solid var(--vygo-line); border-radius: 6px; background: var(--vygo-soft); cursor: pointer; }
-.vygo-toast .vygo-toast-close { display: grid; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--vygo-muted); cursor: pointer; }
-.vygo-toast .vygo-toast-close:hover { background: var(--vygo-soft); }
-.vygo-toast button:focus-visible, .vygo-toast a:focus-visible { outline: 2px solid var(--toast-accent); outline-offset: 2px; }
+.vygo-toast-error {
+  --toast-accent: #a23434;
+}
+.vygo-toast-warning {
+  --toast-accent: #936817;
+}
+.vygo-toast-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--toast-accent) 8%, var(--vygo-paper));
+  color: var(--toast-accent);
+}
+.vygo-toast-body {
+  min-width: 0;
+  padding-top: 2px;
+  color: var(--vygo-muted);
+}
+.vygo-toast-body > strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--vygo-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.vygo-toast-body p {
+  margin: 0;
+}
+.vygo-toast-body > div > svg {
+  display: none;
+}
+.vygo-toast-body button,
+.vygo-toast-body a {
+  color: var(--vygo-brand);
+  font: inherit;
+}
+.vygo-toast-body button {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--vygo-line);
+  border-radius: 6px;
+  background: var(--vygo-soft);
+  cursor: pointer;
+}
+.vygo-toast .vygo-toast-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vygo-muted);
+  cursor: pointer;
+}
+.vygo-toast .vygo-toast-close:hover {
+  background: var(--vygo-soft);
+}
+.vygo-toast button:focus-visible,
+.vygo-toast a:focus-visible {
+  outline: 2px solid var(--toast-accent);
+  outline-offset: 2px;
+}

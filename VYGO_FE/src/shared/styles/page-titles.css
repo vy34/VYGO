@@ -1,2 +1,13 @@
-.workspace-page-title { display: flex; align-items: center; gap: 12px; }
-.workspace-page-title > svg { box-sizing: content-box; flex-shrink: 0; padding: 10px; border-radius: 10px; background: var(--vygo-soft); color: var(--vygo-brand); }
+.workspace-page-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.workspace-page-title > svg {
+  box-sizing: content-box;
+  flex-shrink: 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--vygo-soft);
+  color: var(--vygo-brand);
+}

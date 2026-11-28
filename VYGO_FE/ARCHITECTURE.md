@@ -11,7 +11,8 @@ src/
     styles/                   # CSS nền và giao diện chung của ứng dụng
   features/
     auth/                     # Đăng nhập, đăng ký, phiên, bảo mật và route guard
-    catalog/                  # Danh sách, chi tiết, chỉnh sửa và đánh giá sản phẩm
+    banking/                  # Tài khoản nhận tiền, cấu hình ngân hàng, khung hộp thoại chuyển khoản
+    catalog/                  # Danh sách, chi tiết, chỉnh sửa và đánh giá sản phẩm, email sản phẩm
     guide/                    # Hướng dẫn sử dụng và hiệu ứng lật trang
     onboarding/               # Hồ sơ Buyer/Seller, giấy tờ, OCR, xác minh L1–L3
     overview/                 # Trang chủ và các phần giới thiệu
@@ -26,9 +27,11 @@ src/
       dialogs/                # ConfirmDialog, NoticeDialog
       forms/                  # Lookup, chọn quốc gia/ngành hàng, nhập ngày giờ
       icons/                  # OverviewIcon, LanguageFlag
+      notifications/          # ToastNotice
       tables/                 # FilterableTable, ListCount và tìm kiếm bảng
     data/                     # Dữ liệu nền dùng chung, ví dụ quốc gia
-    i18n/                     # LocaleProvider, từ điển Việt/Anh, định dạng ngày giờ
+    i18n/                     # LocaleProvider, từ điển lõi, định dạng ngày giờ, nội dung onboarding dùng chung
+    lib/                      # Tiện ích không phụ thuộc giao diện, ví dụ randomUuid
     styles/                   # Theme, độ rộng trường, bố cục form, bảng và tiêu đề
   assets/                     # Tài nguyên được Vite xử lý khi build
 ```
@@ -44,7 +47,8 @@ Chỉ tạo thư mục khi có file tương ứng; không cần tạo đủ bộ
 | `api/` | Hàm gọi API cùng kiểu request/response |
 | `hooks/` | React hook, tên bắt đầu bằng `use` |
 | `providers/` | Context/provider quản lý trạng thái của chức năng |
-| `model/` | Kiểu dữ liệu, quy tắc, validation, chuyển đổi và hàm xử lý nghiệp vụ |
+| `model/` | Kiểu dữ liệu, quy tắc, validation, chuyển đổi, nhãn hiển thị và hàm xử lý nghiệp vụ |
+| `i18n/` | Nội dung và từ điển Việt/Anh chỉ chức năng này dùng |
 | `styles/` | CSS của chức năng |
 | `data/` | Dữ liệu tĩnh hoặc dữ liệu sinh tự động của chức năng |
 | `printing/` | Riêng trade: in RFQ, báo giá, chứng từ và giao diện bản in |
@@ -67,18 +71,25 @@ Chỉ tạo thư mục khi có file tương ứng; không cần tạo đủ bộ
 | Kết nối chat và trạng thái chat | `src/features/trade/components/SupplierChatRealtime.tsx`, `providers/SupplierChatProvider.tsx` |
 | Font, màu sắc, cỡ chữ chung | `src/shared/styles/theme.css` |
 | Độ rộng trường nhập | `src/shared/styles/form-field-widths.css` |
-| Nội dung Việt/Anh | `src/shared/i18n/` |
+| Nội dung Việt/Anh của một chức năng | `src/features/<chức-năng>/i18n/` |
+| Từ điển lõi, LocaleProvider | `src/shared/i18n/` |
+| Một endpoint API được gọi ở đâu | Tìm URL trong `src/features/*/api/` |
+| Nhãn trạng thái, loại chứng từ, lỗi giao dịch | `src/features/trade/model/salesLabels.ts` |
+| Form và các tab của chứng từ bán hàng | `src/features/trade/pages/SalesPage.tsx` và `components/Sales*Tab.tsx`, `*HeaderFields.tsx` |
+| Thanh toán đợt đơn hàng qua ngân hàng | `src/features/trade/components/OrderBankPaymentDialog.tsx` |
 
 ## Quy tắc đặt file mới
 
 1. Code chỉ phục vụ một nghiệp vụ nằm trong `features/<nghiệp-vụ>/`, kể cả khi nhiều trang sử dụng. Ví dụ `PaymentTermsInput` dùng cho RFQ và báo giá vẫn thuộc `trade`.
 2. Component có thể dùng ở nhiều nghiệp vụ, không phụ thuộc API hoặc trạng thái riêng của nghiệp vụ, đặt trong `shared/components/<nhóm>/`. `shared` không import ngược từ `features` hoặc `app`.
 3. Khung ứng dụng phụ thuộc đăng nhập, điều hướng và các chức năng khác đặt trong `app/layout/`. Vì vậy Footer nằm ở đây; bảng và dialog cơ bản nằm trong `shared`.
-4. Trang chỉ ghép giao diện và xử lý tương tác của màn hình. Khi thêm logic nghiệp vụ cần dùng lại, đặt hàm trong `model/`; lời gọi HTTP trong `api/`; hook trong `hooks/`.
+4. Trang chỉ ghép giao diện và xử lý tương tác của màn hình. Khi thêm logic nghiệp vụ cần dùng lại, đặt hàm trong `model/`; lời gọi HTTP trong `api/`; hook trong `hooks/`. Component và page không gọi `request`/`getJson`/`fetch` hay tự ghép URL `/api/v1/...`; thêm hàm có kiểu vào `api/` của chức năng sở hữu endpoint.
 5. Component dùng PascalCase; hook dùng `use...`; hàm và module xử lý dùng camelCase. Tiếp tục tên CSS hiện tại để dễ đối chiếu lịch sử.
 6. Import trực tiếp đến file sở hữu code. Không tạo file xuất lại chỉ để giữ đường dẫn cũ hoặc xuất toàn bộ chức năng, vì dễ tạo phụ thuộc vòng và khó biết code nằm ở đâu.
-7. Giữ thứ tự nạp CSS trong `main.tsx` khi di chuyển file: nhiều style hiện tại có chủ ý ghi đè nhau. CSS nghiệp vụ được chuyển về chức năng sở hữu nhưng vẫn nạp ở vị trí cũ để giữ giao diện.
+7. Giữ thứ tự nạp CSS trong `main.tsx` khi di chuyển file: nhiều style hiện tại có chủ ý ghi đè nhau. CSS nghiệp vụ được chuyển về chức năng sở hữu nhưng vẫn nạp ở vị trí cũ để giữ giao diện. Khi tách component, import file mới ở đúng vị trí của import cũ: component con kéo theo CSS của chúng, nên đổi vị trí import có thể đổi thứ tự CSS trong chunk. Đừng tách một trang con đang nằm chung module với layout thành chunk lazy riêng (ví dụ các trang con trong `*Workspace.tsx`) nếu chưa kiểm tra giao diện, vì CSS của nó sẽ nạp sau CSS của layout.
 8. Các component bảng và dialog cơ bản có CSS đi cùng trong thư mục nhóm. CSS dùng chung cho các trường giao dịch nằm trong `trade/components/inputs/`; CSS còn lại của chức năng nằm trong `styles/`.
+9. Mỗi file chứa một component chính. Component con dài hơn vài chục dòng tách thành file riêng cạnh nó; truyền dữ liệu qua props thay vì đọc biến của component cha.
+10. Định dạng code bằng Prettier (`npm run format`); cấu hình nằm ở `.prettierrc.json`. Không chỉnh tay khoảng trắng hay xuống dòng.
 
 ## Backend và các phần ngoài frontend
 
@@ -98,6 +109,7 @@ Khi sửa API, tìm `Features/<chức-năng>/Controllers/`, rồi lần theo `Co
 Tại `VYGO_FE/`:
 
 ```powershell
+npm run format:check
 npm run typecheck
 npm run lint
 npm run build

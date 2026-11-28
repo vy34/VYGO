@@ -5,6 +5,7 @@ public sealed class MarketplaceSalesSettings
     public Guid OrganizationId { get; set; }
     public bool RequireApproval { get; set; }
 }
+
 public sealed class MarketplaceNotice
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -16,6 +17,7 @@ public sealed class MarketplaceNotice
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReadAt { get; set; }
 }
+
 public sealed class MarketplaceFeeStatement
 {
     public Guid Id { get; set; } = Guid.NewGuid();

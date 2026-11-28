@@ -33,6 +33,7 @@ public sealed class ProductEmailDigest
     public Guid BuyerId { get; set; }
     public DateOnly Day { get; set; }
     public string State { get; set; } = "Pending";
+
     // Freeze the complete provider request before the first attempt for safe idempotent retries.
     public string PayloadJson { get; set; } = "";
     public string Recipient { get; set; } = "";

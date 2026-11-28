@@ -6,14 +6,22 @@ export function incotermLocationError(terms: LocationTerms) {
 }
 
 export function hasSeparateDapPlace(terms: LocationTerms) {
-  return terms.incoterm === 'DAP' && !!terms.incotermPlace?.trim() && terms.incotermPlace.trim() !== terms.destination.trim()
+  return (
+    terms.incoterm === 'DAP' && !!terms.incotermPlace?.trim() && terms.incotermPlace.trim() !== terms.destination.trim()
+  )
 }
 
 export function initializeIncotermLocation<T extends LocationTerms>(terms: T): T {
-  return terms.incoterm === 'DAP' && !hasSeparateDapPlace(terms) ? { ...terms, incotermPlace: terms.destination } : terms
+  return terms.incoterm === 'DAP' && !hasSeparateDapPlace(terms)
+    ? { ...terms, incotermPlace: terms.destination }
+    : terms
 }
 
-export function changeIncotermLocation<T extends LocationTerms>(current: T, patch: Partial<T>, separateDapPlace: boolean): T {
+export function changeIncotermLocation<T extends LocationTerms>(
+  current: T,
+  patch: Partial<T>,
+  separateDapPlace: boolean,
+): T {
   const next = { ...current, ...patch }
   if ('incoterm' in patch && next.incoterm !== current.incoterm) {
     if (next.incoterm === 'DAP') return { ...next, incotermPlace: next.destination }

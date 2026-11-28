@@ -10,6 +10,7 @@ public sealed class MarketplaceCommissionPolicy
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? AcceptedAt { get; set; }
 }
+
 public sealed class MarketplaceCommissionAccount
 {
     public Guid OrderId { get; set; }
@@ -19,6 +20,7 @@ public sealed class MarketplaceCommissionAccount
     public decimal Charge { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }
+
 public sealed class MarketplaceCommissionEntry
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -28,6 +30,7 @@ public sealed class MarketplaceCommissionEntry
     public string Reason { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
 }
+
 public sealed class MarketplaceCommissionReceipt
 {
     public Guid Id { get; set; } = Guid.NewGuid();

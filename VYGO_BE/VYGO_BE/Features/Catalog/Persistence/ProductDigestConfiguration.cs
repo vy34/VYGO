@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using VYGO.Api.Features.Catalog.Models;
 using VYGO.Api.Features.Auth.Models;
+using VYGO.Api.Features.Catalog.Models;
 
 namespace VYGO.Api.Features.Catalog.Persistence;
 
@@ -8,7 +8,10 @@ internal static class ProductDigestConfiguration
 {
     internal static void ConfigureProductDigests(this ModelBuilder builder)
     {
-        builder.Entity<VYGO.Api.Features.Trade.Models.SalesLine>().Property(x => x.PurchasedCategoryCode).HasMaxLength(30);
+        builder
+            .Entity<VYGO.Api.Features.Trade.Models.SalesLine>()
+            .Property(x => x.PurchasedCategoryCode)
+            .HasMaxLength(30);
         builder.Entity<ProductEmailSubscription>(e =>
         {
             e.HasKey(x => x.BuyerId);

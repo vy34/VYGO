@@ -20,8 +20,10 @@ export default function RfqResponseDeadline({ value }: { value?: string | null }
 
   if (!value) return <span>{locale === 'vi' ? 'Không giới hạn' : 'No deadline'}</span>
 
-  return <div className="rfq-response-deadline">
-    <time dateTime={value}>{new Date(value).toLocaleDateString(locale)}</time>
-    {expired && <strong className="rfq-response-expired">{locale === 'vi' ? 'Đã hết hạn' : 'Expired'}</strong>}
-  </div>
+  return (
+    <div className="rfq-response-deadline">
+      <time dateTime={value}>{new Date(value).toLocaleDateString(locale)}</time>
+      {expired && <strong className="rfq-response-expired">{locale === 'vi' ? 'Đã hết hạn' : 'Expired'}</strong>}
+    </div>
+  )
 }

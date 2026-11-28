@@ -16,12 +16,16 @@ public sealed partial class SalesWorkflowTests
     [InlineData("Order", true)]
     public async Task BuyerChangeRequest_AllowsSellerToEditAndResend(string kind, bool legacy)
     {
-        var f = await Seed(); var quote = await Quote(f);
+        var f = await Seed();
+        var quote = await Quote(f);
         var sent = await Approved(f.Seller, await Create(f.Seller, Input(f.Rfq, quote, kind)));
         Assert.DoesNotContain("Edit", sent.AllowedActions);
         var requested = await Act(f.Buyer, sent, "RequestChange", "Please change payment terms");
         Assert.Equal("ChangesRequested", requested.State);
-        Assert.Contains(requested.Events, e => e.Action == "ChangeRequested" && e.Message == "Please change payment terms");
+        Assert.Contains(
+            requested.Events,
+            e => e.Action == "ChangeRequested" && e.Message == "Please change payment terms"
+        );
         if (legacy)
         {
             using var scope = factory.Services.CreateScope();
@@ -38,14 +42,29 @@ public sealed partial class SalesWorkflowTests
         Assert.Contains("Edit", sellerView.AllowedActions);
         Assert.Contains("Submit", sellerView.AllowedActions);
         var input = Input(f.Rfq, quote, kind);
-        var edited = await Call(s => s.SaveAsync(f.Seller, sent.Id, new SaveSalesRequest
-        {
-            RequestKey = Guid.NewGuid(), ExpectedVersion = sellerView.Version,
-            RfqId = f.Rfq, SourceId = quote.Id, Kind = kind, Currency = input.Currency,
-            Market = input.Market, ValidUntil = input.ValidUntil, Destination = input.Destination,
-            PaymentTerms = "Payment within 45 days", Lines = input.Lines,
-            EffectiveFrom = input.EffectiveFrom, EffectiveUntil = input.EffectiveUntil
-        }, default));
+        var edited = await Call(s =>
+            s.SaveAsync(
+                f.Seller,
+                sent.Id,
+                new SaveSalesRequest
+                {
+                    RequestKey = Guid.NewGuid(),
+                    ExpectedVersion = sellerView.Version,
+                    RfqId = f.Rfq,
+                    SourceId = quote.Id,
+                    Kind = kind,
+                    Currency = input.Currency,
+                    Market = input.Market,
+                    ValidUntil = input.ValidUntil,
+                    Destination = input.Destination,
+                    PaymentTerms = "Payment within 45 days",
+                    Lines = input.Lines,
+                    EffectiveFrom = input.EffectiveFrom,
+                    EffectiveUntil = input.EffectiveUntil,
+                },
+                default
+            )
+        );
         Assert.Equal("ChangesRequested", edited.State);
         buyerView = await Call(s => s.GetAsync(f.Buyer, sent.Id, default));
         Assert.DoesNotContain("Accept", buyerView.AllowedActions);

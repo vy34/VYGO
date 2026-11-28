@@ -12,7 +12,8 @@ public sealed class YouTubeVideoTests
     [InlineData("https://www.youtube.com/shorts/M7lc1UVf-VE")]
     [InlineData("https://www.youtube.com/live/M7lc1UVf-VE")]
     [InlineData("https://www.youtube-nocookie.com/embed/M7lc1UVf-VE")]
-    public void NormalizesSupportedLinks(string url) => Assert.Equal("https://www.youtube.com/watch?v=M7lc1UVf-VE", YouTubeVideo.Normalize(url));
+    public void NormalizesSupportedLinks(string url) =>
+        Assert.Equal("https://www.youtube.com/watch?v=M7lc1UVf-VE", YouTubeVideo.Normalize(url));
 
     [Theory]
     [InlineData("https://youtube.com.evil.test/watch?v=M7lc1UVf-VE")]

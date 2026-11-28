@@ -8,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using VYGO.Api.Features.Auth.Contracts;
 using VYGO.Api.Features.Onboarding.Contracts;
 using VYGO.Api.Features.Suppliers.Contracts;
-using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Suppliers.Models;
+using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Shared.Persistence;
 using Xunit;
 
@@ -23,63 +23,152 @@ public sealed class TradeTests(AuthApiFactory factory)
         var client = factory.NewClient();
         var csrf = await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/csrf");
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
-        var response = await client.PostAsJsonAsync("/api/v1/auth/register", new { displayName = "Trade Test", companyName = "Trade Test Company", email = $"{Guid.NewGuid():N}@trade.test", password = "Vygo_Test!2026", role });
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/auth/register",
+            new
+            {
+                displayName = "Trade Test",
+                companyName = "Trade Test Company",
+                email = $"{Guid.NewGuid():N}@trade.test",
+                password = "Vygo_Test!2026",
+                role,
+            }
+        );
         var auth = (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.AccessToken);
         if (role == "Buyer" && onboard)
         {
-            var done = await client.PostAsJsonAsync("/api/v1/onboarding/Buyer/complete", new { confirmed = true, draft = new { profile = new { companyName = "Trade Test Company", contactName = "Trade Buyer", country = "FR", contactEmail = "buyer@trade.test", category = "coffee", quantity = "5", unit = "tons", frequency = "monthly", verificationLevel = "0", certificates = new[] { "ISO 22000" } } } });
+            var done = await client.PostAsJsonAsync(
+                "/api/v1/onboarding/Buyer/complete",
+                new
+                {
+                    confirmed = true,
+                    draft = new
+                    {
+                        profile = new
+                        {
+                            companyName = "Trade Test Company",
+                            contactName = "Trade Buyer",
+                            country = "FR",
+                            contactEmail = "buyer@trade.test",
+                            category = "coffee",
+                            quantity = "5",
+                            unit = "tons",
+                            frequency = "monthly",
+                            verificationLevel = "0",
+                            certificates = new[] { "ISO 22000" },
+                        },
+                    },
+                }
+            );
             Assert.Equal(HttpStatusCode.OK, done.StatusCode);
         }
         return (client, auth.User.Id);
     }
+
     private async Task<SellerProfileResponse> Profile(HttpClient seller, string category = "coffee")
     {
-        var response = await seller.PostAsJsonAsync("/api/v1/seller/profile", new SaveSellerProfileRequest { DisplayName = "Trade Supplier", Province = "Đắk Lắk", SellerType = "Company", DescriptionVi = "Supplier for matching and RFQ integration tests.", Categories = [category], Markets = ["EU"], IsPublished = true });
+        var response = await seller.PostAsJsonAsync(
+            "/api/v1/seller/profile",
+            new SaveSellerProfileRequest
+            {
+                DisplayName = "Trade Supplier",
+                Province = "Đắk Lắk",
+                SellerType = "Company",
+                DescriptionVi = "Supplier for matching and RFQ integration tests.",
+                Categories = [category],
+                Markets = ["EU"],
+                IsPublished = true,
+            }
+        );
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<SellerProfileResponse>())!;
     }
-    private static CreateRfqRequest Request(Guid seller, Guid? key = null, string message = "Please provide availability and terms for this coffee.") => new()
-    {
-        SellerId = seller, RequestKey = key ?? Guid.NewGuid(), Subject = "Coffee sourcing request", Message = message,
-        Terms = new() { Destination = "Buyer warehouse", Market = "Domestic" },
-        Items = [new() { Name = "Coffee", Quantity = 5, Unit = "tons", Specifications = "ISO 22000 scope requested" }]
-    };
+
+    private static CreateRfqRequest Request(
+        Guid seller,
+        Guid? key = null,
+        string message = "Please provide availability and terms for this coffee."
+    ) =>
+        new()
+        {
+            SellerId = seller,
+            RequestKey = key ?? Guid.NewGuid(),
+            Subject = "Coffee sourcing request",
+            Message = message,
+            Terms = new() { Destination = "Buyer warehouse", Market = "Domestic" },
+            Items =
+            [
+                new()
+                {
+                    Name = "Coffee",
+                    Quantity = 5,
+                    Unit = "tons",
+                    Specifications = "ISO 22000 scope requested",
+                },
+            ],
+        };
+
     private static async Task<RfqResponse> Create(HttpClient buyer, CreateRfqRequest request)
     {
         var response = await buyer.PostAsJsonAsync("/api/v1/rfqs", request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<RfqResponse>())!;
     }
+
     [Fact]
     public async Task RfqFilters_ApplyBeforePagination_AndPreserveOwnership()
     {
-        var buyer = await Account(); using var b = buyer.Client;
-        var seller = await Account("Seller"); using var s = seller.Client;
-        var other = await Account(); using var o = other.Client;
+        var buyer = await Account();
+        using var b = buyer.Client;
+        var seller = await Account("Seller");
+        using var s = seller.Client;
+        var other = await Account();
+        using var o = other.Client;
         var profile = await Profile(s);
         // Seed read-model fixtures across multiple pages without consuming submission quota.
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            for (var i = 0; i < 17; i++) db.Rfqs.Add(new VYGO.Api.Features.Trade.Models.Rfq
-            {
-                BuyerId = i == 16 ? other.Owner : buyer.Owner, SellerProfileId = profile.Profile.Id,
-                RequestKey = Guid.NewGuid(), RequestFingerprint = new string('A', 64),
-                BuyerName = "Buyer filter fixture", SellerName = "Supplier filter fixture",
-                Subject = "Filter fixture", Message = "Read-model fixture for list filtering",
-                Kind = i < 14 || i == 16 ? "Sample" : "Quotation", Status = i == 15 ? "Cancelled" : "Responded",
-                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow.AddSeconds(i)
-            });
+            for (var i = 0; i < 17; i++)
+                db.Rfqs.Add(
+                    new VYGO.Api.Features.Trade.Models.Rfq
+                    {
+                        BuyerId = i == 16 ? other.Owner : buyer.Owner,
+                        SellerProfileId = profile.Profile.Id,
+                        RequestKey = Guid.NewGuid(),
+                        RequestFingerprint = new string('A', 64),
+                        BuyerName = "Buyer filter fixture",
+                        SellerName = "Supplier filter fixture",
+                        Subject = "Filter fixture",
+                        Message = "Read-model fixture for list filtering",
+                        Kind = i < 14 || i == 16 ? "Sample" : "Quotation",
+                        Status = i == 15 ? "Cancelled" : "Responded",
+                        CreatedAt = DateTimeOffset.UtcNow,
+                        UpdatedAt = DateTimeOffset.UtcNow.AddSeconds(i),
+                    }
+                );
             await db.SaveChangesAsync();
         }
         var first = (await b.GetFromJsonAsync<RfqPage>("/api/v1/rfqs?kind=Sample&status=Responded"))!;
-        Assert.Equal(14, first.TotalCount); Assert.Equal(2, first.TotalPages); Assert.Equal(12, first.Items.Count);
-        Assert.All(first.Items, item => { Assert.Equal("Sample", item.Kind); Assert.Equal("Responded", item.Status); Assert.True(item.IsBuyer); });
+        Assert.Equal(14, first.TotalCount);
+        Assert.Equal(2, first.TotalPages);
+        Assert.Equal(12, first.Items.Count);
+        Assert.All(
+            first.Items,
+            item =>
+            {
+                Assert.Equal("Sample", item.Kind);
+                Assert.Equal("Responded", item.Status);
+                Assert.True(item.IsBuyer);
+            }
+        );
         var second = (await b.GetFromJsonAsync<RfqPage>("/api/v1/rfqs?kind=Sample&status=Responded&page=2"))!;
-        Assert.Equal(2, second.Items.Count); Assert.DoesNotContain(second.Items, item => first.Items.Any(previous => previous.Id == item.Id));
+        Assert.Equal(2, second.Items.Count);
+        Assert.DoesNotContain(second.Items, item => first.Items.Any(previous => previous.Id == item.Id));
         var cancelled = (await b.GetFromJsonAsync<RfqPage>("/api/v1/rfqs?kind=Quotation&status=Cancelled"))!;
-        Assert.Single(cancelled.Items); Assert.Equal(1, cancelled.TotalCount);
+        Assert.Single(cancelled.Items);
+        Assert.Equal(1, cancelled.TotalCount);
         Assert.Equal(1, (await o.GetFromJsonAsync<RfqPage>("/api/v1/rfqs?kind=Sample"))!.TotalCount);
         Assert.Equal(15, (await s.GetFromJsonAsync<RfqPage>("/api/v1/rfqs?kind=Sample"))!.TotalCount);
         Assert.Equal(HttpStatusCode.BadRequest, (await b.GetAsync("/api/v1/rfqs?kind=Unknown")).StatusCode);
@@ -89,84 +178,202 @@ public sealed class TradeTests(AuthApiFactory factory)
     [Fact]
     public async Task RfqLifecycle_EnforcesOwnership_Version_State_AndIdempotency()
     {
-        var buyer = await Account(); using var b = buyer.Client;
-        var seller = await Account("Seller"); using var s = seller.Client; var profile = await Profile(s);
-        var outsider = await Account(); using var other = outsider.Client;
+        var buyer = await Account();
+        using var b = buyer.Client;
+        var seller = await Account("Seller");
+        using var s = seller.Client;
+        var profile = await Profile(s);
+        var outsider = await Account();
+        using var other = outsider.Client;
         using var guest = factory.NewClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/v1/rfqs")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await s.PostAsJsonAsync("/api/v1/rfqs", Request(profile.Profile.Id))).StatusCode);
-        var body = Request(profile.Profile.Id); var first = await Create(b, body); var retry = await Create(b, body);
-        Assert.Equal(first.Id, retry.Id); Assert.Single(retry.Events);
-        Assert.Equal(HttpStatusCode.Conflict, (await b.PostAsJsonAsync("/api/v1/rfqs", Request(profile.Profile.Id, body.RequestKey, "A different message with reused key"))).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await s.PostAsJsonAsync("/api/v1/rfqs", Request(profile.Profile.Id))).StatusCode
+        );
+        var body = Request(profile.Profile.Id);
+        var first = await Create(b, body);
+        var retry = await Create(b, body);
+        Assert.Equal(first.Id, retry.Id);
+        Assert.Single(retry.Events);
+        Assert.Equal(
+            HttpStatusCode.Conflict,
+            (
+                await b.PostAsJsonAsync(
+                    "/api/v1/rfqs",
+                    Request(profile.Profile.Id, body.RequestKey, "A different message with reused key")
+                )
+            ).StatusCode
+        );
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/v1/rfqs/{first.Id}")).StatusCode);
         Assert.Empty((await other.GetFromJsonAsync<RfqPage>("/api/v1/rfqs"))!.Items);
         var endpoint = $"/api/v1/rfqs/{first.Id}/actions";
-        object Action(string action, string? version = null) => new { action, expectedVersion = version ?? first.Version, message = "Availability and terms confirmed for discussion" };
+        object Action(string action, string? version = null) =>
+            new
+            {
+                action,
+                expectedVersion = version ?? first.Version,
+                message = "Availability and terms confirmed for discussion",
+            };
         Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(endpoint, Action("Cancel"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await b.PostAsJsonAsync(endpoint, Action("Respond"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await s.PostAsJsonAsync(endpoint, Action("Cancel"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await s.PostAsJsonAsync(endpoint, Action("Close"))).StatusCode);
-        var responded = (await (await s.PostAsJsonAsync(endpoint, Action("Respond"))).Content.ReadFromJsonAsync<RfqResponse>())!;
-        Assert.Equal("Open", responded.Status); Assert.False(responded.IsBuyer); Assert.Equal(2, responded.Events.Count);
+        var responded = (
+            await (await s.PostAsJsonAsync(endpoint, Action("Respond"))).Content.ReadFromJsonAsync<RfqResponse>()
+        )!;
+        Assert.Equal("Open", responded.Status);
+        Assert.False(responded.IsBuyer);
+        Assert.Equal(2, responded.Events.Count);
         Assert.Equal(HttpStatusCode.Conflict, (await b.PostAsJsonAsync(endpoint, Action("Cancel"))).StatusCode);
-        var closed = (await (await b.PostAsJsonAsync(endpoint, Action("Close", responded.Version))).Content.ReadFromJsonAsync<RfqResponse>())!;
-        Assert.Equal("Closed", closed.Status); Assert.Equal(3, closed.Events.Count);
-        Assert.Equal(HttpStatusCode.Conflict, (await s.PostAsJsonAsync(endpoint, Action("Respond", closed.Version))).StatusCode);
+        var closed = (
+            await (
+                await b.PostAsJsonAsync(endpoint, Action("Close", responded.Version))
+            ).Content.ReadFromJsonAsync<RfqResponse>()
+        )!;
+        Assert.Equal("Closed", closed.Status);
+        Assert.Equal(3, closed.Events.Count);
+        Assert.Equal(
+            HttpStatusCode.Conflict,
+            (await s.PostAsJsonAsync(endpoint, Action("Respond", closed.Version))).StatusCode
+        );
         Assert.Single((await s.GetFromJsonAsync<RfqPage>("/api/v1/rfqs"))!.Items);
     }
+
     [Fact]
     public async Task FreeQuota_BlocksAtLimit_DemoActivationIsExplicitAndIdempotent_AndExpiryRestoresFree()
     {
-        var buyer = await Account(); using var b = buyer.Client;
-        var seller = await Account("Seller"); using var s = seller.Client; var p = await Profile(s);
+        var buyer = await Account();
+        using var b = buyer.Client;
+        var seller = await Account("Seller");
+        using var s = seller.Client;
+        var p = await Profile(s);
         var free = (await b.GetFromJsonAsync<MembershipResponse>("/api/v1/membership"))!;
-        Assert.Equal("Free", free.Plan); Assert.Equal(5, free.MatchingLimit);
-        for (var i = 0; i < free.RfqLimit; i++) await Create(b, Request(p.Profile.Id));
+        Assert.Equal("Free", free.Plan);
+        Assert.Equal(5, free.MatchingLimit);
+        for (var i = 0; i < free.RfqLimit; i++)
+            await Create(b, Request(p.Profile.Id));
         var pending = Request(p.Profile.Id);
         var blocked = await b.PostAsJsonAsync("/api/v1/rfqs", pending);
         Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
-        Assert.Equal("RFQ_LIMIT_REACHED", (await blocked.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString());
-        Assert.Equal(HttpStatusCode.BadRequest, (await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = false })).StatusCode);
-        var active = (await (await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })).Content.ReadFromJsonAsync<MembershipResponse>())!;
-        var repeat = (await (await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })).Content.ReadFromJsonAsync<MembershipResponse>())!;
-        Assert.True(active.Demo); Assert.Equal(20, active.MatchingLimit); Assert.True(active.RfqLimit > free.RfqLimit); Assert.Equal(active.ValidUntil, repeat.ValidUntil);
+        Assert.Equal(
+            "RFQ_LIMIT_REACHED",
+            (await blocked.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString()
+        );
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = false })).StatusCode
+        );
+        var active = (
+            await (
+                await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })
+            ).Content.ReadFromJsonAsync<MembershipResponse>()
+        )!;
+        var repeat = (
+            await (
+                await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })
+            ).Content.ReadFromJsonAsync<MembershipResponse>()
+        )!;
+        Assert.True(active.Demo);
+        Assert.Equal(20, active.MatchingLimit);
+        Assert.True(active.RfqLimit > free.RfqLimit);
+        Assert.Equal(active.ValidUntil, repeat.ValidUntil);
         await Create(b, pending);
-        using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        Assert.Equal(1, await db.MembershipEvents.CountAsync(x => x.OwnerId == buyer.Owner && x.Action == "DemoActivated"));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        Assert.Equal(
+            1,
+            await db.MembershipEvents.CountAsync(x => x.OwnerId == buyer.Owner && x.Action == "DemoActivated")
+        );
         Assert.True(await db.MembershipEvents.AnyAsync(x => x.OwnerId == buyer.Owner && x.Action == "RfqLimitReached"));
-        await db.MemberAccounts.Where(x => x.OwnerId == buyer.Owner).ExecuteUpdateAsync(set => set.SetProperty(x => x.MemberUntil, DateTimeOffset.UtcNow.AddDays(-1)));
+        await db
+            .MemberAccounts.Where(x => x.OwnerId == buyer.Owner)
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.MemberUntil, DateTimeOffset.UtcNow.AddDays(-1)));
         Assert.Equal("Free", (await b.GetFromJsonAsync<MembershipResponse>("/api/v1/membership"))!.Plan);
-        Assert.Equal(0, (await s.GetFromJsonAsync<SellerProfileResponse>("/api/v1/seller/profile"))!.Profile.TrustLevel);
+        Assert.Equal(
+            0,
+            (await s.GetFromJsonAsync<SellerProfileResponse>("/api/v1/seller/profile"))!.Profile.TrustLevel
+        );
     }
+
     [Fact]
     public async Task RfqRejectsIncompleteBuyer_HiddenSeller_AndForeignProduct()
     {
-        var buyer = await Account(onboard: false); using var b = buyer.Client;
-        var seller = await Account("Seller"); using var s = seller.Client; var p = await Profile(s);
-        Assert.Equal(HttpStatusCode.Conflict, (await b.PostAsJsonAsync("/api/v1/rfqs", Request(p.Profile.Id))).StatusCode);
-        var validBuyer = await Account(); using var valid = validBuyer.Client;
+        var buyer = await Account(onboard: false);
+        using var b = buyer.Client;
+        var seller = await Account("Seller");
+        using var s = seller.Client;
+        var p = await Profile(s);
+        Assert.Equal(
+            HttpStatusCode.Conflict,
+            (await b.PostAsJsonAsync("/api/v1/rfqs", Request(p.Profile.Id))).StatusCode
+        );
+        var validBuyer = await Account();
+        using var valid = validBuyer.Client;
         var invalid = Request(p.Profile.Id);
-        invalid.Items[0] = new() { Name = "Foreign product", Quantity = 1, Unit = "kg", ProductId = Guid.NewGuid() };
+        invalid.Items[0] = new()
+        {
+            Name = "Foreign product",
+            Quantity = 1,
+            Unit = "kg",
+            ProductId = Guid.NewGuid(),
+        };
         Assert.Equal(HttpStatusCode.NotFound, (await valid.PostAsJsonAsync("/api/v1/rfqs", invalid)).StatusCode);
-        using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        await db.SellerProfiles.Where(x => x.Id == p.Profile.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.Status, SellerProfileStatus.Draft));
-        Assert.Equal(HttpStatusCode.NotFound, (await valid.PostAsJsonAsync("/api/v1/rfqs", Request(p.Profile.Id))).StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        await db
+            .SellerProfiles.Where(x => x.Id == p.Profile.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.Status, SellerProfileStatus.Draft));
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await valid.PostAsJsonAsync("/api/v1/rfqs", Request(p.Profile.Id))).StatusCode
+        );
     }
+
     [Fact]
     public async Task Matching_UsesEverySelectedCategory_AndExplainsActualMatches()
     {
-        var buyer = await Account(onboard: false); using var b = buyer.Client;
-        var completed = await b.PostAsJsonAsync("/api/v1/onboarding/Buyer/complete", new { confirmed = true, draft = new { profile = new {
-            companyName = "Multi category buyer", contactName = "Trade Buyer", country = "FR", contactEmail = "buyer@trade.test",
-            category = "cashew", categories = new[] { "cashew", "pepper" }, quantity = "5", unit = "tons", frequency = "monthly", verificationLevel = "0"
-        } } });
+        var buyer = await Account(onboard: false);
+        using var b = buyer.Client;
+        var completed = await b.PostAsJsonAsync(
+            "/api/v1/onboarding/Buyer/complete",
+            new
+            {
+                confirmed = true,
+                draft = new
+                {
+                    profile = new
+                    {
+                        companyName = "Multi category buyer",
+                        contactName = "Trade Buyer",
+                        country = "FR",
+                        contactEmail = "buyer@trade.test",
+                        category = "cashew",
+                        categories = new[] { "cashew", "pepper" },
+                        quantity = "5",
+                        unit = "tons",
+                        frequency = "monthly",
+                        verificationLevel = "0",
+                    },
+                },
+            }
+        );
         Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
-        var sellerA = await Account("Seller"); using var a = sellerA.Client; var cashew = await Profile(a, "cashew");
-        var sellerB = await Account("Seller"); using var s = sellerB.Client; var pepper = await Profile(s, "pepper");
-        var sellerC = await Account("Seller"); using var c = sellerC.Client; var fruit = await Profile(c, "fruit");
+        var sellerA = await Account("Seller");
+        using var a = sellerA.Client;
+        var cashew = await Profile(a, "cashew");
+        var sellerB = await Account("Seller");
+        using var s = sellerB.Client;
+        var pepper = await Profile(s, "pepper");
+        var sellerC = await Account("Seller");
+        using var c = sellerC.Client;
+        var fruit = await Profile(c, "fruit");
         var result = (await b.GetFromJsonAsync<MatchingResponse>("/api/v1/matching"))!;
         Assert.Equal(new[] { "cashew", "pepper" }, result.Categories);
-        Assert.Contains(result.Items.Single(item => item.SellerId == cashew.Profile.Id).Reasons, reason => reason.Code == "Category" && reason.Value == "cashew");
+        Assert.Contains(
+            result.Items.Single(item => item.SellerId == cashew.Profile.Id).Reasons,
+            reason => reason.Code == "Category" && reason.Value == "cashew"
+        );
         var pepperReasons = result.Items.Single(item => item.SellerId == pepper.Profile.Id).Reasons;
         Assert.Contains(pepperReasons, reason => reason.Code == "Category" && reason.Value == "pepper");
         Assert.DoesNotContain(pepperReasons, reason => reason.Code == "Category" && reason.Value == "cashew");
@@ -176,98 +383,214 @@ public sealed class TradeTests(AuthApiFactory factory)
     [Fact]
     public async Task MatchingRanksScopeThenTrust_ExplainsUnknowns_AndMemberAddsDetailsWithoutChangingTrust()
     {
-        const string avatar = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFElEQVR4nGMUybNhwAaYsIrSSQIAccoAytwzRwEAAAAASUVORK5CYII=";
-        var buyer = await Account(); using var b = buyer.Client;
-        var seller = await Account("Seller"); using var s = seller.Client; var p = await Profile(s);
+        const string avatar =
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAFElEQVR4nGMUybNhwAaYsIrSSQIAccoAytwzRwEAAAAASUVORK5CYII=";
+        var buyer = await Account();
+        using var b = buyer.Client;
+        var seller = await Account("Seller");
+        using var s = seller.Client;
+        var p = await Profile(s);
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
             // Existing cases from other tests must not affect the ordering assertion.
-            await db.SellerProfiles.Where(x => x.Id == p.Profile.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.TrustLevel, 3).SetProperty(x => x.VerifiedAt, DateTimeOffset.UtcNow).SetProperty(x => x.AvatarDataUrl, avatar));
+            await db
+                .SellerProfiles.Where(x => x.Id == p.Profile.Id)
+                .ExecuteUpdateAsync(set =>
+                    set.SetProperty(x => x.TrustLevel, 3)
+                        .SetProperty(x => x.VerifiedAt, DateTimeOffset.UtcNow)
+                        .SetProperty(x => x.AvatarDataUrl, avatar)
+                );
         }
         var free = (await b.GetFromJsonAsync<MatchingResponse>("/api/v1/matching"))!;
-        Assert.False(free.Advanced); Assert.True(free.Items.Count <= 5);
+        Assert.False(free.Advanced);
+        Assert.True(free.Items.Count <= 5);
         var target = Assert.Single(free.Items, item => item.SellerId == p.Profile.Id);
-        Assert.DoesNotContain(free.Items.TakeWhile(item => item.SellerId != p.Profile.Id), item => item.TrustLevel < 3 && item.L3Match == "None");
+        Assert.DoesNotContain(
+            free.Items.TakeWhile(item => item.SellerId != p.Profile.Id),
+            item => item.TrustLevel < 3 && item.L3Match == "None"
+        );
         Assert.Equal(avatar, target.AvatarDataUrl);
         Assert.Contains(target.Reasons, x => x.Code == "Category");
         Assert.Contains("QuantityNotConfirmed", target.Warnings);
         Assert.Contains("RequestedCertificatesNeedScopeReview", target.Warnings);
         await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true });
         var premium = (await b.GetFromJsonAsync<MatchingResponse>("/api/v1/matching"))!;
-        Assert.True(premium.Advanced); Assert.Equal(20, premium.Limit);
+        Assert.True(premium.Advanced);
+        Assert.Equal(20, premium.Limit);
         Assert.Equal(avatar, premium.Items.Single(x => x.SellerId == p.Profile.Id).AvatarDataUrl);
-        Assert.Contains(premium.Items.Single(x => x.SellerId == p.Profile.Id).Reasons, x => x.Code == "Market" && !x.Reviewed);
-        Assert.Equal(3, (await s.GetFromJsonAsync<SellerProfileResponse>("/api/v1/seller/profile"))!.Profile.TrustLevel);
+        Assert.Contains(
+            premium.Items.Single(x => x.SellerId == p.Profile.Id).Reasons,
+            x => x.Code == "Market" && !x.Reviewed
+        );
+        Assert.Equal(
+            3,
+            (await s.GetFromJsonAsync<SellerProfileResponse>("/api/v1/seller/profile"))!.Profile.TrustLevel
+        );
         Assert.Equal(HttpStatusCode.Forbidden, (await s.GetAsync("/api/v1/matching")).StatusCode);
     }
+
     [Fact]
     public async Task DecisionsCannotBeEditedOrDeleted_AndCaseChangesHaveDatabaseHistory()
     {
-        var seller = await Account("Seller"); using var s = seller.Client; var p = await Profile(s);
-        using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        var c = new VYGO.Api.Features.Onboarding.Models.VerificationCase { OwnerId = seller.Owner, SellerProfileId = p.Profile.Id, CreatedAt = DateTimeOffset.UtcNow, RequestedLevel = 1, Status = "Approved" };
-        db.VerificationCases.Add(c); db.VerificationDecisions.Add(new() { Case = c, Action = "Approve", Reason = "Original immutable decision", CreatedAt = DateTimeOffset.UtcNow }); await db.SaveChangesAsync();
+        var seller = await Account("Seller");
+        using var s = seller.Client;
+        var p = await Profile(s);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        var c = new VYGO.Api.Features.Onboarding.Models.VerificationCase
+        {
+            OwnerId = seller.Owner,
+            SellerProfileId = p.Profile.Id,
+            CreatedAt = DateTimeOffset.UtcNow,
+            RequestedLevel = 1,
+            Status = "Approved",
+        };
+        db.VerificationCases.Add(c);
+        db.VerificationDecisions.Add(
+            new()
+            {
+                Case = c,
+                Action = "Approve",
+                Reason = "Original immutable decision",
+                CreatedAt = DateTimeOffset.UtcNow,
+            }
+        );
+        await db.SaveChangesAsync();
         // Distinct server timestamps prevent a zero-duration temporal version on fast hosts.
-        var insertedAt = await db.VerificationCases.Where(x => x.Id == c.Id).Select(x => EF.Property<DateTime>(x, "PeriodStart")).SingleAsync();
+        var insertedAt = await db
+            .VerificationCases.Where(x => x.Id == c.Id)
+            .Select(x => EF.Property<DateTime>(x, "PeriodStart"))
+            .SingleAsync();
         for (var attempt = 0; attempt < 100; attempt++)
         {
-            if (await db.Database.SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS [Value]").SingleAsync() > insertedAt) break;
+            if (
+                await db.Database.SqlQueryRaw<DateTime>("SELECT SYSUTCDATETIME() AS [Value]").SingleAsync() > insertedAt
+            )
+                break;
             await Task.Delay(1);
         }
-        await db.VerificationCases.Where(x => x.Id == c.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.Status, "Revoked"));
+        await db
+            .VerificationCases.Where(x => x.Id == c.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.Status, "Revoked"));
         Assert.True(await db.VerificationCases.TemporalAll().CountAsync(x => x.Id == c.Id) >= 2);
-        var edit = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync($"UPDATE VerificationDecisions SET Reason = 'tampered' WHERE CaseId = {c.Id}"));
+        var edit = await Assert.ThrowsAsync<SqlException>(() =>
+            db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE VerificationDecisions SET Reason = 'tampered' WHERE CaseId = {c.Id}"
+            )
+        );
         Assert.Equal(51000, edit.Number);
-        var delete = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM VerificationDecisions WHERE CaseId = {c.Id}"));
+        var delete = await Assert.ThrowsAsync<SqlException>(() =>
+            db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM VerificationDecisions WHERE CaseId = {c.Id}")
+        );
         Assert.Equal(51000, delete.Number);
     }
 
     [Fact]
     public async Task ConcurrentRfqSendsCannotExceedFreeQuota()
     {
-        var buyer = await Account(); using var b = buyer.Client;
-        var seller = await Account("Seller"); using var s = seller.Client; var p = await Profile(s);
+        var buyer = await Account();
+        using var b = buyer.Client;
+        var seller = await Account("Seller");
+        using var s = seller.Client;
+        var p = await Profile(s);
         // Ensure the shared quota row exists, then race sends for the remaining allowance.
         await Create(b, Request(p.Profile.Id));
-        var sends = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => b.PostAsJsonAsync("/api/v1/rfqs", Request(p.Profile.Id))));
-        Assert.All(sends, response => Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }));
+        var sends = await Task.WhenAll(
+            Enumerable.Range(0, 4).Select(_ => b.PostAsJsonAsync("/api/v1/rfqs", Request(p.Profile.Id)))
+        );
+        Assert.All(
+            sends,
+            response => Assert.Contains(response.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict })
+        );
         var membership = (await b.GetFromJsonAsync<MembershipResponse>("/api/v1/membership"))!;
         Assert.True(membership.RfqUsed <= membership.RfqLimit);
         Assert.Equal(membership.RfqUsed, (await b.GetFromJsonAsync<RfqPage>("/api/v1/rfqs"))!.TotalCount);
-        foreach (var response in sends) response.Dispose();
+        foreach (var response in sends)
+            response.Dispose();
     }
 
     [Fact]
     public async Task MatchingUsesReviewedCertificateScope_ConvertsKgAndTons_AndExpiresTrust()
     {
-        var buyer = await Account(); using var b = buyer.Client;
-        var seller = await Account("Seller"); using var s = seller.Client; var p = await Profile(s);
+        var buyer = await Account();
+        using var b = buyer.Client;
+        var seller = await Account("Seller");
+        using var s = seller.Client;
+        var p = await Profile(s);
         var grantId = Guid.NewGuid();
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            await db.SellerProfiles.Where(x => x.Id == p.Profile.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.TrustLevel, 2)
-                .SetProperty(x => x.VerifiedAt, DateTimeOffset.UtcNow).SetProperty(x => x.VerificationScope, "ISO 22000: Coffee packing"));
-            db.Products.Add(new() { SellerProfileId = p.Profile.Id, NameVi = "Coffee beans", DescriptionVi = "Coffee packing capacity declared by supplier", CategoryCode = "coffee", Unit = "kg", MinQuantity = 1000, MonthlyCapacity = 10000, Status = VYGO.Api.Features.Catalog.Models.ProductStatus.Published, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
-            db.VerificationCases.Add(new() { Id = grantId, OwnerId = seller.Owner, SellerProfileId = p.Profile.Id, RequestedLevel = 2, Status = "Approved", CreatedAt = DateTimeOffset.UtcNow, ValidUntil = DateTimeOffset.UtcNow.AddMonths(1),
-                SnapshotJson = "{\"certificates\":[{\"id\":\"cert\",\"name\":\"ISO 22000\",\"scope\":\"ALL PRODUCTS WORLDWIDE\"}]}",
-                CertificateReviewsJson = "[{\"CertificateId\":\"cert\",\"Outcome\":\"Verified\",\"Scope\":\"Coffee packing\"}]" });
-            db.VerificationCases.Add(new() { OwnerId = seller.Owner, SellerProfileId = p.Profile.Id, RequestedLevel = 1, Status = "Approved", CreatedAt = DateTimeOffset.UtcNow });
+            await db
+                .SellerProfiles.Where(x => x.Id == p.Profile.Id)
+                .ExecuteUpdateAsync(set =>
+                    set.SetProperty(x => x.TrustLevel, 2)
+                        .SetProperty(x => x.VerifiedAt, DateTimeOffset.UtcNow)
+                        .SetProperty(x => x.VerificationScope, "ISO 22000: Coffee packing")
+                );
+            db.Products.Add(
+                new()
+                {
+                    SellerProfileId = p.Profile.Id,
+                    NameVi = "Coffee beans",
+                    DescriptionVi = "Coffee packing capacity declared by supplier",
+                    CategoryCode = "coffee",
+                    Unit = "kg",
+                    MinQuantity = 1000,
+                    MonthlyCapacity = 10000,
+                    Status = VYGO.Api.Features.Catalog.Models.ProductStatus.Published,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow,
+                }
+            );
+            db.VerificationCases.Add(
+                new()
+                {
+                    Id = grantId,
+                    OwnerId = seller.Owner,
+                    SellerProfileId = p.Profile.Id,
+                    RequestedLevel = 2,
+                    Status = "Approved",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    ValidUntil = DateTimeOffset.UtcNow.AddMonths(1),
+                    SnapshotJson =
+                        "{\"certificates\":[{\"id\":\"cert\",\"name\":\"ISO 22000\",\"scope\":\"ALL PRODUCTS WORLDWIDE\"}]}",
+                    CertificateReviewsJson =
+                        "[{\"CertificateId\":\"cert\",\"Outcome\":\"Verified\",\"Scope\":\"Coffee packing\"}]",
+                }
+            );
+            db.VerificationCases.Add(
+                new()
+                {
+                    OwnerId = seller.Owner,
+                    SellerProfileId = p.Profile.Id,
+                    RequestedLevel = 1,
+                    Status = "Approved",
+                    CreatedAt = DateTimeOffset.UtcNow,
+                }
+            );
             await db.SaveChangesAsync();
         }
         await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true });
         var result = (await b.GetFromJsonAsync<MatchingResponse>("/api/v1/matching"))!;
         var match = result.Items.Single(x => x.SellerId == p.Profile.Id);
         Assert.Contains(match.Reasons, r => r.Code == "Quantity");
-        Assert.Contains(match.Reasons, r => r.Code == "CertificateReviewed" && r.Value == "ISO 22000: Coffee packing" && r.Reviewed);
+        Assert.Contains(
+            match.Reasons,
+            r => r.Code == "CertificateReviewed" && r.Value == "ISO 22000: Coffee packing" && r.Reviewed
+        );
         Assert.DoesNotContain(match.Reasons, r => r.Value.Contains("WORLDWIDE"));
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-            await db.VerificationCases.Where(x => x.Id == grantId).ExecuteUpdateAsync(set => set.SetProperty(x => x.ValidUntil, DateTimeOffset.UtcNow.AddMinutes(-1)));
+            await db
+                .VerificationCases.Where(x => x.Id == grantId)
+                .ExecuteUpdateAsync(set => set.SetProperty(x => x.ValidUntil, DateTimeOffset.UtcNow.AddMinutes(-1)));
         }
-        var expired = (await b.GetFromJsonAsync<MatchingResponse>("/api/v1/matching"))!.Items.Single(x => x.SellerId == p.Profile.Id);
+        var expired = (await b.GetFromJsonAsync<MatchingResponse>("/api/v1/matching"))!.Items.Single(x =>
+            x.SellerId == p.Profile.Id
+        );
         Assert.Equal(1, expired.TrustLevel);
         Assert.DoesNotContain(expired.Reasons, r => r.Code == "CertificateReviewed");
     }

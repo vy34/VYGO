@@ -1,9 +1,42 @@
-.contract-order-progress > h3 { margin: 0 0 8px; color: var(--vygo-ink); font-size: 15px; font-weight: 600; }
-.contract-order-progress > p { max-width: 850px; margin: 0 0 12px; color: var(--vygo-muted); font-size: 13px; line-height: 1.7; }
-.quotation-form-dialog .contract-order-progress .sales-grid { width: 100%; max-width: 100%; min-height: 0; margin: 0 0 12px; }
-.quotation-form-dialog .contract-order-progress .sales-grid table { min-width: 760px; }
-.contract-order-progress td:first-child { min-width: 220px; }
-.contract-order-progress td > small { display: block; margin-top: 4px; color: var(--vygo-muted); }
-.quotation-form-dialog .contract-order-progress .sales-grid .sales-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.contract-order-progress .contract-available { color: var(--vygo-brand); font-weight: 600; }
-.contract-order-progress > p:last-child { margin-bottom: 0; }
+.contract-order-progress > h3 {
+  margin: 0 0 8px;
+  color: var(--vygo-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.contract-order-progress > p {
+  max-width: 850px;
+  margin: 0 0 12px;
+  color: var(--vygo-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.quotation-form-dialog .contract-order-progress .sales-grid {
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0 0 12px;
+}
+.quotation-form-dialog .contract-order-progress .sales-grid table {
+  min-width: 760px;
+}
+.contract-order-progress td:first-child {
+  min-width: 220px;
+}
+.contract-order-progress td > small {
+  display: block;
+  margin-top: 4px;
+  color: var(--vygo-muted);
+}
+.quotation-form-dialog .contract-order-progress .sales-grid .sales-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.contract-order-progress .contract-available {
+  color: var(--vygo-brand);
+  font-weight: 600;
+}
+.contract-order-progress > p:last-child {
+  margin-bottom: 0;
+}

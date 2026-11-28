@@ -1,19 +1,111 @@
-.product-email-recipient { margin-block: 8px; color: #204d3c; font-size: 14px; }
-.per-current { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; line-height: 1.6; }
-.per-current > span { color: #66775d; }
-.per-current > strong { overflow-wrap: anywhere; }
-.product-email-recipient button { border: 1px solid #cddcc5; border-radius: 6px; padding: 6px 12px; background: #fffefa; color: #205b46; cursor: pointer; font: inherit; font-size: 13px; }
-.product-email-recipient button:hover { background: #eaf1e2; }
-.product-email-recipient button:disabled { opacity: .5; cursor: default; }
-.product-email-recipient button[data-tone='primary'] { background: #205b46; border-color: #205b46; color: #fffefa; }
-.per-editor { display: grid; gap: 12px; padding-block: 14px 6px; }
-.product-email-recipient .per-editor label { display: grid; grid-template-columns: 120px minmax(0, 480px); align-items: center; gap: 12px; width: 100%; cursor: default; }
-.product-email-recipient .per-editor label[data-field-size='short'] { grid-template-columns: 120px minmax(0, 160px); }
-.product-email-recipient .per-editor input { box-sizing: border-box; width: 100%; height: 36px; margin: 0; padding: 6px 8px; border: 0; border-bottom: 1px solid #bfceb8; border-radius: 5px; background: #fffefa; color: #204d3c; font: inherit; }
-.per-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 132px; }
-.product-email-recipient p { margin: 0; padding: 0; font-size: 13px; line-height: 1.6; }
-.product-email-recipient .per-error { color: #a0402d; margin-top: 8px; }
-.product-email-recipient .per-notice { color: #376649; margin-top: 8px; }
-.product-email-recipient :is(input, button):focus-visible { outline: 2px solid #719265; outline-offset: 3px; }
-.ss-account-details .product-email-recipient { margin-top: 20px; padding-top: 16px; border-top: 1px solid #dce3d8; }
-@media (max-width: 600px) { .product-email-recipient .per-editor label, .product-email-recipient .per-editor label[data-field-size='short'] { grid-template-columns: 1fr; gap: 6px; } .per-actions { padding-left: 0; } .per-editor label[data-field-size='short'] input { max-width: 160px; } }
+.product-email-recipient {
+  margin-block: 8px;
+  color: #204d3c;
+  font-size: 14px;
+}
+.per-current {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  line-height: 1.6;
+}
+.per-current > span {
+  color: #66775d;
+}
+.per-current > strong {
+  overflow-wrap: anywhere;
+}
+.product-email-recipient button {
+  border: 1px solid #cddcc5;
+  border-radius: 6px;
+  padding: 6px 12px;
+  background: #fffefa;
+  color: #205b46;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.product-email-recipient button:hover {
+  background: #eaf1e2;
+}
+.product-email-recipient button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.product-email-recipient button[data-tone='primary'] {
+  background: #205b46;
+  border-color: #205b46;
+  color: #fffefa;
+}
+.per-editor {
+  display: grid;
+  gap: 12px;
+  padding-block: 14px 6px;
+}
+.product-email-recipient .per-editor label {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 480px);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  cursor: default;
+}
+.product-email-recipient .per-editor label[data-field-size='short'] {
+  grid-template-columns: 120px minmax(0, 160px);
+}
+.product-email-recipient .per-editor input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 1px solid #bfceb8;
+  border-radius: 5px;
+  background: #fffefa;
+  color: #204d3c;
+  font: inherit;
+}
+.per-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 132px;
+}
+.product-email-recipient p {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.product-email-recipient .per-error {
+  color: #a0402d;
+  margin-top: 8px;
+}
+.product-email-recipient .per-notice {
+  color: #376649;
+  margin-top: 8px;
+}
+.product-email-recipient :is(input, button):focus-visible {
+  outline: 2px solid #719265;
+  outline-offset: 3px;
+}
+.ss-account-details .product-email-recipient {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #dce3d8;
+}
+@media (max-width: 600px) {
+  .product-email-recipient .per-editor label,
+  .product-email-recipient .per-editor label[data-field-size='short'] {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .per-actions {
+    padding-left: 0;
+  }
+  .per-editor label[data-field-size='short'] input {
+    max-width: 160px;
+  }
+}

@@ -13,31 +13,140 @@
   color: var(--vygo-ink);
   font: inherit;
 }
-.order-amendment-form .localized-date-input > input[type='text'] { width: 100%; padding-right: 36px; }
-.order-amendment-form .localized-date-input { position: relative; height: 36px; }
-.sales-action-dialog .order-amendment-form .localized-date-input > .localized-date-picker { position: absolute; top: 4px; right: 0; width: 28px; height: 28px; min-height: 0; padding: 0; opacity: 0; pointer-events: none; }
-.sales-action-dialog .order-amendment-form .localized-date-input > .localized-date-button { position: absolute; top: 3px; right: 0; display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; transform: none; }
-.sales-action-dialog .order-amendment-form .order-amendment-items { padding-top: 20px; }
-.order-amendment-form .sales-grid { max-width: 100%; margin: 0; overflow-x: auto; border: 1px solid var(--vygo-form-line); border-radius: 6px; }
-.order-amendment-form table { width: 100%; min-width: 480px; border-collapse: collapse; table-layout: fixed; }
-.order-amendment-form th:first-child { width: 40%; }
-.order-amendment-form :is(th, td) { padding: 10px 12px; border-bottom: 1px solid var(--vygo-form-line); text-align: left; font-size: 13px; }
-.order-amendment-form th { background: var(--action-heading); font-weight: 600; }
-.order-amendment-form td:first-child { overflow-wrap: anywhere; }
-.order-amendment-form td input { width: min(100%, var(--vygo-field-width)); text-align: right; }
-.order-amendment-form tbody tr:last-child td { border-bottom: 0; }
-.sales-action-dialog .order-amendment-form > label:last-of-type { padding-bottom: 24px; }
-.sales-page.sales-action-dialog.order-amendment-dialog { width: min(900px, calc(100vw - 32px)); }
-.order-amendment-history { margin-block: 20px; }
-.order-amendment-record { margin-block: 12px; border: 1px solid var(--vygo-form-line); border-radius: 8px; overflow: hidden; }
-.order-amendment-record > summary { padding: 12px 16px; background: var(--vygo-soft); cursor: pointer; font-size: 14px; font-weight: 600; }
-.order-amendment-status { display: inline-block; margin-left: 12px; padding: 3px 10px; border-radius: 6px; background: var(--vygo-tint); color: var(--vygo-brand); font-size: 12px; }
-.order-amendment-status[data-status='Rejected'], .order-amendment-status[data-status='Withdrawn'] { background: var(--vygo-paper); color: var(--vygo-muted); }
-.order-amendment-record-body { padding: 4px 16px 12px; }
-.order-amendment-meta { color: var(--vygo-muted); font-size: 12px; line-height: 1.6; }
-.order-amendment-record dl { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 8px 16px; font-size: 13px; }
-.order-amendment-record dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.order-amendment-form .localized-date-input > input[type='text'] {
+  width: 100%;
+  padding-right: 36px;
+}
+.order-amendment-form .localized-date-input {
+  position: relative;
+  height: 36px;
+}
+.sales-action-dialog .order-amendment-form .localized-date-input > .localized-date-picker {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.sales-action-dialog .order-amendment-form .localized-date-input > .localized-date-button {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: none;
+}
+.sales-action-dialog .order-amendment-form .order-amendment-items {
+  padding-top: 20px;
+}
+.order-amendment-form .sales-grid {
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 6px;
+}
+.order-amendment-form table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.order-amendment-form th:first-child {
+  width: 40%;
+}
+.order-amendment-form :is(th, td) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--vygo-form-line);
+  text-align: left;
+  font-size: 13px;
+}
+.order-amendment-form th {
+  background: var(--action-heading);
+  font-weight: 600;
+}
+.order-amendment-form td:first-child {
+  overflow-wrap: anywhere;
+}
+.order-amendment-form td input {
+  width: min(100%, var(--vygo-field-width));
+  text-align: right;
+}
+.order-amendment-form tbody tr:last-child td {
+  border-bottom: 0;
+}
+.sales-action-dialog .order-amendment-form > label:last-of-type {
+  padding-bottom: 24px;
+}
+.sales-page.sales-action-dialog.order-amendment-dialog {
+  width: min(900px, calc(100vw - 32px));
+}
+.order-amendment-history {
+  margin-block: 20px;
+}
+.order-amendment-record {
+  margin-block: 12px;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.order-amendment-record > summary {
+  padding: 12px 16px;
+  background: var(--vygo-soft);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.order-amendment-status {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--vygo-tint);
+  color: var(--vygo-brand);
+  font-size: 12px;
+}
+.order-amendment-status[data-status='Rejected'],
+.order-amendment-status[data-status='Withdrawn'] {
+  background: var(--vygo-paper);
+  color: var(--vygo-muted);
+}
+.order-amendment-record-body {
+  padding: 4px 16px 12px;
+}
+.order-amendment-meta {
+  color: var(--vygo-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.order-amendment-record dl {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 8px 16px;
+  font-size: 13px;
+}
+.order-amendment-record dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 600px) {
-  .order-amendment-record dl { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .order-amendment-record dd { margin-bottom: 8px; }
+  .order-amendment-record dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .order-amendment-record dd {
+    margin-bottom: 8px;
+  }
 }

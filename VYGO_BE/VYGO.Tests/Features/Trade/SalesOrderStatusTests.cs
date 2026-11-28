@@ -43,7 +43,8 @@ public sealed partial class SalesWorkflowTests
     [Fact]
     public async Task OrderWorkflowStatus_TracksPartialShipmentsBeforeWaitingForRemainder_AndShowsHolds()
     {
-        var f = await Seed(); var order = await Order(f);
+        var f = await Seed();
+        var order = await Order(f);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery", 4)), "Confirm");
         order = await Call(s => s.GetAsync(f.Seller, order.Id, default));
         Assert.Equal("AwaitingReceipt", order.WorkflowStatus);
