@@ -267,9 +267,16 @@
   font-weight: 600;
 }
 .payment-installment-state {
+  display: block;
   color: var(--vygo-text-secondary, #53695d);
   font-size: 12px;
   font-weight: 600;
+}
+.payment-installments-table td:last-child .payment-installment-pay {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 8px;
 }
 .payment-installment[data-settled='true'] .payment-installment-state {
   color: #17634c;
@@ -396,6 +403,10 @@
   padding: 14px 0;
   margin-top: 16px;
 }
+.sales-action-dialog > .sales-action-box.payment-schedule-command {
+  box-sizing: border-box;
+  padding: 12px 24px;
+}
 .marketplace-payment-deadline {
   display: block;
   margin-top: 6px;
@@ -420,6 +431,9 @@
   .payment-schedule-proposal,
   .payment-schedule-command {
     padding: 10px 0;
+  }
+  .sales-action-dialog > .sales-action-box.payment-schedule-command {
+    padding: 10px 16px;
   }
 }
 @media (max-width: 600px) {
