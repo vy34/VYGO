@@ -700,7 +700,14 @@
   font-size: var(--vygo-text-sm);
   font-weight: var(--vygo-weight-medium);
 }
-.sales-state:is([data-state='Accepted'], [data-state='Confirmed'], [data-state='Completed'], [data-state='Published']) {
+.sales-state:is(
+  [data-state='Accepted'],
+  [data-state='Confirmed'],
+  [data-state='Completed'],
+  [data-state='Published'],
+  [data-state='Responded'],
+  [data-state='Settled']
+) {
   background: var(--vygo-trade-selected);
   color: var(--vygo-brand);
 }

@@ -247,9 +247,9 @@ export default function RfqsPage({
       <section className="sales-register">
         <div className="sales-toolbar">
           {!seller && !samples && (
-            <Link to="/buyer/rfqs/new" data-tone="primary">
+            <Link to="/buyer/rfqs/new">
               <OverviewIcon name="plus" size={16} />
-              {vi ? 'Mới' : 'New'}
+              {vi ? 'Thêm' : 'New'}
             </Link>
           )}
           <button
@@ -322,15 +322,30 @@ export default function RfqsPage({
         </div>
         {list && (
           <>
-            <div className="sales-grid" aria-busy={loading}>
-              <table>
+            <div
+              className="sales-grid"
+              role="region"
+              tabIndex={0}
+              aria-label={vi ? 'Bảng yêu cầu' : 'Requests table'}
+              aria-busy={loading}
+            >
+              <table className="rfq-register-table">
+                <colgroup>
+                  <col className="rfq-col-select" />
+                  <col className="rfq-col-date" />
+                  <col className="rfq-col-number" />
+                  <col />
+                  <col />
+                  <col className="rfq-col-currency" />
+                  <col className="rfq-col-status" />
+                  {!samples && <col className="rfq-col-quotation" />}
+                  <col className="rfq-col-deadline" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th scope="col" aria-label={vi ? 'Chọn phiếu' : 'Select request'} />
                     <th scope="col">{vi ? 'Ngày' : 'Date'}</th>
-                    <th scope="col" className="rfq-number-column">
-                      {vi ? 'Số phiếu' : 'Number'}
-                    </th>
+                    <th scope="col">{vi ? 'Số phiếu' : 'Number'}</th>
                     <th scope="col">{vi ? 'Đối tác' : 'Counterparty'}</th>
                     <th scope="col">{vi ? 'Tiêu đề / Diễn giải' : 'Subject / Description'}</th>
                     <th scope="col">{vi ? 'Ngoại tệ' : 'Currency'}</th>
@@ -437,7 +452,11 @@ export default function RfqsPage({
                       <td>{r.isBuyer ? r.sellerName : r.buyerName}</td>
                       <td>{r.subject}</td>
                       <td>{r.terms?.currency || ''}</td>
-                      <td>{rfqStatus(r.status, vi)}</td>
+                      <td>
+                        <span className="sales-state" data-state={r.status}>
+                          {rfqStatus(r.status, vi)}
+                        </span>
+                      </td>
                       {!samples && (
                         <td>
                           {r.quotationId ? (

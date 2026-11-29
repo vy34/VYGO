@@ -19,6 +19,7 @@ export default function CommissionPanel({
   onAutoPayHandled,
   onOrderChanged,
   completionRequired = false,
+  searchReceipts = true,
 }: {
   orderId: string
   orderNumber?: string
@@ -29,6 +30,7 @@ export default function CommissionPanel({
   onAutoPayHandled?: () => void
   onOrderChanged?: () => void
   completionRequired?: boolean
+  searchReceipts?: boolean
 }) {
   const [fee, setFee] = useState<OrderCommission | null>(null)
   const [policies, setPolicies] = useState<CommissionPolicy[]>([])
@@ -286,7 +288,7 @@ export default function CommissionPanel({
                 aria-label={vi ? 'Thanh toán phí' : 'Commission payments'}
                 tabIndex={0}
               >
-                <FilterableTable vi={vi} searchableColumns={[1, 2]}>
+                <FilterableTable vi={vi} searchableColumns={searchReceipts ? [1, 2] : []}>
                   <thead>
                     <tr>
                       <th>{vi ? 'Thời điểm' : 'Time'}</th>

@@ -20,6 +20,44 @@
   accent-color: var(--vygo-brand);
 }
 
+.order-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--vygo-yellow-soft);
+  color: var(--vygo-yellow-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.order-status-badge::before {
+  content: '';
+  flex-shrink: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.order-status-badge.is-danger {
+  background: var(--vygo-error-soft);
+  color: var(--vygo-error);
+}
+.order-status-badge.is-closed {
+  background: #efeaf5;
+  color: #695184;
+}
+.order-status-badge.is-success,
+.order-status-badge.is-done {
+  background: #e4f2e5;
+  color: #256132;
+}
+.order-status-badge.is-info {
+  background: #eaf2fb;
+  color: #275c8d;
+}
+
 .marketplace-order-detail > .sales-toolbar {
   margin-bottom: 20px;
   border: 1px solid var(--list-line);

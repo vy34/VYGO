@@ -93,7 +93,7 @@ export type OrderTask = {
   unit: string | null
 }
 export type OrderGuidance = { stage: string; tasks: OrderTask[]; completionBlockers: OrderTask[] }
-import { request } from '../../../shared/api/client'
+import { ApiError, request } from '../../../shared/api/client'
 import { prepareSalesInput } from '../model/salesInput'
 export const salesKinds = [
   'Quotation',
@@ -358,6 +358,59 @@ export type SalesRevision = Pick<
   | 'events'
 > & { amount: number }
 export type SalesColumnFilters = { number: string; partner: string; destination: string }
+type SalesValidityFilter = { from?: string; before?: string; effectiveOnly?: boolean }
+type SalesPage<T> = { items: T[]; page: number; totalPages: number; totalCount: number }
+export type SalesRegisterRow = Pick<
+  SalesDoc,
+  | 'id'
+  | 'kind'
+  | 'number'
+  | 'state'
+  | 'buyerName'
+  | 'sellerName'
+  | 'destination'
+  | 'currency'
+  | 'total'
+  | 'createdAt'
+  | 'validUntil'
+  | 'effectiveFrom'
+  | 'effectiveUntil'
+  | 'isBuyer'
+  | 'completedAt'
+  | 'workflowStatus'
+  | 'commissionOutstanding'
+> & {
+  canEdit: boolean
+  onHold: boolean
+  paymentSchedule: { hasTerms: boolean; overdue: number; nextDueOn: string | null } | null
+}
+
+function salesListQuery(
+  kind: string,
+  state: string,
+  search: string,
+  page: number,
+  rfqId?: string,
+  validity?: SalesValidityFilter,
+  columns?: Partial<SalesColumnFilters>,
+  work?: string,
+) {
+  const params = new URLSearchParams({ page: String(page) })
+  if (kind) params.set('kind', kind)
+  if (state) params.set('state', state)
+  if (search) params.set('search', search)
+  if (rfqId) params.set('rfqId', rfqId)
+  if (validity?.from) params.set('validUntilFrom', validity.from)
+  if (validity?.before) params.set('validUntilBefore', validity.before)
+  if (validity?.effectiveOnly) params.set('effectiveOnly', 'true')
+  if (work) params.set('work', work)
+  for (const key of ['number', 'partner', 'destination'] as const) {
+    const term = columns?.[key]?.trim()
+    if (term) params.set(key, term)
+  }
+  return params
+}
+
 export const salesApi = {
   reserveQuotationNumber: (rfqId: string, requestKey: string, signal?: AbortSignal) =>
     request<{ requestKey: string; number: string }>('/api/v1/sales/quotation-number', {
@@ -378,14 +431,48 @@ export const salesApi = {
     page: number,
     signal?: AbortSignal,
     rfqId?: string,
-    validity?: { from?: string; before?: string; effectiveOnly?: boolean },
+    validity?: SalesValidityFilter,
     columns?: Partial<SalesColumnFilters>,
     work?: string,
   ) =>
-    request<{ items: SalesDoc[]; page: number; totalPages: number; totalCount: number }>(
-      `/api/v1/sales/documents?${new URLSearchParams({ ...(kind ? { kind } : {}), ...(state ? { state } : {}), ...(search ? { search } : {}), ...(rfqId ? { rfqId } : {}), ...(validity?.from ? { validUntilFrom: validity.from } : {}), ...(validity?.before ? { validUntilBefore: validity.before } : {}), ...(validity?.effectiveOnly ? { effectiveOnly: 'true' } : {}), ...(columns?.number?.trim() ? { number: columns.number.trim() } : {}), ...(columns?.partner?.trim() ? { partner: columns.partner.trim() } : {}), ...(columns?.destination?.trim() ? { destination: columns.destination.trim() } : {}), ...(work ? { work } : {}), page: String(page) })}`,
+    request<SalesPage<SalesDoc>>(
+      `/api/v1/sales/documents?${salesListQuery(kind, state, search, page, rfqId, validity, columns, work)}`,
       { signal },
     ),
+  register: async (
+    kind: string,
+    state: string,
+    search: string,
+    page: number,
+    signal: AbortSignal,
+    validity: SalesValidityFilter,
+    columns: SalesColumnFilters,
+    work?: string,
+  ): Promise<SalesPage<SalesRegisterRow>> => {
+    const params = salesListQuery(kind, state, search, page, undefined, validity, columns, work)
+    try {
+      return await request<SalesPage<SalesRegisterRow>>(`/api/v1/sales/documents/register?${params}`, { signal })
+    } catch (error) {
+      // Keep the register usable while a development or rolling deployment still serves the older API.
+      if (!(error instanceof ApiError) || error.status !== 404 || error.code !== 'REQUEST_FAILED') throw error
+      const full = await request<SalesPage<SalesDoc>>(`/api/v1/sales/documents?${params}`, { signal })
+      return {
+        ...full,
+        items: full.items.map((doc) => ({
+          ...doc,
+          canEdit: doc.allowedActions.includes('Edit'),
+          onHold: doc.holds.some((hold) => hold.active),
+          paymentSchedule: doc.paymentSchedule?.active
+            ? {
+                hasTerms: !!doc.paymentSchedule.terms,
+                overdue: doc.paymentSchedule.overdue,
+                nextDueOn: doc.paymentSchedule.nextDueOn,
+              }
+            : null,
+        })),
+      }
+    }
+  },
   get: (id: string, signal?: AbortSignal) => request<SalesDoc>(`/api/v1/sales/documents/${id}`, { signal }),
   history: (id: string, signal?: AbortSignal) =>
     request<SalesRevision[]>(`/api/v1/sales/documents/${id}/history`, { signal }),

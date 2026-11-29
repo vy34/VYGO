@@ -1,7 +1,9 @@
 .marketplace-sales-table-scroll {
   max-width: 100%;
   overflow-x: auto;
-  scrollbar-width: none;
+}
+.seller-studio .marketplace-sales-list .marketplace-sales-table td {
+  color: var(--ss-forest);
 }
 .marketplace-selected-actions {
   display: flex;
@@ -24,9 +26,6 @@
     border-top: 1px solid var(--sales-border);
   }
 }
-.marketplace-sales-table-scroll::-webkit-scrollbar {
-  display: none;
-}
 .sales-page .marketplace-sales-table {
   width: 100%;
   min-width: 1000px;
@@ -35,8 +34,14 @@
 .marketplace-col-select {
   width: 4%;
 }
+.seller-studio .marketplace-sales-table .marketplace-col-select {
+  width: var(--table-select-column-width);
+}
 .marketplace-col-date {
   width: 10%;
+}
+.seller-studio .marketplace-sales-table .marketplace-col-date {
+  width: auto;
 }
 .marketplace-col-reference {
   width: 14%;
@@ -183,12 +188,6 @@
   background: var(--vygo-error-soft);
   color: var(--vygo-error);
 }
-.sales-page .marketplace-sales-table td input[type='radio'] {
-  width: 17px;
-  height: 17px;
-  margin: 0;
-  accent-color: var(--vygo-brand);
-}
 .marketplace-sales-list :is(a, button, select, input):focus-visible {
   outline: 2px solid var(--vygo-brand);
   outline-offset: 3px;
@@ -205,4 +204,48 @@
   max-width: 650px;
   font-size: 13px;
   line-height: 1.8;
+}
+
+/* Payment due reminders */
+.payment-due-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin: 6px 0 0 auto;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff3de;
+  color: #8a4b00;
+  font-size: 12px;
+  font-weight: 700;
+}
+.payment-due-badge[data-tone='today'] {
+  background: #e08a00;
+  color: #fff;
+  animation: payment-due-pulse 1.6s ease-in-out infinite;
+}
+.payment-due-badge[data-tone='overdue'] {
+  background: var(--vygo-error, #a52e2e);
+  color: #fff;
+}
+.marketplace-sales-table tbody tr[data-due='today'] > td {
+  background: #fff6e5;
+}
+.marketplace-sales-table tbody tr[data-due='overdue'] > td {
+  background: #fff1f1;
+}
+.marketplace-sales-table tbody tr[data-due='today'] > td:first-child {
+  box-shadow: inset 4px 0 0 #e08a00;
+}
+.marketplace-sales-table tbody tr[data-due='overdue'] > td:first-child {
+  box-shadow: inset 4px 0 0 var(--vygo-error, #a52e2e);
+}
+@keyframes payment-due-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(224 138 0 / 45%); }
+  50% { box-shadow: 0 0 0 6px rgb(224 138 0 / 0%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .payment-due-badge { animation: none; }
 }

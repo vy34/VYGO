@@ -470,6 +470,33 @@ public sealed record SalesFlowResponse(
 
 public sealed record SalesPage(IReadOnlyList<SalesDocumentResponse> Items, int Page, int TotalPages, int TotalCount);
 
+public sealed record SalesRegisterPayment(bool HasTerms, decimal Overdue, DateOnly? NextDueOn);
+
+public sealed record SalesRegisterRow(
+    Guid Id,
+    string Kind,
+    string Number,
+    string State,
+    string BuyerName,
+    string SellerName,
+    string Destination,
+    string Currency,
+    decimal Total,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ValidUntil,
+    DateOnly? EffectiveFrom,
+    DateOnly? EffectiveUntil,
+    bool IsBuyer,
+    bool CanEdit,
+    bool OnHold,
+    DateTimeOffset? CompletedAt,
+    string? WorkflowStatus,
+    decimal CommissionOutstanding,
+    SalesRegisterPayment? PaymentSchedule
+);
+
+public sealed record SalesRegisterPage(IReadOnlyList<SalesRegisterRow> Items, int Page, int TotalPages, int TotalCount);
+
 public sealed record SalesTeamResponse(
     Guid OrganizationId,
     Guid UserId,
@@ -530,6 +557,18 @@ public interface ISalesService
         bool effectiveOnly = false,
         SalesColumnFilters? columns = null,
         string? work = null
+    );
+    Task<SalesRegisterPage> RegisterAsync(
+        Guid actor,
+        string kind,
+        string? state,
+        string? search,
+        int page,
+        CancellationToken ct,
+        DateTimeOffset? validUntilFrom,
+        DateTimeOffset? validUntilBefore,
+        SalesColumnFilters columns,
+        string? work
     );
     Task<SalesDocumentResponse> GetAsync(Guid actor, Guid id, CancellationToken ct);
     Task<IReadOnlyList<SalesRevisionResponse>> HistoryAsync(Guid actor, Guid id, CancellationToken ct);

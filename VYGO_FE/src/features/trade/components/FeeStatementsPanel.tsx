@@ -1,6 +1,5 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { marketplaceApi } from '../api/marketplaceApi'
@@ -413,7 +412,9 @@ export default function FeeStatementsPanel({
                       {statementState(s) === 'Overdue' ? (
                         <span className="statement-overdue">{stateLabel('Overdue')}</span>
                       ) : (
-                        stateLabel(statementState(s))
+                        <span className="sales-state" data-state={statementState(s)}>
+                          {stateLabel(statementState(s))}
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -523,7 +524,7 @@ export default function FeeStatementsPanel({
                 aria-label={vi ? 'Đơn hàng trong kỳ' : 'Statement orders'}
                 tabIndex={0}
               >
-                <FilterableTable vi={vi} searchableColumns={[0]}>
+                <table>
                   <thead>
                     <tr>
                       {[
@@ -556,7 +557,7 @@ export default function FeeStatementsPanel({
                       </tr>
                     ))}
                   </tbody>
-                </FilterableTable>
+                </table>
               </div>
             </section>
             {selectedStatement.remindedAt && (

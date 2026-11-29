@@ -1,4 +1,3 @@
-import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useRef } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 
@@ -103,7 +102,7 @@ export default function SalesAttachments({
       )}
       {count > 0 ? (
         <div className="rfq-attachment-list sales-attachment-list">
-          <FilterableTable vi={vi} searchableColumns={[0, 2]}>
+          <table>
             <thead>
               <tr>
                 <th>{vi ? 'Tên tệp' : 'File name'}</th>
@@ -169,7 +168,7 @@ export default function SalesAttachments({
                 </tr>
               ))}
             </tbody>
-          </FilterableTable>
+          </table>
         </div>
       ) : (
         <div className="sales-attachments-empty" role="status">

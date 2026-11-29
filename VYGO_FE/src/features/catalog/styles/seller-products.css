@@ -189,9 +189,6 @@
   opacity: 0;
   pointer-events: none;
 }
-.seller-products-table tbody tr:nth-child(even) {
-  background: var(--ss-cream, var(--vygo-soft));
-}
 .seller-products-table tbody tr {
   cursor: pointer;
 }

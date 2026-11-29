@@ -83,20 +83,74 @@
   box-sizing: border-box;
 }
 .payment-schedule-balance {
+  --vygo-field-width: var(--vygo-field-width-short, 160px);
+  display: block;
+  width: 100%;
   min-width: 0;
+  margin: 0;
 }
 .payment-schedule-balance > output {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   box-sizing: border-box;
   width: min(100%, var(--vygo-field-width));
-  min-height: 36px;
-  padding: 6px 4px;
+  height: 40px;
+  padding: 0 8px;
+  border: 0;
   border-bottom: 1px solid var(--vygo-form-line, #cbdcd3);
-  border-radius: 0 0 5px 5px;
-  text-align: right;
-  line-height: 23px;
+  border-radius: 0 0 7px 7px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+/* Uniform VYGO underline controls inside the schedule editor */
+.payment-schedule-editor :is(input:not([type='checkbox']), select) {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--vygo-form-line, #cbdcd3);
+  border-radius: 0 0 7px 7px;
+  background-color: transparent;
+  font-size: 14px;
+}
+.payment-schedule-editor :is(input, select):focus {
+  outline: 2px solid color-mix(in srgb, var(--vygo-brand, #17634c) 55%, transparent);
+  outline-offset: -1px;
+  border-bottom-color: var(--vygo-brand, #17634c);
+}
+.payment-schedule-editor select:disabled,
+.payment-schedule-editor input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+/* Top-level fields: label left, control underneath standard width */
+.payment-schedule-editor > label[data-field-size] {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 16px;
+  align-items: center;
+  margin: 8px 0;
+}
+.payment-schedule-editor > label[data-field-size] > span {
+  flex: 0 0 160px;
+}
+.payment-schedule-editor > label[data-field-size] > select {
+  width: min(100%, var(--vygo-field-width-standard, 320px));
+}
+.payment-schedule-line-footer > button {
+  height: 36px;
+  margin: 0;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+.payment-schedule-editor > button {
+  height: 36px;
+  margin: 4px 0 0;
+  padding: 0 16px;
 }
 .payment-schedule-timing {
   border: 0;
@@ -420,9 +474,11 @@
     grid-template-columns: 1fr;
   }
   .payment-schedule-editor > label,
+  .payment-schedule-editor > label[data-field-size],
   .payment-schedule-command > label {
     flex-direction: column;
     align-items: flex-start;
+    gap: 4px;
   }
   .payment-schedule-editor > label > span,
   .payment-schedule-command > label > span {
@@ -440,4 +496,79 @@
   .is-editing .payment-schedule-editor {
     scroll-margin-top: calc(var(--quotation-tabs-height, 0px) + 12px);
   }
+}
+/* Hide the scrollbar in the schedule proposal dialog (content still scrolls) */
+.sales-action-dialog:has(.payment-schedule-editor) {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sales-action-dialog:has(.payment-schedule-editor)::-webkit-scrollbar {
+  display: none;
+}
+/* Tidy installment row: same label row + same 40px control row for every field */
+.payment-schedule-line-fields {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 0.9fr);
+  align-items: end;
+  gap: 8px 16px;
+}
+.payment-schedule-editor .payment-schedule-line :is(label[data-field-size], .payment-schedule-balance) {
+  display: grid;
+  grid-template-rows: 18px 40px;
+  row-gap: 4px;
+  align-content: start;
+}
+.payment-schedule-editor .payment-schedule-line :is(label[data-field-size], .payment-schedule-balance) > span {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.payment-schedule-editor .payment-schedule-line label[data-field-size] > :is(input, select) {
+  height: 40px;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--vygo-form-line, #cbdcd3);
+  border-radius: 0 0 7px 7px;
+}
+.payment-schedule-editor .payment-schedule-line select:disabled {
+  background-color: transparent;
+  color: var(--vygo-text-secondary, #53695d);
+  opacity: 1;
+}
+.payment-schedule-editor .payment-schedule-line-fields > .payment-schedule-balance,
+.payment-schedule-editor .payment-schedule-timing {
+  align-self: end;
+}
+.payment-schedule-editor .payment-schedule-balance > output {
+  width: 100%;
+}
+.payment-schedule-line-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+@media (max-width: 900px) {
+  .payment-schedule-line-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .payment-schedule-line-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.payment-schedule-editor .payment-schedule-line :is(label[data-field-size], .payment-schedule-balance) {
+  grid-template-rows: auto 40px;
+  align-content: end;
+}
+.payment-schedule-editor .payment-schedule-line :is(label[data-field-size], .payment-schedule-balance) > span {
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  line-height: 18px;
+  overflow: visible;
+  text-overflow: clip;
+}
+.payment-schedule-editor .payment-schedule-line .payment-schedule-timing > label {
+  height: 100%;
 }

@@ -1,4 +1,3 @@
-import FilterableTable from '../../../../shared/components/tables/FilterableTable'
 import { useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocale } from '../../../../shared/i18n/LocaleProvider'
@@ -115,7 +114,7 @@ export default function TaxTreatmentInput({
             />
           </div>
           <div className="payment-terms-table">
-            <FilterableTable vi={vi} searchableColumns={[0, 1]}>
+            <table>
               <thead>
                 <tr>
                   <th>{vi ? 'Mã thuế' : 'Tax code'}</th>
@@ -148,7 +147,7 @@ export default function TaxTreatmentInput({
                   </tr>
                 ))}
               </tbody>
-            </FilterableTable>
+            </table>
             {!options.length && <p role="status">{vi ? 'Không tìm thấy mã thuế.' : 'No matching tax code.'}</p>}
           </div>
           <footer>

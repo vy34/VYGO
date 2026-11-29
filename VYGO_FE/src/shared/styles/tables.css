@@ -1,0 +1,353 @@
+:root {
+  --list-surface: color-mix(in srgb, var(--vygo-soft) 60%, var(--vygo-paper));
+  --list-soft: color-mix(in srgb, var(--vygo-tint) 70%, var(--vygo-paper));
+  --list-stripe: var(--vygo-soft);
+  --list-line: var(--vygo-form-line);
+  --list-ink: var(--vygo-ink);
+  --list-muted: var(--vygo-muted);
+  --table-radius: 5px;
+  --table-select-column-width: 42px;
+  --table-filter-font-size: 13px;
+}
+
+@media screen {
+  /* Page tables use the common format. Dialog tables use their form styles. */
+  body:has(> #root) :is(div, details):has(> table):where(:not(dialog *, [role='dialog'] *)) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  body:has(> #root) table:where(:not(dialog *, [role='dialog'] *)) {
+    width: 100%;
+    border: 1px solid var(--list-line);
+    border-radius: var(--table-radius);
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--list-ink);
+    font-size: 14px;
+    line-height: var(--vygo-leading-body);
+  }
+  body:has(> #root) :is(.sales-register, .sp-certificate-register):where(:not(dialog *, [role='dialog'] *)),
+  body:has(> #root)
+    div:has(> table):where(:not(dialog *, [role='dialog'] *)):where(
+      :not(.sales-register > .sales-grid, .seller-products-table-wrap, .sp-certificate-table-wrap)
+    ) {
+    border: 1px solid var(--list-line);
+    border-radius: var(--table-radius);
+  }
+  body:has(> #root) div > table:where(:not(dialog *, [role='dialog'] *)) {
+    border: 0;
+    border-radius: 0;
+  }
+
+  body:has(> #root) table:where(:not(dialog *, [role='dialog'] *)) > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    padding: 8px 16px;
+    border: 0;
+    border-inline-end: 1px solid var(--list-line);
+    border-block-end: 1px solid var(--list-line);
+    vertical-align: middle;
+  }
+  body:has(> #root) table:where(:not(dialog *, [role='dialog'] *)) > :is(thead, tbody, tfoot) > tr > :last-child {
+    border-inline-end: 0;
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *)):where(
+      :not(.sales-register > .sales-grid > table, .seller-products-table)
+    )
+    > :last-child
+    > tr:last-child
+    > :is(th, td) {
+    border-block-end: 0;
+  }
+  :where(body:has(> #root)) table:where(:not(dialog *, [role='dialog'] *)) :is(th, td) {
+    text-align: start;
+  }
+  body:has(> #root) table:where(:not(dialog *, [role='dialog'] *)) > thead > tr > th {
+    background: var(--list-soft);
+    color: var(--list-ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  body:has(> #root) table:where(:not(dialog *, [role='dialog'] *)) > tbody > tr > :is(th, td) {
+    height: 48px;
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    > tbody
+    > tr:where(:not(.is-active, [aria-current='true'], [data-overdue='true'])) {
+    background: var(--vygo-canvas);
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    > tbody
+    > tr:nth-child(odd):where(:not(.is-active, [aria-current='true'], [data-overdue='true'])) {
+    background: var(--list-stripe);
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    > tbody
+    > tr:hover:where(:not(.is-active, [aria-current='true'], [data-overdue='true'])) {
+    background: var(--list-surface);
+  }
+  body:has(> #root) table:where(:not(dialog *, [role='dialog'] *)) > tbody > tr.is-selected {
+    background: var(--vygo-tint);
+    box-shadow: inset 3px 0 var(--vygo-brand);
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *)):has(
+      > tbody > tr > td:first-child > :is(input[type='radio'], input[type='checkbox'])
+    )
+    > :is(thead, tbody)
+    > tr
+    > :first-child:not([colspan]) {
+    padding-inline: 4px;
+    text-align: center;
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    > tbody
+    :is(input[type='radio'], input[type='checkbox']) {
+    width: 17px;
+    min-width: 17px;
+    height: 17px;
+    min-height: 17px;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: var(--vygo-brand);
+    cursor: pointer;
+  }
+
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    > thead
+    > :is(.list-column-filters, .table-column-filters, .seller-products-column-filters)
+    > :is(th, td) {
+    height: 30px;
+    padding: 0 8px;
+    background: var(--list-surface);
+    color: var(--list-muted);
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    > thead
+    > :is(.list-column-filters, .table-column-filters, .seller-products-column-filters)
+    :is(input:is([type='search'], [type='text'], [type='number']), select):not([aria-hidden='true']) {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 3px 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--list-ink);
+    font-size: var(--table-filter-font-size);
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    > thead
+    > :is(.list-column-filters, .table-column-filters, .seller-products-column-filters)
+    :is(.list-clear-filters, .seller-products-clear-filters, .table-column-search > button):not(:disabled) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    min-height: 28px;
+    margin-inline: auto;
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--vygo-error);
+  }
+  body:has(> #root) table:where(:not(dialog *, [role='dialog'] *)) > thead .list-clear-filters:disabled {
+    display: none;
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    > thead
+    > :is(.list-column-filters, .table-column-filters, .seller-products-column-filters)
+    :is(input, select, button):focus-visible {
+    outline: 2px solid var(--vygo-brand);
+    outline-offset: -2px;
+  }
+
+  body:has(> #root)
+    :is(
+      .sales-register > .sales-toolbar,
+      .seller-products-toolbar,
+      .sp-certificate-toolbar,
+      .rfq-attachment-toolbar
+    ):where(:not(dialog *, [role='dialog'] *)) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+    padding: 4px 8px;
+    border-color: var(--list-line);
+    background: var(--list-soft);
+  }
+  body:has(> #root)
+    :is(
+      .sales-register > .sales-toolbar,
+      .seller-products-toolbar,
+      .sp-certificate-toolbar,
+      .rfq-attachment-toolbar
+    ):where(:not(dialog *, [role='dialog'] *))
+    > :is(button, a):not([data-tone='primary']) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--list-ink);
+    font: 500 13px / var(--vygo-leading-body) var(--vygo-font-sans);
+    text-decoration: none;
+  }
+  body:has(> #root)
+    :is(
+      .sales-register > .sales-toolbar,
+      .seller-products-toolbar,
+      .sp-certificate-toolbar,
+      .rfq-attachment-toolbar
+    ):where(:not(dialog *, [role='dialog'] *))
+    > :is(button, a):hover:not(:disabled, [data-tone='primary']) {
+    background: var(--vygo-tint);
+  }
+  body:has(> #root)
+    :is(
+      .sales-register > .sales-toolbar,
+      .seller-products-toolbar,
+      .sp-certificate-toolbar,
+      .rfq-attachment-toolbar
+    ):where(:not(dialog *, [role='dialog'] *))
+    > button:disabled {
+    opacity: 0.42;
+    cursor: default;
+  }
+  body:has(> #root) .rfq-attachment-toolbar:has(+ .rfq-attachment-list):where(:not(dialog *, [role='dialog'] *)) {
+    margin-bottom: 0;
+    border: 1px solid var(--list-line);
+    border-bottom: 0;
+    border-radius: var(--table-radius) var(--table-radius) 0 0;
+  }
+  body:has(> #root) .rfq-attachment-toolbar + .rfq-attachment-list:where(:not(dialog *, [role='dialog'] *)) {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  body:has(> #root)
+    :is(.seller-products-table-wrap, .seller-products-pagination):where(:not(dialog *, [role='dialog'] *)) {
+    border-color: var(--list-line);
+  }
+  body:has(> #root) :is(.list-record-count, .sp-certificate-count):where(:not(dialog *, [role='dialog'] *)) {
+    margin-inline: 0;
+    padding: 5px 12px;
+    border-inline-start: 1px solid var(--list-line);
+    color: var(--list-muted);
+    font-size: 12px;
+  }
+
+  body:has(> #root) :is(.sales-pagination, .seller-products-pagination):where(:not(dialog *, [role='dialog'] *)) {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 6px 16px;
+    border-top: 0;
+    background: var(--vygo-paper);
+    color: var(--list-muted);
+    font-size: 13px;
+    line-height: var(--vygo-leading-body);
+  }
+  body:has(> #root)
+    :is(.sales-pagination, .seller-products-pagination):where(:not(dialog *, [role='dialog'] *))
+    button {
+    min-height: 32px;
+    padding: 5px 10px;
+    border: 1px solid var(--list-line);
+    border-radius: var(--vygo-control-radius);
+    background: var(--vygo-paper);
+    color: var(--list-ink);
+    font: inherit;
+  }
+  body:has(> #root)
+    :is(.sales-pagination, .seller-products-pagination):where(:not(dialog *, [role='dialog'] *))
+    button:hover:not(:disabled) {
+    background: var(--vygo-tint);
+  }
+  body:has(> #root)
+    :is(.sales-pagination, .seller-products-pagination):where(:not(dialog *, [role='dialog'] *))
+    button:disabled {
+    background: var(--list-surface);
+    color: var(--list-muted);
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    :is(
+      .marketplace-sales-status,
+      .order-status-badge,
+      .sales-state,
+      .ab-status,
+      .ad-badge,
+      .verification-status,
+      .sp-certificate-status,
+      .commission-ledger-state,
+      .commission-payment-state,
+      .statement-overdue
+    ) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+  body:has(> #root)
+    table:where(:not(dialog *, [role='dialog'] *))
+    :is(
+      .marketplace-sales-status,
+      .order-status-badge,
+      .sales-state,
+      .ab-status,
+      .ad-badge,
+      .verification-status,
+      .sp-certificate-status,
+      .commission-ledger-state,
+      .commission-payment-state,
+      .statement-overdue
+    )::before {
+    content: '';
+    flex: 0 0 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  body:has(> #root) table:where(:not(dialog *, [role='dialog'] *)) .ab-status[data-suspended='false'] {
+    background: var(--vygo-form-heading);
+  }
+  body:has(> #root) table:where(:not(dialog *, [role='dialog'] *)) .ab-status[data-suspended='true'] {
+    background: var(--vygo-error-soft);
+  }
+}
+
+@media screen and (width <= 500px) {
+  :root {
+    --table-filter-font-size: var(--vygo-text-input);
+  }
+  body:has(> #root) :is(.list-record-count, .sp-certificate-count):where(:not(dialog *, [role='dialog'] *)) {
+    padding-inline: 8px;
+  }
+}

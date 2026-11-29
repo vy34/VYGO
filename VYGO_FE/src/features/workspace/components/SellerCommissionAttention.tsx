@@ -35,8 +35,11 @@ export default function SellerCommissionAttention() {
     >
       <header className="sca-heading">
         <div className="sca-heading-title">
-          <h2>{vi ? 'Hoa hồng VYGO' : 'VYGO commission'}</h2>
-          {data && (
+          <h3>
+            <OverviewIcon name="award" size={19} />
+            {vi ? 'Hoa hồng VYGO' : 'VYGO commission'}
+          </h3>
+          {!!data?.totalCount && (
             <span className="sca-count">
               {data.totalCount} {vi ? 'đơn chờ tất toán' : 'orders awaiting settlement'}
             </span>
@@ -68,7 +71,10 @@ export default function SellerCommissionAttention() {
       ) : !data ? (
         <p role="status">{vi ? 'Đang tải…' : 'Loading…'}</p>
       ) : data.totalCount === 0 ? (
-        <p>{vi ? 'Không có đơn chờ tất toán hoa hồng.' : 'No orders awaiting commission settlement.'}</p>
+        <p className="sca-empty">
+          <OverviewIcon name="check" size={19} />
+          {vi ? 'Không có đơn chờ tất toán hoa hồng.' : 'No orders awaiting commission settlement.'}
+        </p>
       ) : (
         <ul className="sca-orders">
           {data.items.slice(0, 5).map((order) => (

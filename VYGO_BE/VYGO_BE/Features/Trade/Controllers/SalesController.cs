@@ -130,6 +130,35 @@ public sealed class SalesController(ISalesService sales) : ControllerBase
                 )
             );
 
+    [HttpGet("documents/register")]
+    public Task<IActionResult> Register(
+        [FromQuery] string kind = "Order",
+        [FromQuery] string? state = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        CancellationToken ct = default,
+        [FromQuery] DateTimeOffset? validUntilFrom = null,
+        [FromQuery] DateTimeOffset? validUntilBefore = null,
+        [FromQuery] string? number = null,
+        [FromQuery] string? partner = null,
+        [FromQuery] string? destination = null,
+        [FromQuery] string? work = null
+    ) =>
+        Run(() =>
+            sales.RegisterAsync(
+                Actor,
+                kind,
+                state,
+                search,
+                page,
+                ct,
+                validUntilFrom,
+                validUntilBefore,
+                new(number, partner, destination),
+                work
+            )
+        );
+
     [HttpGet("payment-attention")]
     public Task<IActionResult> PaymentAttention([FromQuery] string workspace, CancellationToken ct) =>
         Run(() => sales.PaymentAttentionAsync(Actor, workspace, ct));

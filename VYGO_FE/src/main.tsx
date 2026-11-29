@@ -15,6 +15,7 @@ import './features/onboarding/styles/buyer-onboarding-appearance.css'
 import './shared/styles/form-field-widths.css'
 import './features/onboarding/styles/business-document-check.css'
 import './shared/styles/list-pages.css'
+import './shared/styles/tables.css'
 import './shared/styles/workspace-headings.css'
 
 createRoot(document.getElementById('root')!).render(

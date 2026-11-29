@@ -1,7 +1,7 @@
 import '../../../shared/styles/page-titles.css'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, Outlet, useLocation, useMatch } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { ApiError } from '../../../shared/api/client'
 import { workspaceApi } from '../api/workspaceApi'
@@ -20,11 +20,13 @@ import VerificationWorkspace from '../../onboarding/components/VerificationWorks
 import L3Workspace from '../../onboarding/components/L3Workspace'
 import '../styles/seller-workspace.css'
 import '../../onboarding/styles/seller-verification-page.css'
+import '../styles/seller-overview-art.css'
 
 export default function SellerWorkspace() {
   const { locale, t } = useLocale()
   const { user } = useAuth()
   const location = useLocation()
+  const isOverview = useMatch('/seller')
   const [access, setAccess] = useState<'loading' | 'ready' | 'error' | 'forbidden'>('loading')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -64,7 +66,7 @@ export default function SellerWorkspace() {
   const vi = locale === 'vi'
   return (
     <section className="seller-studio" aria-label={t.sellerWorkspace}>
-      <SellerNavigation />
+      {!isOverview && <SellerNavigation />}
       <div className="ss-layout">
         <div className="ss-body">
           {location.state?.onboardingComplete === 'Seller' && (
@@ -81,6 +83,7 @@ export default function SellerWorkspace() {
 }
 
 type Summary = {
+  storefrontName: string | undefined
   products: number | undefined
   requests: number | undefined
   failed: boolean
@@ -88,6 +91,7 @@ type Summary = {
 
 export function SellerOverview() {
   const { locale } = useLocale()
+  const { user } = useAuth()
   const vi = locale === 'vi'
   const [summary, setSummary] = useState<Summary | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -100,11 +104,12 @@ export function SellerOverview() {
     void Promise.allSettled([
       profile,
       catalogApi.own('pageSize=1', controller.signal),
-      tradeApi.list(1, controller.signal),
+      tradeApi.list(1, controller.signal, { kind: 'Quotation' }),
     ]).then(([own, products, requests]) => {
       if (controller.signal.aborted) return
       const profileMissing = own.status === 'fulfilled' && own.value === null
       setSummary({
+        storefrontName: own.status === 'fulfilled' ? own.value?.profile.displayName : undefined,
         products: products.status === 'fulfilled' ? products.value.totalCount : profileMissing ? 0 : undefined,
         requests: requests.status === 'fulfilled' ? requests.value.totalCount : undefined,
         failed:
@@ -114,60 +119,101 @@ export function SellerOverview() {
       })
     })
     return () => controller.abort()
-  }, [attempt])
-  const stats: { label: string; value: string; note: string; to: string; icon: OverviewIconName }[] = [
+  }, [attempt, user?.id])
+  const shortcuts: { label: string; count?: number; note: string; to: string; icon: OverviewIconName }[] = [
     {
-      label: vi ? 'Sản phẩm của bạn' : 'Your products',
-      value: summary?.products === undefined ? '—' : new Intl.NumberFormat(locale).format(summary.products),
-      note: vi ? 'Bản nháp & đang công khai' : 'Drafts & published',
+      label: vi ? 'Yêu cầu báo giá' : 'Quote requests',
+      count: summary?.requests,
+      note: vi ? 'Tất cả yêu cầu đến nay' : 'All-time requests',
+      to: '/seller/requests',
+      icon: 'handshake',
+    },
+    {
+      label: vi ? 'Sản phẩm' : 'Products',
+      count: summary?.products,
+      note: vi ? 'Bản nháp và sản phẩm công khai' : 'Drafts and published products',
       to: '/seller/products',
       icon: 'box',
     },
     {
-      label: vi ? 'Bán hàng (RFQ)' : 'Sales (RFQ)',
-      value: summary?.requests === undefined ? '—' : new Intl.NumberFormat(locale).format(summary.requests),
-      note: vi ? 'Tất cả yêu cầu kết nối' : 'All connection requests',
-      to: '/seller/requests',
-      icon: 'handshake',
+      label: vi ? 'Gian hàng' : 'Storefront',
+      note: vi ? 'Quản lý hồ sơ công khai' : 'Manage your public profile',
+      to: '/seller/profile',
+      icon: 'briefcase',
+    },
+    {
+      label: vi ? 'Tin nhắn' : 'Messages',
+      note: vi ? 'Hội thoại với đối tác' : 'Conversations with trading partners',
+      to: '/seller/messages',
+      icon: 'chat',
     },
   ]
+  const number = new Intl.NumberFormat(locale)
   return (
-    <div className="ss-overview ss-overview--payments seller-overview">
-      <div className="ss-metrics" aria-busy={!summary}>
-        {stats.map((stat) => (
-          <Link key={stat.to} to={stat.to} className="ss-metric">
-            <span className="ss-metric-icon">
-              <OverviewIcon name={stat.icon} size={20} />
-            </span>
-            <strong>{stat.value}</strong>
-            <span className="ss-metric-label">{stat.label}</span>
-            <small>{stat.note}</small>
-            <span className="ss-metric-open" aria-hidden="true">
-              <OverviewIcon name="arrow" size={16} />
-            </span>
+    <div className="seller-overview">
+      <header className="seller-overview-heading">
+        <div className="seller-overview-heading-copy">
+          {summary?.storefrontName && (
+            <p>
+              <OverviewIcon name="briefcase" size={16} />
+              {summary.storefrontName}
+            </p>
+          )}
+          <h1>{vi ? 'Tổng quan bán hàng' : 'Seller overview'}</h1>
+        </div>
+        <div className="seller-overview-actions">
+          <Link to="/seller/sales" className="seller-overview-primary">
+            <OverviewIcon name="document" size={18} />
+            {vi ? 'Đơn hàng & báo giá' : 'Orders & quotes'}
           </Link>
-        ))}
-      </div>
-      <PaymentAttention workspace="seller" compact />
-      <SellerCommissionAttention />
-      {!summary && (
-        <p className="ss-loading" role="status">
-          {vi ? 'Đang tải thông tin gian hàng…' : 'Loading your storefront…'}
-        </p>
-      )}
-      {summary?.failed && (
-        <ToastNotice variant="error">
-          <span>{vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}</span>
-          <button
-            onClick={() => {
-              setSummary(null)
-              setAttempt((value) => value + 1)
-            }}
-          >
-            {vi ? 'Thử lại' : 'Retry'}
-          </button>
-        </ToastNotice>
-      )}
+          <a href="#seller-work-heading" className="seller-overview-secondary">
+            {vi ? 'Việc cần xử lý' : 'Needs attention'}
+          </a>
+        </div>
+        <SellerNavigation />
+      </header>
+      <nav className="seller-overview-shortcuts" aria-label={vi ? 'Công cụ bán hàng' : 'Sales tools'}>
+        <ul aria-busy={!summary}>
+          {shortcuts.map(({ to, icon, label, note, count }) => (
+            <li key={to}>
+              <Link to={to}>
+                <span className="seller-shortcut-symbol">
+                  <OverviewIcon name={icon} size={19} />
+                </span>
+                {count !== undefined && <span className="seller-shortcut-count">{number.format(count)}</span>}
+                <strong>{label}</strong>
+                <small>{note}</small>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {!summary && (
+          <p className="ss-loading" role="status">
+            {vi ? 'Đang tải số liệu…' : 'Loading totals…'}
+          </p>
+        )}
+        {summary?.failed && (
+          <ToastNotice variant="error">
+            <span>{vi ? 'Một số số liệu chưa tải được.' : 'Some totals could not be loaded.'}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setSummary(null)
+                setAttempt((value) => value + 1)
+              }}
+            >
+              {vi ? 'Thử lại' : 'Retry'}
+            </button>
+          </ToastNotice>
+        )}
+      </nav>
+      <section className="seller-work-queue" aria-labelledby="seller-work-heading">
+        <h2 id="seller-work-heading" tabIndex={-1}>
+          {vi ? 'Việc cần xử lý' : 'Needs attention'}
+        </h2>
+        <PaymentAttention workspace="seller" headingLevel={3} />
+        <SellerCommissionAttention />
+      </section>
       <OrderActivityCharts workspace="seller" />
     </div>
   )

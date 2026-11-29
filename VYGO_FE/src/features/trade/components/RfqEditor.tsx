@@ -1,6 +1,5 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
@@ -859,7 +858,7 @@ export default function RfqEditor({
                 )}
               </div>
               <div className="rfq-attachment-list">
-                <FilterableTable vi={vi} searchableColumns={[0]}>
+                <table>
                   <caption className="rfq-visually-hidden">{vi ? 'Tệp đính kèm' : 'Attachments'}</caption>
                   <colgroup>
                     <col />
@@ -929,7 +928,7 @@ export default function RfqEditor({
                       </tr>
                     )}
                   </tbody>
-                </FilterableTable>
+                </table>
               </div>
               {pendingFiles.length > 0 && (
                 <p className="rfq-attachment-note" role="status">

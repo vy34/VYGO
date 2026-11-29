@@ -3,6 +3,7 @@ import { workspaceApi } from '../api/workspaceApi'
 import type { OrderActivity } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { useAuth } from '../../auth/providers/AuthProvider'
+import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import '../styles/buyer-order-charts.css'
 
 export default function OrderActivityCharts({ workspace }: { workspace: 'buyer' | 'seller' }) {
@@ -41,6 +42,7 @@ export default function OrderActivityCharts({ workspace }: { workspace: 'buyer' 
       <header>
         <div>
           <h2>
+            {workspace === 'seller' && <OverviewIcon name="list" size={19} />}
             {workspace === 'seller'
               ? vi
                 ? 'Giao dịch bán hàng'
@@ -85,6 +87,11 @@ export default function OrderActivityCharts({ workspace }: { workspace: 'buyer' 
         </p>
       ) : !data ? (
         <p role="status">{vi ? 'Đang tải biểu đồ…' : 'Loading charts…'}</p>
+      ) : workspace === 'seller' && data.total === 0 ? (
+        <p className="seller-chart-empty">
+          <OverviewIcon name="info" size={19} />
+          {vi ? 'Chưa có đơn hàng trong khoảng thời gian này.' : 'No orders in this period yet.'}
+        </p>
       ) : (
         <>
           <div className="buyer-chart-grid">
@@ -98,6 +105,7 @@ export default function OrderActivityCharts({ workspace }: { workspace: 'buyer' 
               <div
                 className="buyer-month-chart"
                 role="img"
+                tabIndex={workspace === 'seller' && months === 12 ? 0 : undefined}
                 aria-label={data.months.map((row) => `${row.month}: ${row.count} ${vi ? 'đơn' : 'orders'}`).join('; ')}
               >
                 {data.months.map((row) => (
