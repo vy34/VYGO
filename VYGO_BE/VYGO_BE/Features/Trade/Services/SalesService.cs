@@ -65,6 +65,15 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                     ?.Action == "ChangeRequested"
         );
 
+    private static bool CanEditDraft(SalesDocument d, bool buyer, bool internalUser) =>
+        d.State == "Draft"
+        && (
+            internalUser
+                && d.Kind is not ("Receipt" or "Inspection" or "Payment")
+                && (!d.BuyerPlacedOrder || d.SellerEditingProposal)
+            || buyer && (BuyerDraft(d) && !SellerRecordedPayment(d) || d.BuyerPlacedOrder && !d.SellerEditingProposal)
+        );
+
     private static void Need(bool value, string code, int status = 409)
     {
         if (!value)
@@ -264,16 +273,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             && await db.Set<SalesCase>().AnyAsync(x => x.OrderId == d.Id && x.State != "Resolved", ct)
         )
             actions.Add("AttachEvidence");
-        if (
-            d.State == "Draft"
-            && (
-                internalUser
-                    && d.Kind is not ("Receipt" or "Inspection" or "Payment")
-                    && (!d.BuyerPlacedOrder || d.SellerEditingProposal)
-                || buyer
-                    && (BuyerDraft(d) && !SellerRecordedPayment(d) || d.BuyerPlacedOrder && !d.SellerEditingProposal)
-            )
-        )
+        if (CanEditDraft(d, buyer, internalUser))
         {
             actions.AddRange(["Edit", "Cancel"]);
             if (buyer && d.BuyerPlacedOrder && !d.SellerEditingProposal)
@@ -490,26 +490,18 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             .ToArrayAsync(ct);
     }
 
-    public async Task<SalesPage> ListAsync(
+    private IQueryable<SalesDocument> SalesListQuery(
         Guid actor,
         string? kind,
         string? state,
         string? search,
-        int page,
-        CancellationToken ct,
-        Guid? rfqId = null,
-        DateTimeOffset? validUntilFrom = null,
-        DateTimeOffset? validUntilBefore = null,
-        bool effectiveOnly = false,
-        SalesColumnFilters? columns = null,
-        string? work = null
+        Guid? rfqId,
+        DateTimeOffset? validUntilFrom,
+        DateTimeOffset? validUntilBefore,
+        bool effectiveOnly,
+        SalesColumnFilters? columns
     )
     {
-        Need(
-            work is null || new[] { "Mine", "Waiting", "DueSoon", "Overdue", "Issues", "Commission" }.Contains(work),
-            "FILTER_INVALID",
-            400
-        );
         Need(kind is null || Kinds.Contains(kind), "FILTER_INVALID", 400);
         Need(state is null || States.Contains(state), "FILTER_INVALID", 400);
         Need(
@@ -582,6 +574,45 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 q = q.Where(x => x.Destination.Contains(term));
             }
         }
+        return q;
+    }
+
+    private const int SalesPageSize = 12;
+
+    private static IOrderedQueryable<SalesDocument> SalesListOrder(IQueryable<SalesDocument> query) =>
+        query.OrderByDescending(x => x.UpdatedAt).ThenBy(x => x.Id);
+
+    public async Task<SalesPage> ListAsync(
+        Guid actor,
+        string? kind,
+        string? state,
+        string? search,
+        int page,
+        CancellationToken ct,
+        Guid? rfqId = null,
+        DateTimeOffset? validUntilFrom = null,
+        DateTimeOffset? validUntilBefore = null,
+        bool effectiveOnly = false,
+        SalesColumnFilters? columns = null,
+        string? work = null
+    )
+    {
+        Need(
+            work is null || new[] { "Mine", "Waiting", "DueSoon", "Overdue", "Issues", "Commission" }.Contains(work),
+            "FILTER_INVALID",
+            400
+        );
+        var q = SalesListQuery(
+            actor,
+            kind,
+            state,
+            search,
+            rfqId,
+            validUntilFrom,
+            validUntilBefore,
+            effectiveOnly,
+            columns
+        );
         if (work != null)
         {
             var settled = FilterCompletedOrders(db.Set<SalesDocument>(), "Completed").Select(d => d.Id);
@@ -594,10 +625,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             );
             if (work == "Commission")
                 q = q.Where(d => d.BuyerId != actor && d.CompletedAt != null);
-            var candidates = await q.OrderByDescending(d => d.UpdatedAt)
-                .ThenBy(d => d.Id)
-                .Select(d => d.Id)
-                .ToArrayAsync(ct);
+            var candidates = await SalesListOrder(q).Select(d => d.Id).ToArrayAsync(ct);
             var matched = new List<SalesDocumentResponse>();
             var matchedCount = 0;
             page = Math.Max(1, page);
@@ -624,24 +652,26 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 };
                 if (!matches)
                     continue;
-                if (matchedCount >= (page - 1) * 12 && matched.Count < 12)
+                if (matchedCount >= (page - 1L) * SalesPageSize && matched.Count < SalesPageSize)
                     matched.Add(doc);
                 matchedCount++;
             }
-            return new(matched, page, (int)Math.Ceiling(matchedCount / 12d), matchedCount);
+            return new(matched, page, (int)Math.Ceiling((double)matchedCount / SalesPageSize), matchedCount);
         }
         var count = await q.CountAsync(ct);
         page = Math.Max(1, page);
-        var ids = await q.OrderByDescending(x => x.UpdatedAt)
-            .ThenBy(x => x.Id)
-            .Skip((page - 1) * 12)
-            .Take(12)
+        var totalPages = (int)Math.Ceiling((double)count / SalesPageSize);
+        if (page > totalPages)
+            return new([], page, totalPages, count);
+        var ids = await SalesListOrder(q)
+            .Skip((page - 1) * SalesPageSize)
+            .Take(SalesPageSize)
             .Select(x => x.Id)
             .ToArrayAsync(ct);
         var result = new List<SalesDocumentResponse>();
         foreach (var id in ids)
             result.Add(await GetAsync(actor, id, ct));
-        return new(result, page, (int)Math.Ceiling(count / 12d), count);
+        return new(result, page, totalPages, count);
     }
 
     public Task<SalesDocumentResponse> GetAsync(Guid actor, Guid id, CancellationToken ct) =>
@@ -941,6 +971,12 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
 
     private async Task<(string Buyer, string Seller)> PartyNames(SalesDocument d, CancellationToken ct)
     {
+        var (buyer, seller) = await PartySnapshots(d, ct);
+        return (await BuyerBusinessName(d.BuyerId, buyer, ct), seller);
+    }
+
+    private async Task<(string Buyer, string Seller)> PartySnapshots(SalesDocument d, CancellationToken ct)
+    {
         var buyer = d.BuyerName;
         var seller = d.SellerName;
         if (string.IsNullOrWhiteSpace(buyer) || string.IsNullOrWhiteSpace(seller))
@@ -968,7 +1004,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                     seller = rfq.SellerName;
             }
         }
-        return (await BuyerBusinessName(d.BuyerId, buyer, ct), seller);
+        return (buyer, seller);
     }
 
     private async Task<string> BuyerBusinessName(Guid buyerId, string fallback, CancellationToken ct)
@@ -978,6 +1014,11 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             .Where(x => x.OwnerId == buyerId && x.Role == "Buyer")
             .Select(x => x.DraftJson)
             .SingleOrDefaultAsync(ct);
+        return BuyerBusinessNameFromProfile(json, fallback);
+    }
+
+    private static string BuyerBusinessNameFromProfile(string? json, string fallback)
+    {
         if (string.IsNullOrWhiteSpace(json))
             return fallback;
         try

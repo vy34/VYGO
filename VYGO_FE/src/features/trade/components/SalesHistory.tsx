@@ -1,6 +1,5 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { paymentScheduleEventText } from '../model/paymentSchedule'
-import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { SalesDoc, SalesRevision, SalesTeam } from '../api/salesApi'
@@ -96,11 +95,7 @@ export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; 
           )}
         </p>
         <div className="sales-history-table-scroll">
-          <FilterableTable
-            vi={vi}
-            searchableColumns={[0, 1, 3]}
-            className="sales-history-table sales-history-revisions"
-          >
+          <table className="sales-history-table sales-history-revisions">
             <thead>
               <tr>
                 <th scope="col">{t('Phiên bản', 'Revision')}</th>
@@ -154,7 +149,7 @@ export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; 
                 )
               })}
             </tbody>
-          </FilterableTable>
+          </table>
         </div>
       </section>
       <section className="sales-history-section" aria-label={t('Lịch sử chứng từ', 'Document history')}>
@@ -166,7 +161,7 @@ export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; 
         </header>
         {events.length ? (
           <div className="sales-history-table-scroll">
-            <FilterableTable vi={vi} searchableColumns={[1, 2, 3]} className="sales-history-table sales-history-events">
+            <table className="sales-history-table sales-history-events">
               <thead>
                 <tr>
                   <th scope="col">{t('Thời gian', 'Time')}</th>
@@ -200,7 +195,7 @@ export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; 
                   )
                 })}
               </tbody>
-            </FilterableTable>
+            </table>
           </div>
         ) : (
           <p className="sales-history-empty">{t('Chưa có lịch sử chứng từ.', 'No document history yet.')}</p>

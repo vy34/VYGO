@@ -72,6 +72,17 @@ export default function MarketplaceOrdersPage() {
           ? 'Đang treo / Có vụ việc'
           : 'On hold'
         : stateLabel(o.state, vi))
+  const statusTone = (o: MarketplaceOrder) => {
+    const ws = o.workflowStatus ?? ''
+    if (ws === 'Completed') return 'done'
+    if (o.state === 'Cancelled' || o.state === 'Rejected') return 'danger'
+    if (o.state === 'Closed') return 'closed'
+    if (o.onHold || ws === 'OnHold' || /Overdue|Overpayment/.test(ws)) return 'danger'
+    if (ws === 'Completed') return 'done'
+    if (o.completedAt || ws === 'TransactionCompleted' || ws === 'Paid' || ws === 'Received') return 'success'
+    if (/Commission/.test(ws)) return 'info'
+    return 'pending'
+  }
   function columnInput(key: keyof typeof columns, label: string) {
     return (
       <input
@@ -236,7 +247,9 @@ export default function MarketplaceOrdersPage() {
                       <td>{order.sellerName}</td>
                       <td>{order.buyerName}</td>
                       <td className="sales-number">{money(order.orderAmount, order.currency)}</td>
-                      <td>{status(order)}</td>
+                      <td>
+                        <span className={`order-status-badge is-${statusTone(order)}`}>{status(order)}</span>
+                      </td>
                       <td>
                         <time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleDateString(locale)}</time>
                       </td>

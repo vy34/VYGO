@@ -457,7 +457,11 @@ export default function CommissionPaymentsPanel({
                         }).format(payment.amount)}
                       </td>
                       <td>{payment.currency}</td>
-                      <td>{paymentState(payment.state)}</td>
+                      <td>
+                        <span className={`commission-payment-state is-${payment.state.toLowerCase()}`}>
+                          {paymentState(payment.state)}
+                        </span>
+                      </td>
                     </tr>
                   ))
                 )}

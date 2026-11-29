@@ -1,10 +1,7 @@
-.column-search-table .table-column-filters td,
-.list-page .sales-grid .list-column-filters td {
-  background: var(--list-surface, var(--vygo-soft));
-}
-.column-search-table .table-column-filters td {
-  padding: 3px 8px;
+:where(dialog, [role='dialog']) .column-search-table .table-column-filters td {
   height: 34px;
+  padding: 3px 8px;
+  background: var(--list-surface, var(--vygo-soft));
 }
 .table-column-search {
   display: flex;
@@ -12,9 +9,7 @@
   gap: 4px;
   min-width: 0;
 }
-.sales-page .column-search-table .table-column-filters input,
-.column-search-table .table-column-filters input,
-.list-page .sales-grid .list-column-filters td > input {
+:where(dialog, [role='dialog']) .column-search-table .table-column-filters input {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -23,7 +18,7 @@
   margin: 0;
   padding: 4px 6px;
   border: 0;
-  border-bottom: 1px solid var(--vygo-line, #cbd9cf);
+  border-bottom: 1px solid var(--vygo-line);
   border-radius: 0;
   background: transparent;
   color: var(--vygo-ink);
@@ -37,8 +32,10 @@
 }
 .column-search-table .table-column-search button {
   flex: 0 0 auto;
-  padding: 2px 5px;
+}
+:where(dialog, [role='dialog']) .column-search-table .table-column-search button {
   min-height: 26px;
+  padding: 2px 5px;
   border: 0;
   background: transparent;
   color: var(--vygo-muted);

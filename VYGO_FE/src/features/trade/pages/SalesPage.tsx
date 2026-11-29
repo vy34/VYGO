@@ -75,7 +75,7 @@ export default function SalesPage() {
   const [state, setState] = useState('')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
-  const [data, setData] = useState<Awaited<ReturnType<typeof salesApi.list>> | null>(null)
+  const [data, setData] = useState<Awaited<ReturnType<typeof salesApi.register>> | null>(null)
   const [doc, setDoc] = useState<SalesDoc | null>(null)
   const [editInput, setInput] = useState<SalesInput | null>(null)
   const [editing, setEditing] = useState(false)
@@ -226,10 +226,11 @@ export default function SalesPage() {
           setEditing(true)
         } else if (value.kind === 'Order') {
           setTab(
-            !value.isBuyer && (requestedTab === 'commission' || value.workflowStatus?.startsWith('AwaitingCommission'))
-              ? 'commission'
-              : requestedTab === 'payment'
-                ? 'payment'
+            requestedTab === 'payment'
+              ? 'payment'
+              : !value.isBuyer &&
+                  (requestedTab === 'commission' || value.workflowStatus?.startsWith('AwaitingCommission'))
+                ? 'commission'
                 : requestedTab === 'flow'
                   ? 'delivery'
                   : 'lines',
@@ -358,13 +359,12 @@ export default function SalesPage() {
         const from = validityDates.from ? new Date(`${validityDates.from}T00:00:00`) : null
         const before = validityDates.to ? new Date(`${validityDates.to}T00:00:00`) : null
         if (before) before.setDate(before.getDate() + 1)
-        const list = await salesApi.list(
+        const list = await salesApi.register(
           kind,
           state,
           query,
           page,
           c.signal,
-          undefined,
           { from: from?.toISOString(), before: before?.toISOString() },
           columns,
           kind === 'Order' ? work : undefined,
@@ -436,15 +436,18 @@ export default function SalesPage() {
     }
   }, [id, doc, isNew, editing, busy, action, pendingFiles.length, awaitingDocument])
   useEffect(() => {
+    if (!id || tab !== 'history') return
     const c = new AbortController()
     void salesApi
       .team(c.signal)
-      .then(setTeam)
+      .then((value) => {
+        if (!c.signal.aborted) setTeam(value)
+      })
       .catch((e) => {
         if (!c.signal.aborted) setError(salesError(e, vi))
       })
     return () => c.abort()
-  }, [attempt, vi])
+  }, [id, tab, attempt, vi])
   useEffect(() => {
     if (!editing) return
     const prevent = (e: BeforeUnloadEvent) => {
@@ -1604,6 +1607,7 @@ export default function SalesPage() {
                     orderNumber={doc.number}
                     sellerId={doc.organizationId}
                     vi={vi}
+                    searchReceipts={!documentDialog}
                     completionRequired={doc.workflowStatus?.startsWith('AwaitingCommission')}
                     autoPay={autoPayCommission}
                     onAutoPayHandled={() => setAutoPayCommission(false)}

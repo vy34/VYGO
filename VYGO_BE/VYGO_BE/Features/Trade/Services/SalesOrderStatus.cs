@@ -6,6 +6,9 @@ namespace VYGO.Api.Features.Trade.Services;
 
 public sealed partial class SalesService
 {
+    private static bool CancelledForOverduePayment(SalesDocument order) =>
+        order.State == "Cancelled" && order.Events.Any(e => e.Action == "PaymentOverdueCancelled");
+
     private async Task<string> OrderWorkflowStatus(
         SalesDocument order,
         OrderMoneyResponse money,
@@ -13,11 +16,7 @@ public sealed partial class SalesService
         CancellationToken ct
     )
     {
-        if (
-            order.State == "Cancelled"
-            && order.Events.Any(e => e.Action == "PaymentOverdueCancelled")
-            && money.NetReceived > 0
-        )
+        if (CancelledForOverduePayment(order) && money.NetReceived > 0)
             return "CancelledAwaitingSettlement";
         if (order.CompletedAt != null)
         {

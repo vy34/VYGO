@@ -1,4 +1,3 @@
-import FilterableTable from '../../../../shared/components/tables/FilterableTable'
 import { useId, useRef, useState } from 'react'
 import { useLocale } from '../../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../../shared/components/icons/OverviewIcon'
@@ -99,7 +98,7 @@ export default function PaymentTermsInput({
           />
         </div>
         <div className="payment-terms-table">
-          <FilterableTable vi={vi} searchableColumns={[0, 1]}>
+          <table>
             <thead>
               <tr>
                 <th>{vi ? 'Mã thanh toán' : 'Code'}</th>
@@ -132,7 +131,7 @@ export default function PaymentTermsInput({
                 </tr>
               ))}
             </tbody>
-          </FilterableTable>
+          </table>
           {!filtered.length && (
             <p role="status">{vi ? 'Không tìm thấy điều kiện thanh toán.' : 'No matching payment terms.'}</p>
           )}

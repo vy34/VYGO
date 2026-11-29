@@ -988,63 +988,6 @@
     transition: none;
   }
 }
-@media (width <= 600px) {
-  .ad-recent table {
-    min-width: 0;
-  }
-  .ad-recent thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .ad-recent tbody {
-    display: block;
-  }
-  .ad-recent tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px 16px;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--ss-line);
-  }
-  .ad-recent tbody td {
-    display: block;
-    padding: 0;
-    border: 0;
-  }
-  .ad-recent td:first-child {
-    grid-area: 1 / 1;
-  }
-  .ad-recent td:nth-child(2) {
-    grid-area: 2 / 1;
-    overflow-wrap: anywhere;
-  }
-  .ad-recent td:nth-child(3) {
-    grid-area: 1 / 2;
-    text-align: right;
-    font-size: 11px;
-  }
-  .ad-recent td:nth-child(4) {
-    grid-area: 2 / 2;
-    max-width: 120px;
-    text-align: right;
-  }
-  .ad-recent td strong {
-    font-size: 12px;
-  }
-  .ad-recent td small {
-    font-size: 11px;
-  }
-  .ad-recent td.ad-table-empty {
-    grid-area: 1 / 1 / 2 / -1;
-    display: grid;
-    place-items: center;
-  }
-}
-
 @media (width <= 680px) {
   .ad-heading {
     align-items: flex-start;

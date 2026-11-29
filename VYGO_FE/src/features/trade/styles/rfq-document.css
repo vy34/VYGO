@@ -147,14 +147,47 @@
   padding: 20px 24px;
   color: var(--vygo-muted);
 }
+.rfq-document-page .rfq-register-table {
+  min-width: 1124px;
+  table-layout: fixed;
+}
+.rfq-col-select {
+  width: var(--table-select-column-width);
+}
+.rfq-col-date {
+  width: 120px;
+}
+.rfq-col-number {
+  width: 84px;
+}
+.rfq-col-currency {
+  width: 88px;
+}
+.rfq-col-status {
+  width: 176px;
+}
+.rfq-col-quotation {
+  width: 148px;
+}
+.rfq-col-deadline {
+  width: 128px;
+}
+.rfq-register-table :is(th, td) {
+  overflow-wrap: anywhere;
+}
+.rfq-document-page .sales-register > .sales-grid:focus-visible {
+  outline: 2px solid var(--vygo-brand);
+  outline-offset: -2px;
+}
 .rfq-response-deadline {
   display: grid;
-  gap: 4px;
+  gap: 3px;
 }
 .rfq-response-expired {
   color: var(--vygo-error);
-  font-size: var(--vygo-text-sm);
+  font-size: 12px;
   font-weight: var(--vygo-weight-semibold);
+  line-height: 1.6;
 }
 .rfq-document-page .sales-error ul {
   margin: 0;

@@ -318,7 +318,12 @@ export default function AdminOverviewDashboard() {
               <OverviewIcon name="arrow" size={15} />
             </Link>
           </header>
-          <div className="ad-table-scroll">
+          <div
+            className="ad-table-scroll"
+            role="region"
+            aria-label={vi ? 'Bảng đơn hàng gần đây' : 'Recent orders table'}
+            tabIndex={0}
+          >
             <table>
               <thead>
                 <tr>

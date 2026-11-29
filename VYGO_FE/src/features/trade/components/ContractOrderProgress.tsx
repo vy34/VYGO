@@ -1,4 +1,3 @@
-import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import type { SalesDoc } from '../api/salesApi'
 import '../styles/contract-order-progress.css'
 
@@ -22,9 +21,7 @@ export default function ContractOrderProgress({ doc, vi }: { doc: SalesDoc; vi: 
           : 'Track each contract item. Confirmed quantities belong to orders accepted by both parties; reserved quantities belong to orders still being processed. Cancelled or declined orders release their quantities.'}
       </p>
       <div className="sales-grid">
-        <FilterableTable
-          vi={vi}
-          searchableColumns={[0, 1]}
+        <table
           aria-label={
             vi
               ? 'Số lượng cam kết, đã chốt, giữ chỗ và còn có thể đặt theo từng mặt hàng'
@@ -67,7 +64,7 @@ export default function ContractOrderProgress({ doc, vi }: { doc: SalesDoc; vi: 
               )
             })}
           </tbody>
-        </FilterableTable>
+        </table>
       </div>
       <p>
         {vi

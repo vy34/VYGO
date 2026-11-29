@@ -4,19 +4,40 @@ import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import ListCount from '../../../shared/components/tables/ListCount'
-import { printSales } from '../printing/printSales'
+import { openSalesPrintWindow, printSales } from '../printing/printSales'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import OrderSourceDialog from './OrderSourceDialog'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
-import { stateLabel } from '../model/salesLabels'
+import { salesError, stateLabel } from '../model/salesLabels'
 import { quotationExpired } from '../model/quotationValidity'
 import { contractExpired } from '../model/contractValidity'
 import { orderStatusLabel } from '../model/orderStatus'
-import type { SalesColumnFilters, SalesDoc, SalesKind } from '../api/salesApi'
+import { salesApi, type SalesColumnFilters, type SalesDoc, type SalesKind, type SalesRegisterRow } from '../api/salesApi'
 import '../styles/marketplace-sales-list.css'
 
 type Dates = { from: string; to: string }
-type Page = { items: SalesDoc[]; totalCount: number; totalPages: number }
+type Page = { items: SalesRegisterRow[]; totalCount: number; totalPages: number }
+type DueState = 'overdue' | 'today' | 'soon'
+
+const DUE_SOON_DAYS = 3
+
+// Days from today (local time) until the next payment is due; negative when past.
+function daysUntil(dueOn: string) {
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  return Math.round((new Date(`${dueOn}T00:00:00`).getTime() - today) / 86_400_000)
+}
+
+function dueReminder(doc: SalesRegisterRow): { state: DueState; days: number } | null {
+  const schedule = doc.kind === 'Order' ? doc.paymentSchedule : undefined
+  if (!schedule) return null
+  if (schedule.overdue > 0) return { state: 'overdue', days: schedule.nextDueOn ? daysUntil(schedule.nextDueOn) : 0 }
+  if (!schedule.nextDueOn) return null
+  const days = daysUntil(schedule.nextDueOn)
+  if (days < 0) return { state: 'overdue', days }
+  if (days === 0) return { state: 'today', days }
+  return days <= DUE_SOON_DAYS ? { state: 'soon', days } : null
+}
 
 export default function MarketplaceSalesList({
   work,
@@ -64,6 +85,7 @@ export default function MarketplaceSalesList({
   const [selected, setSelected] = useState('')
   const [draft, setDraft] = useState({ query, state, work, ...dates })
   const [printError, setPrintError] = useState('')
+  const [printing, setPrinting] = useState(false)
   const [addingKind, setAddingKind] = useState<'Order' | 'Contract' | null>(null)
   const chosen = data?.items.find((doc) => doc.id === selected)
   const quote = kind === 'Quotation'
@@ -112,6 +134,25 @@ export default function MarketplaceSalesList({
     onState('')
     onDates({ from: '', to: '' })
     onPage(1)
+  }
+  async function printSelected() {
+    if (!chosen || printing) return
+    setPrintError('')
+    const win = openSalesPrintWindow()
+    if (!win) {
+      setPrintError(vi ? 'Cho phép mở cửa sổ để in.' : 'Allow popups to print.')
+      return
+    }
+    setPrinting(true)
+    try {
+      const doc = await salesApi.get(chosen.id)
+      if (!win.closed) printSales(doc, vi, win)
+    } catch (error) {
+      win.close()
+      setPrintError(salesError(error, vi))
+    } finally {
+      setPrinting(false)
+    }
   }
   function columnInput(key: keyof SalesColumnFilters, label: string) {
     return (
@@ -163,7 +204,7 @@ export default function MarketplaceSalesList({
         </button>
         <button
           type="button"
-          disabled={!chosen?.allowedActions.includes('Edit')}
+          disabled={!chosen?.canEdit}
           onClick={() => {
             if (chosen) void navigate(`${base}/${chosen.id}?edit=1`)
           }}
@@ -173,10 +214,9 @@ export default function MarketplaceSalesList({
         </button>
         <button
           type="button"
-          disabled={!chosen}
+          disabled={!chosen || printing}
           onClick={() => {
-            if (chosen && !printSales(chosen, vi))
-              setPrintError(vi ? 'Cho phép mở cửa sổ để in.' : 'Allow popups to print.')
+            void printSelected()
           }}
         >
           <OverviewIcon name="print" size={16} />
@@ -389,15 +429,19 @@ export default function MarketplaceSalesList({
             </tr>
             <tr className="list-column-filters">
               <td>
-                <button
-                  type="button"
-                  className="list-clear-filters"
-                  disabled={!filtered}
-                  aria-label={vi ? 'Xóa bộ lọc' : 'Clear filters'}
-                  onClick={clear}
-                >
-                  <OverviewIcon name="close" size={15} />
-                </button>
+                {seller && !filtered ? (
+                  <span aria-hidden="true">*</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="list-clear-filters"
+                    disabled={!filtered}
+                    aria-label={vi ? 'Xóa bộ lọc' : 'Clear filters'}
+                    onClick={clear}
+                  >
+                    <OverviewIcon name="close" size={15} />
+                  </button>
+                )}
               </td>
               <td />
               <td>{columnInput('number', vi ? 'Tìm mã chứng từ' : 'Search document number')}</td>
@@ -428,9 +472,11 @@ export default function MarketplaceSalesList({
           </thead>
           <tbody>
             {data?.items.map((doc) => {
+              const reminder = dueReminder(doc)
               return (
                 <tr
                   key={doc.id}
+                  data-due={reminder?.state}
                   className={selected === doc.id ? 'is-selected' : undefined}
                   onDoubleClick={() => {
                     void navigate(`${base}/${doc.id}`)
@@ -468,13 +514,31 @@ export default function MarketplaceSalesList({
                   <td>{doc.destination}</td>
                   <td className="marketplace-table-number">
                     <strong>{money(doc.total, doc.currency)}</strong>
-                    {doc.kind === 'Order' && doc.paymentSchedule?.active && (
+                    {reminder && (
+                      <span className="payment-due-badge" data-tone={reminder.state}>
+                        <OverviewIcon name="bell" size={13} />
+                        {reminder.state === 'today'
+                          ? vi
+                            ? 'Đến hạn hôm nay'
+                            : 'Due today'
+                          : reminder.state === 'overdue'
+                            ? `${vi ? 'Quá hạn' : 'Overdue'}${
+                                doc.paymentSchedule?.overdue
+                                  ? `: ${money(doc.paymentSchedule.overdue, doc.currency)}`
+                                  : ''
+                              }`
+                            : vi
+                              ? `Còn ${reminder.days} ngày`
+                              : `${reminder.days} day(s) left`}
+                      </span>
+                    )}
+                    {doc.kind === 'Order' && doc.paymentSchedule && !reminder && (
                       <small className="marketplace-payment-deadline" data-overdue={doc.paymentSchedule.overdue > 0}>
                         {doc.paymentSchedule.overdue > 0
                           ? `${vi ? 'Quá hạn' : 'Overdue'}: ${money(doc.paymentSchedule.overdue, doc.currency)}`
                           : doc.paymentSchedule.nextDueOn
                             ? `${vi ? 'Hạn tiếp' : 'Next due'}: ${new Date(`${doc.paymentSchedule.nextDueOn}T00:00:00`).toLocaleDateString(locale)}`
-                            : !doc.paymentSchedule.terms
+                            : !doc.paymentSchedule.hasTerms
                               ? vi
                                 ? 'Chưa xác định hạn'
                                 : 'Due date not agreed'
@@ -505,9 +569,7 @@ export default function MarketplaceSalesList({
                       }
                     >
                       {status(doc)}
-                      {doc.workflowStatus !== 'OnHold' &&
-                        doc.holds.some((hold) => hold.active) &&
-                        ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}
+                      {doc.workflowStatus !== 'OnHold' && doc.onHold && ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}
                     </span>
                   </td>
                 </tr>

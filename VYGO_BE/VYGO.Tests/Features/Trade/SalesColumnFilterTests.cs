@@ -45,6 +45,19 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal(first.Id, Assert.Single(result.Items).Id);
         Assert.Equal(1, result.TotalCount);
         Assert.Equal(1, result.TotalPages);
+        var register = await Call(s =>
+            s.RegisterAsync(f.Seller, "Quotation", "Draft", null, 1, default, null, null, columns, null)
+        );
+        Assert.Equal(first.Id, Assert.Single(register.Items).Id);
+        Assert.True(register.Items[0].CanEdit);
+        Assert.Equal(1, register.TotalCount);
+        Assert.Empty(
+            (
+                await Call(s =>
+                    s.RegisterAsync(f.Buyer, "Quotation", null, null, 1, default, null, null, columns, null)
+                )
+            ).Items
+        );
         Assert.Empty(
             (
                 await Call(s =>

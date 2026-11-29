@@ -1,7 +1,6 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import OrderFulfillment from './OrderFulfillment'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import FilterableTable from '../../../shared/components/tables/FilterableTable'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { salesApi, isCash } from '../api/salesApi'
@@ -77,7 +76,7 @@ export function SalesFlowPanel({
           <section className="order-reconciliation">
             <h4>{vi ? 'Tiến độ giao nhận theo mặt hàng' : 'Fulfillment by item'}</h4>
             <div className="sales-grid">
-              <FilterableTable vi={vi} searchableColumns={[0, 1]}>
+              <table>
                 <thead>
                   <tr>
                     {[
@@ -108,13 +107,13 @@ export function SalesFlowPanel({
                     </tr>
                   ))}
                 </tbody>
-              </FilterableTable>
+              </table>
             </div>
 
             <section className="flow-evidence">
               <h4>{vi ? 'Các bước thực hiện & bằng chứng' : 'Fulfillment & evidence'}</h4>
               <div className="sales-grid">
-                <FilterableTable vi={vi} searchableColumns={[0, 1, 2]}>
+                <table>
                   <thead>
                     <tr>
                       <th>{vi ? 'Chứng từ' : 'Document'}</th>
@@ -143,7 +142,7 @@ export function SalesFlowPanel({
                         </tr>
                       ))}
                   </tbody>
-                </FilterableTable>
+                </table>
               </div>
             </section>
           </section>
