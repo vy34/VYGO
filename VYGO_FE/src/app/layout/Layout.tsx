@@ -26,6 +26,7 @@ export default function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
   const isOverview = location.pathname === '/'
+  const isCommerceWorkspace = /^\/(seller|buyer)(\/|$)/.test(location.pathname)
   const isAuthPage = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'].includes(
     location.pathname,
   )
@@ -46,27 +47,32 @@ export default function Layout() {
   useLayoutEffect(() => {
     const header = headerRef.current
     const shell = header?.parentElement
-    if (!isOverview || !header || !shell) return
+    if ((!isOverview && !isCommerceWorkspace) || !header || !shell) return
 
+    const heightProperty = isOverview ? '--home-header-height' : '--workspace-header-height'
     const updateOverlay = () => {
       const overlay = String(window.scrollY <= 32 && !menuOpen)
       if (header.dataset.overlay !== overlay) header.dataset.overlay = overlay
     }
     const updateHeight = () => {
-      shell.style.setProperty('--home-header-height', `${header.getBoundingClientRect().height}px`)
+      shell.style.setProperty(heightProperty, `${header.getBoundingClientRect().height}px`)
     }
-    updateOverlay()
+    if (isOverview) {
+      updateOverlay()
+      window.addEventListener('scroll', updateOverlay, { passive: true })
+    }
     updateHeight()
     const observer = new ResizeObserver(updateHeight)
     observer.observe(header)
-    window.addEventListener('scroll', updateOverlay, { passive: true })
     return () => {
       observer.disconnect()
-      window.removeEventListener('scroll', updateOverlay)
-      delete header.dataset.overlay
-      shell.style.removeProperty('--home-header-height')
+      if (isOverview) {
+        window.removeEventListener('scroll', updateOverlay)
+        delete header.dataset.overlay
+      }
+      shell.style.removeProperty(heightProperty)
     }
-  }, [isOverview, menuOpen])
+  }, [isOverview, isCommerceWorkspace, menuOpen])
   useEffect(() => {
     setMenuOpen(false)
   }, [location.pathname])

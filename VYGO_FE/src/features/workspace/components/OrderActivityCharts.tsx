@@ -40,18 +40,6 @@ export default function OrderActivityCharts({ workspace }: { workspace: 'buyer' 
   return (
     <section className="buyer-order-charts" aria-label={vi ? 'Biểu đồ giao dịch' : 'Order charts'}>
       <header>
-        <div>
-          <h2>
-            {workspace === 'seller' && <OverviewIcon name="list" size={19} />}
-            {workspace === 'seller'
-              ? vi
-                ? 'Giao dịch bán hàng'
-                : 'Sales order activity'
-              : vi
-                ? 'Giao dịch của bạn'
-                : 'Your order activity'}
-          </h2>
-        </div>
         <div className="buyer-chart-controls">
           <label>
             {vi ? 'Thời gian' : 'Period'}{' '}
@@ -87,77 +75,70 @@ export default function OrderActivityCharts({ workspace }: { workspace: 'buyer' 
         </p>
       ) : !data ? (
         <p role="status">{vi ? 'Đang tải biểu đồ…' : 'Loading charts…'}</p>
-      ) : workspace === 'seller' && data.total === 0 ? (
-        <p className="seller-chart-empty">
+      ) : data.total === 0 ? (
+        <p className="order-chart-empty">
           <OverviewIcon name="info" size={19} />
           {vi ? 'Chưa có đơn hàng trong khoảng thời gian này.' : 'No orders in this period yet.'}
         </p>
       ) : (
-        <>
-          <div className="buyer-chart-grid">
-            <article>
-              <h3>
-                {vi ? 'Đơn hàng theo tháng' : 'Orders by month'}{' '}
-                <span>
-                  {number(data.total)} {vi ? 'đơn' : 'orders'}
-                </span>
-              </h3>
-              <div
-                className="buyer-month-chart"
-                role="img"
-                tabIndex={workspace === 'seller' && months === 12 ? 0 : undefined}
-                aria-label={data.months.map((row) => `${row.month}: ${row.count} ${vi ? 'đơn' : 'orders'}`).join('; ')}
-              >
-                {data.months.map((row) => (
-                  <div key={row.month} className="buyer-month-column">
-                    <div className="buyer-month-track">
-                      <span className="buyer-month-bar" style={{ height: `${(row.count / highest) * 100}%` }}>
-                        <strong>{number(row.count)}</strong>
-                      </span>
-                    </div>
-                    <span className="buyer-month-label">
-                      {row.month.slice(5)}/{row.month.slice(2, 4)}
+        <div className="buyer-chart-grid">
+          <article>
+            <h2>
+              {vi ? 'Đơn hàng theo tháng' : 'Orders by month'}{' '}
+              <span>
+                {number(data.total)} {vi ? 'đơn' : 'orders'}
+              </span>
+            </h2>
+            <div
+              className="buyer-month-chart"
+              role="img"
+              tabIndex={months === 12 ? 0 : undefined}
+              aria-label={data.months.map((row) => `${row.month}: ${row.count} ${vi ? 'đơn' : 'orders'}`).join('; ')}
+            >
+              {data.months.map((row) => (
+                <div key={row.month} className="buyer-month-column">
+                  <div className="buyer-month-track">
+                    <span className="buyer-month-bar" style={{ height: `${(row.count / highest) * 100}%` }}>
+                      <strong>{number(row.count)}</strong>
                     </span>
                   </div>
-                ))}
-              </div>
-            </article>
-            <article>
-              <h3>{vi ? 'Trạng thái đơn trong kỳ' : 'Order status in the period'}</h3>
-              <div className="buyer-status-chart">
-                {data.statuses.map((row) => (
-                  <div className="buyer-status-row" key={row.status}>
-                    <div>
-                      <span>{labels[row.status] ?? row.status}</span>
-                      <strong>
-                        {number(row.count)}{' '}
-                        <small>({data.total ? Math.round((row.count / data.total) * 100) : 0}%)</small>
-                      </strong>
-                    </div>
-                    <div
-                      className="buyer-status-track"
-                      role="meter"
-                      aria-label={labels[row.status] ?? row.status}
-                      aria-valuenow={row.count}
-                      aria-valuemin={0}
-                      aria-valuemax={Math.max(1, data.total)}
-                    >
-                      <span
-                        data-status={row.status}
-                        style={{ width: `${data.total ? (row.count / data.total) * 100 : 0}%` }}
-                      />
-                    </div>
+                  <span className="buyer-month-label">
+                    {row.month.slice(5)}/{row.month.slice(2, 4)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </article>
+          <article>
+            <h2>{vi ? 'Trạng thái đơn trong kỳ' : 'Order status in the period'}</h2>
+            <div className="buyer-status-chart">
+              {data.statuses.map((row) => (
+                <div className="buyer-status-row" key={row.status}>
+                  <div>
+                    <span>{labels[row.status] ?? row.status}</span>
+                    <strong>
+                      {number(row.count)}{' '}
+                      <small>({data.total ? Math.round((row.count / data.total) * 100) : 0}%)</small>
+                    </strong>
                   </div>
-                ))}
-              </div>
-            </article>
-          </div>
-          {data.total === 0 && (
-            <p className="buyer-chart-empty">
-              {vi ? 'Chưa có đơn hàng trong khoảng thời gian này.' : 'No orders in this period yet.'}
-            </p>
-          )}
-        </>
+                  <div
+                    className="buyer-status-track"
+                    role="meter"
+                    aria-label={labels[row.status] ?? row.status}
+                    aria-valuenow={row.count}
+                    aria-valuemin={0}
+                    aria-valuemax={Math.max(1, data.total)}
+                  >
+                    <span
+                      data-status={row.status}
+                      style={{ width: `${data.total ? (row.count / data.total) * 100 : 0}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </article>
+        </div>
       )}
     </section>
   )

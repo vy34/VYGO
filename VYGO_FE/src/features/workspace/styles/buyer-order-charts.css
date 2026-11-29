@@ -12,10 +12,6 @@
   gap: 18px;
   margin-bottom: 22px;
 }
-.buyer-order-charts h2 {
-  margin: 0 0 6px;
-  font-size: 18px;
-}
 .buyer-order-charts p {
   margin: 0;
   font-size: 13px;
@@ -54,7 +50,7 @@
 .buyer-chart-grid article {
   min-width: 0;
 }
-.buyer-chart-grid h3 {
+.buyer-chart-grid h2 {
   display: flex;
   justify-content: space-between;
   gap: 12px;
@@ -62,7 +58,7 @@
   font-size: 14px;
   font-weight: 600;
 }
-.buyer-chart-grid h3 span {
+.buyer-chart-grid h2 span {
   font-weight: 400;
 }
 .buyer-month-chart {
@@ -145,21 +141,6 @@
 .buyer-status-track > span[data-status='Cancelled'] {
   background: #b1bda8;
 }
-.buyer-order-charts .buyer-chart-empty {
-  margin-top: 20px;
-}
-.buyer-order-charts > header h2 {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.buyer-order-charts > header h2::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #c5a34c;
-}
 .buyer-month-column:last-child .buyer-month-bar {
   background: #205b46;
 }
@@ -173,7 +154,7 @@
 .buyer-status-track > span[data-status='Completed'] {
   background: #205b46;
 }
-.buyer-chart-grid h3 > span {
+.buyer-chart-grid h2 > span {
   color: #8a6c28;
 }
 .buyer-chart-controls select {

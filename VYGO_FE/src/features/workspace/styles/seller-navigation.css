@@ -12,6 +12,11 @@
   min-width: 0;
   height: 56px;
 }
+
+.seller-studio > .seller-navigation {
+  top: max(var(--ss-navigation-top), calc(var(--workspace-header-height, 0px) + 0.5rem));
+}
+
 .ss-menu-toggle {
   display: flex;
   align-items: center;
