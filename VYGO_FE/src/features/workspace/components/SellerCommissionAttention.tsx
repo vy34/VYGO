@@ -13,6 +13,7 @@ export default function SellerCommissionAttention() {
   const [data, setData] = useState<Awaited<ReturnType<typeof salesApi.list>> | null>(null)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const compact = !error && !data?.totalCount
   useEffect(() => {
     const controller = new AbortController()
     void salesApi
@@ -30,21 +31,30 @@ export default function SellerCommissionAttention() {
   }, [user?.id, attempt])
   return (
     <section
-      className="seller-commission-attention"
+      className={`seller-commission-attention${compact ? ' workspace-work-notice' : ''}`}
       aria-label={vi ? 'Hoa hồng cần tất toán' : 'Commission awaiting settlement'}
     >
       <header className="sca-heading">
-        <div className="sca-heading-title">
-          <h3>
-            <OverviewIcon name="award" size={19} />
-            {vi ? 'Hoa hồng VYGO' : 'VYGO commission'}
-          </h3>
-          {!!data?.totalCount && (
-            <span className="sca-count">
-              {data.totalCount} {vi ? 'đơn chờ tất toán' : 'orders awaiting settlement'}
-            </span>
-          )}
-        </div>
+        {compact ? (
+          <p className="workspace-work-notice-text" role="status">
+            {!data
+              ? vi
+                ? 'Đang tải thông tin hoa hồng…'
+                : 'Loading commission information…'
+              : vi
+                ? 'Không có đơn chờ tất toán hoa hồng.'
+                : 'No orders awaiting commission settlement.'}
+          </p>
+        ) : (
+          <div className="sca-heading-title">
+            <h3>{vi ? 'Hoa hồng VYGO' : 'VYGO commission'}</h3>
+            {!!data?.totalCount && (
+              <span className="sca-count">
+                {data.totalCount} {vi ? 'đơn chờ tất toán' : 'orders awaiting settlement'}
+              </span>
+            )}
+          </div>
+        )}
         <div className="sca-heading-actions">
           <button
             className="sca-refresh"
@@ -61,21 +71,13 @@ export default function SellerCommissionAttention() {
             <OverviewIcon name="refresh" size={16} />
           </button>
           <Link className="sca-view-all" to="/seller/sales?work=Commission">
-            {vi ? 'Xem tất cả' : 'View all'}
-            <OverviewIcon name="arrow" size={16} />
+            {vi ? 'Xem hoa hồng' : 'View commission'}
           </Link>
         </div>
       </header>
       {error ? (
         <p role="alert">{vi ? 'Chưa tải được thông tin hoa hồng.' : 'Could not load commission information.'}</p>
-      ) : !data ? (
-        <p role="status">{vi ? 'Đang tải…' : 'Loading…'}</p>
-      ) : data.totalCount === 0 ? (
-        <p className="sca-empty">
-          <OverviewIcon name="check" size={19} />
-          {vi ? 'Không có đơn chờ tất toán hoa hồng.' : 'No orders awaiting commission settlement.'}
-        </p>
-      ) : (
+      ) : data && data.totalCount > 0 ? (
         <ul className="sca-orders">
           {data.items.slice(0, 5).map((order) => (
             <li key={order.id}>
@@ -124,7 +126,7 @@ export default function SellerCommissionAttention() {
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </section>
   )
 }

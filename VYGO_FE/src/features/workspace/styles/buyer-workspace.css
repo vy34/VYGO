@@ -918,75 +918,9 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.buyer-overview {
-  gap: 22px 36px;
-}
-.buyer-overview .ss-next {
-  padding: 24px 28px;
-}
-.buyer-overview .ss-next h2 {
-  max-width: 400px;
-  margin: 16px 0 10px;
-}
-.buyer-overview .ss-next > p {
-  max-width: 440px;
-  margin-bottom: 20px;
-}
-.buyer-overview .ss-shortcuts {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  padding: 20px 0 0;
-}
-.buyer-overview .ss-shortcuts > a {
-  min-width: 0;
-  gap: 12px;
-  padding: 10px 18px;
-}
-.buyer-overview .ss-shortcuts > a:first-child {
-  padding-left: 0;
-}
-.buyer-overview .ss-shortcuts > a + a {
-  border-left: 1px solid var(--ss-line);
-  border-top: 0;
-}
-.buyer-overview .ss-shortcuts > a:last-child {
-  padding-right: 0;
-}
-.buyer-overview .ss-attention-label {
-  margin-bottom: 6px;
-  font-size: 10px;
-}
-.buyer-overview .ss-shortcuts strong {
-  font-size: 16px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.buyer-overview .ss-shortcuts small {
-  margin-top: 5px;
-  font-size: 11px;
-  line-height: 1.6;
-}
-.buyer-overview .ss-attention-action {
-  margin-top: 10px;
-}
 @media (width <= 1100px) {
   .buyer-needs-grid {
     grid-template-columns: 1fr;
-  }
-  .buyer-overview .ss-shortcuts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 18px;
-  }
-  .buyer-overview .ss-shortcuts > a:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
-@media (width <= 1000px) {
-  .buyer-overview .ss-overview-bottom {
-    gap: 18px;
-    margin-top: 12px;
   }
 }
 @media (width <= 760px) {
@@ -1035,22 +969,6 @@
   }
   .buyer-needs-card {
     padding: 18px;
-  }
-  .buyer-overview .ss-shortcuts > a {
-    padding: 8px 12px;
-    gap: 8px;
-  }
-  .buyer-overview .ss-shortcut-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-  }
-  .buyer-overview .ss-shortcut-icon svg {
-    width: 17px;
-    height: 17px;
-  }
-  .buyer-overview .ss-shortcuts strong {
-    font-size: 14px;
   }
 }
 @media (width <= 480px) {

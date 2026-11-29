@@ -1,15 +1,15 @@
 import '../../../shared/styles/page-titles.css'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import PaymentAttention from '../components/PaymentAttention'
-import OrderActivityCharts from '../components/OrderActivityCharts'
 import { useEffect, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, Outlet, useLocation, useMatch } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { ApiError } from '../../../shared/api/client'
 import { workspaceApi } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import WorkspaceNavigation from '../components/WorkspaceNavigation'
+import WorkspaceOverview from '../components/WorkspaceOverview'
 import { buyerCategories, readBuyerOnboarding } from '../../onboarding/model/buyerOnboarding'
 import { onboardingMessages } from '../../../shared/i18n/onboardingMessages'
 import { findCountry } from '../../../shared/data/countries'
@@ -22,6 +22,7 @@ export default function BuyerWorkspace() {
   const { user } = useAuth()
   const { locale, t } = useLocale()
   const location = useLocation()
+  const isOverview = useMatch('/buyer')
   const [access, setAccess] = useState<'loading' | 'ready' | 'error' | 'forbidden'>('loading')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -54,7 +55,10 @@ export default function BuyerWorkspace() {
       </div>
     )
   return (
-    <section className="seller-studio buyer-studio" aria-label={t.buyerWorkspace}>
+    <section
+      className={`seller-studio buyer-studio${isOverview ? ' workspace-studio--overview' : ''}`}
+      aria-label={t.buyerWorkspace}
+    >
       <WorkspaceNavigation role="Buyer" />
       <div className="ss-layout">
         <div className="ss-body">
@@ -95,56 +99,52 @@ export function BuyerOverview() {
     })
     return () => controller.abort()
   }, [attempt, user?.id])
-  const stats = [
+  const metrics = [
     {
       to: '/buyer/matching',
-      icon: 'search' as const,
       count: summary?.matching?.totalCount,
       label: vi ? 'Nhà cung cấp phù hợp' : 'Matching suppliers',
       note: vi ? 'Theo nhu cầu đã lưu' : 'Based on your saved needs',
     },
     {
       to: '/buyer/requests',
-      icon: 'handshake' as const,
       count: summary?.requests?.totalCount,
       label: vi ? 'Mua hàng (RFQ)' : 'Purchasing (RFQ)',
       note: vi ? 'Báo giá & đặt hàng' : 'Quotations & orders',
     },
   ]
+  const companyName = user ? readBuyerOnboarding(user).profile.companyName.trim() : ''
   return (
-    <>
-      <h1 className="sr-only">{vi ? 'Tổng quan người mua' : 'Buyer overview'}</h1>
-      <div className="ss-overview ss-overview--payments buyer-overview">
-        <div className="ss-metrics" aria-busy={!summary}>
-          {stats.map((stat) => (
-            <Link key={stat.to} to={stat.to} className="ss-metric">
-              <span className="ss-metric-icon">
-                <OverviewIcon name={stat.icon} size={20} />
-              </span>
-              <strong>{stat.count === undefined ? '—' : new Intl.NumberFormat(locale).format(stat.count)}</strong>
-              <span className="ss-metric-label">{stat.label}</span>
-              <small>{stat.note}</small>
-              <span className="ss-metric-open" aria-hidden="true">
-                <OverviewIcon name="arrow" size={16} />
-              </span>
-            </Link>
-          ))}
-        </div>
-        <PaymentAttention workspace="buyer" compact />
-        {!summary && (
-          <p className="ss-loading" role="status">
-            {vi ? 'Đang tải thông tin mua hàng…' : 'Loading your sourcing activity…'}
-          </p>
-        )}
-        {summary?.failed && (
-          <ToastNotice variant="error">
-            <span>{vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}</span>
-            <button onClick={() => setAttempt((value) => value + 1)}>{vi ? 'Thử lại' : 'Retry'}</button>
-          </ToastNotice>
-        )}
-        <OrderActivityCharts workspace="buyer" />
-      </div>
-    </>
+    <WorkspaceOverview
+      workspace="buyer"
+      title={vi ? ['Tổng quan', 'mua hàng'] : ['Buyer', 'overview']}
+      account={companyName ? { name: companyName, to: '/buyer/profile' } : undefined}
+      artwork={{ src: '/images/solutions/produce-exchange.jpg', width: 1000, height: 606 }}
+      navigationLabel={vi ? 'Công cụ mua hàng' : 'Purchasing tools'}
+      links={[
+        { to: '/buyer/sales', label: vi ? 'Báo giá & đơn hàng' : 'Quotes & orders', icon: 'list' },
+        { to: '/buyer/needs', label: vi ? 'Nhu cầu mua hàng' : 'Sourcing needs', icon: 'request' },
+        { to: '/buyer/messages', label: vi ? 'Tin nhắn' : 'Messages', icon: 'chat' },
+      ]}
+      metricsLabel={vi ? 'Số liệu mua hàng' : 'Purchasing totals'}
+      metrics={metrics}
+      loading={!summary}
+      work={<PaymentAttention workspace="buyer" />}
+    >
+      {!summary && (
+        <p className="ss-loading" role="status">
+          {vi ? 'Đang tải thông tin mua hàng…' : 'Loading your sourcing activity…'}
+        </p>
+      )}
+      {summary?.failed && (
+        <ToastNotice variant="error">
+          <span>{vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}</span>
+          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+            {vi ? 'Thử lại' : 'Retry'}
+          </button>
+        </ToastNotice>
+      )}
+    </WorkspaceOverview>
   )
 }
 

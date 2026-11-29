@@ -4,26 +4,15 @@ import { workspaceApi } from '../api/workspaceApi'
 import type { PaymentAttentionRow, PaymentAttentionStatus as Status } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { useAuth } from '../../auth/providers/AuthProvider'
-import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import '../styles/payment-attention.css'
 
 const statuses: Status[] = ['Overdue', 'Today', 'Upcoming', 'Pending']
 const receivableStatuses: Status[] = ['Overdue', 'Pending', 'Today', 'Upcoming']
 
-export default function PaymentAttention({
-  workspace,
-  compact = false,
-  headingLevel = 2,
-}: {
-  workspace: 'buyer' | 'seller'
-  compact?: boolean
-  headingLevel?: 2 | 3
-}) {
-  const Heading = headingLevel === 3 ? 'h3' : 'h2'
+export default function PaymentAttention({ workspace }: { workspace: 'buyer' | 'seller' }) {
   const { locale } = useLocale()
   const vi = locale === 'vi'
   const buyer = workspace === 'buyer'
-  const DetailHeading = headingLevel === 3 ? 'h4' : 'h3'
   const { user } = useAuth()
   const [rows, setRows] = useState<PaymentAttentionRow[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -84,6 +73,7 @@ export default function PaymentAttention({
       ? selected
       : (visibleStatuses.find((status) => rows?.some((row) => row.status === status)) ?? 'Today')
   const filtered = rows?.filter((row) => row.status === active) ?? []
+  const compact = !failed && !rows?.length
   const money = (amount: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount)
   function totals(status: Status) {
@@ -94,26 +84,16 @@ export default function PaymentAttention({
   }
   return (
     <section
-      className={`payment-attention${compact ? ' payment-attention-compact' : ''}`}
+      className={`payment-attention${compact ? ' workspace-work-notice' : ''}`}
       aria-label={vi ? 'Theo dõi hạn thanh toán' : 'Payment deadlines'}
     >
-      <header>
-        <div>
-          <Heading>
-            {!buyer && <OverviewIcon name="calendar" size={19} />}
+      {!compact && (
+        <header>
+          <h3>
             {buyer ? (vi ? 'Thanh toán cần theo dõi' : 'Payments to track') : vi ? 'Khoản cần thu' : 'Receivables'}
-          </Heading>
-        </div>
-      </header>
-      <p className="payment-attention-guide">
-        {buyer
-          ? vi
-            ? 'Mở đơn hàng, chọn đợt thanh toán để chuyển khoản bằng QR. Khoản chuyển đúng QR được tự động ghi nhận khi ngân hàng xác nhận.'
-            : 'Open an order and select an installment to pay by QR. Transfers using the QR are recorded automatically once confirmed by the bank.'
-          : vi
-            ? 'Mở đơn để kiểm tra từng đợt thanh toán. Khoản chuyển đúng mã QR được ghi nhận khi ngân hàng xác nhận.'
-            : 'Open an order to review its installments. QR transfers are recorded once the bank confirms them.'}
-      </p>
+          </h3>
+        </header>
+      )}
       {failed && (
         <p className="payment-attention-error" role="alert">
           {vi ? 'Chưa cập nhật được hạn thanh toán.' : 'Could not update payment deadlines.'}{' '}
@@ -122,19 +102,21 @@ export default function PaymentAttention({
           </button>
         </p>
       )}
-      {!rows ? (
-        !failed && <p role="status">{vi ? 'Đang tải hạn thanh toán…' : 'Loading payment deadlines…'}</p>
-      ) : !buyer && rows.length === 0 ? (
-        <p className="payment-attention-clear">
-          <OverviewIcon name="check" size={19} />
-          <span>
-            <strong>{vi ? 'Chưa có khoản cần xử lý' : 'No receivables need attention'}</strong>
-            {vi
-              ? 'Không có khoản quá hạn, đến hạn trong 7 ngày tới hoặc chờ xác nhận.'
-              : 'No overdue payments, payments due within 7 days, or payments awaiting confirmation.'}
-          </span>
+      {compact ? (
+        <p className="workspace-work-notice-text" role="status">
+          {!rows
+            ? vi
+              ? 'Đang tải hạn thanh toán…'
+              : 'Loading payment deadlines…'
+            : buyer
+              ? vi
+                ? 'Chưa có khoản thanh toán cần theo dõi.'
+                : 'No payments need attention.'
+              : vi
+                ? 'Không có khoản thu cần theo dõi.'
+                : 'No receivables need attention.'}
         </p>
-      ) : (
+      ) : rows && rows.length > 0 ? (
         <>
           <div
             className="payment-attention-filters"
@@ -159,9 +141,13 @@ export default function PaymentAttention({
             ))}
           </div>
           <div className="payment-attention-details">
-            <DetailHeading className="payment-attention-selection">
-              {labels[active]} ({filtered.length})
-            </DetailHeading>
+            {buyer && active !== 'Pending' && filtered.length > 0 && (
+              <p className="payment-attention-guide">
+                {vi
+                  ? 'Mở đơn để lấy mã QR cho từng đợt. Hệ thống ghi nhận khi ngân hàng xác nhận.'
+                  : 'Open the order for each installment’s QR code. Payments are recorded once the bank confirms them.'}
+              </p>
+            )}
             {active === 'Pending' && (
               <p className="payment-attention-help">
                 {buyer
@@ -175,13 +161,7 @@ export default function PaymentAttention({
             )}
             {filtered.length === 0 ? (
               <p className="payment-attention-empty">
-                {rows.length === 0
-                  ? vi
-                    ? 'Không có khoản cần thanh toán trong 7 ngày tới hoặc khai báo thủ công chờ xác nhận.'
-                    : 'No payments due within the next 7 days or manual declarations awaiting confirmation.'
-                  : vi
-                    ? 'Không có khoản thanh toán trong nhóm này.'
-                    : 'No payments in this group.'}
+                {vi ? 'Không có khoản thanh toán trong nhóm này.' : 'No payments in this group.'}
               </p>
             ) : (
               <ul>
@@ -228,7 +208,7 @@ export default function PaymentAttention({
             )}
           </div>
         </>
-      )}
+      ) : null}
     </section>
   )
 }
