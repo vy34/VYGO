@@ -95,6 +95,28 @@
   font-size: 12px;
   line-height: 1.6;
 }
+.marketplace-sales-table .marketplace-delivery-deadline {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.marketplace-delivery-deadline svg {
+  flex: none;
+  align-self: center;
+}
+.marketplace-sales-table .marketplace-delivery-deadline[data-tone='attention'] {
+  color: var(--vygo-yellow-ink);
+  font-weight: 600;
+}
+.marketplace-sales-table .marketplace-delivery-deadline[data-tone='overdue'] {
+  color: var(--vygo-error);
+  font-weight: 600;
+}
+.marketplace-delivery-deadline a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .marketplace-sales-table .marketplace-sales-status {
   display: inline-flex;
   align-items: center;
@@ -167,7 +189,8 @@
   background: var(--vygo-form-heading);
   color: var(--vygo-brand);
 }
-.marketplace-sales-table .marketplace-sales-status[data-state='OnHold'] {
+.marketplace-sales-table
+  .marketplace-sales-status:is([data-state='OnHold'], [data-state='ShipmentOverdue'], [data-state='ReceiptOverdue']) {
   background: var(--vygo-error-soft);
   color: var(--vygo-error);
 }
@@ -243,9 +266,16 @@
   box-shadow: inset 4px 0 0 var(--vygo-error, #a52e2e);
 }
 @keyframes payment-due-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(224 138 0 / 45%); }
-  50% { box-shadow: 0 0 0 6px rgb(224 138 0 / 0%); }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(224 138 0 / 45%);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(224 138 0 / 0%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .payment-due-badge { animation: none; }
+  .payment-due-badge {
+    animation: none;
+  }
 }

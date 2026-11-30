@@ -240,7 +240,7 @@ public sealed partial class SalesWorkflowTests
         );
         draft = await Call(s => s.GetAsync(f.Buyer, draft.Id, default));
         draft = await Act(f.Buyer, draft, "PlaceOrder");
-        await Act(f.Seller, draft, "ConfirmOrder");
+        await Act(f.Seller, draft, "ConfirmOrder", shipByOn: draft.RequestedDeliveryOn ?? draft.ShipByOn);
         using var scope = factory.Services.CreateScope();
         Assert.Equal(
             2,

@@ -3166,10 +3166,17 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
 
+                    b.Property<int?>("DeliveryLeadDays")
+                        .HasColumnType("int");
+
                     b.Property<string>("DeliveryMethod")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("DeliveryMode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Destination")
                         .IsRequired()
@@ -3242,6 +3249,9 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<bool>("LimitOrderQuantity")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Market")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3299,8 +3309,14 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateOnly?>("QuotedDeliveryOn")
+                        .HasColumnType("date");
+
                     b.Property<Guid?>("RelatedReturnId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("RequestedDeliveryOn")
+                        .HasColumnType("date");
 
                     b.Property<int>("Revision")
                         .HasColumnType("int");
@@ -3330,6 +3346,9 @@ namespace VYGO.Api.Shared.Persistence.Migrations
 
                     b.Property<Guid>("SellerProfileId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("ShipByOn")
+                        .HasColumnType("date");
 
                     b.Property<Guid?>("SourceId")
                         .HasColumnType("uniqueidentifier");

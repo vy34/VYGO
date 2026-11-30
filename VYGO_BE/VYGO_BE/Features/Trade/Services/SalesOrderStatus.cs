@@ -57,6 +57,11 @@ public sealed partial class SalesService
             return schedule.Installments.Any(i => i.RequiredBeforeDelivery && i.OverdueDays > 0)
                 ? "DepositOverdue"
                 : "AwaitingDeposit";
+        var deadlineStatus = ShipmentDeadlineStatus(order, progress, schedule);
+        if (deadlineStatus is "ShipmentOverdue" or "ShipmentRescheduleRequired")
+            return deadlineStatus;
+        if (IsReceiptOverdue(order, progress, schedule.Today))
+            return "ReceiptOverdue";
         if (pending.Any(x => x.Kind == "Delivery"))
             return "AwaitingShipmentConfirmation";
         if (pending.Length > 0)

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace VYGO.Api.Features.Trade.Contracts;
 
@@ -12,7 +13,10 @@ public sealed record OrderChangeProposal(
     DateOnly? NeededOn,
     string Reason,
     IReadOnlyList<OrderChangeLine> Lines
-);
+)
+{
+    public DateOnly? ShipByOn { get; init; }
+}
 
 public sealed record OrderChangeHistory(
     OrderChangeProposal Proposal,
@@ -46,6 +50,9 @@ public sealed class OrderChangeCommand
     [StringLength(500)]
     public string Destination { get; init; } = "";
     public DateOnly? NeededOn { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateOnly? ShipByOn { get; init; }
 
     [StringLength(500)]
     public string Reason { get; init; } = "";

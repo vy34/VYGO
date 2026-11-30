@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { marketplaceApi } from '../api/marketplaceApi'
 import type { FeeStatement } from '../api/marketplaceApi'
+import { createFeeStatementWorkbook } from '../model/feeStatementExport'
 import { salesError } from '../model/salesLabels'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import SalesActionDialog from './SalesActionDialog'
@@ -116,39 +117,10 @@ export default function FeeStatementsPanel({
   }
 
   function download(s: FeeStatement) {
-    const escape = (v: unknown) => {
-      let text = String(v ?? '')
-      if (typeof v === 'string' && /^[=+\-@]/.test(text)) text = "'" + text
-      return '"' + text.replaceAll('"', '""') + '"'
-    }
-    const lines = [
-      [
-        'Order',
-        'Currency',
-        'Opening fee',
-        'Period change',
-        'Total fee',
-        'Paid at cutoff',
-        'Due at cutoff',
-        'Credit at cutoff',
-      ],
-      ...s.lines.map((l) => [
-        l.number,
-        s.currency,
-        l.openingCharge,
-        l.periodCharge,
-        l.totalCharge,
-        l.paidToDate,
-        l.due,
-        l.credit,
-      ]),
-    ]
-    const url = URL.createObjectURL(
-      new Blob(['\uFEFF' + lines.map((r) => r.map(escape).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }),
-    )
+    const url = URL.createObjectURL(createFeeStatementWorkbook(s, vi))
     const a = document.createElement('a')
     a.href = url
-    a.download = `VYGO-fee-${s.periodTo}-${s.id}.csv`
+    a.download = `VYGO-fee-${s.periodTo}-${s.id}.xlsx`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -263,7 +235,7 @@ export default function FeeStatementsPanel({
             }}
           >
             <OverviewIcon name="down" size={16} />
-            {vi ? 'Xuất CSV' : 'Export CSV'}
+            {vi ? 'Xuất Excel' : 'Export Excel'}
           </button>
           <button type="button" onClick={() => searchInput.current?.focus()}>
             <OverviewIcon name="search" size={16} />
@@ -495,7 +467,7 @@ export default function FeeStatementsPanel({
               <div className="sales-toolbar">
                 <button type="button" onClick={() => download(selectedStatement)}>
                   <OverviewIcon name="down" size={16} />
-                  {vi ? 'Xuất CSV' : 'Export CSV'}
+                  {vi ? 'Xuất Excel' : 'Export Excel'}
                 </button>
                 {admin && selectedStatement.outstandingNow > 0 && (
                   <button

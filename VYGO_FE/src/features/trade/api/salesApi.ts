@@ -43,6 +43,7 @@ export type PaymentSchedule = {
   canOverrideDelivery?: boolean
 }
 export type PaymentScheduleAction = 'Propose' | 'Accept' | 'Reject' | 'Withdraw' | 'Remind' | 'OverrideDelivery'
+export type DeliveryMode = 'ProcessingTime' | 'EstimatedDate' | 'AtOrder'
 export type GoodsReceiptInput = { lineId: string; quantity: number; acceptedQuantity: number; rejectedQuantity: number }
 export type OrderChangeLine = { lineId: string; quantity: number; unitPrice: number }
 export type OrderChangeProposal = {
@@ -51,6 +52,7 @@ export type OrderChangeProposal = {
   proposedByBuyer: boolean
   destination: string
   neededOn: string | null
+  shipByOn?: string | null
   reason: string
   lines: OrderChangeLine[]
 }
@@ -69,8 +71,20 @@ export type OrderChanges = {
   canWithdraw: boolean
   canChangeAmounts: boolean
 }
+type ShipmentDeadlineStatus = 'ShipmentDeadlineMissing' | 'ShipmentOverdue' | 'ShipmentRescheduleRequired'
+export type OrderDeliveryTiming = {
+  shipByOn: string | null
+  receiveByOn: string | null
+  today: string
+  shipmentDeadlineStatus: ShipmentDeadlineStatus | null
+  receiptOverdue: boolean
+  deliveryDateRole?: 'Requested' | 'Proposed' | 'Official' | null
+}
 export type OrderOperations = {
   fulfillment: string
+  shipmentDeadlineStatus?: ShipmentDeadlineStatus | null
+  receiptOverdue?: boolean
+  deliveryTiming?: OrderDeliveryTiming | null
   payment: string
   canShip: boolean
   beforeDeliveryOutstanding: number
@@ -266,7 +280,24 @@ export type SalesDoc = {
   currency: string
   validUntil: string | null
   neededOn: string | null
+  shipByOn?: string | null
   destination: string
+  deliveryMode?: DeliveryMode | null
+  deliveryLeadDays?: number | null
+  quotedDeliveryOn?: string | null
+  requestedDeliveryOn?: string | null
+  proposedDeliveryOn?: string | null
+  officialDeliveryOn?: string | null
+  expectedDeliveryOn?: string | null
+  actualDeliveryOn?: string | null
+  requestedDeliveryBeforeLeadTime?: boolean
+  limitOrderQuantity?: boolean
+  deliveryDateHistory?: {
+    previousOn: string | null
+    officialOn: string
+    agreedAt: string
+    agreedByBuyer: boolean
+  }[]
   incoterm: string
   incotermPlace: string
   paymentTerms: string
@@ -303,6 +334,12 @@ export type SalesInput = Pick<
   | 'effectiveFrom'
   | 'effectiveUntil'
   | 'neededOn'
+  | 'shipByOn'
+  | 'deliveryMode'
+  | 'deliveryLeadDays'
+  | 'quotedDeliveryOn'
+  | 'requestedDeliveryOn'
+  | 'limitOrderQuantity'
   | 'destination'
   | 'deliveryMethod'
   | 'incoterm'
@@ -383,6 +420,7 @@ export type SalesRegisterRow = Pick<
   canEdit: boolean
   onHold: boolean
   paymentSchedule: { hasTerms: boolean; overdue: number; nextDueOn: string | null } | null
+  deliveryTiming?: OrderDeliveryTiming | null
 }
 
 function salesListQuery(
@@ -462,6 +500,7 @@ export const salesApi = {
           ...doc,
           canEdit: doc.allowedActions.includes('Edit'),
           onHold: doc.holds.some((hold) => hold.active),
+          deliveryTiming: doc.operations?.deliveryTiming,
           paymentSchedule: doc.paymentSchedule?.active
             ? {
                 hasTerms: !!doc.paymentSchedule.terms,
@@ -493,6 +532,11 @@ export const salesApi = {
     request<SalesDoc>(`/api/v1/sales/documents/${doc.id}/actions`, {
       method: 'POST',
       body: { action, message, requestKey, expectedVersion: doc.version, holdId, occurredOn, receiptLines },
+    }),
+  confirmOrder: (doc: SalesDoc, shipByOn: string, requestKey: string) =>
+    request<SalesDoc>(`/api/v1/sales/documents/${doc.id}/actions`, {
+      method: 'POST',
+      body: { action: 'ConfirmOrder', shipByOn, requestKey, expectedVersion: doc.version },
     }),
   compatibleQuotes: (id: string, signal?: AbortSignal) =>
     request<SalesDoc[]>(`/api/v1/sales/documents/${id}/compatible-quotes`, { signal }),
@@ -540,6 +584,7 @@ export const salesApi = {
       action: 'Propose' | 'Accept' | 'Reject' | 'Withdraw'
       destination?: string
       neededOn?: string | null
+      shipByOn?: string | null
       reason?: string
       lines?: OrderChangeLine[]
       requestKey: string

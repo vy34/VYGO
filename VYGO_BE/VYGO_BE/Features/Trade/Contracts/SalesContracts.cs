@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace VYGO.Api.Features.Trade.Contracts;
 
@@ -92,6 +93,24 @@ public sealed class SaveSalesRequest
     public DateOnly? EffectiveUntil { get; init; }
     public DateOnly? NeededOn { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateOnly? ShipByOn { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DeliveryMode { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? DeliveryLeadDays { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateOnly? QuotedDeliveryOn { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateOnly? RequestedDeliveryOn { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LimitOrderQuantity { get; init; }
+
     [StringLength(500)]
     public string Destination { get; init; } = "";
 
@@ -164,7 +183,7 @@ public sealed class SalesActionRequest
     [
         Required,
         RegularExpression(
-            "^(Submit|Approve|Return|Unapprove|Publish|SendQuote|PlaceOrder|ConfirmOrder|ProposeChange|Accept|Decline|RequestChange|Confirm|SubmitPayment|SubmitDocument|Cancel|Close|Reopen|Hold|Release|Revise|Message|Finalize|AcknowledgeDelivery|ReturnPayment)$"
+            "^(Submit|Approve|Return|Unapprove|Publish|SendQuote|PlaceOrder|ConfirmOrder|ProposeShipmentDeadline|ProposeChange|Accept|Decline|RequestChange|Confirm|SubmitPayment|SubmitDocument|Cancel|Close|Reopen|Hold|Release|Revise|Message|Finalize|AcknowledgeDelivery|ReturnPayment)$"
         )
     ]
     public string Action { get; init; } = "";
@@ -173,6 +192,9 @@ public sealed class SalesActionRequest
     public string Message { get; init; } = "";
     public Guid? HoldId { get; init; }
     public DateOnly? OccurredOn { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateOnly? ShipByOn { get; init; }
 }
 
 public sealed record GoodsReceiptInput(
@@ -293,6 +315,17 @@ public sealed record SalesDocumentResponse(
     public int RfqRevision { get; init; } = 1;
     public bool RfqChanged { get; init; }
     public bool BuyerPlacedOrder { get; init; }
+    public string? DeliveryMode { get; init; }
+    public int? DeliveryLeadDays { get; init; }
+    public DateOnly? QuotedDeliveryOn { get; init; }
+    public DateOnly? RequestedDeliveryOn { get; init; }
+    public DateOnly? ProposedDeliveryOn { get; init; }
+    public DateOnly? OfficialDeliveryOn { get; init; }
+    public DateOnly? ExpectedDeliveryOn { get; init; }
+    public DateOnly? ActualDeliveryOn { get; init; }
+    public bool RequestedDeliveryBeforeLeadTime { get; init; }
+    public bool LimitOrderQuantity { get; init; }
+    public DeliveryDateChange[] DeliveryDateHistory { get; init; } = [];
     public bool SellerEditingProposal { get; init; }
     public Guid? RelatedReturnId { get; init; }
 
@@ -312,6 +345,7 @@ public sealed record SalesDocumentResponse(
     public string? WorkflowStatus { get; init; }
     public OrderGuidanceResponse? Guidance { get; init; }
     public OrderOperationsResponse? Operations { get; init; }
+    public DateOnly? ShipByOn { get; init; }
     public OrderChangeResponse? OrderChanges { get; init; }
     public string ReturnTreatment { get; init; } = "Refund";
 
@@ -356,7 +390,31 @@ public sealed record OrderOperationsResponse(
     decimal Overdue,
     decimal Pending,
     DateOnly? NextDueOn
+)
+{
+    public OrderDeliveryTimingResponse? DeliveryTiming { get; init; }
+    public string? ShipmentDeadlineStatus => DeliveryTiming?.ShipmentDeadlineStatus;
+    public bool ReceiptOverdue => DeliveryTiming?.ReceiptOverdue == true;
+}
+
+public sealed record DeliveryDateChange(
+    DateOnly? PreviousOn,
+    DateOnly OfficialOn,
+    DateTimeOffset AgreedAt,
+    bool AgreedByBuyer,
+    DateOnly? ExpectedOn
 );
+
+public sealed record OrderDeliveryTimingResponse(
+    DateOnly? ShipByOn,
+    DateOnly? ReceiveByOn,
+    DateOnly Today,
+    string? ShipmentDeadlineStatus,
+    bool ReceiptOverdue
+)
+{
+    public string? DeliveryDateRole { get; init; }
+}
 
 public sealed record OrderMoneyResponse(
     decimal Expected,
@@ -493,7 +551,10 @@ public sealed record SalesRegisterRow(
     string? WorkflowStatus,
     decimal CommissionOutstanding,
     SalesRegisterPayment? PaymentSchedule
-);
+)
+{
+    public OrderDeliveryTimingResponse? DeliveryTiming { get; init; }
+}
 
 public sealed record SalesRegisterPage(IReadOnlyList<SalesRegisterRow> Items, int Page, int TotalPages, int TotalCount);
 

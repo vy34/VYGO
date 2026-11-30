@@ -97,7 +97,7 @@ public sealed partial class SalesWorkflowTests
         Assert.All(order.PaymentSchedule.Installments, i => Assert.Null(i.DueOn));
         order = await Act(f.Buyer, order, "PlaceOrder");
         Assert.False(order.PaymentSchedule!.Active);
-        order = await Act(f.Seller, order, "ConfirmOrder");
+        order = await Act(f.Seller, order, "ConfirmOrder", shipByOn: order.RequestedDeliveryOn ?? order.ShipByOn);
         Assert.True(order.PaymentSchedule!.Active);
         Assert.Equal(1, order.PaymentSchedule.Revision);
         Assert.Equal(3000, order.PaymentSchedule.BeforeDeliveryOutstanding);

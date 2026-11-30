@@ -11,12 +11,14 @@ export default function BankPaymentModal({
   onClose,
   children,
   className = '',
+  showHeading = true,
 }: {
   title: string
   vi: boolean
   onClose: () => void
   children: ReactNode
   className?: string
+  showHeading?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -25,11 +27,23 @@ export default function BankPaymentModal({
     element.showModal()
     return () => element.close()
   }, [])
+  const closeButton = (
+    <button
+      type="button"
+      className="bank-payment-dialog-close"
+      autoFocus
+      onClick={onClose}
+      aria-label={vi ? 'Đóng thanh toán' : 'Close payment'}
+    >
+      <OverviewIcon name="close" size={20} />
+    </button>
+  )
   return createPortal(
     <dialog
       ref={dialog}
       className={`sales-page bank-payment-dialog${className ? ` ${className}` : ''}`}
-      aria-labelledby={titleId}
+      aria-labelledby={showHeading ? titleId : undefined}
+      aria-label={showHeading ? undefined : title}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault()
@@ -43,12 +57,14 @@ export default function BankPaymentModal({
         onClose()
       }}
     >
-      <header className="bank-payment-dialog-heading">
-        <h2 id={titleId}>{title}</h2>
-        <button type="button" autoFocus onClick={onClose} aria-label={vi ? 'Đóng thanh toán' : 'Close payment'}>
-          <OverviewIcon name="close" size={20} />
-        </button>
-      </header>
+      {showHeading ? (
+        <header className="bank-payment-dialog-heading">
+          <h2 id={titleId}>{title}</h2>
+          {closeButton}
+        </header>
+      ) : (
+        closeButton
+      )}
       {children}
     </dialog>,
     document.body,

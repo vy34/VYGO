@@ -22,6 +22,7 @@ public sealed partial class SalesWorkflowTests
             ExpectedVersion = revision.Version,
             RfqId = f.Rfq,
             ValidUntil = revision.ValidUntil,
+            ShipByOn = revision.ShipByOn,
             Destination = revision.Destination,
             PaymentTerms = revision.PaymentTerms,
             ActionMessage = reason,

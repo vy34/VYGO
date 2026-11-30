@@ -1,9 +1,19 @@
 import type { SalesDoc } from '../api/salesApi'
 import { Link } from 'react-router'
+import { orderProgressLabel } from '../model/orderStatus'
+import { shipmentDateLabel } from '../model/shipmentDeadline'
 
 export default function OrderSummary({ doc, base, vi }: { doc: SalesDoc; base: string; vi: boolean }) {
   const locale = vi ? 'vi-VN' : 'en-GB'
   const date = (value: string | null) => (value ? new Date(value).toLocaleString(locale) : '')
+  const deadlineStatus = doc.operations?.shipmentDeadlineStatus
+  const agreedOn = doc.deliveryMode ? doc.officialDeliveryOn : doc.shipByOn
+  const awaitingReceipt = (doc.operations?.fulfillment ?? doc.workflowStatus) === 'AwaitingReceipt'
+  const receiveByOn = doc.operations?.deliveryTiming?.receiveByOn
+  const overdueItems = doc.guidance?.tasks
+    .filter((task) => task.code === 'UNFULFILLED_QUANTITY' && task.quantity && task.quantity > 0)
+    .map((task) => `${task.quantity?.toLocaleString(locale)} ${task.unit ?? ''} ${task.item ?? ''}`.trim())
+    .join(' · ')
   const settlement =
     doc.workflowStatus === 'Completed'
       ? vi
@@ -54,6 +64,65 @@ export default function OrderSummary({ doc, base, vi }: { doc: SalesDoc; base: s
         <span>{vi ? 'Hạn xác nhận điều kiện' : 'Terms confirmation deadline'}</span>
         <strong>{date(doc.validUntil)}</strong>
       </div>
+      {doc.deliveryMode && doc.requestedDeliveryOn && (
+        <div data-field-size="standard">
+          <span>{vi ? 'Ngày bàn giao mong muốn' : 'Requested delivery date'}</span>
+          <strong>{shipmentDateLabel(doc.requestedDeliveryOn, vi)}</strong>
+        </div>
+      )}
+      {doc.deliveryMode && doc.proposedDeliveryOn && (
+        <div data-field-size="standard">
+          <span>{vi ? 'Ngày bên bán đề xuất' : 'Seller’s proposed date'}</span>
+          <strong>{shipmentDateLabel(doc.proposedDeliveryOn, vi)}</strong>
+        </div>
+      )}
+      {(agreedOn || deadlineStatus) && (
+        <div data-field-size="standard">
+          <span>
+            {doc.deliveryMode
+              ? vi
+                ? 'Ngày hẹn bàn giao'
+                : 'Agreed delivery date'
+              : vi
+                ? 'Hạn bàn giao'
+                : 'Ship by'}
+          </span>
+          <strong>
+            {agreedOn && shipmentDateLabel(agreedOn, vi)}
+            {deadlineStatus && (
+              <span className="order-deadline-status" data-overdue={deadlineStatus === 'ShipmentOverdue'}>
+                {agreedOn && ' · '}
+                {orderProgressLabel(deadlineStatus, vi)}
+                {deadlineStatus === 'ShipmentOverdue' && overdueItems && ` · ${overdueItems}`}
+              </span>
+            )}
+          </strong>
+        </div>
+      )}
+      {awaitingReceipt && (
+        <div data-field-size="standard">
+          <span>{vi ? 'Trạng thái giao nhận' : 'Delivery status'}</span>
+          <strong>{orderProgressLabel('AwaitingReceipt', vi)}</strong>
+        </div>
+      )}
+      {doc.actualDeliveryOn && (
+        <div data-field-size="short">
+          <span>{vi ? 'Ngày bàn giao thực tế' : 'Actual delivery date'}</span>
+          <strong>{shipmentDateLabel(doc.actualDeliveryOn, vi)}</strong>
+        </div>
+      )}
+      {doc.operations?.receiptOverdue && receiveByOn && (
+        <div data-field-size="standard">
+          <span>{vi ? 'Ngày cần hàng' : 'Required date'}</span>
+          <strong>
+            {shipmentDateLabel(receiveByOn, vi)}
+            <span className="order-deadline-status" data-overdue="true">
+              {' '}
+              · {orderProgressLabel('ReceiptOverdue', vi)}
+            </span>
+          </strong>
+        </div>
+      )}
       <div data-field-size="standard">
         <span>{vi ? 'Điều kiện thanh toán' : 'Payment terms'}</span>
         <strong>{doc.paymentTerms || ''}</strong>

@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import type { SalesDoc, SalesRevision, SalesTeam } from '../api/salesApi'
 import { isCash, salesApi } from '../api/salesApi'
 import { actionLabel, salesError, stateLabel } from '../model/salesLabels'
+import { shipmentDateLabel } from '../model/shipmentDeadline'
 import '../styles/sales-history.css'
 
 export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; team: SalesTeam[]; vi: boolean }) {
@@ -49,6 +50,13 @@ export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; 
     )
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.revision - a.revision || b.index - a.index)
   const eventDetails = (event: (typeof events)[number]) => {
+    if (event.action === 'DeliveryDateAgreed') {
+      const { PreviousOn, OfficialOn } = JSON.parse(event.message) as { PreviousOn: string | null; OfficialOn: string }
+      return [PreviousOn, OfficialOn]
+        .filter((date): date is string => !!date)
+        .map((date) => shipmentDateLabel(date, vi))
+        .join(' → ')
+    }
     if (event.action === 'RevisedFrom' || event.action === 'ReplacedDraft') {
       const source = revisions.find((revision) => revision.id === event.message)
       return source ? (

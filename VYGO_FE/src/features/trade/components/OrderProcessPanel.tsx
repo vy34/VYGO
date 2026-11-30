@@ -1,5 +1,4 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import { paymentScheduleEventText } from '../model/paymentSchedule'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { salesApi } from '../api/salesApi'
@@ -29,9 +28,15 @@ export default function OrderProcessPanel({ doc, base, vi }: { doc: SalesDoc; ba
       document.events
         .filter(
           (event) =>
-            !['Create', 'Save', 'ClosedFrom', 'FinalizeConsent', 'CloseConsent', 'GoodsReceiptRecorded'].includes(
-              event.action,
-            ),
+            ![
+              'Create',
+              'Save',
+              'ClosedFrom',
+              'FinalizeConsent',
+              'CloseConsent',
+              'GoodsReceiptRecorded',
+              'DeliveryDateAgreed',
+            ].includes(event.action),
         )
         .map((event) => ({ ...event, number: document.number, id: document.id, kind: document.kind })),
     )
@@ -84,11 +89,6 @@ export default function OrderProcessPanel({ doc, base, vi }: { doc: SalesDoc; ba
                           {event.number}
                         </Link>
                       </div>
-                      {event.message.trim() && (
-                        <p className="order-process-message">
-                          {paymentScheduleEventText(event.action, event.message, doc.currency, vi)}
-                        </p>
-                      )}
                     </div>
                   </li>
                 ))}

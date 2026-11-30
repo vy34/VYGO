@@ -362,6 +362,34 @@
 .sales-tab-content input {
   width: var(--vygo-field-width-standard);
 }
+.sales-ship-by-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+.sales-ship-by-row > label {
+  display: grid;
+  grid-template-columns: 190px minmax(0, var(--vygo-field-width));
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  color: var(--sales-label);
+}
+.sales-ship-by-row > label > :is(input, .quotation-control) {
+  width: 100%;
+  min-width: 0;
+}
+.sales-page .sales-ship-by-row > button {
+  min-height: 36px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  font-size: var(--vygo-text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .sales-tab-content dl {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
@@ -785,6 +813,13 @@
   }
   .sales-tab-content > label > span {
     flex: auto;
+  }
+  .sales-ship-by-row > label {
+    grid-template-columns: minmax(0, var(--vygo-field-width));
+    gap: 4px;
+  }
+  .sales-page .sales-ship-by-row > button {
+    min-height: var(--vygo-form-control-height);
   }
   .commission-panel :is(details > label, label[data-field-size]) > span {
     flex: auto;

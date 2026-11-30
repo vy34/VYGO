@@ -29,6 +29,16 @@ export function validateQuotation(input: SalesInput, vi: boolean, deadlineInvali
       'Enter a positive VND exchange rate up to one billion.',
     )
   if (!input.destination.trim()) errors.destination = t('Nhập nơi nhận/giao hàng.', 'Enter the delivery destination.')
+  if (input.deliveryMode === 'EstimatedDate' && !input.quotedDeliveryOn)
+    errors.quotedDeliveryOn = t('Nhập ngày bàn giao dự kiến.', 'Enter the estimated delivery date.')
+  if (
+    input.deliveryMode === 'ProcessingTime' &&
+    (input.deliveryLeadDays == null || !Number.isInteger(input.deliveryLeadDays) || input.deliveryLeadDays < 0)
+  )
+    errors.deliveryLeadDays = t(
+      'Nhập số ngày xử lý là số nguyên không âm.',
+      'Enter a non-negative whole number of processing days.',
+    )
   if (input.incoterm && !input.incotermPlace.trim())
     errors.incotermPlace = t('Nhập địa điểm / cảng Incoterm.', 'Enter the Incoterm named place.')
   if (!input.lines.length) errors['lines.0.name'] = t('Thêm ít nhất một mặt hàng.', 'Add at least one item.')
@@ -59,7 +69,8 @@ export function validateQuotation(input: SalesInput, vi: boolean, deadlineInvali
 
 export function quotationErrorTab(key: string) {
   if (key.startsWith('lines.')) return 'lines'
-  if (key === 'destination' || key === 'incotermPlace') return 'delivery'
+  if (['destination', 'incotermPlace', 'shipByOn', 'deliveryLeadDays', 'quotedDeliveryOn'].includes(key))
+    return 'delivery'
   if (['documentDiscount', 'fee', 'feeTaxRate', 'exchangeRateDate', 'exchangeRateSource'].includes(key)) return 'costs'
   return null
 }

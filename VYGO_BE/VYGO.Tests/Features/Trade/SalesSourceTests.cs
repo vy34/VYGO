@@ -78,6 +78,7 @@ public sealed partial class SalesWorkflowTests
                 Destination = "Different port",
                 PaymentTerms = a.PaymentTerms,
                 ValidUntil = a.ValidUntil,
+                ShipByOn = a.ShipByOn,
                 Lines =
                 [
                     new()

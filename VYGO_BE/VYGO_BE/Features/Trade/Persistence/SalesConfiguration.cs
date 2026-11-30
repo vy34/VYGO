@@ -70,6 +70,7 @@ internal static class SalesConfiguration
             e.Property(x => x.Destination).HasMaxLength(500);
             e.Property(x => x.PaymentTerms).HasMaxLength(1000);
             e.Property(x => x.DeliveryMethod).HasMaxLength(200);
+            e.Property(x => x.DeliveryMode).HasMaxLength(20);
             e.Property(x => x.Packaging).HasMaxLength(1000);
             e.Property(x => x.Notes).HasMaxLength(3000);
             e.Property(x => x.InternalNotes).HasMaxLength(3000);

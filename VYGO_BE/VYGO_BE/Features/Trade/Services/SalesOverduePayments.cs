@@ -188,13 +188,14 @@ public sealed partial class SalesService
             .OrderBy(d => d.Id)
             .ToArrayAsync(ct);
         var result = new List<CustomerDebtResponse>();
+        var now = Now;
         foreach (var order in orders)
         {
             var docs = await OrderDocuments(order, ct);
             var money = await OrderMoney(order, ct, documents: docs);
-            var schedule = PaymentScheduleCalculator.Calculate(order, docs, Progress(order, docs), money, Now);
+            var schedule = PaymentScheduleCalculator.Calculate(order, docs, Progress(order, docs), money, now);
             var policy = await PaymentPolicy(order, docs, money, schedule, ct);
-            if (!policy.CreditBlocked && !policy.CancellationSettlementPending)
+            if (schedule.Overdue <= 0 && !policy.CancellationSettlementPending)
                 continue;
             result.Add(
                 new(

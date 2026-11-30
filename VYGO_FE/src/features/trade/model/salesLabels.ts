@@ -34,6 +34,7 @@ const viStates: Record<string, string> = {
 const viActions: Record<string, string> = {
   PlaceOrder: 'Gửi đặt hàng',
   ConfirmOrder: 'Xác nhận đơn hàng',
+  ProposeShipmentDeadline: 'Đề xuất ngày bàn giao',
   ProposeChange: 'Đề xuất thay đổi điều kiện',
   SendQuote: 'Gửi báo giá',
   Edit: 'Sửa',
@@ -116,6 +117,7 @@ const enActions: Record<string, string> = {
   Submit: 'Send terms',
   PlaceOrder: 'Place order',
   ConfirmOrder: 'Confirm order',
+  ProposeShipmentDeadline: 'Propose delivery date',
   ProposeChange: 'Propose changes',
   SendQuote: 'Send quotation',
 }
@@ -156,6 +158,7 @@ Object.assign(viActions, {
   OrderChangeAccepted: 'Đã chấp thuận điều chỉnh đơn',
   OrderChangeRejected: 'Đã từ chối điều chỉnh',
   OrderChangeWithdrawn: 'Đã rút điều chỉnh',
+  DeliveryDateAgreed: 'Đã thống nhất ngày bàn giao',
   ReturnTreatment: 'Phương án trả hàng',
 })
 Object.assign(enActions, {
@@ -169,6 +172,7 @@ Object.assign(enActions, {
   OrderChangeAccepted: 'Order amendment accepted',
   OrderChangeRejected: 'Order amendment rejected',
   OrderChangeWithdrawn: 'Order amendment withdrawn',
+  DeliveryDateAgreed: 'Delivery date agreed',
   ReturnTreatment: 'Return resolution',
 })
 export const actionLabel = (s: string, vi: boolean, kind?: SalesKind) =>
@@ -303,6 +307,24 @@ export function salesError(e: unknown, vi: boolean) {
       : 'A revision is already in progress. Continue with that revision.'
   if (e instanceof ApiError && e.code === 'MESSAGE_REQUIRED') return vi ? 'Nhập nội dung tin nhắn.' : 'Enter a message.'
   const code = e instanceof ApiError ? e.code : ''
+  if (code === 'SHIPMENT_DEADLINE_REQUIRED')
+    return vi ? 'Hạn bàn giao là thông tin bắt buộc.' : 'A shipment deadline is required.'
+  if (code === 'SHIPMENT_DEADLINE_PAST')
+    return vi ? 'Hạn bàn giao phải từ hôm nay trở đi.' : 'The shipment deadline must be today or later.'
+  if (code === 'REQUESTED_DELIVERY_PAST')
+    return vi
+      ? 'Ngày bàn giao mong muốn phải từ ngày đặt hàng trở đi.'
+      : 'The requested delivery date must be on or after the order date.'
+  if (code === 'REQUESTED_DELIVERY_REQUIRED')
+    return vi
+      ? 'Chọn ngày bàn giao mong muốn trước khi gửi đơn.'
+      : 'Choose a requested delivery date before placing the order.'
+  if (code === 'QUOTED_DELIVERY_REQUIRED')
+    return vi ? 'Nhập ngày bàn giao dự kiến.' : 'Enter the estimated delivery date.'
+  if (code === 'DELIVERY_LEAD_DAYS_INVALID')
+    return vi ? 'Nhập số ngày xử lý hợp lệ.' : 'Enter a valid number of processing days.'
+  if (code === 'DELIVERY_MODE_INVALID')
+    return vi ? 'Chọn cách xác định ngày bàn giao.' : 'Select how to set the delivery date.'
   const labels: Record<string, string> = {
     CONTRACT_DATES_INVALID:
       'Nhập ngày hiệu lực và ngày hết hiệu lực hợp đồng; ngày hết hiệu lực phải bằng hoặc sau ngày hiệu lực.',

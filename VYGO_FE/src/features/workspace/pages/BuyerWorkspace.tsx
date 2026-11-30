@@ -119,7 +119,6 @@ export function BuyerOverview() {
       workspace="buyer"
       title={vi ? ['Tổng quan', 'mua hàng'] : ['Buyer', 'overview']}
       account={companyName ? { name: companyName, to: '/buyer/profile' } : undefined}
-      artwork={{ src: '/images/solutions/produce-exchange.jpg', width: 1000, height: 606 }}
       navigationLabel={vi ? 'Công cụ mua hàng' : 'Purchasing tools'}
       links={[
         { to: '/buyer/sales', label: vi ? 'Báo giá & đơn hàng' : 'Quotes & orders', icon: 'list' },

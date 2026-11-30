@@ -85,7 +85,10 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
         Guid? key = null,
         DateOnly? effectiveFrom = null,
         DateOnly? effectiveUntil = null,
-        PaymentScheduleTerms? schedule = null
+        PaymentScheduleTerms? schedule = null,
+        DateOnly? shipByOn = null,
+        DateOnly? neededOn = null,
+        bool omitShipmentDeadline = false
     ) =>
         new()
         {
@@ -108,6 +111,14 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
             PaidAmount = kind == "Payment" ? 100 : 0,
             InternalNotes = "PRIVATE COST AND MARGIN",
             PaymentScheduleTerms = schedule,
+            ShipByOn =
+                shipByOn
+                ?? (
+                    !omitShipmentDeadline && kind == "Quotation"
+                        ? DateOnly.FromDateTime(DateTime.UtcNow.AddDays(14))
+                        : null
+                ),
+            NeededOn = neededOn,
             Lines =
             [
                 new()
@@ -132,7 +143,8 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
         string action,
         string message = "Reviewed and confirmed",
         Guid? key = null,
-        Guid? hold = null
+        Guid? hold = null,
+        DateOnly? shipByOn = null
     ) =>
         Call(s =>
             s.ActAsync(
@@ -145,6 +157,7 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
                     Action = action,
                     Message = message,
                     HoldId = hold,
+                    ShipByOn = shipByOn,
                 },
                 default
             )

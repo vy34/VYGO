@@ -74,20 +74,22 @@ public sealed partial class SalesService
             Kinds.Contains(target) && (await Actions(source, actor, ct)).Contains("Create:" + target),
             "SOURCE_UNAVAILABLE"
         );
-        if (source.Kind == "Quotation" && target == "Order")
+        if (source.Kind == "Quotation" && target == "Order" && !source.LimitOrderQuantity)
             return source
                 .Lines.OrderBy(x => x.Position)
                 .Select(l => new SalesSourceLineOption(l.Id, l.Quantity))
                 .ToArray();
+        var sourceLineIds = source.Lines.Select(l => l.Id).ToArray();
         var used = await (
             from l in db.Set<SalesLine>()
-            join d in db.Set<SalesDocument>() on l.DocumentId equals d.Id
+            join d in ReservedDocuments on l.DocumentId equals d.Id
             where
-                d.SourceId == sourceId
-                && d.Kind == target
-                && d.State != "Cancelled"
-                && d.State != "Declined"
-                && (!d.BuyerPlacedOrder || d.State == "AwaitingSeller" || d.Events.Any(e => e.Action == "PlaceOrder"))
+                d.Kind == target
+                && (
+                    source.Kind == "Quotation"
+                        ? l.SourceLineId.HasValue && sourceLineIds.Contains(l.SourceLineId.Value)
+                        : d.SourceId == sourceId
+                )
             select new { l.SourceLineId, l.Quantity }
         ).ToArrayAsync(ct);
         var replacements =

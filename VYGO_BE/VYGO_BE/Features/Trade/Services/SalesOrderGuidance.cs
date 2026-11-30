@@ -59,8 +59,9 @@ public sealed partial class SalesService
             var action = new[] { "ConfirmOrder", "Accept", "PlaceOrder", "Submit" }.FirstOrDefault(actions.Contains);
             var party =
                 order.State == "AwaitingSeller"
-                || order.SellerEditingProposal
-                || !order.BuyerPlacedOrder && order.State is "Draft" or "PendingApproval"
+                || order.State == "ChangesRequested"
+                || (!order.BuyerPlacedOrder || order.SellerEditingProposal)
+                    && order.State is "Draft" or "PendingApproval"
                     ? "Seller"
                     : "Buyer";
             Add(Task("ORDER_NOT_ACCEPTED", party, action));

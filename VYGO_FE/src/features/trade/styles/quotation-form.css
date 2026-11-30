@@ -302,8 +302,43 @@
   color: var(--vygo-ink);
   font-weight: 400;
 }
-.quotation-form-dialog .quotation-delivery-fields > label[data-field-size] {
+.quotation-form-dialog .quotation-delivery-fields > label[data-field-size]:not([data-field-size='short']) {
   --vygo-field-width: 320px;
+}
+.quotation-form-dialog .sales-ship-by-row {
+  margin-bottom: 10px;
+}
+.quotation-form-dialog .sales-ship-by-row > label {
+  color: var(--vygo-ink);
+  column-gap: 10px;
+}
+.sales-delivery-date > :is(input, .localized-date-input),
+.sales-delivery-date .localized-date-input {
+  width: min(100%, var(--vygo-field-width));
+  min-width: 0;
+}
+.sales-delivery-date .localized-date-input {
+  position: relative;
+}
+.sales-page .sales-tab-content .sales-delivery-date .localized-date-input > input[type='text'] {
+  width: 100%;
+  padding-inline-end: 32px;
+}
+.sales-page .sales-delivery-date .localized-date-input > :is(.localized-date-picker, button) {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translateY(-50%);
+}
+.sales-delivery-date .localized-date-picker {
+  opacity: 0;
+  pointer-events: none;
 }
 .quotation-form-dialog .sales-totals {
   gap: 12px;
@@ -556,7 +591,7 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
-.quotation-form-dialog .contract-document .sales-header-fields .localized-date-input {
+.quotation-form-dialog :is(.contract-document, .order-document) .sales-header-fields .localized-date-input {
   position: relative;
   width: min(100%, var(--vygo-field-width));
   min-width: 0;
@@ -564,14 +599,16 @@
   border-bottom: 1px solid var(--vygo-form-line);
   border-radius: 0 0 5px 5px;
 }
-.quotation-form-dialog .contract-document .localized-date-input > input[type='text'] {
+.quotation-form-dialog .contract-document .localized-date-input > input[type='text'],
+.quotation-form-dialog .order-document .sales-header-fields .localized-date-input > input[type='text'] {
   width: 100%;
   max-width: none;
   height: 35px;
   padding-right: 34px;
   border: 0;
 }
-.quotation-form-dialog .contract-document .localized-date-input > .localized-date-picker {
+.quotation-form-dialog .contract-document .localized-date-input > .localized-date-picker,
+.quotation-form-dialog .order-document .sales-header-fields .localized-date-input > .localized-date-picker {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -582,7 +619,8 @@
   opacity: 0;
   pointer-events: none;
 }
-.quotation-form-dialog .contract-document .localized-date-input > button {
+.quotation-form-dialog .contract-document .localized-date-input > button,
+.quotation-form-dialog .order-document .sales-header-fields .localized-date-input > .localized-date-button {
   position: absolute;
   top: 3px;
   right: 0;

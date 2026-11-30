@@ -12,11 +12,13 @@ export function SalesFlowPanel({
   base,
   vi,
   onChange,
+  casesOnly = false,
 }: {
   doc: SalesDoc
   base: string
   vi: boolean
   onChange: (value: SalesDoc) => void
+  casesOnly?: boolean
 }) {
   const [flow, setFlow] = useState<SalesFlow | null>(null)
   const [error, setError] = useState('')
@@ -46,106 +48,112 @@ export function SalesFlowPanel({
   }, [doc, retry, vi])
   const money = (n: number) =>
     new Intl.NumberFormat(vi ? 'vi' : 'en', { style: 'currency', currency: doc.currency }).format(n)
-  const choose = (action: string, caseId?: string) => {
+  const reportMissing = casesOnly && doc.isBuyer && doc.operations?.receiptOverdue
+  const choose = (action: string, caseId?: string, reason = '') => {
     setCommand({ action, caseId })
-    setMessage('')
+    setMessage(reason)
     setPriceReduction(0)
     setAcceptRejectedGoods(false)
   }
+  if (casesOnly && !reportMissing && !command && !flow?.cases.length && !error) return null
   return (
     <section className="sales-tab-content sales-flow">
       {error && <ToastNotice variant="error">{error}</ToastNotice>}
       {!flow && !error && <p role="status">{vi ? 'Đang đối soát…' : 'Reconciling…'}</p>}
       {flow && (
         <>
-          {doc.kind === 'Order' && (
-            <OrderFulfillment
-              key={`${doc.id}-${doc.version}`}
-              doc={doc}
-              flow={flow}
-              base={base}
-              vi={vi}
-              onChange={onChange}
-            />
-          )}
-          {flow.orderId !== doc.id && (
-            <p>
-              <Link to={`${base}/${flow.orderId}`}>{vi ? 'Mở đơn hàng' : 'Open order'}</Link>
-            </p>
-          )}
-          <section className="order-reconciliation">
-            <h4>{vi ? 'Tiến độ giao nhận theo mặt hàng' : 'Fulfillment by item'}</h4>
-            <div className="sales-grid">
-              <table>
-                <thead>
-                  <tr>
-                    {[
-                      vi ? 'Mặt hàng' : 'Item',
-                      vi ? 'ĐVT' : 'Unit',
-                      vi ? 'Đặt' : 'Ordered',
-                      vi ? 'Đã giao' : 'Shipped',
-                      vi ? 'Đã nhận' : 'Received',
-                      vi ? 'Đạt còn lại' : 'Net accepted',
-                      vi ? 'Đã trả' : 'Returned',
-                      vi ? 'Đóng phần còn lại' : 'Short closed',
-                    ].map((h) => (
-                      <th key={h}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {flow.lines.map((l) => (
-                    <tr key={l.lineId}>
-                      <td>{l.name}</td>
-                      <td>{l.unit}</td>
-                      <td>{l.ordered}</td>
-                      <td>{l.shipped}</td>
-                      <td>{l.received}</td>
-                      <td>{l.accepted}</td>
-                      <td>{l.returned}</td>
-                      <td>{l.closed}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <section className="flow-evidence">
-              <h4>{vi ? 'Các bước thực hiện & bằng chứng' : 'Fulfillment & evidence'}</h4>
-              <div className="sales-grid">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{vi ? 'Chứng từ' : 'Document'}</th>
-                      <th>{vi ? 'Loại' : 'Type'}</th>
-                      <th>{vi ? 'Trạng thái' : 'Status'}</th>
-                      <th>{vi ? 'Số tiền' : 'Amount'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {flow.documents
-                      .filter((d) => !['Invoice', 'Credit'].includes(d.kind))
-                      .map((d) => (
-                        <tr key={d.id}>
-                          <td>
-                            <Link to={`${base}/${d.id}`}>{d.number}</Link>
-                          </td>
-                          <td>{kindLabel(d.kind, vi)}</td>
-                          <td>
-                            {d.completedAt
-                              ? vi
-                                ? 'Đã hoàn thành giao dịch'
-                                : 'Trade completed'
-                              : stateLabel(d.state, vi)}
-                          </td>
-                          <td className="sales-number">{money(isCash(d.kind) ? d.paidAmount : d.total)}</td>
+          {!casesOnly && (
+            <>
+              {doc.kind === 'Order' && (
+                <OrderFulfillment
+                  key={`${doc.id}-${doc.version}`}
+                  doc={doc}
+                  flow={flow}
+                  base={base}
+                  vi={vi}
+                  onChange={onChange}
+                />
+              )}
+              {flow.orderId !== doc.id && (
+                <p>
+                  <Link to={`${base}/${flow.orderId}`}>{vi ? 'Mở đơn hàng' : 'Open order'}</Link>
+                </p>
+              )}
+              <section className="order-reconciliation">
+                <h4>{vi ? 'Tiến độ giao nhận theo mặt hàng' : 'Fulfillment by item'}</h4>
+                <div className="sales-grid">
+                  <table>
+                    <thead>
+                      <tr>
+                        {[
+                          vi ? 'Mặt hàng' : 'Item',
+                          vi ? 'ĐVT' : 'Unit',
+                          vi ? 'Đặt' : 'Ordered',
+                          vi ? 'Đã giao' : 'Shipped',
+                          vi ? 'Đã nhận' : 'Received',
+                          vi ? 'Đạt còn lại' : 'Net accepted',
+                          vi ? 'Đã trả' : 'Returned',
+                          vi ? 'Đóng phần còn lại' : 'Short closed',
+                        ].map((h) => (
+                          <th key={h}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {flow.lines.map((l) => (
+                        <tr key={l.lineId}>
+                          <td>{l.name}</td>
+                          <td>{l.unit}</td>
+                          <td>{l.ordered}</td>
+                          <td>{l.shipped}</td>
+                          <td>{l.received}</td>
+                          <td>{l.accepted}</td>
+                          <td>{l.returned}</td>
+                          <td>{l.closed}</td>
                         </tr>
                       ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </section>
+                    </tbody>
+                  </table>
+                </div>
+
+                <section className="flow-evidence">
+                  <h4>{vi ? 'Các bước thực hiện & bằng chứng' : 'Fulfillment & evidence'}</h4>
+                  <div className="sales-grid">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>{vi ? 'Chứng từ' : 'Document'}</th>
+                          <th>{vi ? 'Loại' : 'Type'}</th>
+                          <th>{vi ? 'Trạng thái' : 'Status'}</th>
+                          <th>{vi ? 'Số tiền' : 'Amount'}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {flow.documents
+                          .filter((d) => !['Invoice', 'Credit'].includes(d.kind))
+                          .map((d) => (
+                            <tr key={d.id}>
+                              <td>
+                                <Link to={`${base}/${d.id}`}>{d.number}</Link>
+                              </td>
+                              <td>{kindLabel(d.kind, vi)}</td>
+                              <td>
+                                {d.completedAt
+                                  ? vi
+                                    ? 'Đã hoàn thành giao dịch'
+                                    : 'Trade completed'
+                                  : stateLabel(d.state, vi)}
+                              </td>
+                              <td className="sales-number">{money(isCash(d.kind) ? d.paidAmount : d.total)}</td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </section>
+            </>
+          )}
           {(flow.cases.length > 0 || command) && <h4>{vi ? 'Vụ việc & phương án xử lý' : 'Disputes & resolutions'}</h4>}
           {flow.cases.map((c) => (
             <div className="sales-case" key={c.id}>
@@ -195,11 +203,25 @@ export function SalesFlowPanel({
                 ))}
             </div>
           ))}
-          {flow.canManageCases && flow.orderId === doc.id && !command && (
-            <button type="button" onClick={() => choose('Open')}>
-              {vi ? 'Mở vụ việc / Khiếu nại' : 'Open a dispute'}
-            </button>
-          )}
+          {flow.canManageCases &&
+            flow.orderId === doc.id &&
+            !command &&
+            (!casesOnly || (reportMissing && !flow.cases.some((c) => c.state !== 'Resolved'))) && (
+              <button
+                type="button"
+                onClick={() =>
+                  choose('Open', undefined, reportMissing ? (vi ? 'Chưa nhận được hàng' : 'Goods not received') : '')
+                }
+              >
+                {reportMissing
+                  ? vi
+                    ? 'Báo chưa nhận được hàng'
+                    : 'Report goods not received'
+                  : vi
+                    ? 'Mở vụ việc / Khiếu nại'
+                    : 'Open a dispute'}
+              </button>
+            )}
           {command && (
             <div className="sales-action-box">
               <p>

@@ -82,15 +82,10 @@ export default function SellerCommissionAttention() {
           {data.items.slice(0, 5).map((order) => (
             <li key={order.id}>
               <div className="sca-order">
-                <span className="sca-order-icon" aria-hidden="true">
-                  <OverviewIcon name="document" size={20} />
-                </span>
-                <div>
-                  <Link to={`/seller/sales/${order.id}?tab=commission`}>{order.number}</Link>
-                  <span className="sca-partner">{order.buyerName}</span>
-                </div>
+                <Link to={`/seller/sales/${order.id}?tab=commission`}>{order.number}</Link>
+                <span>{order.buyerName}</span>
               </div>
-              <span className="sca-status" data-state={order.workflowStatus}>
+              <span className="sca-status">
                 {order.workflowStatus === 'AwaitingCommissionConfirmation'
                   ? vi
                     ? 'Chờ VYGO xác nhận'
@@ -121,7 +116,6 @@ export default function SellerCommissionAttention() {
                   : vi
                     ? 'Xem chi tiết'
                     : 'View details'}
-                <OverviewIcon name="arrow" size={15} />
               </Link>
             </li>
           ))}

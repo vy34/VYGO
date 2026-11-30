@@ -2,6 +2,7 @@ import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import { Link, useNavigate } from 'react-router'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
 import LocalizedDateTimeInput from '../../../shared/components/forms/LocalizedDateTimeInput'
+import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 import { isCash } from '../api/salesApi'
 import type { SalesDoc, SalesInput, SalesKind } from '../api/salesApi'
 import { dayTime } from '../model/salesDraft'
@@ -206,6 +207,34 @@ export default function DocumentHeaderFields({
           {field(vi ? 'Số tham chiếu ERP / ngân hàng' : 'ERP / bank reference', 'externalReference', 'text', 'code')}
           {field(vi ? 'Đơn vị phát hành / nguồn xác nhận' : 'Issuer / confirmation source', 'issuer', 'text', 'text')}
         </>
+      )}
+      {currentKind === 'Order' && !(input.deliveryMode && lockedPrice) && (
+        <label data-field-size="short" htmlFor="order-ship-by">
+          <span>
+            {input.deliveryMode
+              ? vi
+                ? 'Ngày bàn giao đề xuất'
+                : 'Proposed delivery date'
+              : vi
+                ? 'Hạn bàn giao'
+                : 'Ship by'}
+            {!lockedPrice && ' *'}
+          </span>
+          {lockedPrice ? (
+            <input
+              id="order-ship-by"
+              readOnly
+              value={formatCalendarDate(input.shipByOn ?? '', vi ? 'vi' : 'en')}
+              placeholder={vi ? 'Chờ bên bán đề xuất' : 'Awaiting seller proposal'}
+            />
+          ) : (
+            <LocalizedDateInput
+              id="order-ship-by"
+              value={input.shipByOn ?? ''}
+              onChange={(value) => update('shipByOn', value || null)}
+            />
+          )}
+        </label>
       )}
       {isCash(currentKind) && (
         <>

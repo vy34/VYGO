@@ -267,6 +267,36 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Fact]
+    public async Task OverduePolicy_AdminTracksOutstandingFromDayOneBeforeShipmentAndAfterHold()
+    {
+        var f = await Seed();
+        var admin = await Admin();
+        var unshipped = await AgreePaymentDue(f, await Order(f), FixedPaymentDue(0));
+        Assert.DoesNotContain(await Ops(s => s.CustomerDebtsAsync(admin, default)), r => r.OrderId == unshipped.Id);
+
+        await Act(f.Seller, await CashWithEvidence(f.Seller, ScheduledCash(f.Rfq, unshipped, 3000)), "Confirm");
+        unshipped = await AgreePaymentDue(f, unshipped, FixedPaymentDue(-1));
+        var other = await Seed();
+        var shipped = await ShippedDebt(other, 1);
+        shipped = await Act(other.Seller, shipped, "Hold", "Reconciling disputed amount");
+
+        var rows = await Ops(s => s.CustomerDebtsAsync(admin, default));
+        var unshippedDebt = Assert.Single(rows, r => r.OrderId == unshipped.Id);
+        Assert.Equal(1, unshippedDebt.OverdueDays);
+        Assert.Equal(7000, unshippedDebt.OverdueAmount);
+        Assert.False(unshippedDebt.Escalated);
+        var heldDebt = Assert.Single(rows, r => r.OrderId == shipped.Id);
+        Assert.Equal(1, heldDebt.OverdueDays);
+        Assert.Equal(10000, heldDebt.OverdueAmount);
+        Assert.False(heldDebt.Escalated);
+
+        await RunPaymentPolicy();
+        var refund = Assert.Single(await Ops(s => s.CustomerDebtsAsync(admin, default)), r => r.OrderId == unshipped.Id);
+        Assert.True(refund.CancellationSettlementPending);
+        Assert.Equal(3000, refund.OverdueAmount);
+    }
+
+    [Fact]
     public async Task OverduePolicy_DayThirtyEscalatesOnceAndExposesDebtOnlyToAdmin()
     {
         var f = await Seed();

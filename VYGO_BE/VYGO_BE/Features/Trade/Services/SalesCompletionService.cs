@@ -151,7 +151,12 @@ public sealed partial class SalesService
             order.Lines.Single(x => x.Id == p.LineId).ClosedQuantity = Math.Max(0, p.Ordered - p.Shipped);
     }
 
-    private async Task<bool> ClosureConsent(SalesDocument d, Guid actor, CancellationToken ct)
+    private async Task<bool> ClosureConsent(
+        SalesDocument d,
+        Guid actor,
+        CancellationToken ct,
+        bool overdueShipment = false
+    )
     {
         var all =
             d.Kind == "Order"
@@ -162,6 +167,18 @@ public sealed partial class SalesService
                 .OrderBy(x => x.Id)
                 .Select(x => new { x.Id, Version = Convert.ToBase64String(x.RowVersion) })
         );
+        // An unconfirmed delivery may be discarded while the other party reviews the cancellation request.
+        var shipmentFingerprint = overdueShipment
+            ? Fingerprint(
+                new
+                {
+                    d.ShipByOn,
+                    Documents = all.Where(x => x.Id != d.Id && (x.Kind != "Delivery" || Posted(x)))
+                        .OrderBy(x => x.Id)
+                        .Select(x => new { x.Id, Version = Convert.ToBase64String(x.RowVersion) }),
+                }
+            )
+            : null;
         var reopened = d
             .Events.Where(x => x.Action == "Reopen")
             .Select(x => x.CreatedAt)
@@ -169,11 +186,11 @@ public sealed partial class SalesService
             .Max();
         var agreed = d.Events.Any(x =>
             x.Action == "CloseConsent"
-            && x.Message == fingerprint
+            && (x.Message == fingerprint || x.Message == shipmentFingerprint)
             && x.CreatedAt > reopened
             && (x.ActorId == d.BuyerId) != (actor == d.BuyerId)
         );
-        Event(d, actor, "CloseConsent", fingerprint, true);
+        Event(d, actor, "CloseConsent", shipmentFingerprint ?? fingerprint, true);
         return agreed;
     }
 

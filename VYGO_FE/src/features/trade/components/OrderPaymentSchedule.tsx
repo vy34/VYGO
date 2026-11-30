@@ -1,12 +1,23 @@
 import { Link } from 'react-router'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import OrderBankPaymentDialog from './OrderBankPaymentDialog'
 import type { SalesDoc } from '../api/salesApi'
 import { paymentTriggerLabel } from '../model/paymentSchedule'
 import '../styles/payment-schedule.css'
 
-export default function OrderPaymentSchedule({ doc, base, vi }: { doc: SalesDoc; base: string; vi: boolean }) {
+export default function OrderPaymentSchedule({
+  doc,
+  base,
+  vi,
+  onDocChange,
+}: {
+  doc: SalesDoc
+  base: string
+  vi: boolean
+  onDocChange: (doc: SalesDoc) => void
+}) {
   const [payingKey, setPayingKey] = useState<string | null>(null)
+  const closePayment = useCallback(() => setPayingKey(null), [])
   const schedule = doc.paymentSchedule
   const money = (amount: number) =>
     new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency: doc.currency }).format(amount)
@@ -197,7 +208,13 @@ export default function OrderPaymentSchedule({ doc, base, vi }: { doc: SalesDoc;
         </>
       )}
       {payingKey && (
-        <OrderBankPaymentDialog doc={doc} installmentKey={payingKey} vi={vi} onClose={() => setPayingKey(null)} />
+        <OrderBankPaymentDialog
+          doc={doc}
+          installmentKey={payingKey}
+          vi={vi}
+          onClose={closePayment}
+          onPaid={onDocChange}
+        />
       )}
     </section>
   )

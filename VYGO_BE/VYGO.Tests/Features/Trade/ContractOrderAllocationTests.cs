@@ -19,7 +19,12 @@ public sealed partial class SalesWorkflowTests
         order = await Act(f.Buyer, order, "PlaceOrder");
         Assert.Equal(7, (await Call(s => s.SourceLinesAsync(f.Buyer, contract.Id, "Order", default)))[0].Available);
         var sellerView = await Call(s => s.GetAsync(f.Seller, order.Id, default));
-        order = await Act(f.Seller, sellerView, "ConfirmOrder");
+        order = await Act(
+            f.Seller,
+            sellerView,
+            "ConfirmOrder",
+            shipByOn: sellerView.RequestedDeliveryOn ?? sellerView.ShipByOn
+        );
         Assert.Equal("Accepted", order.State);
         var current = await Call(s => s.GetAsync(f.Buyer, contract.Id, default));
         Assert.Equal(3, current.Lines[0].OrderedQuantity);

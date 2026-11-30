@@ -520,6 +520,7 @@ public sealed class RfqDocumentTests(AuthApiFactory factory)
                     Destination = "Hamburg",
                     PaymentTerms = "On delivery",
                     ValidUntil = DateTimeOffset.UtcNow.AddDays(2),
+                    ShipByOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(14)),
                     Lines =
                     [
                         new()

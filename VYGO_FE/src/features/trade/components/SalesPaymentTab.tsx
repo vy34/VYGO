@@ -48,7 +48,7 @@ export default function SalesPaymentTab({
   return (
     <div className="sales-tab-content">
       <OrderPaymentOverview key={`payment-${doc.id}`} doc={doc} vi={vi} />
-      <OrderPaymentSchedule key={`schedule-${doc.id}`} doc={doc} base={base} vi={vi} />
+      <OrderPaymentSchedule key={`schedule-${doc.id}`} doc={doc} base={base} vi={vi} onDocChange={onDocChange} />
       <OrderPaymentActions key={`payment-actions-${doc.id}-${doc.version}`} doc={doc} vi={vi} onChange={onDocChange} />
       {doc.state === 'Cancelled' && doc.paymentPolicy?.cancellationSettlementPending && (
         <CancelledOrderFunds doc={doc} base={base} vi={vi} />

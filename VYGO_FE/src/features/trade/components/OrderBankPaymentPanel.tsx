@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { getRealtimeAccessToken } from '../../../shared/api/client'
@@ -13,13 +13,16 @@ export default function OrderBankPaymentPanel({
   doc,
   installmentKey,
   vi,
+  onPaid,
 }: {
   doc: SalesDoc
   installmentKey: string
   vi: boolean
+  onPaid: () => void
 }) {
   const [context, setContext] = useState<PaymentContext | null>(null)
   const [payment, setPayment] = useState<BankPayment | null>(null)
+  const displayedPayment = useRef<BankPayment | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -45,15 +48,29 @@ export default function OrderBankPaymentPanel({
         const result = await bankingApi.payments(doc.id, c.signal)
         if (c.signal.aborted) return
         setContext(result)
+        const requests = result.requests.filter((p) => p.installmentKey === installmentKey)
+        const displayed = displayedPayment.current
+        // A QR can ask for less than the original request if the outstanding balance has changed.
+        const confirmed =
+          displayed &&
+          requests.find(
+            (p) =>
+              p.id === displayed.id &&
+              (p.status === 'Paid' || p.paidAmount - displayed.paidAmount >= displayed.remainingAmount),
+          )
+        if (confirmed) {
+          onPaid()
+          return
+        }
         if (!result.enabled || !result.hasActiveAccount || !canPay || !installment) {
           setPayment(null)
           setError('')
           return
         }
-        let current = result.requests.find((p) => p.installmentKey === installment && p.qrImageUrl)
+        let current = requests.find((p) => p.qrImageUrl)
         // Bank confirmation can arrive before the order refresh. Check the latest balance
         // before issuing another request for an installment whose previous request is paid.
-        if (!current && result.requests.some((p) => p.installmentKey === installment && p.status === 'Paid')) {
+        if (!current && requests.some((p) => p.status === 'Paid')) {
           const updated = await salesApi.get(doc.id, c.signal)
           if (c.signal.aborted) return
           const row = updated.paymentSchedule?.installments.find((row) => row.key === installment)
@@ -68,6 +85,7 @@ export default function OrderBankPaymentPanel({
         if (current && !current.transferMemo) current = await bankingApi.createPayment(doc.id, installment, c.signal)
         current ??= await bankingApi.createPayment(doc.id, installment, c.signal)
         if (!c.signal.aborted) {
+          if (current.qrImageUrl) displayedPayment.current = current
           setPayment(current)
           setError('')
         }
@@ -97,7 +115,7 @@ export default function OrderBankPaymentPanel({
       window.removeEventListener('vygo:bank-payment', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [doc.id, doc.currency, doc.money?.netReceived, installment, canPay, attempt, vi])
+  }, [doc.id, doc.currency, doc.money?.netReceived, installment, installmentKey, canPay, attempt, vi, onPaid])
   useEffect(() => {
     if (!context?.enabled) return
     let disposed = false
