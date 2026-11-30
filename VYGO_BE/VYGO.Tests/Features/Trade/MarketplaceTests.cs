@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using VYGO.Api.Features.Auth.Models;
 using VYGO.Api.Features.Trade.Contracts;
+using VYGO.Api.Features.Trade.Models;
+using VYGO.Api.Features.Trade.Services;
 using VYGO.Api.Shared.Persistence;
 using Xunit;
 
@@ -56,9 +59,11 @@ public sealed partial class SalesWorkflowTests
         var f = await Seed();
         var admin = await Admin();
         var order = await Order(f);
+        await Create(f.Seller, Input(f.Rfq, order, "Delivery"));
         var list = await Market(s => s.OrdersAsync(admin, order.Number, null, 1, default));
-        Assert.Contains(list.Items, x => x.Id == order.Id);
         var detail = await Market(s => s.OrderAsync(admin, order.Id, default));
+        Assert.Equal(detail.Order, Assert.Single(list.Items, x => x.Id == order.Id));
+        Assert.Equal("AwaitingShipmentConfirmation", detail.Order.WorkflowStatus);
         Assert.Equal(f.Seller, detail.Order.SellerId);
         Assert.Equal(10, detail.Lines[0].Ordered);
         Assert.DoesNotContain(detail.Events, x => x.Message.Contains("PRIVATE"));
@@ -192,5 +197,33 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal(0, (await Market(s => s.CommissionAsync(admin, b.Id, default))).Charge);
         await GoodsCompletedWithCommission(f.Seller, f.Buyer, b);
         Assert.Equal(600, (await Market(s => s.CommissionAsync(admin, b.Id, default))).Charge);
+
+        using var scope = factory.Services.CreateScope();
+        var sellerName = $"Marketplace register {f.Seller}";
+        await scope
+            .ServiceProvider.GetRequiredService<VygoDbContext>()
+            .Set<SalesDocument>()
+            .Where(x => x.Id == a.Id || x.Id == b.Id)
+            .ExecuteUpdateAsync(update => update.SetProperty(x => x.SellerName, sellerName));
+
+        var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<VygoDbContext>>();
+        var commands = 0;
+        var measuredOptions = new DbContextOptionsBuilder<VygoDbContext>(options)
+            .LogTo(_ => commands++, [RelationalEventId.CommandExecuted])
+            .Options;
+        await using var db = new VygoDbContext(measuredOptions);
+        var list = await new SalesService(db).OrdersAsync(
+            admin,
+            null,
+            "AwaitingCommissionPayment",
+            1,
+            default,
+            new(null, sellerName, null)
+        );
+        Assert.Equal(2, list.TotalCount);
+        Assert.All(list.Items, x => Assert.Equal("AwaitingCommissionPayment", x.WorkflowStatus));
+        Assert.Equal(400, Assert.Single(list.Items, x => x.Id == a.Id).CommissionOutstanding);
+        Assert.Equal(600, Assert.Single(list.Items, x => x.Id == b.Id).CommissionOutstanding);
+        Assert.True(commands <= 3, $"Marketplace register ran {commands} SQL commands for completed orders.");
     }
 }

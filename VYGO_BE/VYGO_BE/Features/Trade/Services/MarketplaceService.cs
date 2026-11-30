@@ -18,8 +18,8 @@ public sealed partial class SalesService : IMarketplaceService
             403
         );
 
-    private IQueryable<SalesDocument> MarketplaceOrders =>
-        Full.Where(x =>
+    private static IQueryable<SalesDocument> CommittedMarketplaceOrders(IQueryable<SalesDocument> documents) =>
+        documents.Where(x =>
             x.Kind == "Order"
             && (
                 x.State == "Accepted"
@@ -85,7 +85,7 @@ public sealed partial class SalesService : IMarketplaceService
             "FILTER_INVALID",
             400
         );
-        var query = MarketplaceOrders;
+        var query = CommittedMarketplaceOrders(db.Set<SalesDocument>().AsNoTracking());
         if (!string.IsNullOrWhiteSpace(search))
         {
             var value = search.Trim();
@@ -132,22 +132,104 @@ public sealed partial class SalesService : IMarketplaceService
             }
         }
         var count = await query.CountAsync(ct);
-        var docs = await query
-            .OrderByDescending(x => x.CreatedAt)
-            .ThenBy(x => x.Id)
-            .Skip((page - 1) * 25)
-            .Take(25)
-            .ToArrayAsync(ct);
-        var rows = new List<MarketplaceOrderRow>();
-        foreach (var doc in docs)
-            rows.Add(await MarketplaceProgressRow(doc, ct));
+        var pageQuery = query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip((page - 1) * 25).Take(25);
+        var summaries = await (
+            from order in pageQuery
+            let active = order.State == "Accepted" || order.State == "Closed"
+            let completedForSeller = order.CompletedAt != null && order.OrganizationId != order.BuyerId
+            select new
+            {
+                Row = new MarketplaceOrderRow(
+                    order.Id,
+                    order.OrganizationId,
+                    order.BuyerId,
+                    order.Number,
+                    order.SellerName,
+                    order.BuyerName,
+                    order.Currency,
+                    order.Total,
+                    order.State,
+                    order.Holds.Any(h => h.Active),
+                    order.CreatedAt,
+                    order.CompletedAt
+                ),
+                Active = active,
+                OpenCase = active
+                    && order.CompletedAt == null
+                    && db.Set<SalesCase>().Any(c => c.OrderId == order.Id && c.State != "Resolved"),
+                CancelledForOverdue = order.State == "Cancelled"
+                    && order.Events.Any(e => e.Action == "PaymentOverdueCancelled"),
+                CommissionCharge = completedForSeller
+                    ? db.Set<MarketplaceCommissionAccount>()
+                        .Where(a => a.OrderId == order.Id)
+                        .Select(a => (decimal?)a.Charge)
+                        .SingleOrDefault()
+                    : null,
+                CommissionPaid = completedForSeller
+                    ? db.Set<MarketplaceCommissionReceipt>().Where(r => r.OrderId == order.Id).Sum(r => r.Amount)
+                    : 0,
+                CommissionPending = completedForSeller
+                    && db.Set<CommissionPayment>().Any(p => p.OrderId == order.Id && p.State == "Pending"),
+            }
+        ).ToArrayAsync(ct);
+
+        // Only statuses that depend on fulfillment or payments need the underlying order documents.
+        var detailIds = summaries
+            .Where(x => x.CancelledForOverdue || x.Active && x.Row.CompletedAt == null && !x.Row.OnHold && !x.OpenCase)
+            .Select(x => x.Row.Id)
+            .ToArray();
+        var orders =
+            detailIds.Length == 0
+                ? []
+                : await db.Set<SalesDocument>()
+                    .AsNoTracking()
+                    .Where(x => detailIds.Contains(x.Id))
+                    .Include(x => x.Lines)
+                    .Include(x => x.Events)
+                    .AsSplitQuery()
+                    .ToArrayAsync(ct);
+        var documentsByOrder = await RegisterOrderDocuments(orders, ct);
+        var rows = new List<MarketplaceOrderRow>(summaries.Length);
+        foreach (var summary in summaries)
+        {
+            var row = summary.Row;
+            var outstanding = Math.Max(0, (summary.CommissionCharge ?? 0) - summary.CommissionPaid);
+            var status = row.State;
+            if (row.CompletedAt != null)
+                status =
+                    row.SellerId == row.BuyerId
+                        ? "TransactionCompleted"
+                        : CompletedOrderStatus(
+                            outstanding,
+                            summary.CommissionPending,
+                            summary.CommissionCharge == null
+                        );
+            else if (summary.Active && (row.OnHold || summary.OpenCase))
+                status = "OnHold";
+
+            if (documentsByOrder.TryGetValue(row.Id, out var documents))
+            {
+                var order = documents[0];
+                var money = await OrderMoney(order, ct, documents: documents);
+                if (
+                    summary.CancelledForOverdue
+                    && money.NetReceived > 0
+                    && (row.CompletedAt == null || row.SellerId != row.BuyerId)
+                )
+                    status = "CancelledAwaitingSettlement";
+                else if (summary.Active)
+                    status = ActiveOrderWorkflowStatus(order, money, documents);
+            }
+            rows.Add(row with { WorkflowStatus = status, CommissionOutstanding = outstanding });
+        }
+
         return new(rows, page, (int)Math.Ceiling(count / 25m), count);
     }
 
     public async Task<MarketplaceOrderDetail> OrderAsync(Guid admin, Guid id, CancellationToken ct)
     {
         await RequireMarketplaceAdmin(admin, ct);
-        var order = await MarketplaceOrders.SingleOrDefaultAsync(x => x.Id == id, ct);
+        var order = await CommittedMarketplaceOrders(Full).SingleOrDefaultAsync(x => x.Id == id, ct);
         Need(order != null, "SALES_NOT_FOUND", 404);
         var documents = await OrderDocuments(order!, ct);
         var invoiceIds = documents.Where(x => x.Kind == "Invoice").Select(x => x.Id).ToArray();

@@ -27,3 +27,34 @@ Trang tổng quan `/` gồm nội dung giới thiệu, bộ lọc giải pháp t
 Đã có `/suppliers`, `/suppliers/:id` và `/seller/profile`: danh bạ với bộ lọc/sắp xếp/phân trang/danh sách/lưới, xem hồ sơ công khai và Seller tạo/sửa/lưu nháp/công khai hồ sơ. API lấy dữ liệu SQL thực, không tự thêm doanh nghiệp mẫu. Metadata bộ lọc được lấy từ Backend; trạng thái loading/rỗng/lỗi và modal bộ lọc mobile đã có. Các query bộ lọc nằm trong URL để chia sẻ và tải lại.
 
 Giao diện hỗ trợ Việt/Anh trên mobile và desktop. Sản phẩm, RFQ và giao dịch sẽ triển khai tiếp theo.
+
+## Cài VYGO lên màn hình chính
+
+Triển khai toàn bộ thư mục `dist` qua HTTPS. Giữ các tệp `manifest.webmanifest` và `pwa/*.png` ở đường dẫn gốc tương ứng, cùng cấu hình định tuyến và API của bản web.
+
+- **Android** — Mở VYGO bằng Chrome, nhấn menu ⋮, chọn **Cài đặt và tạo lối tắt** rồi chọn **Cài đặt**. [Hướng dẫn của Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid)
+- **iPhone** — Mở VYGO bằng Safari, chọn **Chia sẻ** → **Thêm vào Màn hình chính**, bật **Mở dưới dạng ứng dụng web** nếu có, rồi nhấn **Thêm**. [Hướng dẫn của Apple](https://support.apple.com/vi-vn/guide/iphone/iphea86e5236/ios)
+
+Biểu tượng VYGO mở trang chủ trong cửa sổ riêng. Các thao tác cần API vẫn cần kết nối mạng.
+
+## Build APK Android
+
+APK chứa bản build React, có biểu tượng VYGO trong danh sách ứng dụng Android và mở bằng WebView của hệ thống. Giao diện lấy từ APK, còn `/api` và `/health` đi tới origin đã cấu hình để giữ phiên đăng nhập cùng origin với giao diện.
+
+Cần JDK 17, Android SDK Platform 35, Build Tools 35.0.0 và các gói npm đã cài. Đặt `JAVA_HOME` và `ANDROID_HOME` trỏ tới bộ công cụ tương ứng. Từ `VYGO_FE`, build APK thử trên Windows bằng các lệnh sau.
+
+```powershell
+npm ci
+Set-Location android
+.\gradlew.bat :app:assembleDebug '-PvygoWebOrigin=http://<IP-máy-tính>:5174'
+```
+
+Thay `<IP-máy-tính>` bằng IP LAN của máy đang chạy Vite và API. Điện thoại cần truy cập được địa chỉ này qua Wi-Fi. Với Android Emulator, origin mặc định là `http://10.0.2.2:5174`. APK nằm ở `.local/vygo-android-build/app/outputs/apk/debug/app-debug.apk` tính từ gốc dự án và dùng mã ứng dụng `vn.vygo.app.debug`.
+
+Bản release yêu cầu `-PvygoWebOrigin=https://<tên-miền>` trỏ tới máy chủ có API tại `/api`. Cấu hình việc ký phát hành bằng khóa của chủ ứng dụng khi cần phân phối.
+
+### Run qua USB từ VS Code
+
+Mở thư mục gốc VYGO trong VS Code. Cắm một điện thoại Android qua USB, bật **Gỡ lỗi USB** và cho phép máy tính kết nối. Trong **Run and Debug**, chọn **Run VYGO on Android (USB)** rồi nhấn nút ▶ hoặc `F5`.
+
+Lệnh tự build APK debug, cập nhật bản cài và mở VYGO trên điện thoại. `adb reverse` chuyển cổng `5174` về máy tính, nên các màn hình gọi API cần Vite và backend đang chạy trên máy tính cùng với kết nối USB. Có thể chạy cùng quy trình từ thư mục gốc bằng `node VYGO_FE/android/run-on-device.mjs`.

@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run VYGO on Android (USB)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/VYGO_FE/android/run-on-device.mjs",
+      "console": "integratedTerminal",
+      "autoAttachChildProcesses": false
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+plugins {
+    id 'com.android.application' version '8.9.1'
+}
+
+def frontend = rootProject.layout.projectDirectory.dir('..')
+layout.buildDirectory = rootProject.layout.projectDirectory.dir('../../.local/vygo-android-build/app')
+def defaultOrigin = 'http://10.0.2.2:5174'
+def origin = URI.create(providers.gradleProperty('vygoWebOrigin').getOrElse(defaultOrigin))
+if (!(origin.scheme in ['http', 'https']) || origin.host == null || origin.userInfo != null ||
+        !(origin.path in ['', '/']) || origin.query != null || origin.fragment != null) {
+    throw new GradleException('vygoWebOrigin must be an HTTP or HTTPS origin such as https://app.example.com.')
+}
+def webOrigin = "${origin.scheme}://${origin.rawAuthority}"
+
+android {
+    namespace 'vn.vygo.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'vn.vygo.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+        buildConfigField 'String', 'WEB_ORIGIN', "\"${webOrigin}\""
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets.main.assets.srcDir(frontend.dir('dist'))
+}
+
+def buildWeb = tasks.register('buildWeb', Exec) {
+    workingDir frontend.asFile
+    if (System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')) {
+        commandLine 'cmd.exe', '/d', '/c', 'npm.cmd', 'run', 'build'
+    } else {
+        commandLine 'npm', 'run', 'build'
+    }
+    environment 'VITE_API_BASE_URL', ''
+    inputs.dir frontend.dir('src')
+    inputs.dir frontend.dir('public')
+    inputs.files fileTree(frontend.asFile) {
+        include 'index.html', 'package*.json', 'tsconfig*.json', 'vite.config.*', '.env*'
+    }
+    outputs.dir frontend.dir('dist')
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn buildWeb
+}
+
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    doFirst {
+        if (origin.scheme != 'https') {
+            throw new GradleException('Set -PvygoWebOrigin to the HTTPS origin before building a release APK.')
+        }
+    }
+}

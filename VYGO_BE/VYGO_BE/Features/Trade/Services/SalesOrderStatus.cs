@@ -30,6 +30,11 @@ public sealed partial class SalesService
             || await db.Set<SalesCase>().AnyAsync(x => x.OrderId == order.Id && x.State != "Resolved", ct)
         )
             return "OnHold";
+        return ActiveOrderWorkflowStatus(order, money, docs);
+    }
+
+    private string ActiveOrderWorkflowStatus(SalesDocument order, OrderMoneyResponse money, SalesDocument[] docs)
+    {
         var progress = Progress(order, docs);
         var schedule = PaymentScheduleCalculator.Calculate(order, docs, progress, money, Now);
         var pending = docs.Where(x =>
