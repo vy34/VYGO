@@ -4,6 +4,7 @@ import type { SalesDoc } from '../api/salesApi'
 import { actionTone } from '../model/actionTone'
 import { orderTaskLabel, responsibleLabel } from '../model/orderGuidance'
 import SalesDocumentActions from './SalesDocumentActions'
+import { orderConfirmationDeliveryDate, shipmentToday } from '../model/shipmentDeadline'
 
 export default function OrderDocumentActions({
   doc,
@@ -24,48 +25,55 @@ export default function OrderDocumentActions({
 }) {
   const navigate = useNavigate()
   const tasks = doc.guidance?.tasks ?? []
-  const next = tasks.find((task) => task.canAct && task.action !== 'ViewProgress' && task.action !== 'ViewCase')
+  const next = tasks.find(
+    (task) => task.canAct && !['ViewProgress', 'ViewCase', 'ProposeShipmentDeadline'].includes(task.action ?? ''),
+  )
   const waiting = tasks[0]
+  const overdueClose = doc.isBuyer && doc.operations?.shipmentDeadlineStatus === 'ShipmentOverdue'
+  const confirmationDate = orderConfirmationDeliveryDate(doc)
+  const needsDeadline = !confirmationDate || confirmationDate < shipmentToday(doc.paymentSchedule?.terms)
   const primaryLabel =
-    next?.action === 'ConfirmOrder'
+    next?.action === 'Accept' && needsDeadline
       ? vi
-        ? 'Xác nhận đơn hàng'
-        : 'Confirm order'
-      : next?.action === 'Create:Delivery'
-        ? vi
-          ? 'Giao hàng'
-          : 'Ship goods'
-        : next?.action === 'Create:Payment'
+        ? 'Yêu cầu bổ sung hạn bàn giao'
+        : 'Request an updated shipment deadline'
+      : next?.action && ['ConfirmOrder', 'Accept'].includes(next.action)
+        ? actionLabel(next.action, vi, doc.kind)
+        : next?.action === 'Create:Delivery'
           ? vi
-            ? 'Thanh toán'
-            : 'Pay'
-          : next?.action === 'Create:Refund'
+            ? 'Giao hàng'
+            : 'Ship goods'
+          : next?.action === 'Create:Payment'
             ? vi
-              ? 'Lập phiếu hoàn tiền'
-              : 'Create refund'
-            : next?.action === 'Finalize'
+              ? 'Thanh toán'
+              : 'Pay'
+            : next?.action === 'Create:Refund'
               ? vi
-                ? 'Xác nhận hoàn thành giao dịch'
-                : 'Confirm trade completion'
-              : next?.action === 'ViewCommission'
+                ? 'Lập phiếu hoàn tiền'
+                : 'Create refund'
+              : next?.action === 'Finalize'
                 ? vi
-                  ? 'Hoa hồng VYGO'
-                  : 'VYGO commission'
-                : next?.code === 'PAYMENT_CONFIRMATION'
+                  ? 'Xác nhận hoàn thành giao dịch'
+                  : 'Confirm trade completion'
+                : next?.action === 'ViewCommission'
                   ? vi
-                    ? 'Xác nhận nhận tiền'
-                    : 'Confirm funds received'
-                  : next?.code === 'AWAITING_RECEIPT'
+                    ? 'Hoa hồng VYGO'
+                    : 'VYGO commission'
+                  : next?.code === 'PAYMENT_CONFIRMATION'
                     ? vi
-                      ? 'Xác nhận nhận hàng'
-                      : 'Confirm goods received'
-                    : next?.code === 'SHIPMENT_PENDING'
+                      ? 'Xác nhận nhận tiền'
+                      : 'Confirm funds received'
+                    : next?.code === 'AWAITING_RECEIPT'
                       ? vi
-                        ? 'Tiếp tục giao hàng'
-                        : 'Continue shipment'
-                      : vi
-                        ? 'Tiếp tục xử lý'
-                        : 'Continue processing'
+                        ? 'Xác nhận nhận hàng'
+                        : 'Confirm goods received'
+                      : next?.code === 'SHIPMENT_PENDING'
+                        ? vi
+                          ? 'Tiếp tục giao hàng'
+                          : 'Continue shipment'
+                        : vi
+                          ? 'Tiếp tục xử lý'
+                          : 'Continue processing'
   return (
     <>
       {!next && waiting && (
@@ -95,13 +103,18 @@ export default function OrderDocumentActions({
         </button>
       )}
       <SalesDocumentActions
-        actions={actions.filter((action) => ['Hold', 'Close'].includes(action))}
+        actions={actions.filter((action) => action === 'Hold' || (action === 'Close' && !overdueClose))}
         kind="Order"
         buyer={doc.isBuyer}
         vi={vi}
         busy={busy}
         onChoose={onChoose}
       />
+      {overdueClose && actions.includes('Close') && (
+        <button type="button" disabled={busy} onClick={() => onChoose('Close')}>
+          {vi ? 'Yêu cầu hủy phần chưa giao' : 'Request cancellation of unshipped goods'}
+        </button>
+      )}
       {actions
         .filter(
           (action) =>

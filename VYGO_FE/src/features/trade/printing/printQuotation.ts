@@ -4,6 +4,7 @@ import { commercialPrintStyles } from './commercialPrintStyles'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 import { stateLabel } from '../model/salesLabels'
 import { orderStatusLabel } from '../model/orderStatus'
+import { quotationDeliveryDescription } from '../model/shipmentDeadline'
 
 /** Shared quotation layout for partner-visible quotations, orders, delivery notes and goods receipts. */
 export function quotationPrintHtml(
@@ -15,6 +16,9 @@ export function quotationPrintHtml(
   const delivery = documentKind === 'Delivery'
   const receipt = documentKind === 'Receipt'
   const handover = delivery || receipt
+  const quoteOrder = order && value.deliveryMode
+  const quotedDate = value.quotedDeliveryOn ?? value.shipByOn
+  const quoteMode = value.deliveryMode ?? (quotedDate ? 'EstimatedDate' : 'AtOrder')
   const t = (vietnamese: string, english: string) => (vi ? vietnamese : english)
   const title = receipt
     ? t('Phiếu nhận hàng', 'Goods receipt')
@@ -124,7 +128,29 @@ export function quotationPrintHtml(
       ${field(t('Phiên bản', 'Revision'), value.revision, false)}
       ${value.sources?.length ? field(t('Tham chiếu', 'References'), value.sources.map((source) => `${source.number} / ${source.revision}`).join(', ')) : ''}
       ${field(t('Hình thức giao hàng', 'Delivery method'), value.deliveryMethod)}
-      ${field(receipt ? t('Ngày cần hàng', 'Required date') : t('Ngày giao hàng', 'Delivery date'), date(value.neededOn), false)}
+      ${
+        !order && !handover
+          ? field(
+              quoteMode === 'EstimatedDate'
+                ? t('Ngày bàn giao dự kiến', 'Estimated delivery date')
+                : t('Điều kiện bàn giao', 'Delivery terms'),
+              quotationDeliveryDescription(quoteMode, value.deliveryLeadDays, quotedDate, vi),
+            )
+          : ''
+      }
+      ${!order && !handover && value.limitOrderQuantity ? field(t('Giới hạn đặt hàng', 'Order quantity limit'), t('Theo tổng số lượng báo giá của từng mặt hàng', 'Capped at the quoted quantity per item')) : ''}
+      ${
+        quoteOrder
+          ? [
+              field(t('Ngày bàn giao mong muốn', 'Requested delivery date'), date(value.requestedDeliveryOn)),
+              field(t('Ngày bên bán đề xuất', 'Seller’s proposed date'), date(value.proposedDeliveryOn)),
+              field(t('Ngày hẹn bàn giao', 'Agreed delivery date'), date(value.officialDeliveryOn)),
+              field(t('Ngày bàn giao thực tế', 'Actual delivery date'), date(value.actualDeliveryOn)),
+            ].join('')
+          : ''
+      }
+      ${!quoteOrder && (order || handover) && value.shipByOn ? field(t('Hạn bàn giao', 'Ship by'), date(value.shipByOn)) : ''}
+      ${!quoteOrder ? field(t('Ngày cần hàng', 'Required date'), date(value.neededOn), false) : ''}
       ${field(t('Loại giao dịch', 'Market'), value.market === 'Domestic' ? t('Nội địa', 'Domestic') : value.market === 'International' ? t('Quốc tế', 'International') : value.market, false)}
       ${value.incoterm || value.incotermPlace ? field('Incoterms® 2020', [value.incoterm, value.incotermPlace].filter(Boolean).join(' · ')) : ''}
       ${field(t('Đóng gói', 'Packaging'), value.packaging)}

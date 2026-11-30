@@ -14,7 +14,7 @@ public sealed partial class SalesService
                 d.Kind == "Order"
                 && (d.State == "Accepted" || d.State == "Closed")
                 && d.CompletedAt == null
-                && d.PaymentScheduleJson != ""
+                && (d.PaymentScheduleJson != "" || d.ShipByOn != null || d.NeededOn != null)
             )
             .OrderBy(d => d.Id)
             .Select(d => d.Id)
@@ -32,7 +32,28 @@ public sealed partial class SalesService
             }
             var docs = await OrderDocuments(order, ct);
             var money = await OrderMoney(order, ct, documents: docs);
-            var schedule = PaymentScheduleCalculator.Calculate(order, docs, Progress(order, docs), money, now);
+            var progress = Progress(order, docs);
+            var schedule = PaymentScheduleCalculator.Calculate(order, docs, progress, money, now);
+            if (!order.Holds.Any(h => h.Active))
+            {
+                if (
+                    ShipmentDeadlineStatus(order, progress, schedule) == "ShipmentOverdue"
+                    && await NotifyFulfillmentDeadline(order, order.ShipByOn!.Value, "Shipment", now, ct)
+                )
+                    count++;
+                if (
+                    ReceiptDeadline(order) is DateOnly receiveBy
+                    && IsReceiptOverdue(order, progress, schedule.Today)
+                    && await NotifyFulfillmentDeadline(order, receiveBy, "Receipt", now, ct)
+                )
+                    count++;
+            }
+            if (schedule.Terms == null)
+            {
+                await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+                continue;
+            }
             var policy = await PaymentPolicy(order, docs, money, schedule, ct);
             if (await CancelOverdueUnshippedOrder(order, docs, policy, ct))
             {
@@ -159,5 +180,35 @@ public sealed partial class SalesService
             await tx.CommitAsync(ct);
         }
         return count;
+    }
+
+    private async Task<bool> NotifyFulfillmentDeadline(
+        SalesDocument order,
+        DateOnly deadline,
+        string kind,
+        DateTimeOffset now,
+        CancellationToken ct
+    )
+    {
+        var key = "deadline:" + kind;
+        if (
+            await db.Set<PaymentScheduleReminder>()
+                .AnyAsync(r => r.OrderId == order.Id && r.InstallmentKey == key && r.DueOn == deadline, ct)
+        )
+            return false;
+        db.Add(
+            new PaymentScheduleReminder
+            {
+                OrderId = order.Id,
+                InstallmentKey = key,
+                DueOn = deadline,
+                Stage = "Overdue",
+                CreatedAt = now,
+            }
+        );
+        var title = kind == "Shipment" ? "Quá hạn bàn giao / Shipment overdue" : "Quá hạn nhận hàng / Receipt overdue";
+        Notice(order.BuyerId, order.Id, $"{title} · {order.Number}");
+        Notice(order.OrganizationId, order.Id, $"{title} · {order.Number}");
+        return true;
     }
 }

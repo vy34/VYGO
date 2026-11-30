@@ -17,6 +17,7 @@ public sealed partial class SalesWorkflowTests
             NumberReservationKey = key,
             DeliveryMethod = delivery,
             ValidUntil = DateTimeOffset.UtcNow.AddDays(7),
+            ShipByOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(14)),
             Destination = "Buyer warehouse",
             PaymentTerms = "Balance on delivery",
             Lines =
@@ -80,7 +81,7 @@ public sealed partial class SalesWorkflowTests
         var order = await Create(f.Buyer, Input(f.Rfq, quote, "Order"));
         Assert.Equal(quote.DeliveryMethod, order.DeliveryMethod);
         order = await Act(f.Buyer, order, "PlaceOrder");
-        order = await Act(f.Seller, order, "ConfirmOrder");
+        order = await Act(f.Seller, order, "ConfirmOrder", shipByOn: order.RequestedDeliveryOn ?? order.ShipByOn);
         var delivery = await Create(f.Seller, Input(f.Rfq, order, "Delivery"));
         Assert.Equal(quote.DeliveryMethod, delivery.DeliveryMethod);
     }

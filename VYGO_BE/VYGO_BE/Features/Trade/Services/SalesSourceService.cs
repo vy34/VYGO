@@ -60,6 +60,9 @@ public sealed partial class SalesService
         && a.IncotermPlace == b.IncotermPlace
         && a.Packaging == b.Packaging
         && a.NeededOn == b.NeededOn
+        && QuotationDeliveryMode(a) == QuotationDeliveryMode(b)
+        && QuotationDeliveryDate(a) == QuotationDeliveryDate(b)
+        && a.DeliveryLeadDays == b.DeliveryLeadDays
         && a.FeeTaxRate == b.FeeTaxRate;
 
     public async Task<IReadOnlyList<SalesDocumentResponse>> CompatibleQuotesAsync(
@@ -106,6 +109,32 @@ public sealed partial class SalesService
             return;
         }
         var primary = await Owned(actor, primaryId, ct);
+        if (d.Kind == "Order" && primary.Kind == "Quotation")
+        {
+            if (d.DeliveryMode == null)
+            {
+                d.DeliveryMode = QuotationDeliveryMode(primary);
+                d.DeliveryLeadDays = primary.DeliveryLeadDays;
+                d.QuotedDeliveryOn = QuotationDeliveryDate(primary);
+            }
+            if (BuyerDeliveryDraft(d))
+            {
+                // Older clients could order against the quoted date without sending a separate date.
+                if (
+                    primary.DeliveryMode == null
+                    && d.RequestedDeliveryOn == null
+                    && d.QuotedDeliveryOn >= ShipmentToday(primary)
+                )
+                    d.RequestedDeliveryOn = d.QuotedDeliveryOn;
+                if (d.State == "AwaitingSeller" && primary.DeliveryMode != null)
+                    Need(d.RequestedDeliveryOn.HasValue, "REQUESTED_DELIVERY_REQUIRED", 400);
+                d.ShipByOn = null;
+            }
+            else if (primary.DeliveryMode == null)
+                d.ShipByOn ??= primary.ShipByOn;
+        }
+        else if (d.Kind is "Order" or "Contract")
+            d.ShipByOn ??= primary.ShipByOn;
         if (!Commercial(d))
         {
             if (d.DeliveryMethod.Length == 0)
@@ -155,6 +184,8 @@ public sealed partial class SalesService
                 d.DeliveryMethod = source.DeliveryMethod;
                 d.PaymentTerms = source.PaymentTerms;
                 d.PaymentScheduleJson = source.PaymentScheduleJson;
+                if (source.Kind != "Quotation")
+                    d.ShipByOn = source.ShipByOn;
                 d.Incoterm = source.Incoterm;
                 d.IncotermPlace = source.IncotermPlace;
                 d.Packaging = source.Packaging;

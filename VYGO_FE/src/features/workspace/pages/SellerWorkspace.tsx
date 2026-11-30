@@ -155,7 +155,6 @@ export function SellerOverview() {
       workspace="seller"
       title={vi ? ['Tổng quan', 'bán hàng'] : ['Seller', 'overview']}
       account={storefrontName ? { name: storefrontName, to: '/seller/profile' } : undefined}
-      artwork={{ src: '/images/connection/vietnam-terraces.jpg', width: 1100, height: 734 }}
       navigationLabel={vi ? 'Công cụ bán hàng' : 'Sales tools'}
       links={links}
       metricsLabel={vi ? 'Số liệu bán hàng' : 'Sales totals'}

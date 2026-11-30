@@ -6,6 +6,7 @@ import { salesError } from '../model/salesLabels'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import SalesActionDialog from './SalesActionDialog'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
+import { shipmentToday, suggestShipByOn } from '../model/shipmentDeadline'
 import '../styles/order-amendment.css'
 
 export default function OrderChangesPanel({
@@ -20,6 +21,7 @@ export default function OrderChangesPanel({
   const [editing, setEditing] = useState(false)
   const [destination, setDestination] = useState(doc.destination)
   const [neededOn, setNeededOn] = useState(doc.neededOn ?? '')
+  const [shipByOn, setShipByOn] = useState(doc.shipByOn ?? '')
   const [reason, setReason] = useState('')
   const [lines, setLines] = useState(() =>
     doc.lines.map((l) => ({ lineId: l.id, quantity: l.quantity, unitPrice: l.unitPrice })),
@@ -29,7 +31,21 @@ export default function OrderChangesPanel({
   const command = useRef({ payload: '', key: '' })
   const change = doc.orderChanges
   const history = change?.history?.filter((entry) => entry.status !== 'Pending') ?? []
-  if (!change || (!change.canPropose && !change.proposal && history.length === 0)) return null
+  const deliveryHistory = doc.deliveryDateHistory ?? []
+  const quoteOrder = !!doc.deliveryMode
+  const deliveryDateLabel = quoteOrder
+    ? vi
+      ? 'Ngày bàn giao đề xuất'
+      : 'Proposed delivery date'
+    : vi
+      ? 'Hạn bàn giao đề xuất'
+      : 'Proposed shipment deadline'
+  const today = shipmentToday(doc.paymentSchedule?.terms)
+  const needsShipBy = !!doc.shipByOn || doc.operations?.shipmentDeadlineStatus === 'ShipmentDeadlineMissing'
+  const validShipBy = (!needsShipBy || !!shipByOn) && (!shipByOn || shipByOn === doc.shipByOn || shipByOn >= today)
+  const suggestedShipBy = suggestShipByOn(doc.paymentSchedule?.terms, doc.paymentSchedule?.installments, today)
+  if (!change || (!change.canPropose && !change.proposal && history.length === 0 && deliveryHistory.length === 0))
+    return null
   const money = (amount: number) =>
     new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency: doc.currency }).format(amount)
   const date = (value: string | null) =>
@@ -43,7 +59,12 @@ export default function OrderChangesPanel({
     })[status] ?? ''
   async function send(action: 'Propose' | 'Accept' | 'Reject' | 'Withdraw') {
     if (busy) return
-    const body = { action, ...(action === 'Propose' ? { destination, neededOn: neededOn || null, reason, lines } : {}) }
+    const body = {
+      action,
+      ...(action === 'Propose'
+        ? { destination, neededOn: neededOn || null, shipByOn: shipByOn || null, reason, lines }
+        : {}),
+    }
     const payload = JSON.stringify({ ...body, id: doc.id, version: doc.version })
     if (command.current.payload !== payload) command.current = { payload, key: randomUuid() }
     setBusy(true)
@@ -74,9 +95,17 @@ export default function OrderChangesPanel({
             <dd>{doc.destination}</dd>
             <dt>{vi ? 'Nơi giao đề xuất' : 'Proposed destination'}</dt>
             <dd>{change.proposal.destination}</dd>
-            <dt>{vi ? 'Ngày giao hiện hành / đề xuất' : 'Current / proposed delivery date'}</dt>
+            {!quoteOrder && (
+              <>
+                <dt>{vi ? 'Ngày cần hàng hiện hành / đề xuất' : 'Current / proposed required date'}</dt>
+                <dd>
+                  {date(doc.neededOn) || '—'} / {date(change.proposal.neededOn) || '—'}
+                </dd>
+              </>
+            )}
+            <dt>{vi ? 'Ngày bàn giao hiện hành / đề xuất' : 'Current / proposed delivery date'}</dt>
             <dd>
-              {doc.neededOn ?? '—'} / {change.proposal.neededOn ?? '—'}
+              {date(doc.shipByOn ?? null) || '—'} / {date(change.proposal.shipByOn ?? doc.shipByOn ?? null) || '—'}
             </dd>
           </dl>
           <div className="sales-grid">
@@ -144,6 +173,23 @@ export default function OrderChangesPanel({
           </div>
         </article>
       )}
+      {deliveryHistory.length > 0 && (
+        <section className="order-amendment-history">
+          <h4>{vi ? 'Lịch sử ngày hẹn bàn giao' : 'Agreed delivery date history'}</h4>
+          <ul>
+            {deliveryHistory.map((entry) => (
+              <li key={entry.agreedAt}>
+                <time dateTime={entry.agreedAt}>{time(entry.agreedAt)}</time>
+                {' · '}
+                {entry.agreedByBuyer ? (vi ? 'Người mua' : 'Buyer') : vi ? 'Người bán' : 'Seller'}
+                {' · '}
+                {entry.previousOn && `${date(entry.previousOn)} → `}
+                {date(entry.officialOn)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {history.length > 0 && (
         <section
           className="order-amendment-history"
@@ -168,8 +214,18 @@ export default function OrderChangesPanel({
                 <dl>
                   <dt>{vi ? 'Nơi giao đề xuất' : 'Proposed destination'}</dt>
                   <dd>{entry.proposal.destination}</dd>
-                  <dt>{vi ? 'Ngày cần hàng đề xuất' : 'Proposed delivery date'}</dt>
-                  <dd>{date(entry.proposal.neededOn)}</dd>
+                  {!quoteOrder && (
+                    <>
+                      <dt>{vi ? 'Ngày cần hàng đề xuất' : 'Proposed required date'}</dt>
+                      <dd>{date(entry.proposal.neededOn)}</dd>
+                    </>
+                  )}
+                  {entry.proposal.shipByOn && (
+                    <>
+                      <dt>{deliveryDateLabel}</dt>
+                      <dd>{date(entry.proposal.shipByOn)}</dd>
+                    </>
+                  )}
                   <dt>{vi ? 'Lý do' : 'Reason'}</dt>
                   <dd>{entry.proposal.reason}</dd>
                 </dl>
@@ -224,7 +280,7 @@ export default function OrderChangesPanel({
               onSubmit={(event) => {
                 event.preventDefault()
                 event.stopPropagation()
-                void send('Propose')
+                if (validShipBy) void send('Propose')
               }}
             >
               {error && <ToastNotice variant="error">{error}</ToastNotice>}
@@ -247,15 +303,44 @@ export default function OrderChangesPanel({
                   onChange={(e) => setDestination(e.target.value)}
                 />
               </label>
+              {!quoteOrder && (
+                <label data-field-size="short">
+                  <span>{vi ? 'Ngày cần hàng' : 'Required date'}</span>
+                  <LocalizedDateInput
+                    id={`order-amendment-date-${doc.id}`}
+                    dayFirst
+                    value={neededOn}
+                    onChange={setNeededOn}
+                  />
+                </label>
+              )}
               <label data-field-size="short">
-                <span>{vi ? 'Ngày cần hàng' : 'Delivery date'}</span>
+                <span>
+                  {deliveryDateLabel}
+                  {needsShipBy && ' *'}
+                </span>
                 <LocalizedDateInput
-                  id={`order-amendment-date-${doc.id}`}
+                  id={`order-amendment-ship-by-${doc.id}`}
                   dayFirst
-                  value={neededOn}
-                  onChange={setNeededOn}
+                  required={needsShipBy}
+                  value={shipByOn}
+                  onChange={setShipByOn}
                 />
               </label>
+              {!shipByOn && suggestedShipBy && (
+                <div>
+                  <button type="button" onClick={() => setShipByOn(suggestedShipBy)}>
+                    {vi ? 'Dùng ngày gợi ý' : 'Use suggested date'} {date(suggestedShipBy)}
+                  </button>
+                </div>
+              )}
+              {shipByOn && !validShipBy && (
+                <p role="alert">
+                  {vi
+                    ? 'Hạn bàn giao mới phải từ hôm nay trở đi.'
+                    : 'The new shipment deadline must be today or later.'}
+                </p>
+              )}
               {change.canChangeAmounts && (
                 <div className="order-amendment-items">
                   <div className="sales-grid">
@@ -340,7 +425,7 @@ export default function OrderChangesPanel({
                 <button type="button" disabled={busy} onClick={() => setEditing(false)}>
                   {vi ? 'Quay lại' : 'Back'}
                 </button>
-                <button type="submit" data-tone="primary" disabled={busy || reason.trim().length < 3}>
+                <button type="submit" data-tone="primary" disabled={busy || !validShipBy || reason.trim().length < 3}>
                   {busy ? (vi ? 'Đang gửi…' : 'Sending…') : vi ? 'Gửi đề xuất' : 'Send proposal'}
                 </button>
               </footer>

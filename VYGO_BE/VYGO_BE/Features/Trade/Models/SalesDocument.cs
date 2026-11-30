@@ -31,6 +31,12 @@ public sealed class SalesDocument
     public DateOnly? EffectiveFrom { get; set; }
     public DateOnly? EffectiveUntil { get; set; }
     public DateOnly? NeededOn { get; set; }
+    public DateOnly? ShipByOn { get; set; }
+    public string? DeliveryMode { get; set; }
+    public int? DeliveryLeadDays { get; set; }
+    public DateOnly? QuotedDeliveryOn { get; set; }
+    public DateOnly? RequestedDeliveryOn { get; set; }
+    public bool LimitOrderQuantity { get; set; }
     public string Destination { get; set; } = "";
     public string DeliveryMethod { get; set; } = "";
     public string Incoterm { get; set; } = "";

@@ -126,6 +126,14 @@ public sealed partial class SalesService
                     "REASON_REQUIRED",
                     400
                 );
+                if (r.ShipByOn != null && r.ShipByOn != order.ShipByOn)
+                    RequireShipmentDeadline(order, r.ShipByOn);
+                if (r.ShipByOn == null && order.ShipByOn == null)
+                    Need(
+                        !Progress(order, await OrderDocuments(order, ct)).Any(l => l.Shipped + l.Closed < l.Ordered),
+                        "SHIPMENT_DEADLINE_REQUIRED",
+                        400
+                    );
                 Need(
                     r.Lines.Length == order.Lines.Count
                         && r.Lines.Select(l => l.LineId).Distinct().Count() == r.Lines.Length
@@ -148,7 +156,10 @@ public sealed partial class SalesService
                 )
                     Need(!(await OrderDocuments(order, ct)).Any(d => d.Id != order.Id), "ORDER_AMOUNTS_LOCKED");
                 var revision = order.Events.Count(e => e.Action == "OrderChangeProposed") + 1;
-                proposal = new(r.RequestKey, revision, buyer, r.Destination.Trim(), r.NeededOn, r.Reason.Trim(), []);
+                proposal = new(r.RequestKey, revision, buyer, r.Destination.Trim(), r.NeededOn, r.Reason.Trim(), [])
+                {
+                    ShipByOn = r.ShipByOn ?? order.ShipByOn,
+                };
                 Event(order, actor, "OrderChangeProposed", JsonSerializer.Serialize(proposal));
                 foreach (var line in r.Lines)
                     Event(
@@ -161,7 +172,9 @@ public sealed partial class SalesService
                 break;
             case "Accept":
                 Need(proposal != null && proposal.ProposedByBuyer != buyer, "CASE_COUNTERPARTY_REQUIRED", 403);
-                var changedAmounts = proposal!.Lines.Any(l =>
+                if (proposal!.ShipByOn != null && proposal.ShipByOn != order.ShipByOn)
+                    RequireShipmentDeadline(order, proposal.ShipByOn);
+                var changedAmounts = proposal.Lines.Any(l =>
                     order.Lines.Any(o => o.Id == l.LineId && (o.Quantity != l.Quantity || o.UnitPrice != l.UnitPrice))
                 );
                 if (changedAmounts)
@@ -200,10 +213,19 @@ public sealed partial class SalesService
                     order,
                     actor,
                     "OrderChangePrevious",
-                    JsonSerializer.Serialize(new { order.Destination, order.NeededOn })
+                    JsonSerializer.Serialize(
+                        new
+                        {
+                            order.Destination,
+                            order.NeededOn,
+                            order.ShipByOn,
+                        }
+                    )
                 );
                 order.Destination = proposal.Destination;
                 order.NeededOn = proposal.NeededOn;
+                if (proposal.ShipByOn is DateOnly agreedDate)
+                    AgreeDeliveryDate(order, actor, agreedDate, order.ShipByOn);
                 Event(order, actor, "OrderChangeAccepted", proposal.Id.ToString());
                 Event(order, actor, "CompletionReopened", "Hai bên thống nhất điều chỉnh đơn / Agreed order amendment");
                 break;

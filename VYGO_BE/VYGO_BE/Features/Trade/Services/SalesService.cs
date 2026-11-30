@@ -197,6 +197,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                     or "OrderChangeLine"
                     or "OrderChangePreviousLine"
                     or "OrderChangePrevious"
+                    or DeliveryDateAgreed
                     or "ReturnTreatment"
                     or "CaseSettlementProposed"
                     or "CaseSettlementAccepted"
@@ -299,7 +300,13 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             actions.Add("Confirm");
         if (d.Kind == "Quotation" && d.State is "Draft" or "PendingApproval" or "Approved" && internalUser)
             actions.Add("SendQuote");
-        if (buyer && d.Kind == "Quotation" && d.State is "Published" or "Accepted" && !Expired(d))
+        if (
+            buyer
+            && d.Kind == "Quotation"
+            && d.State is "Published" or "Accepted"
+            && !Expired(d)
+            && !d.Holds.Any(x => x.Active)
+        )
             actions.Add("Create:Order");
         if (
             buyer
@@ -790,6 +797,16 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         }
         var orderDocs = d.Kind == "Order" ? await OrderDocuments(d, ct) : null;
         var orderProgress = orderDocs != null ? Progress(d, orderDocs).ToDictionary(p => p.LineId) : null;
+        var confirmedAt = orderDocs != null ? OrderConfirmedAt(d) : null;
+        var deliveryDateHistory = d
+            .Events.Where(e => e.Action == DeliveryDateAgreed)
+            .OrderByDescending(e => e.CreatedAt)
+            .Select(e => JsonSerializer.Deserialize<DeliveryDateChange>(e.Message)!)
+            .ToArray();
+        var expectedDelivery =
+            orderDocs != null
+                ? deliveryDateHistory.LastOrDefault()?.ExpectedOn ?? ProcessingDeliveryDate(d, confirmedAt ?? Now)
+                : null;
         var orderMoney = orderDocs != null ? await OrderMoney(d, ct, documents: orderDocs) : null;
         var workflowStatus =
             orderDocs != null && includeCompletion ? await OrderWorkflowStatus(d, orderMoney!, orderDocs, ct) : null;
@@ -932,6 +949,18 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             EffectiveUntil = d.EffectiveUntil,
             SellerAddress = sellerAddress,
             DeliveryMethod = d.DeliveryMethod,
+            ShipByOn = d.Kind == "Quotation" ? QuotationDeliveryDate(d) : d.ShipByOn,
+            DeliveryMode = d.Kind == "Quotation" ? QuotationDeliveryMode(d) : d.DeliveryMode,
+            DeliveryLeadDays = d.DeliveryLeadDays,
+            QuotedDeliveryOn = d.Kind == "Quotation" ? QuotationDeliveryDate(d) : d.QuotedDeliveryOn,
+            RequestedDeliveryOn = d.RequestedDeliveryOn,
+            ProposedDeliveryOn = d.Kind == "Order" && d.State == "Approved" ? d.ShipByOn : null,
+            OfficialDeliveryOn = confirmedAt != null || d.Kind == "Order" && d.State == "Accepted" ? d.ShipByOn : null,
+            ExpectedDeliveryOn = expectedDelivery,
+            ActualDeliveryOn = orderDocs != null ? ActualDeliveryDate(orderDocs, orderProgress!.Values) : null,
+            RequestedDeliveryBeforeLeadTime = d.RequestedDeliveryOn < expectedDelivery,
+            LimitOrderQuantity = d.LimitOrderQuantity,
+            DeliveryDateHistory = deliveryDateHistory,
             BuyerPlacedOrder = d.BuyerPlacedOrder,
             SellerEditingProposal = d.SellerEditingProposal,
             Money = orderMoney,
@@ -1047,8 +1076,10 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         IReadOnlyList<SalesLine>? selected = null
     )
     {
+        var committedQuotationOrder = source.Kind == "Quotation" && d.Kind == "Order" && d.State == "Accepted";
         Need(
-            source.State is "Accepted" or "Confirmed"
+            committedQuotationOrder
+                || source.State is "Accepted" or "Confirmed"
                 || d.BuyerPlacedOrder && source.Kind == "Quotation" && source.State == "Published"
                 || source.State == "Closed"
                     && d.Kind
@@ -1062,8 +1093,9 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             "SOURCE_UNAVAILABLE"
         );
         Need(
-            (d.Kind is not ("Order" or "Contract") || !Expired(source))
-                && (!source.Holds.Any(x => x.Active) || Cash(d) || d.Kind is "Return" or "Credit"),
+            committedQuotationOrder
+                || (d.Kind is not ("Order" or "Contract") || !Expired(source))
+                    && (!source.Holds.Any(x => x.Active) || Cash(d) || d.Kind is "Return" or "Credit"),
             "SOURCE_UNAVAILABLE"
         );
         if (source.Kind == "Quotation" && d.Kind == "Order")
@@ -1096,22 +1128,12 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 400
             );
             var used =
-                source.Kind == "Quotation" && d.Kind == "Order"
+                source.Kind == "Quotation" && d.Kind == "Order" && !source.LimitOrderQuantity
                     ? 0
                     : await (
                         from l in db.Set<SalesLine>()
-                        join doc in db.Set<SalesDocument>() on l.DocumentId equals doc.Id
-                        where
-                            l.SourceLineId == line.SourceLineId
-                            && doc.Kind == d.Kind
-                            && doc.Id != d.Id
-                            && doc.State != "Cancelled"
-                            && (doc.Kind != "Order" || doc.State != "Declined")
-                            && (
-                                !doc.BuyerPlacedOrder
-                                || doc.State == "AwaitingSeller"
-                                || doc.Events.Any(e => e.Action == "PlaceOrder")
-                            )
+                        join doc in ReservedDocuments on l.DocumentId equals doc.Id
+                        where l.SourceLineId == line.SourceLineId && doc.Kind == d.Kind && doc.Id != d.Id
                         select l.Quantity
                     ).SumAsync(ct);
             if (source.Kind == "Order" && d.Kind == "Delivery")
@@ -1302,6 +1324,11 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         d.Currency = r.Currency;
         d.ValidUntil = d.Kind == "Contract" ? null : r.ValidUntil;
         d.NeededOn = r.NeededOn;
+        d.ShipByOn = Commercial(d) ? r.ShipByOn : null;
+        if (d.Kind == "Quotation")
+            FillQuotationDelivery(d, r);
+        if (d.Kind == "Order" && BuyerDeliveryDraft(d))
+            d.RequestedDeliveryOn = r.RequestedDeliveryOn ?? r.NeededOn;
         Need(
             r.ExchangeRate == null
                 || r.ExchangeRate is > 0 and <= 1_000_000_000m
@@ -1512,7 +1539,17 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         Need(!d.BuyerPlacedOrder || r.AdditionalSourceIds.Length == 0, "SOURCE_MISMATCH", 400);
         await SetSources(d, actor, r.AdditionalSourceIds, ct);
         if (d.Kind == "Order")
+        {
+            if (!HasQuotationDelivery(d))
+                d.RequestedDeliveryOn = null;
+            else if (BuyerDeliveryDraft(d))
+                Need(
+                    d.RequestedDeliveryOn == null || d.RequestedDeliveryOn >= ShipmentToday(d),
+                    "REQUESTED_DELIVERY_PAST",
+                    400
+                );
             await CheckBuyerPaymentRestriction(d, ct);
+        }
         await SetAllocations(d, r.Allocations, ct);
         if (ScheduleTerms(d) is { } scheduleTerms)
             ValidateSchedule(scheduleTerms, d.Total, d.Currency);
@@ -1607,7 +1644,8 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 or "Release"
         )
             Need(r.Message.Trim().Length >= 3, "REASON_REQUIRED", 400);
-        if (r.Action is "Submit" or "Publish" or "SendQuote" or "PlaceOrder" or "ConfirmOrder" or "Accept")
+        var action = r.Action;
+        if (action is "Submit" or "Publish" or "SendQuote" or "PlaceOrder" or "ConfirmOrder" or "Accept")
         {
             if (d.Kind == "Quotation")
                 Need(
@@ -1650,12 +1688,17 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 400
             );
         }
-        if (r.Action is "Submit" or "Confirm" or "Accept" or "PlaceOrder" or "ConfirmOrder")
+        if (action is "Submit" or "Confirm" or "Accept" or "PlaceOrder" or "ConfirmOrder")
             await CheckAncestors(d, ct);
-        if (d.Kind == "Order" && r.Action is "Submit" or "PlaceOrder" or "ConfirmOrder" or "Accept")
+        if (d.Kind == "Quotation" && action is "SendQuote" or "Publish")
+            RequireQuotationDelivery(d);
+        if (d.Kind == "Order" && action is "Submit" or "PlaceOrder" or "ConfirmOrder" or "Accept")
+        {
             await RequireCommission(d, ct);
-        if (d.Kind == "Order" && r.Action is "Submit" or "PlaceOrder" or "ConfirmOrder" or "Accept")
             await CheckBuyerPaymentRestriction(d, ct);
+            if (action != "PlaceOrder")
+                RequireShipmentDeadline(d, action == "ConfirmOrder" ? r.ShipByOn : d.ShipByOn);
+        }
         switch (r.Action)
         {
             case "ReturnPayment":
@@ -1758,6 +1801,10 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                         d.PaymentTerms,
                         PaymentScheduleTerms = ScheduleTerms(d),
                         d.DeliveryMethod,
+                        DeliveryMode = QuotationDeliveryMode(d),
+                        QuotedDeliveryOn = QuotationDeliveryDate(d),
+                        d.DeliveryLeadDays,
+                        d.LimitOrderQuantity,
                         d.Incoterm,
                         d.IncotermPlace,
                         d.Packaging,
@@ -1793,8 +1840,14 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 }
                 d.State = "AwaitingSeller";
                 await SetSources(d, actor, [], ct);
+                Need(
+                    d.RequestedDeliveryOn == null || d.RequestedDeliveryOn >= ShipmentToday(d),
+                    "REQUESTED_DELIVERY_PAST",
+                    400
+                );
                 break;
             case "ConfirmOrder":
+                AgreeDeliveryDate(d, actor, r.ShipByOn!.Value);
                 d.State = "Accepted";
                 if (ScheduleTerms(d) != null)
                     d.PaymentScheduleRevision = 1;
@@ -1807,8 +1860,12 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             case "Accept":
                 Need(!d.Holds.Any(x => x.Active), "DOCUMENT_ON_HOLD");
                 d.State = "Accepted";
-                if (d.Kind == "Order" && ScheduleTerms(d) != null)
-                    d.PaymentScheduleRevision = 1;
+                if (d.Kind == "Order")
+                {
+                    AgreeDeliveryDate(d, actor, d.ShipByOn!.Value);
+                    if (ScheduleTerms(d) != null)
+                        d.PaymentScheduleRevision = 1;
+                }
                 break;
             case "Decline":
                 d.State = "Declined";
@@ -1898,25 +1955,29 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                     );
                 if (d.Kind == "Invoice")
                     Need((await Balance(d, ct)).Outstanding == 0, "INVOICE_BALANCE_REMAINS");
+                var overdueShipment =
+                    d.Kind == "Order" && d.ShipByOn < PaymentScheduleCalculator.Date(Now, ScheduleTerms(d));
+                var pendingChildren = Dependents(d.Id)
+                    .Where(x =>
+                        (x.State == "Draft" || x.State == "PendingApproval")
+                        && (
+                            d.Kind != "Order"
+                            || x.Kind != "Invoice"
+                                && x.Kind != "Issue"
+                                && x.Kind != "Credit"
+                                && x.Kind != "Receipt"
+                                && x.Kind != "Inspection"
+                        )
+                    );
                 Need(
-                    !await Dependents(d.Id)
-                        .AnyAsync(
-                            x =>
-                                (x.State == "Draft" || x.State == "PendingApproval")
-                                && (
-                                    d.Kind != "Order"
-                                    || x.Kind != "Invoice"
-                                        && x.Kind != "Issue"
-                                        && x.Kind != "Credit"
-                                        && x.Kind != "Receipt"
-                                        && x.Kind != "Inspection"
-                                ),
-                            ct
-                        ),
+                    !await pendingChildren.AnyAsync(
+                        x => !overdueShipment || actor != d.BuyerId || x.Kind != "Delivery",
+                        ct
+                    ),
                     "DOCUMENT_HAS_PENDING_CHILDREN"
                 );
                 // Closure of committed documents needs the other party's recorded consent.
-                if (d.Kind is "Order" or "Contract" && !await ClosureConsent(d, actor, ct))
+                if (d.Kind is "Order" or "Contract" && !await ClosureConsent(d, actor, ct, overdueShipment))
                 {
                     Event(d, actor, "CloseRequested", r.Message);
                     break;
@@ -2003,6 +2064,11 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                         ExchangeRateDate = d.ExchangeRateDate,
                         ExchangeRateSource = d.ExchangeRateSource,
                         NeededOn = d.NeededOn,
+                        ShipByOn = d.ShipByOn,
+                        DeliveryMode = d.DeliveryMode,
+                        QuotedDeliveryOn = d.QuotedDeliveryOn,
+                        DeliveryLeadDays = d.DeliveryLeadDays,
+                        LimitOrderQuantity = d.LimitOrderQuantity,
                         DeliveryMethod = d.DeliveryMethod,
                         Incoterm = d.Incoterm,
                         IncotermPlace = d.IncotermPlace,

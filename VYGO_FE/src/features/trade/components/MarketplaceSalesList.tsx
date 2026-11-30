@@ -7,12 +7,19 @@ import ListCount from '../../../shared/components/tables/ListCount'
 import { openSalesPrintWindow, printSales } from '../printing/printSales'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import OrderSourceDialog from './OrderSourceDialog'
+import OrderListDeliveryDeadline from './OrderListDeliveryDeadline'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
 import { salesError, stateLabel } from '../model/salesLabels'
 import { quotationExpired } from '../model/quotationValidity'
 import { contractExpired } from '../model/contractValidity'
 import { orderStatusLabel } from '../model/orderStatus'
-import { salesApi, type SalesColumnFilters, type SalesDoc, type SalesKind, type SalesRegisterRow } from '../api/salesApi'
+import {
+  salesApi,
+  type SalesColumnFilters,
+  type SalesDoc,
+  type SalesKind,
+  type SalesRegisterRow,
+} from '../api/salesApi'
 import '../styles/marketplace-sales-list.css'
 
 type Dates = { from: string; to: string }
@@ -571,6 +578,19 @@ export default function MarketplaceSalesList({
                       {status(doc)}
                       {doc.workflowStatus !== 'OnHold' && doc.onHold && ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}
                     </span>
+                    {doc.kind === 'Order' && doc.deliveryTiming && (
+                      <OrderListDeliveryDeadline
+                        timing={doc.deliveryTiming}
+                        workflowStatus={doc.workflowStatus}
+                        awaitingAgreement={['AwaitingSeller', 'Approved', 'ChangesRequested'].includes(doc.state)}
+                        amendmentPath={
+                          !doc.onHold && doc.workflowStatus !== 'OnHold'
+                            ? `${base}/${doc.id}?tab=${doc.state === 'Accepted' ? 'process' : 'flow'}`
+                            : undefined
+                        }
+                        vi={vi}
+                      />
+                    )}
                   </td>
                 </tr>
               )

@@ -44,6 +44,7 @@ const actions: Record<string, [string, string]> = {
   Accept: ['Đã chấp nhận', 'Accepted'],
   PlaceOrder: ['Người mua đã đặt hàng', 'Buyer placed an order'],
   ConfirmOrder: ['Người bán đã xác nhận đơn', 'Seller confirmed the order'],
+  ProposeShipmentDeadline: ['Người bán đã đề xuất hạn bàn giao', 'Seller proposed a shipment deadline'],
   ProposeChange: ['Người bán đề nghị thay đổi', 'Seller proposed changes'],
   ChangeRequested: ['Có yêu cầu điều chỉnh', 'Changes requested'],
   RequestChange: ['Có yêu cầu điều chỉnh', 'Changes requested'],

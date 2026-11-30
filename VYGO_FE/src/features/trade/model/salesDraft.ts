@@ -1,6 +1,7 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import { isCash } from '../api/salesApi'
 import type { SalesDoc, SalesInput, SalesKind, SalesLine } from '../api/salesApi'
+import { shipmentToday } from './shipmentDeadline'
 
 export const salesUnits = ['kg', 'tons', 'containers', 'pieces', 'boxes']
 
@@ -51,7 +52,11 @@ export const defaultValidityDates = () => {
  * - `draft(source, kind)` starts a new `kind` document derived from `source`.
  */
 export function draft(d?: SalesDoc, kind?: SalesKind): SalesInput {
-  const cash = isCash(kind ?? d?.kind ?? 'Quotation')
+  const documentKind = kind ?? d?.kind ?? 'Quotation'
+  const cash = isCash(documentKind)
+  const commercial = ['Quotation', 'Contract', 'Order'].includes(documentKind)
+  const fromQuote = kind === 'Order' && d?.kind === 'Quotation'
+  const quoteDate = d?.quotedDeliveryOn ?? (d?.kind === 'Quotation' ? d.shipByOn : null)
   return {
     returnTreatment: d?.returnTreatment ?? 'Refund',
     exchangeRate: d?.exchangeRate ?? null,
@@ -62,13 +67,10 @@ export function draft(d?: SalesDoc, kind?: SalesKind): SalesInput {
     allocations: kind ? [] : (d?.allocations ?? []),
     requestKey: randomUuid(),
     expectedVersion: kind ? '' : (d?.version ?? ''),
-    kind: kind ?? d?.kind ?? 'Quotation',
+    kind: documentKind,
     rfqId: d?.rfqId ?? '',
     sourceId: kind ? (d?.id ?? null) : (d?.sourceId ?? null),
-    paymentScheduleTerms:
-      !cash && ['Quotation', 'Contract', 'Order'].includes(kind ?? d?.kind ?? 'Quotation')
-        ? (d?.paymentScheduleTerms ?? null)
-        : null,
+    paymentScheduleTerms: commercial ? (d?.paymentScheduleTerms ?? null) : null,
     paymentDate: cash ? (kind ? null : (d?.paymentDate ?? null)) : null,
     paymentApplications: cash && !kind ? (d?.paymentApplications ?? []) : [],
     effectiveFrom:
@@ -79,6 +81,22 @@ export function draft(d?: SalesDoc, kind?: SalesKind): SalesInput {
     validUntil:
       (kind ?? d?.kind) === 'Contract' ? null : (d?.validUntil ?? new Date(Date.now() + 7 * 86400000).toISOString()),
     neededOn: d?.neededOn ?? null,
+    shipByOn: commercial && !fromQuote && documentKind !== 'Quotation' ? (d?.shipByOn ?? null) : null,
+    deliveryMode:
+      documentKind === 'Quotation' || fromQuote
+        ? (d?.deliveryMode ?? (quoteDate ? 'EstimatedDate' : 'AtOrder'))
+        : documentKind === 'Order'
+          ? d?.deliveryMode
+          : undefined,
+    deliveryLeadDays: documentKind === 'Quotation' || documentKind === 'Order' ? d?.deliveryLeadDays : undefined,
+    quotedDeliveryOn: documentKind === 'Quotation' || documentKind === 'Order' ? quoteDate : null,
+    requestedDeliveryOn:
+      fromQuote && d.isBuyer && quoteDate && quoteDate >= shipmentToday(d.paymentScheduleTerms)
+        ? quoteDate
+        : !kind
+          ? d?.requestedDeliveryOn
+          : null,
+    limitOrderQuantity: documentKind === 'Quotation' ? d?.limitOrderQuantity : undefined,
     destination: d?.destination ?? '',
     deliveryMethod: d?.deliveryMethod ?? '',
     incoterm: d?.incoterm ?? '',

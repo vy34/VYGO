@@ -5,6 +5,18 @@ namespace VYGO.Api.Features.Trade.Services;
 
 public sealed partial class SalesService
 {
+    private static DateOnly ShipmentToday(SalesDocument document) =>
+        PaymentScheduleCalculator.Date(Now, ScheduleTerms(document));
+
+    private static bool NeedsShipmentDeadline(SalesDocument order) =>
+        ConfirmationDeliveryDate(order) is not DateOnly deadline || deadline < ShipmentToday(order);
+
+    private static void RequireShipmentDeadline(SalesDocument document, DateOnly? deadline)
+    {
+        Need(deadline.HasValue, "SHIPMENT_DEADLINE_REQUIRED", 400);
+        Need(deadline >= ShipmentToday(document), "SHIPMENT_DEADLINE_PAST", 400);
+    }
+
     private static OrderOperationsResponse OrderOperations(
         SalesDocument order,
         SalesDocument[] docs,
@@ -43,6 +55,80 @@ public sealed partial class SalesService
             schedule.Overdue,
             money.DeclaredPending,
             schedule.NextDueOn
-        );
+        )
+        {
+            DeliveryTiming = DeliveryTiming(order, lines, schedule),
+        };
     }
+
+    private static OrderDeliveryTimingResponse? DeliveryTiming(
+        SalesDocument order,
+        SalesOrderProgress[] lines,
+        PaymentScheduleResponse schedule
+    )
+    {
+        if (order.State is not ("Accepted" or "Closed"))
+            return PendingDeliveryTiming(order);
+        if (order.CompletedAt != null)
+            return null;
+        return new(
+            order.State == "Accepted" && lines.Any(l => l.Shipped + l.Closed < l.Ordered) ? order.ShipByOn : null,
+            lines.Any(l => l.Shipped > l.Received) ? ReceiptDeadline(order) : null,
+            schedule.Today,
+            ShipmentDeadlineStatus(order, lines, schedule),
+            IsReceiptOverdue(order, lines, schedule.Today)
+        )
+        {
+            DeliveryDateRole = HasQuotationDelivery(order) ? "Official" : null,
+        };
+    }
+
+    private static OrderDeliveryTimingResponse? PendingDeliveryTiming(SalesDocument order) =>
+        order.State is "AwaitingSeller" or "Approved" or "ChangesRequested"
+            ? new(
+                ConfirmationDeliveryDate(order),
+                null,
+                ShipmentToday(order),
+                NeedsShipmentDeadline(order) ? "ShipmentDeadlineMissing" : null,
+                false
+            )
+            {
+                DeliveryDateRole = HasQuotationDelivery(order)
+                    ? order.State == "AwaitingSeller"
+                        ? "Requested"
+                        : "Proposed"
+                    : null,
+            }
+            : null;
+
+    private static string? ShipmentDeadlineStatus(
+        SalesDocument order,
+        SalesOrderProgress[] lines,
+        PaymentScheduleResponse schedule
+    )
+    {
+        if (order.State != "Accepted" || order.CompletedAt != null || !lines.Any(l => l.Shipped + l.Closed < l.Ordered))
+            return null;
+        if (order.ShipByOn is not DateOnly deadline)
+            return "ShipmentDeadlineMissing";
+        if (schedule.Today <= deadline || schedule.Overdue > 0 || order.Holds.Any(h => h.Active))
+            return null;
+        if (!DeliveryPaymentOverridden(order))
+        {
+            if (schedule.BeforeDeliveryOutstanding > 0)
+                return null;
+            if (schedule.Installments.Any(i => i.RequiredBeforeDelivery && i.Receipts.Any(r => r.PaidOn > deadline)))
+                return "ShipmentRescheduleRequired";
+        }
+        return "ShipmentOverdue";
+    }
+
+    private static DateOnly? ReceiptDeadline(SalesDocument order) =>
+        order.NeededOn ?? (HasQuotationDelivery(order) ? order.ShipByOn : null);
+
+    private static bool IsReceiptOverdue(SalesDocument order, SalesOrderProgress[] lines, DateOnly today) =>
+        order.State is "Accepted" or "Closed"
+        && order.CompletedAt == null
+        && ReceiptDeadline(order) < today
+        && lines.Any(l => l.Shipped > l.Received);
 }

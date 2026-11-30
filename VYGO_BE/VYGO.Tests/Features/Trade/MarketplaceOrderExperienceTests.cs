@@ -65,6 +65,7 @@ public sealed partial class SalesWorkflowTests
         Assert.Contains("ConfirmOrder", (await Call(s => s.GetAsync(f.Seller, draft.Id, default))).AllowedActions);
         await Error("SALES_ACTION_FORBIDDEN", () => Act(f.Buyer, draft, "ConfirmOrder"));
         draft = await Act(f.Seller, draft, "ProposeChange", "Shipping destination requires updated delivery terms");
+        var shipBy = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(4);
         var change = new SaveSalesRequest
         {
             RequestKey = Guid.NewGuid(),
@@ -73,6 +74,7 @@ public sealed partial class SalesWorkflowTests
             Kind = "Order",
             SourceId = q.Id,
             Destination = "Revised warehouse",
+            ShipByOn = shipBy,
             PaymentTerms = "Updated terms require buyer consent",
             ValidUntil = DateTimeOffset.UtcNow.AddDays(2),
             Lines =
@@ -91,6 +93,8 @@ public sealed partial class SalesWorkflowTests
         draft = await Call(s => s.SaveAsync(f.Seller, draft.Id, change, default));
         draft = await Approved(f.Seller, draft);
         Assert.Equal("Approved", draft.State);
+        Assert.Equal(shipBy, draft.ShipByOn);
+        Assert.Equal("Buyer", Assert.Single(draft.Guidance!.Tasks).ResponsibleParty);
         Assert.DoesNotContain("Create:Payment", draft.AllowedActions);
         Assert.Single(
             await Ops(s => s.NoticesAsync(f.Buyer, null, default)),
@@ -99,6 +103,7 @@ public sealed partial class SalesWorkflowTests
         draft = await Act(f.Buyer, draft, "Accept");
         Assert.Equal(3600, draft.Total);
         Assert.Equal("Accepted", draft.State);
+        Assert.Equal(shipBy, draft.ShipByOn);
         var other = await Seed();
         await Error("SALES_NOT_FOUND", () => Act(other.Buyer, draft, "Close"));
     }
@@ -112,7 +117,7 @@ public sealed partial class SalesWorkflowTests
         var q = await Published(f);
         var order = await Create(f.Buyer, Input(f.Rfq, q, "Order"));
         order = await Act(f.Buyer, order, "PlaceOrder");
-        order = await Act(f.Seller, order, "ConfirmOrder");
+        order = await Act(f.Seller, order, "ConfirmOrder", shipByOn: order.RequestedDeliveryOn ?? order.ShipByOn);
         var delivery = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery")), "Confirm");
         await Act(f.Buyer, delivery, "AcknowledgeDelivery");
         var pending = await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", 10000));
@@ -360,6 +365,7 @@ public sealed partial class SalesWorkflowTests
                 Destination = "Warehouse",
                 PaymentTerms = "On receipt",
                 ValidUntil = DateTimeOffset.UtcNow.AddDays(2),
+                ShipByOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(14)),
                 Fee = 100,
                 Lines =
                 [
@@ -406,7 +412,7 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal(50, order.Total);
         Assert.Equal(50, order.Money!.Expected);
         order = await Act(f.Buyer, order, "PlaceOrder");
-        order = await Act(f.Seller, order, "ConfirmOrder");
+        order = await Act(f.Seller, order, "ConfirmOrder", shipByOn: order.RequestedDeliveryOn ?? order.ShipByOn);
         await Act(f.Seller, await DeclaredPayment(f.Buyer, CashInput(f.Rfq, order, "Payment", 50)), "Confirm");
         Assert.Equal(0, (await Call(s => s.GetAsync(f.Buyer, order.Id, default))).Money!.Outstanding);
     }

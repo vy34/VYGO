@@ -11,6 +11,7 @@ public sealed partial class SalesWorkflowTests
             RfqId = rfq,
             RequestKey = Guid.NewGuid(),
             ValidUntil = DateTimeOffset.UtcNow.AddDays(7),
+            ShipByOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(14)),
             Destination = "Buyer warehouse",
             PaymentTerms = "Within 10 days",
             Lines =

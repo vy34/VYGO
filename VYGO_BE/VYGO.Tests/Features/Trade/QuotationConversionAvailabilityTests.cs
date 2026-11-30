@@ -39,7 +39,7 @@ public sealed partial class SalesWorkflowTests
         var f = await Seed();
         var quote = acceptedQuote ? await Quote(f) : await Published(f);
         var first = await Act(f.Buyer, await Create(f.Buyer, Input(f.Rfq, quote, "Order")), "PlaceOrder");
-        first = await Act(f.Seller, first, "ConfirmOrder");
+        first = await Act(f.Seller, first, "ConfirmOrder", shipByOn: first.RequestedDeliveryOn ?? first.ShipByOn);
         var draft = await Create(f.Buyer, Input(f.Rfq, quote, "Order"));
         using (var scope = factory.Services.CreateScope())
         {
@@ -70,6 +70,7 @@ public sealed partial class SalesWorkflowTests
                 RfqId = f.Rfq,
                 RequestKey = Guid.NewGuid(),
                 ValidUntil = DateTimeOffset.UtcNow.AddDays(7),
+                ShipByOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(14)),
                 Destination = "Warehouse",
                 PaymentTerms = "On receipt",
                 DocumentDiscount = 3,

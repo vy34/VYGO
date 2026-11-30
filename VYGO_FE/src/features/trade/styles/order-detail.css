@@ -5,6 +5,24 @@
   line-height: 1.5;
   margin-right: auto;
 }
+.order-delivery-deadline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.order-delivery-deadline small {
+  flex-basis: 100%;
+  color: var(--vygo-muted);
+}
+.order-delivery-date {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.order-delivery-date small[role='alert'] {
+  color: var(--vygo-error);
+}
 .quotation-form-dialog .order-document:not(.is-editing) .sales-header-fields > div[data-field-size] > strong {
   width: min(100%, var(--vygo-field-width));
   overflow-wrap: anywhere;
@@ -482,17 +500,6 @@
 .order-process-meta > time {
   color: var(--vygo-muted);
 }
-.order-process-content > .order-process-message {
-  margin: 10px 0 0;
-  padding: 10px 12px;
-  border-left: 2px solid var(--vygo-form-line);
-  background: var(--vygo-soft);
-  color: var(--vygo-muted);
-  font-size: 13px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .order-process-empty {
   margin: 0 0 16px;
   color: var(--vygo-muted);
@@ -522,4 +529,7 @@
   .order-cost-breakdown {
     padding-inline: 16px;
   }
+}
+.order-document .order-deadline-status[data-overdue='true'] {
+  color: var(--vygo-error);
 }

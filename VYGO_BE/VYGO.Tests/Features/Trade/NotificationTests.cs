@@ -107,7 +107,7 @@ public sealed partial class SalesWorkflowTests
         );
         Assert.Contains("PlaceOrder", placed.Title);
         Assert.False(placed.IsBuyer);
-        order = await Act(f.Seller, order, "ConfirmOrder");
+        order = await Act(f.Seller, order, "ConfirmOrder", shipByOn: order.RequestedDeliveryOn ?? order.ShipByOn);
         Assert.Contains(
             await Ops(s => s.NoticesAsync(f.Buyer, null, default)),
             n => n.DocumentId == order.Id && n.Title.Contains("ConfirmOrder")

@@ -83,10 +83,10 @@ public sealed partial class SalesService
             var isBuyer = document.BuyerId == actor;
             var internalUser = document.OrganizationId == actor || team.Contains(document.OrganizationId);
             var canEdit = CanEditDraft(document, isBuyer, internalUser) || internalUser && ChangesRequested(document);
-            var (workflow, commission, schedule) =
+            var (workflow, commission, schedule, deliveryTiming) =
                 document.Kind == "Order"
                     ? await RegisterOrderStatus(document, isBuyer, orderDocuments.GetValueOrDefault(document.Id), ct)
-                    : (null, 0m, null);
+                    : (null, 0m, null, null);
             rows.Add(
                 new(
                     document.Id,
@@ -110,6 +110,9 @@ public sealed partial class SalesService
                     commission,
                     schedule
                 )
+                {
+                    DeliveryTiming = deliveryTiming,
+                }
             );
         }
         return new(rows, page, totalPages, count);
@@ -137,7 +140,10 @@ public sealed partial class SalesService
             doc.WorkflowStatus,
             doc.CommissionOutstanding,
             RegisterPayment(doc.PaymentSchedule)
-        );
+        )
+        {
+            DeliveryTiming = doc.Operations?.DeliveryTiming,
+        };
 
     private static SalesRegisterPayment? RegisterPayment(PaymentScheduleResponse? schedule) =>
         schedule?.Active == true ? new(schedule.Terms != null, schedule.Overdue, schedule.NextDueOn) : null;
@@ -149,24 +155,23 @@ public sealed partial class SalesService
             || d.State is "Accepted" or "Closed" && (d.CompletedAt == null || d.PaymentScheduleJson.Length > 0)
         );
 
-    private async Task<(string? Workflow, decimal Commission, SalesRegisterPayment? Payment)> RegisterOrderStatus(
-        SalesDocument order,
-        bool isBuyer,
-        SalesDocument[]? documents,
-        CancellationToken ct
-    )
+    private async Task<(
+        string? Workflow,
+        decimal Commission,
+        SalesRegisterPayment? Payment,
+        OrderDeliveryTimingResponse? DeliveryTiming
+    )> RegisterOrderStatus(SalesDocument order, bool isBuyer, SalesDocument[]? documents, CancellationToken ct)
     {
         var money = documents is null ? null : await OrderMoney(order, ct, documents: documents);
         var active = order.State is "Accepted" or "Closed";
-        var payment = active
-            ? money is null
-                ? new SalesRegisterPayment(false, 0, null)
-                : RegisterPayment(
-                    PaymentScheduleCalculator.Calculate(order, documents!, Progress(order, documents!), money, Now)
-                )
-            : null;
+        var progress = active && documents != null ? Progress(order, documents) : null;
+        var schedule =
+            progress != null ? PaymentScheduleCalculator.Calculate(order, documents!, progress, money!, Now) : null;
+        var payment = active ? RegisterPayment(schedule) ?? new SalesRegisterPayment(false, 0, null) : null;
+        var deliveryTiming =
+            schedule != null ? DeliveryTiming(order, progress!, schedule) : PendingDeliveryTiming(order);
         if (isBuyer && order.CompletedAt != null)
-            return ("TransactionCompleted", 0, payment);
+            return ("TransactionCompleted", 0, payment, deliveryTiming);
 
         var commission = order.CompletedAt != null ? await CompletionCommission(order, ct) : default;
         var workflow =
@@ -175,7 +180,7 @@ public sealed partial class SalesService
                 ? CompletedOrderStatus(commission.Outstanding, commission.Pending, commission.MissingPolicy)
             : active ? await OrderWorkflowStatus(order, money!, documents!, ct)
             : order.State;
-        return (workflow, commission.Outstanding, payment);
+        return (workflow, commission.Outstanding, payment, deliveryTiming);
     }
 
     private async Task<Dictionary<Guid, SalesDocument[]>> RegisterOrderDocuments(

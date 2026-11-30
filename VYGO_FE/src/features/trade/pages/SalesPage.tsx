@@ -10,6 +10,7 @@ import SalesPaymentTab from '../components/SalesPaymentTab'
 import OrderPaymentPolicyBanner from '../components/OrderPaymentPolicyBanner'
 import GoodsReceiptDialog from '../components/GoodsReceiptDialog'
 import { paymentScheduleDescription } from '../model/paymentSchedule'
+import { orderConfirmationDeliveryDate, shipmentDateLabel, shipmentToday } from '../model/shipmentDeadline'
 import PaymentSummary from '../components/PaymentSummary'
 import SalesHistory from '../components/SalesHistory'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -38,6 +39,7 @@ import QuotationRfqInput from '../components/QuotationRfqInput'
 import { quotationErrorTab, validateQuotation } from '../model/quotationValidation'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
+import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 import { changeIncotermLocation, hasSeparateDapPlace, initializeIncotermLocation } from '../model/incotermLocation'
 import type { TaxChoice } from '../model/taxCatalogue'
 import SalesDocumentFrame from '../components/SalesDocumentFrame'
@@ -77,6 +79,12 @@ export default function SalesPage() {
   const [page, setPage] = useState(1)
   const [data, setData] = useState<Awaited<ReturnType<typeof salesApi.register>> | null>(null)
   const [doc, setDoc] = useState<SalesDoc | null>(null)
+  const [orderDeliveryDate, setOrderDeliveryDate] = useState('')
+  const [orderDeliveryError, setOrderDeliveryError] = useState('')
+  const confirmationDeliveryDate = doc ? orderConfirmationDeliveryDate(doc) : null
+  const needsOrderDeadline =
+    doc?.kind === 'Order' &&
+    (!confirmationDeliveryDate || confirmationDeliveryDate < shipmentToday(doc.paymentSchedule?.terms))
   const [editInput, setInput] = useState<SalesInput | null>(null)
   const [editing, setEditing] = useState(false)
   const directNewQuotation = !id && params.get('new') === 'quotation' && !!user?.roles.includes('Seller')
@@ -190,6 +198,8 @@ export default function SalesPage() {
     const c = new AbortController()
     setError('')
     setDoc(null)
+    setOrderDeliveryDate('')
+    setOrderDeliveryError('')
     setData(null)
     setInput(null)
     setEditing(false)
@@ -231,14 +241,19 @@ export default function SalesPage() {
               : !value.isBuyer &&
                   (requestedTab === 'commission' || value.workflowStatus?.startsWith('AwaitingCommission'))
                 ? 'commission'
-                : requestedTab === 'flow'
+                : requestedTab === 'flow' || requestedTab === 'delivery'
                   ? 'delivery'
-                  : 'lines',
+                  : requestedTab === 'process'
+                    ? 'process'
+                    : value.allowedActions.includes('ConfirmOrder')
+                      ? 'delivery'
+                      : 'lines',
           )
           const requestedAction: unknown = routeLocation.state?.salesAction
           if (typeof requestedAction === 'string') {
             if (value.allowedActions.includes(requestedAction) && value.state !== 'Cancelled') {
               if (requestedAction === 'AttachEvidence') setTab('files')
+              else if (requestedAction === 'ConfirmOrder') setTab('delivery')
               else {
                 setAction(requestedAction)
                 setMessage('')
@@ -566,6 +581,34 @@ export default function SalesPage() {
     e.preventDefault()
     if (!editing || !input || busy) return
     if (
+      input.kind === 'Order' &&
+      input.deliveryMode &&
+      lockedPrice &&
+      (!input.requestedDeliveryOn || input.requestedDeliveryOn < shipmentToday(input.paymentScheduleTerms))
+    ) {
+      setTab('delivery')
+      setValidationNotice({
+        key: 'order-requested-delivery',
+        message: vi
+          ? 'Chọn ngày bàn giao mong muốn từ ngày đặt hàng trở đi.'
+          : 'Choose a delivery date on or after the order date.',
+      })
+      return
+    }
+    if (
+      input.kind === 'Order' &&
+      !lockedPrice &&
+      (!input.shipByOn || input.shipByOn < shipmentToday(input.paymentScheduleTerms))
+    ) {
+      setValidationNotice({
+        key: 'order-ship-by',
+        message: vi
+          ? 'Nhập hạn bàn giao từ hôm nay trở đi trước khi gửi đơn.'
+          : 'Enter a shipment deadline today or later before sending the order.',
+      })
+      return
+    }
+    if (
       input.kind === 'Contract' &&
       (!input.effectiveFrom || !input.effectiveUntil || input.effectiveUntil < input.effectiveFrom)
     ) {
@@ -781,15 +824,34 @@ export default function SalesPage() {
   }
   function chooseAction(name: string) {
     if (!doc) return
-    if (doc.kind === 'Order' && name === 'ConfirmOrder') {
-      if (busy || !doc.allowedActions.includes(name)) return
-      setBusy(true)
+    if (
+      name === 'PlaceOrder' &&
+      doc.deliveryMode &&
+      doc.allowedActions.includes('Edit') &&
+      (!doc.requestedDeliveryOn || doc.requestedDeliveryOn < shipmentToday(doc.paymentSchedule?.terms))
+    ) {
+      beginInput(draft(doc))
+      setEditing(true)
+      setTab('delivery')
+      return
+    }
+    if (name === 'ConfirmOrder') {
+      void confirmOrder()
+      return
+    }
+    if (name === 'Submit' && needsOrderDeadline && doc.allowedActions.includes('Edit')) {
+      beginInput(draft(doc))
+      setEditing(true)
+      setTab('delivery')
+      return
+    }
+    if (name === 'Accept' && needsOrderDeadline && doc.allowedActions.includes('RequestChange')) {
+      setAction('RequestChange')
+      setMessage(
+        vi ? 'Vui lòng bổ sung hạn bàn giao từ hôm nay trở đi.' : 'Please provide a shipment deadline today or later.',
+      )
+      setConsent(false)
       setError('')
-      void salesApi
-        .act(doc, name, '', keyFor({ id: doc.id, version: doc.version, action: name, message: '' }))
-        .then(setDoc)
-        .catch((error) => setError(salesError(error, vi)))
-        .finally(() => setBusy(false))
       return
     }
     if (name === 'Revise' && doc.kind === 'Quotation' && !doc.isBuyer) {
@@ -823,7 +885,7 @@ export default function SalesPage() {
     }
     if (name === 'Edit') {
       beginInput(draft(doc))
-      setTab('lines')
+      if (doc.kind !== 'Order' || tab !== 'delivery') setTab('lines')
       setEditing(true)
       return
     }
@@ -842,10 +904,57 @@ export default function SalesPage() {
     setOccurredOn(doc.paymentDate ?? dayTime(new Date().toISOString()).slice(0, 10))
     setAction(name)
     setAllocationDraft([])
-    setMessage(name === 'SendQuote' ? (draft(doc).actionMessage ?? '') : '')
+    setMessage(
+      name === 'SendQuote'
+        ? (draft(doc).actionMessage ?? '')
+        : name === 'Close' && doc.isBuyer && doc.operations?.shipmentDeadlineStatus === 'ShipmentOverdue'
+          ? vi
+            ? 'Yêu cầu hủy phần hàng chưa bàn giao do quá hạn.'
+            : 'Cancel the unshipped balance after the shipment deadline.'
+          : '',
+    )
     setConsent(false)
     setError('')
     setHoldId(doc.holds.find((h) => h.active)?.id ?? '')
+  }
+  async function confirmOrder() {
+    const action = 'ConfirmOrder'
+    if (!doc || busy || !doc.allowedActions.includes(action)) return
+    const shipByOn = orderDeliveryDate
+    setTab('delivery')
+    if (!shipByOn || shipByOn < shipmentToday(doc.paymentSchedule?.terms)) {
+      setOrderDeliveryError(
+        !shipByOn
+          ? vi
+            ? 'Nhập ngày bàn giao để xác nhận đơn.'
+            : 'Enter a delivery date to confirm the order.'
+          : vi
+            ? 'Ngày bàn giao phải từ hôm nay trở đi.'
+            : 'The delivery date must be today or later.',
+      )
+      requestAnimationFrame(() =>
+        documentForm.current?.querySelector<HTMLInputElement>('#order-confirmation-delivery-date')?.focus(),
+      )
+      return
+    }
+    // Older APIs accepted the command but ignored the date supplied by the seller.
+    if (doc.allowedActions.includes('ProposeShipmentDeadline')) {
+      setError(
+        vi
+          ? 'Backend đang chạy phiên bản cũ. Khởi động lại API rồi xác nhận để lưu đúng ngày bàn giao.'
+          : 'Restart the API on the updated version before confirming so it saves the selected delivery date.',
+      )
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      setDoc(await salesApi.confirmOrder(doc, shipByOn, keyFor({ id: doc.id, version: doc.version, action, shipByOn })))
+    } catch (error) {
+      setError(salesError(error, vi))
+    } finally {
+      setBusy(false)
+    }
   }
   async function act(e: FormEvent) {
     e.preventDefault()
@@ -874,6 +983,11 @@ export default function SalesPage() {
             )
       setAction('')
       setDoc(result)
+      if (action === 'ProposeChange' && result.allowedActions.includes('Edit')) {
+        beginInput(draft(result))
+        setEditing(true)
+        setTab(tab === 'delivery' ? 'delivery' : 'lines')
+      }
       if (action === 'Finalize') setTab(doc.kind === 'Order' ? 'lines' : 'flow')
       if (result.id !== doc.id) void navigate(`${base}/${result.id}`)
     } catch (e) {
@@ -897,44 +1011,61 @@ export default function SalesPage() {
       setError(salesError(e, vi))
     }
   }
-  const field = (label: string, key: keyof SalesInput, type = 'text', size = 'standard') => (
-    <label data-field-size={size}>
-      <span>{label}</span>
-      {quoteControl(
-        String(key),
-        <input
-          type={type}
-          readOnly={
-            !!lockedPrice &&
-            [
-              'paymentTerms',
-              'deliveryMethod',
-              'packaging',
-              'incoterm',
-              'incotermPlace',
-              'documentDiscount',
-              'fee',
-              'feeTaxRate',
-            ].includes(key)
-          }
-          value={String(input?.[key] ?? '')}
-          onChange={(e) =>
-            update(
-              key,
-              type === 'number'
-                ? (Number(e.target.value) as never)
-                : type === 'date'
-                  ? ((e.target.value || null) as never)
-                  : (e.target.value as never),
-            )
-          }
-          step={type === 'number' ? '0.000001' : undefined}
-          min={type === 'number' ? 0 : undefined}
-        />,
-        ['destination'].includes(key) || (key === 'incotermPlace' && !!input?.incoterm),
-      )}
-    </label>
-  )
+  const field = (label: string, key: keyof SalesInput, type = 'text', size = 'standard') => {
+    const deliveryDate = key === 'neededOn' || key === 'shipByOn' || key === 'quotedDeliveryOn'
+    const dateId = deliveryDate ? `sales-delivery-${key}` : undefined
+    const value = String(input?.[key] ?? '')
+    const readOnly =
+      !!lockedPrice &&
+      [
+        'paymentTerms',
+        'shipByOn',
+        'deliveryMethod',
+        'packaging',
+        'incoterm',
+        'incotermPlace',
+        'documentDiscount',
+        'fee',
+        'feeTaxRate',
+      ].includes(key)
+    return (
+      <label data-field-size={size} htmlFor={dateId} className={deliveryDate ? 'sales-delivery-date' : undefined}>
+        <span>{label}</span>
+        {quoteControl(
+          key,
+          deliveryDate && !readOnly ? (
+            <LocalizedDateInput
+              id={`sales-delivery-${key}`}
+              dayFirst
+              value={value}
+              onChange={(date) => update(key, date || null)}
+            />
+          ) : (
+            <input
+              id={dateId}
+              type={deliveryDate ? 'text' : type}
+              readOnly={readOnly}
+              value={deliveryDate ? formatCalendarDate(value, 'vi') : value}
+              onChange={(e) =>
+                update(
+                  key,
+                  type === 'number'
+                    ? ((key === 'deliveryLeadDays' && e.target.value === '' ? null : Number(e.target.value)) as never)
+                    : type === 'date'
+                      ? ((e.target.value || null) as never)
+                      : (e.target.value as never),
+                )
+              }
+              step={type === 'number' ? (key === 'deliveryLeadDays' ? 1 : '0.000001') : undefined}
+              min={type === 'number' ? 0 : undefined}
+            />
+          ),
+          ['destination', 'shipByOn', 'quotedDeliveryOn', 'deliveryLeadDays'].includes(key) ||
+            (key === 'incotermPlace' && !!input?.incoterm),
+        )}
+      </label>
+    )
+  }
   const lockedPrice =
     editing &&
     ((input?.kind === 'Order' && doc?.isBuyer && !doc.sellerEditingProposal) ||
@@ -1001,6 +1132,10 @@ export default function SalesPage() {
     if (key === 'evidence') {
       setTab('files')
       setEvidenceFocus((value) => value + 1)
+      return
+    }
+    if (key === 'order-ship-by' || key === 'order-requested-delivery') {
+      requestAnimationFrame(() => document.getElementById(key)?.focus())
       return
     }
     const targetTab = quotationErrorTab(key)
@@ -1179,7 +1314,16 @@ export default function SalesPage() {
       (a) =>
         !(a === 'Confirm' && deliveryPaymentBlocked) &&
         doc.state !== 'Cancelled' &&
-        !['Create:Invoice', 'Create:Credit', 'Allocate', 'Approve', 'Return', 'Unapprove', 'Message'].includes(a) &&
+        ![
+          'Create:Invoice',
+          'Create:Credit',
+          'Allocate',
+          'Approve',
+          'Return',
+          'Unapprove',
+          'Message',
+          'ProposeShipmentDeadline',
+        ].includes(a) &&
         !(currentKind === 'Payment' && a === 'Allocate') &&
         (!quotationDialog || !['Submit', 'Approve', 'Return', 'Unapprove', 'Publish'].includes(a)),
     ) ?? []
@@ -1543,19 +1687,39 @@ export default function SalesPage() {
                   />
                 )}
                 {tab === 'delivery' && (
-                  <SalesDeliveryTab
-                    vi={vi}
-                    doc={doc}
-                    input={input}
-                    readOnlyQuotation={readOnlyQuotation}
-                    showFormControls={showFormControls}
-                    quotationDialog={quotationDialog}
-                    showSeparateDapPlace={showSeparateDapPlace}
-                    lockedPrice={lockedPrice}
-                    chooseDapPlace={chooseDapPlace}
-                    update={update}
-                    field={field}
-                  />
+                  <>
+                    <SalesDeliveryTab
+                      vi={vi}
+                      doc={doc}
+                      input={input}
+                      readOnlyQuotation={readOnlyQuotation}
+                      showFormControls={showFormControls}
+                      quotationDialog={quotationDialog}
+                      showSeparateDapPlace={showSeparateDapPlace}
+                      lockedPrice={lockedPrice}
+                      chooseDapPlace={chooseDapPlace}
+                      update={update}
+                      field={field}
+                      onChoose={chooseAction}
+                      orderDeliveryDate={orderDeliveryDate}
+                      orderDeliveryError={orderDeliveryError}
+                      onOrderDeliveryDateChange={(date) => {
+                        setOrderDeliveryDate(date)
+                        setOrderDeliveryError('')
+                      }}
+                      onViewOrderChanges={() => setTab('process')}
+                    />
+                    {doc?.kind === 'Order' && !editing && (
+                      <SalesFlowPanel
+                        key={`delivery-cases-${doc.id}`}
+                        casesOnly
+                        doc={doc}
+                        base={base}
+                        vi={vi}
+                        onChange={setDoc}
+                      />
+                    )}
+                  </>
                 )}
 
                 {tab === 'notes' && (
@@ -1870,7 +2034,13 @@ export default function SalesPage() {
               <SalesActionDialog
                 key={action}
                 modal={documentDialog}
-                label={`${actionLabel(action, vi, doc?.kind)} \u00b7 ${doc?.number ?? ''}`}
+                label={`${
+                  action === 'Close' && doc?.isBuyer && doc.operations?.shipmentDeadlineStatus === 'ShipmentOverdue'
+                    ? vi
+                      ? 'Yêu cầu hủy phần chưa giao'
+                      : 'Request cancellation of unshipped goods'
+                    : actionLabel(action, vi, doc?.kind)
+                } · ${doc?.number ?? ''}`}
                 busy={busy}
                 onClose={() => setAction('')}
               >
@@ -1892,8 +2062,8 @@ export default function SalesPage() {
                     {action === 'ProposeChange' && (
                       <p className="sales-action-description">
                         {vi
-                          ? 'Mô tả điều kiện bạn muốn thay đổi để đối tác xem xét.'
-                          : 'Describe the terms you would like to change for your counterparty to review.'}
+                          ? 'Nhập lý do để mở bản nháp điều chỉnh. Sau khi cập nhật điều kiện, gửi lại đơn để bên mua chấp thuận.'
+                          : 'Enter a reason to open an editable draft. Update the terms and send the order back for the buyer to accept.'}
                       </p>
                     )}
                     {action === 'AcknowledgeDelivery' && (
@@ -1919,6 +2089,12 @@ export default function SalesPage() {
                         {vi
                           ? 'Bạn xác nhận đúng phiên bản, số lượng, giá, thuế, phí, giao hàng và thanh toán đang hiển thị. Đây là xác nhận điều kiện giao dịch của doanh nghiệp bạn.'
                           : 'You confirm this revision, quantities, prices, taxes, fees, delivery and payment terms on behalf of your organization.'}
+                      </p>
+                    )}
+                    {doc?.deliveryMode && doc.kind === 'Order' && action === 'Accept' && doc.proposedDeliveryOn && (
+                      <p>
+                        {vi ? 'Ngày bàn giao sẽ được xác nhận' : 'Delivery date to confirm'} ·{' '}
+                        <strong>{shipmentDateLabel(confirmationDeliveryDate!, vi)}</strong>
                       </p>
                     )}
                     {action === 'Close' && (
@@ -2052,8 +2228,8 @@ export default function SalesPage() {
                             : 'Processing…'
                           : action === 'ProposeChange'
                             ? vi
-                              ? 'Gửi đề xuất'
-                              : 'Send proposal'
+                              ? 'Tiếp tục chỉnh sửa'
+                              : 'Continue editing'
                             : actionLabel(action, vi, doc?.kind)}
                       </button>
                     </footer>

@@ -9,7 +9,6 @@ type WorkspaceOverviewProps = {
   workspace: 'buyer' | 'seller'
   title: [string, string]
   account?: { name: string; to: string }
-  artwork: { src: string; width: number; height: number }
   navigationLabel: string
   links: { to: string; label: string; icon: OverviewIconName }[]
   metricsLabel: string
@@ -23,7 +22,6 @@ export default function WorkspaceOverview({
   workspace,
   title,
   account,
-  artwork,
   navigationLabel,
   links,
   metricsLabel,
@@ -63,30 +61,24 @@ export default function WorkspaceOverview({
             </nav>
           </div>
           <div className="workspace-overview-landscape" aria-hidden="true">
-            <img {...artwork} alt="" />
+            <img src="/images/overview/agriculture-collage.webp" width={1200} height={630} alt="" />
           </div>
         </div>
-        <div className="workspace-overview-register">
-          <ul className="workspace-overview-metrics" aria-label={metricsLabel} aria-busy={loading}>
-            {metrics.map(({ to, label, note, count }) => (
-              <li key={to}>
-                <Link to={to}>
-                  <span className="workspace-metric-value">
-                    {count !== undefined ? number.format(count) : <span aria-hidden="true">—</span>}
-                  </span>
-                  <span className="workspace-metric-caption">
-                    <strong>{label}</strong>
-                    <small>{note}</small>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <a href={`#${workHeadingId}`}>
-            <OverviewIcon name="bell" size={18} />
-            {attentionLabel}
-          </a>
-        </div>
+        <ul className="workspace-overview-metrics" aria-label={metricsLabel} aria-busy={loading}>
+          {metrics.map(({ to, label, note, count }) => (
+            <li key={to}>
+              <Link to={to}>
+                <span className="workspace-metric-value">
+                  {count !== undefined ? number.format(count) : <span aria-hidden="true">—</span>}
+                </span>
+                <span className="workspace-metric-caption">
+                  <strong>{label}</strong>
+                  <small>{note}</small>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
         {children}
       </header>
       <section className="workspace-work-queue" aria-labelledby={workHeadingId}>
