@@ -1,7 +1,7 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import '../../../shared/styles/page-titles.css'
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { marketplaceApi } from '../api/marketplaceApi'
 import type { MarketplaceOrder, MarketplaceOrderDetail, MarketplaceOrderPage } from '../api/marketplaceApi'
@@ -23,6 +23,7 @@ export default function MarketplaceOrdersPage() {
   const [params] = useSearchParams()
   const [selected, setSelected] = useState('')
   const [columns, setColumns] = useState({ number: '', seller: '', buyer: '' })
+  const requestedColumns = useRef(columns)
   const [state, setState] = useState(() =>
     ['AwaitingCommissionPayment', 'AwaitingCommissionConfirmation', 'AwaitingCommissionPolicy'].includes(
       params.get('state') ?? '',
@@ -32,33 +33,43 @@ export default function MarketplaceOrdersPage() {
   )
   const [page, setPage] = useState(1)
   const [retry, setRetry] = useState(0)
-  const [loading, setLoading] = useState(false)
-  const [data, setData] = useState<MarketplaceOrderPage | null>(null)
-  const [detail, setDetail] = useState<MarketplaceOrderDetail | null>(null)
-  const [error, setError] = useState('')
+  const requestKey = JSON.stringify(id ? ['detail', id, retry] : ['list', columns, state, page, retry])
+  const [result, setResult] = useState<{
+    key: string
+    data?: MarketplaceOrderPage
+    detail?: MarketplaceOrderDetail
+    failure?: { cause: unknown }
+  }>({ key: '' })
   useEffect(() => {
-    const c = new AbortController()
-    setLoading(true)
-    if (id) setData(null)
-    setDetail(null)
-    setError('')
-    const task = id
-      ? marketplaceApi.order(id, c.signal).then((value) => {
-          if (!c.signal.aborted) setDetail(value)
-        })
-      : marketplaceApi.orders({ ...columns, state, page }, c.signal).then((value) => {
-          if (!c.signal.aborted) setData(value)
-        })
-    void task
-      .catch((e) => {
-        if (!c.signal.aborted) setError(salesError(e, vi))
-      })
-      .finally(() => {
-        if (!c.signal.aborted) setLoading(false)
-      })
-    return () => c.abort()
-  }, [id, columns, state, page, retry, vi])
-  const chosen = !loading && data?.items.find((order) => order.id === selected)
+    const controller = new AbortController()
+
+    async function load() {
+      try {
+        if (id) {
+          const detail = await marketplaceApi.order(id, controller.signal)
+          if (!controller.signal.aborted) setResult((previous) => ({ key: requestKey, data: previous.data, detail }))
+        } else {
+          requestedColumns.current = columns
+          const data = await marketplaceApi.orders({ ...columns, state, page }, controller.signal)
+          if (!controller.signal.aborted) setResult({ key: requestKey, data })
+        }
+      } catch (cause) {
+        if (!controller.signal.aborted)
+          setResult((previous) => ({ key: requestKey, data: previous.data, failure: { cause } }))
+      }
+    }
+    const debounce = !id && columns !== requestedColumns.current && Object.values(columns).some(Boolean)
+    const timer = window.setTimeout(() => void load(), debounce ? 300 : 0)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [id, columns, state, page, requestKey])
+  const loading = result.key !== requestKey
+  const { data } = result
+  const detail = loading ? undefined : result.detail
+  const error = !loading && result.failure ? salesError(result.failure.cause, vi) : ''
+  const chosen = !loading && !error && data?.items.find((order) => order.id === selected)
   const money = (n: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(n)
   const status = (o: MarketplaceOrder) =>
@@ -93,6 +104,7 @@ export default function MarketplaceOrdersPage() {
         onChange={(event) => {
           setColumns((current) => ({ ...current, [key]: event.target.value }))
           setPage(1)
+          setSelected('')
         }}
       />
     )
@@ -129,7 +141,7 @@ export default function MarketplaceOrdersPage() {
               <OverviewIcon name="eye" size={16} />
               {vi ? 'Xem' : 'View'}
             </button>
-            <ListCount total={data?.totalCount} shown={loading ? undefined : data?.items.length} />
+            <ListCount total={data?.totalCount} shown={data?.items.length} />
             <button type="button" disabled={loading} onClick={() => setRetry((x) => x + 1)}>
               <OverviewIcon name="refresh" size={16} />
               {vi ? 'Tải lại' : 'Reload'}
@@ -186,6 +198,7 @@ export default function MarketplaceOrdersPage() {
                       onChange={(e) => {
                         setState(e.target.value)
                         setPage(1)
+                        setSelected('')
                       }}
                     >
                       <option value="">{vi ? 'Tất cả đơn đã chốt' : 'All committed orders'}</option>
@@ -217,7 +230,7 @@ export default function MarketplaceOrdersPage() {
                 </tr>
               </thead>
               <tbody>
-                {loading || (!data && !error) ? (
+                {!data?.items.length && (loading || (!data && !error)) ? (
                   <tr>
                     <td colSpan={7} role="status">
                       {vi ? 'Đang tải…' : 'Loading…'}
@@ -266,7 +279,8 @@ export default function MarketplaceOrdersPage() {
           </div>
           <div className="sales-pagination">
             <span>
-              {data?.totalCount ?? 0} {vi ? 'đơn hàng' : 'orders'} · {page} / {Math.max(1, data?.totalPages ?? 1)}
+              {data?.totalCount ?? 0} {vi ? 'đơn hàng' : 'orders'} · {data?.page ?? page} /{' '}
+              {Math.max(1, data?.totalPages ?? 1)}
             </span>
             <button
               type="button"
@@ -292,7 +306,7 @@ export default function MarketplaceOrdersPage() {
         </section>
       )}
       {id && !detail && !error && <p role="status">{vi ? 'Đang tải…' : 'Loading…'}</p>}
-      {detail && (
+      {id && detail && (
         <article className="sales-document">
           <header className="marketplace-order-summary-heading">
             <h2>{detail.order.number}</h2>
