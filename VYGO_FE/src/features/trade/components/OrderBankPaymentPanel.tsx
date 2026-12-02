@@ -12,11 +12,13 @@ import '../../banking/styles/banking.css'
 export default function OrderBankPaymentPanel({
   doc,
   installmentKey,
+  recordUrl,
   vi,
   onPaid,
 }: {
   doc: SalesDoc
   installmentKey: string
+  recordUrl: string | undefined
   vi: boolean
   onPaid: () => void
 }) {
@@ -202,6 +204,26 @@ export default function OrderBankPaymentPanel({
         </p>
       )}
       {payment && canPay && <BankTransferDetails key={payment.id} payment={payment} vi={vi} />}
+      {recordUrl && (error || (context && (!context.enabled || !context.hasActiveAccount))) && (
+        <div>
+          {doc.isBuyer && (
+            <p>
+              {vi
+                ? 'Trao đổi với người bán để xác nhận thông tin chuyển khoản. Nếu đã chuyển tiền, hãy gửi minh chứng để người bán xác nhận.'
+                : 'Confirm the transfer details with the seller. If you have already paid, submit proof for the seller to confirm.'}
+            </p>
+          )}
+          <Link className="payment-installment-action" to={recordUrl}>
+            {doc.isBuyer
+              ? vi
+                ? 'Gửi minh chứng chuyển khoản'
+                : 'Submit transfer proof'
+              : vi
+                ? 'Ghi nhận thanh toán'
+                : 'Record payment'}
+          </Link>
+        </div>
+      )}
       {context?.enabled && !doc.isBuyer && context.hasActiveAccount && !payment && (
         <button
           type="button"

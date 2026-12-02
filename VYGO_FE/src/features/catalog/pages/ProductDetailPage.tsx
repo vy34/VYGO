@@ -34,6 +34,9 @@ export default function ProductDetailPage() {
   const [attempt, setAttempt] = useState(0)
   const photoDialog = useRef<HTMLDialogElement>(null)
   const [selectedMedia, setSelectedMedia] = useState<string | null>(null)
+  const [failedMedia, setFailedMedia] = useState<ReadonlySet<string>>(() => new Set())
+  const markMediaFailed = (asset: string) =>
+    setFailedMedia((current) => (current.has(asset) ? current : new Set(current).add(asset)))
   const requestedSection = location.hash.slice(1)
   const activeSection = productTabs.find((section) => section === requestedSection) ?? 'product-about'
   function selectTab(section: string, focus = false) {
@@ -57,6 +60,7 @@ export default function ProductDetailPage() {
         if (!controller.signal.aborted) {
           setProduct(p)
           setSelectedMedia(null)
+          setFailedMedia(new Set())
           setState('ready')
         }
       })
@@ -95,7 +99,8 @@ export default function ProductDetailPage() {
       ? marketReference.packagingVi
       : marketReference.packagingEn
     : product.packaging?.trim() || ''
-  const c = product.content ?? emptyProductContent()
+  const content = product.content ?? emptyProductContent()
+  const c = { ...content, media: content.media.filter((m) => !failedMedia.has(m.assetId)) }
   const contentCopy = productContentMessages[locale]
   const media = c.media.find((m) => m.assetId === selectedMedia) ?? (!product.hasImage ? c.media[0] : undefined)
   const mediaCaption = media
@@ -146,9 +151,14 @@ export default function ProductDetailPage() {
                       playsInline
                       preload="metadata"
                       aria-label={mediaCaption}
+                      onError={() => markMediaFailed(media.assetId)}
                     />
                   ) : (
-                    <img src={productAssetUrl(product.id, media.assetId)} alt={mediaCaption} />
+                    <img
+                      src={productAssetUrl(product.id, media.assetId)}
+                      alt={mediaCaption}
+                      onError={() => markMediaFailed(media.assetId)}
+                    />
                   )}
                 </div>
               ) : (
@@ -207,7 +217,12 @@ export default function ProductDetailPage() {
                     onClick={() => setSelectedMedia(item.assetId)}
                   >
                     {item.kind === 'image' ? (
-                      <img src={productAssetUrl(product.id, item.assetId)} alt="" loading="lazy" />
+                      <img
+                        src={productAssetUrl(product.id, item.assetId)}
+                        alt=""
+                        loading="lazy"
+                        onError={() => markMediaFailed(item.assetId)}
+                      />
                     ) : (
                       <span className="product-video-thumbnail">
                         <OverviewIcon name="eye" size={22} />
@@ -474,7 +489,11 @@ export default function ProductDetailPage() {
           </form>
           {media?.kind === 'image' ? (
             <div className="catalog-photo">
-              <img src={productAssetUrl(product.id, media.assetId)} alt={mediaCaption} />
+              <img
+                src={productAssetUrl(product.id, media.assetId)}
+                alt={mediaCaption}
+                onError={() => markMediaFailed(media.assetId)}
+              />
             </div>
           ) : (
             <ProductPhoto product={product} />

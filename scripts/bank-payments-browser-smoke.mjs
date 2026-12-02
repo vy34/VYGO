@@ -190,6 +190,7 @@ try {
   assert.equal(await evaluate("sessionStorage.getItem('bank.createCount')"),null,'No request before clicking');
   await click('.payment-installment:first-child .payment-installment-pay');
   await waitFor("document.querySelector('.bank-payment-dialog[open] img')");
+  assert.equal(await evaluate("document.querySelector('.bank-payment-dialog .payment-installment-action')"), null, 'QR remains the available payment action');
   assert.equal(await evaluate("sessionStorage.getItem('bank.lastKey')"),'11111111111141118111111111111111','Selected deposit key');
   assert.equal(await evaluate("document.querySelector('.bank-payment-summary')"),null,'Remove the order and installment heading');
   assert.ok(await evaluate("!document.querySelector('.bank-payment-dialog').textContent.includes('before the deadline') && !document.querySelector('.bank-payment-dialog').textContent.includes('Request valid until')"),'No redundant schedule explanation or expiry paragraph');
@@ -204,7 +205,7 @@ try {
   await click('.bank-payment-details .bank-payment-copy[aria-label="Copy transfer memo"]');
   assert.equal(await evaluate("sessionStorage.getItem('bank.copied')"),'Thanh toan tien coc 30% don hang ORD-0001','Copy uses the human-readable bank memo');
   assert.equal(await evaluate("sessionStorage.getItem('bank.createCount')"),'1');
-  await click('.bank-payment-dialog-heading button');
+  await click('.bank-payment-dialog-close');
   await click('.payment-installment:first-child .payment-installment-pay');
   await waitFor("document.querySelector('.bank-payment-dialog img')");
   for(const [width,height] of [[1440,900],[1440,600],[768,900],[375,667],[320,568],[844,390]]){
@@ -226,12 +227,12 @@ try {
   await waitFor("document.querySelector('.bank-payment-dialog img')?.src.includes('amount=2000')");
   await waitFor("document.querySelector('.order-money-overview')?.textContent.includes('Partially paid')");
   await evaluate("sessionStorage.setItem('bank.paid','3000');window.dispatchEvent(new Event('vygo:bank-payment'))");
-  await waitFor("document.querySelector('.bank-payment-success')?.textContent.includes('Paid')");
+  await waitFor("document.querySelector('.order-bank-payment-feedback')?.textContent.includes('Payment successful')");
   assert.ok(await evaluate("Boolean(document.querySelector('.bank-payment-dialog[open]'))"),'Popup survives order version update');
   assert.equal(await evaluate("document.querySelector('.bank-payment-dialog img')"),null,'Paid popup hides QR');
   assert.equal(await evaluate("document.querySelector('.payment-installment:first-child td:last-child').textContent"),'Paid','Paid replaces button');
   assert.equal(await evaluate("sessionStorage.getItem('bank.createCount')"),'1','No duplicate request on payment updates');
-  await click('.bank-payment-dialog-heading button');
+  await click('.bank-payment-dialog-close');
   await evaluate("sessionStorage.setItem('bank.received','1');window.dispatchEvent(new Event('vygo:bank-payment'))");
   await waitFor("!document.querySelector('.payment-installment:last-child .payment-installment-pay').disabled");
   for(const mode of ['disabled','no-account','error']){
@@ -239,13 +240,23 @@ try {
     await click('.payment-installment:last-child .payment-installment-pay');
     await waitFor(mode==='error' ? "document.querySelector('.bank-payment-dialog [role=alert]')" : "document.querySelector('.bank-payment-dialog')?.textContent.includes('"+(mode==='disabled'?'not enabled':'No receiving account')+"')");
     assert.equal(await evaluate("document.querySelector('.bank-payment-dialog img')"),null);
+    assert.equal(await evaluate("document.querySelector('.bank-payment-dialog .payment-installment-action')?.getAttribute('href')"), '/buyer/sales?source=order&kind=Payment&installmentKey=balance&amount=7000', 'Manual confirmation uses the selected balance and remaining amount');
+    assert.equal(await evaluate("sessionStorage.getItem('bank.createCount')"), '1', 'Unavailable QR does not create a bank request');
+    if(mode==='disabled'){
+      await click('.bank-payment-dialog .payment-installment-action');
+      await waitFor("!document.querySelector('.bank-payment-dialog') && document.querySelector('.quotation-form-dialog[open]')?.textContent.includes('7,000')");
+      assert.ok(await evaluate("location.search.includes('installmentKey=balance')"));
+      await navigate('/buyer/sales/order?tab=payment');
+      await waitFor("document.querySelectorAll('.payment-installment').length===2");
+      continue;
+    }
     if(mode==='error'){
       await evaluate("sessionStorage.removeItem('bank.paymentMode')");
       await click('.bank-payment-dialog [role=alert] button');
       await waitFor("document.querySelector('.bank-payment-dialog img')?.src.includes('amount=7000')");
       assert.equal(await evaluate("sessionStorage.getItem('bank.lastKey')"),'balance','Balance request uses selected row');
     }
-    await click('.bank-payment-dialog-heading button');
+    await click('.bank-payment-dialog-close');
   }
   await evaluate("sessionStorage.removeItem('bank.paymentMode')");
   await evaluate(`sessionStorage.setItem('bank.role','Seller')`);

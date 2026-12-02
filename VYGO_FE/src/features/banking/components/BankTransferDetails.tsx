@@ -2,6 +2,8 @@ import { useState } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import type { BankPayment } from '../api/bankingApi'
 
+const sandbox = import.meta.env.VITE_BANKHUB_SANDBOX === 'true'
+
 export default function BankTransferDetails({ payment, vi }: { payment: BankPayment; vi: boolean }) {
   const [failedQrUrl, setFailedQrUrl] = useState<string | null>(null)
   const [copiedValue, setCopiedValue] = useState<string | null>(null)
@@ -34,6 +36,11 @@ export default function BankTransferDetails({ payment, vi }: { payment: BankPaym
 
   return (
     <>
+      {sandbox && (
+        <p className="bank-payment-status" role="status">
+          {vi ? 'QR thử nghiệm · Chỉ dùng giao dịch mô phỏng' : 'Test QR · Use simulated transactions only'}
+        </p>
+      )}
       <div className="bank-payment-details">
         {qrImageUrl && !qrFailed && (
           <img
@@ -81,9 +88,13 @@ export default function BankTransferDetails({ payment, vi }: { payment: BankPaym
       </div>
       {qrFailed && (
         <p role="status">
-          {vi
-            ? 'Không tải được mã QR. Chuyển khoản theo thông tin ở trên.'
-            : 'QR code unavailable. Use the transfer details above.'}
+          {sandbox
+            ? vi
+              ? 'Không tải được mã QR thử nghiệm.'
+              : 'Test QR code unavailable.'
+            : vi
+              ? 'Không tải được mã QR. Chuyển khoản theo thông tin ở trên.'
+              : 'QR code unavailable. Use the transfer details above.'}
         </p>
       )}
       {payment.paidAmount > 0 && (
@@ -92,7 +103,13 @@ export default function BankTransferDetails({ payment, vi }: { payment: BankPaym
         </p>
       )}
       <p className="bank-payment-status" role="status">
-        {vi ? 'Tự động cập nhật khi nhận được tiền.' : 'Updates automatically when payment is received.'}
+        {sandbox
+          ? vi
+            ? 'Tự động cập nhật khi nhận giao dịch mô phỏng.'
+            : 'Updates automatically when a simulated payment is received.'
+          : vi
+            ? 'Tự động cập nhật khi nhận được tiền.'
+            : 'Updates automatically when payment is received.'}
       </p>
     </>
   )

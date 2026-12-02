@@ -19,6 +19,20 @@ export default function OrderPaymentSchedule({
   const [payingKey, setPayingKey] = useState<string | null>(null)
   const closePayment = useCallback(() => setPayingKey(null), [])
   const schedule = doc.paymentSchedule
+  const availableTotal = Math.max(0, (doc.money?.outstanding ?? 0) - (doc.money?.declaredPending ?? 0))
+  const canRecordPayment =
+    schedule?.active &&
+    doc.allowedActions.includes('Create:Payment') &&
+    !doc.completedAt &&
+    !doc.holds.some((hold) => hold.active)
+  const installments = schedule?.installments.map((row) => {
+    const available = Math.min(row.outstanding - row.pending, availableTotal)
+    const recordUrl =
+      canRecordPayment && row.dueOn && available > 0
+        ? `${base}?source=${doc.id}&kind=Payment&installmentKey=${encodeURIComponent(row.key)}&amount=${available}`
+        : undefined
+    return { row, recordUrl }
+  })
   const money = (amount: number) =>
     new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { style: 'currency', currency: doc.currency }).format(amount)
   const date = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString(vi ? 'vi-VN' : 'en-GB')
@@ -90,23 +104,12 @@ export default function OrderPaymentSchedule({
                 </tr>
               </thead>
               <tbody>
-                {schedule.installments.map((row, index) => {
-                  const available = Math.min(
-                    Math.max(0, row.outstanding - row.pending),
-                    Math.max(0, (doc.money?.outstanding ?? 0) - (doc.money?.declaredPending ?? 0)),
-                  )
+                {installments?.map(({ row, recordUrl }, index) => {
                   const term = schedule.terms?.lines.find((line) => line.id === row.lineId)
                   const timing = row.dueOn
                     ? date(row.dueOn)
                     : `${paymentTriggerLabel(row.trigger, vi)}${term?.days ? ` + ${term.days} ${vi ? 'ngày' : 'days'}` : ''}`
                   const settled = row.outstanding <= 0
-                  const canPay =
-                    schedule.active &&
-                    !!row.dueOn &&
-                    available > 0 &&
-                    doc.allowedActions.includes('Create:Payment') &&
-                    !doc.completedAt &&
-                    !doc.holds.some((hold) => hold.active)
                   return (
                     <tr
                       key={row.key}
@@ -176,7 +179,7 @@ export default function OrderPaymentSchedule({
                             type="button"
                             className="payment-installment-pay"
                             data-tone="primary"
-                            disabled={!canPay}
+                            disabled={!recordUrl}
                             title={
                               !row.dueOn
                                 ? vi
@@ -188,11 +191,8 @@ export default function OrderPaymentSchedule({
                           >
                             {vi ? 'Thanh toán' : 'Pay'}
                           </button>
-                        ) : canPay ? (
-                          <Link
-                            className="payment-installment-action"
-                            to={`${base}?source=${doc.id}&kind=Payment&installmentKey=${encodeURIComponent(row.key)}&amount=${available}`}
-                          >
+                        ) : recordUrl ? (
+                          <Link className="payment-installment-action" to={recordUrl}>
                             {vi ? 'Ghi nhận thanh toán' : 'Record payment'}
                           </Link>
                         ) : (
@@ -211,6 +211,7 @@ export default function OrderPaymentSchedule({
         <OrderBankPaymentDialog
           doc={doc}
           installmentKey={payingKey}
+          recordUrl={installments?.find(({ row }) => row.key === payingKey)?.recordUrl}
           vi={vi}
           onClose={closePayment}
           onPaid={onDocChange}

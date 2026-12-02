@@ -2,17 +2,16 @@
 
 ## Luồng sử dụng
 
-- Đăng ký/đăng nhập tạo phiên và tiếp tục onboarding/workspace bình thường; không tự chuyển sang xác minh hoặc gửi email. Người dùng mở **Xác minh email** trong phần bảo mật tài khoản rồi bấm **Gửi email hướng dẫn** để yêu cầu thư. Mở trang xác minh cũng không tự gửi.
+- Khi xác minh là tùy chọn, người dùng tiếp tục onboarding/workspace sau khi đăng ký hoặc đăng nhập. Buyer, Seller và Admin mở **Tài khoản → Xác minh email**, rồi bấm **Gửi email hướng dẫn** để yêu cầu thư.
 - Mặc định `Auth:RequireConfirmedEmail=false`: tài khoản chưa xác minh vẫn sử dụng bình thường. Chỉ khi quản trị chủ động bật `true`, backend mới trả `403 EMAIL_NOT_CONFIRMED` khi phiên chưa xác minh gọi API ngoài `/api/v1/auth`, và frontend chặn onboarding/workspace. Trạng thái xác minh được đọc từ database trên mỗi lần kiểm tra JWT nên phiên hiện có được mở quyền ngay sau khi xác minh thành công. Dù bật chế độ bắt buộc, gửi thư vẫn cần thao tác chủ động của người dùng.
 - Email có liên kết `/verify-email#email=...&token=...`. Mở liên kết chỉ hiển thị form; người dùng nhấn xác minh mới gọi POST. Nếu đang đăng nhập cùng tài khoản, frontend làm mới phiên để cập nhật trạng thái và cho phép tiếp tục onboarding/workspace.
-- Trang đăng nhập có liên kết **Quên mật khẩu?** tới `/forgot-password`. Email đặt lại dẫn tới `/reset-password#email=...&token=...`; người dùng nhập mật khẩu mới và nhập lại để xác nhận. Mật khẩu dùng cùng chính sách Identity với đăng ký: 10–128 ký tự, chữ hoa/thường, số và ký tự đặc biệt.
+- Trang đăng nhập có liên kết **Quên mật khẩu?** tới `/forgot-password`. Người dùng nhập mã sáu số trong email, sau đó đặt mật khẩu mới và nhập lại để xác nhận. Mã có hiệu lực một phút. Sau khi xác minh mã, người dùng có năm phút để hoàn tất đặt lại mật khẩu. Mật khẩu dùng cùng chính sách Identity với đăng ký.
 - Đặt lại thành công cập nhật security stamp, xóa trạng thái khóa do đăng nhập sai và thu hồi tất cả phiên trong cùng transaction. Access token và refresh token cũ đều bị từ chối. Token đặt lại đã dùng không dùng lại được. Người dùng phải đăng nhập bằng mật khẩu mới; không tự cấp phiên mới.
-- Mục **Bảo mật & phiên đăng nhập** trong tài khoản Buyer/Seller/Admin hiển thị ngày đăng nhập, ngày hết hạn và phiên hiện tại. Có xác nhận trước khi đăng xuất từng phiên hoặc tất cả phiên. Chỉ truy vấn/thu hồi phiên thuộc tài khoản JWT; ID của người khác không làm thay đổi phiên của họ. Thu hồi phiên hiện tại cũng xóa trạng thái đăng nhập trong frontend.
-- Giao diện hỗ trợ Việt/Anh và màn hình nhỏ. Danh sách phiên hiện chưa thu thập tên thiết bị, user agent hoặc địa chỉ IP.
+- API phiên đăng nhập hỗ trợ xem và thu hồi các phiên thuộc tài khoản đang xác thực. Giao diện xác minh và đặt lại mật khẩu hỗ trợ Việt/Anh.
 
 ## Token và gửi email
 
-- Dùng token provider ASP.NET Core Identity/Data Protection với thời hạn 1 giờ và mục đích riêng cho xác minh/đặt lại; không lưu token thô vào database. Token đặt lại bị vô hiệu hóa bởi security stamp sau khi dùng. Xác minh lặp lại bằng token còn hợp lệ có tính idempotent.
+- Liên kết xác minh email dùng token ASP.NET Core Identity/Data Protection với thời hạn một giờ. Mã đặt lại và quyền đặt lại sau khi xác minh mã được lưu dưới dạng băm. Mỗi mã có tối đa năm lượt kiểm tra. Quyền đặt lại chỉ dùng được một lần.
 - Token nằm trong fragment để không đi vào HTTP access log/referrer. Frontend giữ token trong bộ nhớ và xóa fragment khỏi URL sau khi đọc; tải lại trang sau đó cần mở lại email hoặc yêu cầu liên kết mới.
 - POST quên mật khẩu/gửi lại xác minh luôn trả cùng HTTP 202 và nội dung `ACCOUNT_EMAIL_REQUESTED` cho tài khoản không tồn tại, không cần gửi hoặc provider không khả dụng. Không trả email/token ra API. Lỗi gửi được ghi cảnh báo vận hành không kèm địa chỉ, token hoặc response body của provider. Phản hồi này không xác nhận thư đã tới inbox.
 - Adapter gửi qua Resend, không tự retry HTTP. Có giới hạn auth theo IP sẵn có và cooldown 1 phút theo email/mục đích trong memory của mỗi API instance. Cooldown không dùng chung giữa nhiều instance; cần hạn mức tại provider/gateway khi mở rộng hệ thống. Yêu cầu bị lỗi gửi cũng giữ cooldown tới hết phút.
@@ -20,7 +19,7 @@
 
 ## Cấu hình triển khai
 
-Không cần migration mới: dùng `AspNetUsers.EmailConfirmed`, security stamp và các bảng phiên hiện có. Khởi động lại backend để nạp thay đổi; server local đang chạy không bị dừng trong quá trình triển khai mã.
+Mã đặt lại mật khẩu dùng migration hiện có `20261117024909_PasswordResetCodes`. Môi trường triển khai cần áp dụng migration này nếu database chưa có.
 
 Thiết lập bằng environment/user-secrets, không commit API key:
 
@@ -44,6 +43,7 @@ Production nhiều instance phải lưu và chia sẻ Data Protection key ring �
 | POST | `/resend-verification` | Anonymous + CSRF; body `{email}` |
 | POST | `/verify-email` | Anonymous + CSRF; body `{email, token}` |
 | POST | `/forgot-password` | Anonymous + CSRF; body `{email}` |
+| POST | `/verify-reset-code` | Anonymous + CSRF; body `{email, token}` với mã từ email. Trả token dùng để đặt lại mật khẩu |
 | POST | `/reset-password` | Anonymous + CSRF; body `{email, token, password}` |
 | GET | `/sessions` | JWT của tài khoản |
 | DELETE | `/sessions/{id}` | JWT + CSRF; phiên thuộc tài khoản |
@@ -56,7 +56,7 @@ Các endpoint dùng chính sách rate limit auth hiện có. `AuthUserResponse` 
 - Backend build thành công, 0 warning/error. Dùng output riêng `.local/account-lifecycle-tests/` vì server đang chạy giữ khóa DLL trong thư mục build mặc định.
 - Các ca `AuthenticationTests`, `AccountLifecycleTests`, `AccountEmailSenderTests` kiểm tra cấu hình mặc định không chặn tài khoản và không gửi thư sau đăng ký/đăng nhập; chế độ bắt buộc xác minh được bật riêng trong ca tương ứng. Có kiểm tra token sai tài khoản/mục đích/hết hạn/tái sử dụng, mật khẩu yếu, thu hồi access/refresh của hai thiết bị, ownership phiên, gửi email ẩn sự tồn tại tài khoản, CSRF, nội dung/link email, cooldown và lỗi provider/cấu hình.
 - `npm run build` đạt. Toàn bộ lint không có error; repo còn các warning hiện có. Hai component UI mới không có warning trong kiểm tra lint riêng. Vite còn cảnh báo kích thước bundle lớn.
-- `scripts/account-lifecycle-browser-smoke.mjs` dùng API giả lập và Chrome local: quên mật khẩu, xác minh bằng thao tác chủ động, xóa fragment, nhập lại mật khẩu sai, lỗi token/thử lại, thu hồi phiên riêng/tất cả, chặn tài khoản chưa xác minh và tự điền email sau bootstrap; giao diện Việt/Anh ở 1440/390/320px không tràn ngang. Ảnh tại `.local/account-{forgot-password,verify-email,reset-password}-{vi,en}-{1440,390,320}.png`.
+- `scripts/account-lifecycle-browser-smoke.mjs` dùng API giả lập và Chrome local để kiểm tra mã đặt lại, xác minh từ trang Tài khoản, xóa fragment, bật lại onboarding sau xác minh và giao diện Việt/Anh ở 1440/390/320px. Kiểm thử thu hồi phiên nằm trong `AccountLifecycleTests`.
 - Chưa gửi email thật hoặc xác nhận inbox. Chưa thay cấu hình bí mật và chưa restart backend đang chạy.
 
 Lệnh chạy lại:

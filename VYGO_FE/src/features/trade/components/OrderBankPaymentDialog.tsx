@@ -9,12 +9,14 @@ import OrderBankPaymentPanel from './OrderBankPaymentPanel'
 export default function OrderBankPaymentDialog({
   doc,
   installmentKey,
+  recordUrl,
   vi,
   onClose,
   onPaid,
 }: {
   doc: SalesDoc
   installmentKey: string
+  recordUrl: string | undefined
   vi: boolean
   onClose: () => void
   onPaid: (updated: SalesDoc) => void
@@ -62,7 +64,13 @@ export default function OrderBankPaymentDialog({
         vi={vi}
         onClose={onClose}
       >
-        <OrderBankPaymentPanel doc={doc} installmentKey={installmentKey} vi={vi} onPaid={confirmPayment} />
+        <OrderBankPaymentPanel
+          doc={doc}
+          installmentKey={installmentKey}
+          recordUrl={recordUrl}
+          vi={vi}
+          onPaid={confirmPayment}
+        />
       </BankPaymentModal>
     )
 

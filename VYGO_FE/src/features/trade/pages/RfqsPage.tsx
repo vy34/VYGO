@@ -41,11 +41,7 @@ export default function RfqsPage({
   const [page, setPage] = useState(1)
   const [attempt, setAttempt] = useState(0)
   const [columns, setColumns] = useState({ number: '', partner: '', subject: '', item: '', currency: '' })
-  const [dates, setDates] = useState(() => {
-    const today = new Date()
-    const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
-    return { from: `${month}-01`, to: `${month}-${String(today.getDate()).padStart(2, '0')}` }
-  })
+  const [dates, setDates] = useState({ from: '', to: '' })
   const [status, setStatus] = useState('')
   const [searchDraft, setSearchDraft] = useState(() => ({ ...dates, status: '' }))
   const [searchFormKey, setSearchFormKey] = useState(0)

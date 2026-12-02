@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
+import AccountEmailStatus from '../../auth/components/AccountEmailStatus'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
@@ -62,6 +63,7 @@ export default function WorkspaceAccount({
                 <dd>{value || '—'}</dd>
               </div>
             ))}
+            <AccountEmailStatus />
           </dl>
           {user?.roles.includes('Buyer') && <ProductEmailRecipient />}
         </section>
