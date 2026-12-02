@@ -491,7 +491,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 x.Events.Where(e => internalUser || !e.Internal)
                     .OrderBy(e => e.CreatedAt)
                     .ThenBy(e => e.Id)
-                    .Select(e => new SalesEventResponse(e.ActorId, e.Action, e.Message, e.CreatedAt))
+                    .Select(e => new SalesEventResponse(e.ActorId, e.Action, e.Message, e.CreatedAt) { Id = e.Id })
                     .ToArray()
             ))
             .ToArrayAsync(ct);
@@ -909,7 +909,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             d.Events.Where(x => role is not null || !x.Internal)
                 .OrderBy(x => x.CreatedAt)
                 .ThenBy(x => x.Id)
-                .Select(x => new SalesEventResponse(x.ActorId, x.Action, x.Message, x.CreatedAt))
+                .Select(x => new SalesEventResponse(x.ActorId, x.Action, x.Message, x.CreatedAt) { Id = x.Id })
                 .ToArray(),
             role is null
                 ? []

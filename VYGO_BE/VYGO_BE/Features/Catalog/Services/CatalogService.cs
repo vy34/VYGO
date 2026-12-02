@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using VYGO.Api.Features.Assistant.Models;
+using VYGO.Api.Features.Assistant.Services;
 using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Catalog.Models;
 using VYGO.Api.Features.Onboarding.Contracts;
@@ -20,7 +22,8 @@ public sealed class CatalogService(
     IOnboardingService onboarding,
     ICatalogImageProcessor images,
     IProductExperienceService experience,
-    ProductDigestService digests
+    ProductDigestService digests,
+    ContentTranslationSignal translations
 ) : ICatalogService
 {
     private DateTimeOffset Now => clock.GetUtcNow();
@@ -121,7 +124,7 @@ public sealed class CatalogService(
         var products = await Details(ordered.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize))
             .ToListAsync(ct);
         return new(
-            products.Select(Map).ToArray(),
+            await Translated(products, ct),
             count,
             query.Page,
             query.PageSize,
@@ -133,7 +136,7 @@ public sealed class CatalogService(
     {
         await onboarding.ExpireAsync(ct);
         var product = await Details(Visible).SingleOrDefaultAsync(p => p.Id == id, ct);
-        return product is null ? null : Map(product);
+        return product is null ? null : (await Translated([product], ct))[0];
     }
 
     public async Task<OwnProductPage> OwnAsync(
@@ -287,6 +290,7 @@ public sealed class CatalogService(
         p.UpdatedAt = Now;
         Index(p);
         await Persist(ct);
+        translations.Notify();
         return Own(await Details(db.Products).SingleAsync(x => x.Id == p.Id, ct));
     }
 
@@ -312,6 +316,8 @@ public sealed class CatalogService(
         p.Status = r.Published ? ProductStatus.Published : ProductStatus.Draft;
         p.UpdatedAt = Now;
         await Persist(ct);
+        if (r.Published)
+            translations.Notify();
         return Own(p);
     }
 
@@ -521,6 +527,22 @@ public sealed class CatalogService(
     {
         var normalized = SupplierService.Normalize($"{p.NameVi} {p.NameEn} {p.DescriptionVi} {p.DescriptionEn}");
         p.SearchText = normalized[..Math.Min(4000, normalized.Length)];
+    }
+
+    /// <summary>
+    /// Public responses: fills the English name and description the seller left empty from stored machine
+    /// translations (prepared in the background by ContentTranslationWorker). Never calls a translator.
+    /// </summary>
+    private async Task<ProductResponse[]> Translated(IReadOnlyList<Product> products, CancellationToken ct)
+    {
+        var translations = await StoredTranslations.ReadAsync(
+            db,
+            TranslationSources.Product,
+            products.SelectMany(ProductTranslation.Sources).ToDictionary(x => x.Key, x => x.Value),
+            "en",
+            ct
+        );
+        return products.Select(p => ProductTranslation.Apply(Map(p), translations)).ToArray();
     }
 
     private static ProductResponse Map(Product p) =>

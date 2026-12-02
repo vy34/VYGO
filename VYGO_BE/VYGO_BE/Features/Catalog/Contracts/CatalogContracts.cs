@@ -124,6 +124,15 @@ public sealed record ProductResponse(
 )
 {
     public ProductContent Content { get; init; } = new();
+
+    /// <summary>
+    /// True when NameEn or DescriptionEn is a stored machine translation (the seller did not enter English), so the
+    /// page can label it as automatically translated.
+    /// </summary>
+    public bool MachineTranslated { get; init; }
+
+    /// <summary>Machine translation of <c>Packaging</c>, which has no seller-entered English field.</summary>
+    public string? PackagingEn { get; init; }
 }
 
 public sealed record OwnProductResponse(

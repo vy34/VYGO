@@ -48,9 +48,46 @@ public static class DependencyInjection
                 new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions { SizeLimit = 500 }
             )
         );
-        services.AddHttpClient<ISupplierTranslationService, GoogleSupplierTranslationService>(client =>
-            client.Timeout = TimeSpan.FromSeconds(20)
+        services.AddScoped<SupplierTranslationService>();
+        services.AddScoped<ISupplierTranslationService>(provider =>
+            provider.GetRequiredService<SupplierTranslationService>()
         );
+        services.AddSingleton<VYGO.Api.Features.Assistant.Services.ContentTranslationSignal>();
+        services.AddHostedService<VYGO.Api.Features.Assistant.Services.ContentTranslationWorker>();
+        // Assistant:Provider chooses the language model: Ollama (default, local Qwen2.5), Grok or Anthropic.
+        services.AddSingleton<VYGO.Api.Features.Assistant.Services.ClaudeJsonClient>();
+        services.AddHttpClient(VYGO.Api.Features.Assistant.Services.OllamaJsonClient.HttpClientName, client =>
+            client.Timeout = TimeSpan.FromSeconds(
+                Math.Clamp(configuration.GetValue("Assistant:Ollama:TimeoutSeconds", 180), 10, 600)
+            )
+        );
+        services.AddSingleton<VYGO.Api.Features.Assistant.Services.OllamaJsonClient>();
+        services.AddHttpClient(VYGO.Api.Features.Assistant.Services.GrokJsonClient.HttpClientName, client =>
+            client.Timeout = TimeSpan.FromSeconds(
+                Math.Clamp(configuration.GetValue("Assistant:Grok:TimeoutSeconds", 90), 10, 600)
+            )
+        );
+        services.AddSingleton<VYGO.Api.Features.Assistant.Services.GrokJsonClient>();
+        services.AddSingleton<VYGO.Api.Features.Assistant.Contracts.ILanguageModelClient>(
+            VYGO.Api.Features.Assistant.Services.AssistantProviderSelector.Select
+        );
+        // Order matters for TranslationProvider=Auto: the free local OPUS-MT service is preferred over Google.
+        services.AddHttpClient<VYGO.Api.Features.Assistant.Services.OpusMtTranslator>(client =>
+            client.Timeout = TimeSpan.FromSeconds(60)
+        );
+        services.AddHttpClient<VYGO.Api.Features.Assistant.Services.GoogleTextTranslator>(client =>
+            client.Timeout = TimeSpan.FromSeconds(15)
+        );
+        services.AddTransient<VYGO.Api.Features.Assistant.Contracts.IMachineTranslator>(provider =>
+            provider.GetRequiredService<VYGO.Api.Features.Assistant.Services.OpusMtTranslator>()
+        );
+        services.AddTransient<VYGO.Api.Features.Assistant.Contracts.IMachineTranslator>(provider =>
+            provider.GetRequiredService<VYGO.Api.Features.Assistant.Services.GoogleTextTranslator>()
+        );
+        services.AddScoped<
+            VYGO.Api.Features.Assistant.Contracts.IChatTranslationService,
+            VYGO.Api.Features.Assistant.Services.ChatTranslationService
+        >();
         services.AddScoped<
             VYGO.Api.Features.Trade.Contracts.ITradeService,
             VYGO.Api.Features.Trade.Services.TradeService

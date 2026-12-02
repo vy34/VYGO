@@ -47,6 +47,7 @@ VYGO_FE/
   src/shared/i18n/          # Từ điển Việt/Anh
   src/shared/styles/        # Theme và quy tắc giao diện dùng chung
   ARCHITECTURE.md           # Bản đồ tìm code và quy tắc đặt file mới
+VYGO_TRANSLATION/          # Service dịch Việt ↔ Anh miễn phí (OPUS-MT, Python); xem README trong thư mục
 VYGO_BE/
   VYGO_BE/                  # Project backend duy nhất chạy ứng dụng
     Features/               # Auth, Catalog, Onboarding, Suppliers, Trade...

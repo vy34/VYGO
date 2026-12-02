@@ -1,7 +1,7 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { catalogApi, productName } from '../api/catalogApi'
+import { catalogApi, productName, productPackaging } from '../api/catalogApi'
 import type { Product } from '../api/catalogApi'
 import { ProductPhoto, ProductPrice } from '../components/ProductCard'
 import { TrustBadge } from '../../suppliers/components/SupplierCard'
@@ -98,7 +98,7 @@ export default function ProductDetailPage() {
     ? locale === 'vi'
       ? marketReference.packagingVi
       : marketReference.packagingEn
-    : product.packaging?.trim() || ''
+    : productPackaging(product, locale)
   const content = product.content ?? emptyProductContent()
   const c = { ...content, media: content.media.filter((m) => !failedMedia.has(m.assetId)) }
   const contentCopy = productContentMessages[locale]
@@ -242,6 +242,9 @@ export default function ProductDetailPage() {
             </div>
             <h1 id="product-title">{productName(product, locale)}</h1>
             {locale === 'en' && !product.nameEn && <p className="original-content">{t.original}</p>}
+            {locale === 'en' && product.nameEn && product.machineTranslated && (
+              <p className="original-content">{t.machineTranslated}</p>
+            )}
             <Link className="product-seller-byline" to={`/suppliers/${product.seller.id}`}>
               <OverviewIcon name="briefcase" size={16} />
               {product.seller.displayName}

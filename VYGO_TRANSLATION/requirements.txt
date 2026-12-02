@@ -1,0 +1,7 @@
+fastapi>=0.115,<1
+uvicorn>=0.32,<1
+transformers>=4.46,<5
+sentencepiece>=0.2,<1
+sacremoses>=0.1,<1
+# CPU-only PyTorch; install with: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.6

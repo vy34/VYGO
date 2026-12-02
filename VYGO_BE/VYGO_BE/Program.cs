@@ -121,6 +121,25 @@ builder.Services.AddRateLimiter(options =>
                 }
             )
     );
+    // Limit translation requests per client.
+    options.AddPolicy(
+        "assistant",
+        context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = Math.Clamp(
+                        builder.Configuration.GetValue("Assistant:RateLimitPerMinute", 20),
+                        1,
+                        600
+                    ),
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true,
+                }
+            )
+    );
     options.AddPolicy(
         "auth",
         context =>

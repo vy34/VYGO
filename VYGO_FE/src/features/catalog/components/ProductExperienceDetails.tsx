@@ -77,7 +77,7 @@ export default function ProductExperienceDetails({ product, activeTab }: { produ
                     )}
                     <div>
                       <dt>{t.scope}</dt>
-                      <dd>{cert.scope}</dd>
+                      <dd>{(locale === 'en' && cert.scopeEn) || cert.scope}</dd>
                     </div>
                   </dl>
                 </article>

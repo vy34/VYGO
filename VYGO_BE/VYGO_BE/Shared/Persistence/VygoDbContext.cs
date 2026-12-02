@@ -58,6 +58,7 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
         VYGO.Api.Features.Banking.Persistence.BankingConfiguration.ConfigureBanking(builder);
         builder.ConfigureEInvoices();
         builder.ConfigureSupplierChat();
+        VYGO.Api.Features.Assistant.Persistence.AssistantConfiguration.ConfigureAssistant(builder);
         builder.Entity<VYGO.Api.Features.Workspace.Models.BusinessModerationEvent>(e =>
         {
             e.HasKey(x => x.Id);

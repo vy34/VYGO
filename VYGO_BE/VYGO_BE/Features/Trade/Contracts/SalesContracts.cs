@@ -237,7 +237,11 @@ public sealed record SalesLineResponse(
     public string TaxCode { get; init; } = "";
 }
 
-public sealed record SalesEventResponse(Guid ActorId, string Action, string Message, DateTimeOffset CreatedAt);
+public sealed record SalesEventResponse(Guid ActorId, string Action, string Message, DateTimeOffset CreatedAt)
+{
+    /// <summary>Stable id of the event, used e.g. to translate a document chat message.</summary>
+    public Guid Id { get; init; }
+}
 
 public sealed record SalesRevisionResponse(
     Guid Id,

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { workspacePath } from '../../auth/api/authApi'
@@ -6,32 +7,18 @@ import { plansMessages } from '../i18n/plansMessages'
 import '../styles/plans.css'
 import MemberPanel from '../../trade/components/MemberPanel'
 
-function PlanIcon({ kind }: { kind: 'check' | 'leaf' | 'spark' | 'shield' | 'plus' }) {
-  const paths = {
+type IconKind = 'check' | 'plus' | 'arrow'
+
+function PlanIcon({ kind, size = 22 }: { kind: IconKind; size?: number }) {
+  const paths: Record<IconKind, ReactNode> = {
     check: <path d="m5 12 4 4L19 6" />,
-    leaf: (
-      <>
-        <path d="M20 4c0 10-4 15-10 15a6 6 0 0 1-6-6C4 7 10 4 20 4Z" />
-        <path d="M4 21 15 10" />
-      </>
-    ),
-    spark: (
-      <>
-        <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z" />
-      </>
-    ),
-    shield: (
-      <>
-        <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" />
-        <path d="m8 12 3 3 5-6" />
-      </>
-    ),
     plus: <path d="M12 5v14M5 12h14" />,
+    arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
   }
   return (
     <svg
-      width="22"
-      height="22"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -116,6 +103,26 @@ export default function PlansPage() {
                 'L2 still requires Admin review of evidence',
               ],
         ]
+  const faqs = [
+    {
+      question: vi ? 'Dùng thử Member có mất phí không?' : 'Does the Member trial cost anything?',
+      answer: vi
+        ? 'Không. Member hiện là trải nghiệm mô phỏng miễn phí trong 30 ngày. Bạn cần tạo tài khoản và xác nhận trước khi kích hoạt.'
+        : 'No. Member is currently a free, simulated 30-day experience. Create an account and confirm your consent before activating.',
+    },
+    {
+      question: vi ? 'Member có tự nâng cấp xác minh không?' : 'Does Member upgrade my verification?',
+      answer: vi
+        ? 'Không. Cấp xác minh được xét riêng theo bằng chứng. Cấp L2 vẫn cần Admin kiểm tra và phê duyệt.'
+        : 'No. Verification is reviewed separately based on evidence. L2 still requires Admin review and approval.',
+    },
+    {
+      question: vi ? 'Tôi xem hạn mức sử dụng ở đâu?' : 'Where can I find my usage allowance?',
+      answer: vi
+        ? 'Hạn mức hiện tại được hiển thị theo tài khoản. Lượt RFQ được tính theo tháng lịch UTC.'
+        : 'Your current allowance is shown in your account. RFQ usage is counted by UTC calendar month.',
+    },
+  ]
   return (
     <div className="plans-page">
       <div className="overview-container">
@@ -138,14 +145,22 @@ export default function PlansPage() {
             </button>
           ))}
         </div>
-        <div className="plans-grid">
+
+        <div className="plans-grid" key={audience}>
           <article className="plan-card plan-basic" aria-labelledby="plan-basic-title">
             <div className="plan-card-top">
               <h2 id="plan-basic-title">Free</h2>
-              <span className="plan-status is-available">{t.available}</span>
             </div>
-            <h3 className="plan-headline">{t.basicTitle}</h3>
             <p className="plan-description">{t.descriptions[audience][0]}</p>
+            <div className="plan-price">
+              <div className="plan-price-line">
+                <strong>
+                  0<span>₫</span>
+                </strong>
+                <span className="plan-price-period">{t.perMonth}</span>
+              </div>
+              <p>{t.basicPriceNote}</p>
+            </div>
             <div className="plan-action">
               <Link
                 className="plan-cta"
@@ -156,54 +171,52 @@ export default function PlansPage() {
                 }}
               >
                 {user ? t.workspace : t.start}
+                <PlanIcon kind="arrow" size={18} />
               </Link>
-            </div>
-            <div className="plan-price">
-              <div className="plan-price-line">
-                <strong>
-                  0<span>₫</span>
-                </strong>
-                <span className="plan-price-period">{t.perMonth}</span>
-              </div>
-              <p>{t.basicPriceNote}</p>
             </div>
             <div className="plan-benefits">
               <p>{vi ? 'Công cụ để bắt đầu' : 'Your essential toolkit'}</p>
               <ul>
                 {benefits[0].map((feature) => (
                   <li key={feature}>
-                    <PlanIcon kind="check" />
+                    <span className="plan-check">
+                      <PlanIcon kind="check" size={14} />
+                    </span>
                     <span>{feature}</span>
                   </li>
                 ))}
               </ul>
             </div>
           </article>
+
           <article className="plan-card plan-member" aria-labelledby="plan-member-title">
+            <span className="plan-ribbon">{vi ? 'Dùng thử miễn phí 30 ngày' : 'Free 30-day trial'}</span>
             <div className="plan-card-top">
               <h2 id="plan-member-title">
                 Member <span className="plan-demo">DEMO</span>
               </h2>
-              <span className="plan-status">{vi ? 'Trải nghiệm 30 ngày' : '30-day experience'}</span>
             </div>
-            <h3 className="plan-headline">{t.memberTitle}</h3>
             <p className="plan-description">{t.descriptions[audience][1]}</p>
-            <div className="plan-action plan-member-action">
-              <MemberPanel key={user?.id ?? 'guest'} activation />
-            </div>
             <div className="plan-price">
               <div className="plan-price-line">
-                <strong>{vi ? 'Miễn phí' : 'Free'}</strong>
+                <strong>
+                  0<span>₫</span>
+                </strong>
                 <span className="plan-price-period">/ 30 {vi ? 'ngày' : 'days'}</span>
               </div>
               <p>{vi ? 'Dùng thử mô phỏng, không thu phí' : 'A simulated trial, free of charge'}</p>
+            </div>
+            <div className="plan-action plan-member-action">
+              <MemberPanel key={user?.id ?? 'guest'} activation />
             </div>
             <div className="plan-benefits">
               <p>{vi ? 'Toàn bộ quyền lợi Free, cùng với' : 'Everything in Free, plus'}</p>
               <ul>
                 {benefits[1].map((feature) => (
                   <li key={feature}>
-                    <PlanIcon kind="check" />
+                    <span className="plan-check">
+                      <PlanIcon kind="check" size={14} />
+                    </span>
                     <span>{feature}</span>
                   </li>
                 ))}
@@ -211,60 +224,29 @@ export default function PlansPage() {
             </div>
           </article>
         </div>
-        <aside className="plans-trust-note">
-          <span className="plans-trust-icon">
-            <PlanIcon kind="shield" />
-          </span>
-          <div>
-            <h2>
-              {vi
-                ? 'Kết nối tốt hơn, xác minh vẫn minh bạch.'
-                : 'Better connections. The same transparent verification.'}
-            </h2>
-            <p>
-              {vi
-                ? 'Member mở rộng cơ hội kết nối. Cấp xác minh L1/L2 vẫn phụ thuộc vào hồ sơ, bằng chứng và quy trình thẩm định của VYGO.'
-                : 'Member expands your connection opportunities. L1/L2 verification still depends on your profile, evidence and VYGO’s review process.'}
-            </p>
-          </div>
-        </aside>
+
+
         <section className="plans-faq" aria-labelledby="plans-faq-title">
-          <div>
+          <div className="plans-faq-intro">
             <p className="plans-eyebrow">{vi ? 'GIẢI ĐÁP THẮC MẮC' : 'GOOD TO KNOW'}</p>
             <h2 id="plans-faq-title">{vi ? 'Trước khi bạn bắt đầu' : 'Before you get started'}</h2>
             <p>{vi ? 'Những điều cần biết về gói tài khoản VYGO.' : 'A few things to know about your VYGO plan.'}</p>
           </div>
           <div className="plans-faq-items">
-            {[
-              {
-                question: vi ? 'Dùng thử Member có mất phí không?' : 'Does the Member trial cost anything?',
-                answer: vi
-                  ? 'Không. Member hiện là trải nghiệm mô phỏng miễn phí trong 30 ngày. Bạn cần tạo tài khoản và xác nhận trước khi kích hoạt.'
-                  : 'No. Member is currently a free, simulated 30-day experience. Create an account and confirm your consent before activating.',
-              },
-              {
-                question: vi ? 'Member có tự nâng cấp xác minh không?' : 'Does Member upgrade my verification?',
-                answer: vi
-                  ? 'Không. Cấp xác minh được xét riêng theo bằng chứng. Cấp L2 vẫn cần Admin kiểm tra và phê duyệt.'
-                  : 'No. Verification is reviewed separately based on evidence. L2 still requires Admin review and approval.',
-              },
-              {
-                question: vi ? 'Tôi xem hạn mức sử dụng ở đâu?' : 'Where can I find my usage allowance?',
-                answer: vi
-                  ? 'Hạn mức hiện tại được hiển thị theo tài khoản. Lượt RFQ được tính theo tháng lịch UTC.'
-                  : 'Your current allowance is shown in your account. RFQ usage is counted by UTC calendar month.',
-              },
-            ].map((faq) => (
+            {faqs.map((faq) => (
               <details key={faq.question}>
                 <summary>
                   {faq.question}
-                  <PlanIcon kind="plus" />
+                  <span className="plans-faq-toggle">
+                    <PlanIcon kind="plus" size={18} />
+                  </span>
                 </summary>
                 <p>{faq.answer}</p>
               </details>
             ))}
           </div>
         </section>
+
         <p className="plans-pricing-note">
           {vi
             ? 'Hạn mức hiện tại được hiển thị theo tài khoản. Lượt RFQ tính theo tháng UTC; Member không thay đổi cấp xác minh. Provider/referral và báo cáo AI Risk chưa được mở.'

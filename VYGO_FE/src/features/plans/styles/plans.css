@@ -1,8 +1,9 @@
+/* Plans page · clean, restrained layout: white surfaces, thin lines, one brand accent. */
 .plans-page {
   color: var(--vygo-ink);
   background: var(--vygo-canvas);
   font-family: var(--vygo-font-sans);
-  padding: 32px 0 48px;
+  padding: 40px 0 72px;
   min-height: calc(100vh - 150px);
 }
 .plans-page > .overview-container {
@@ -15,174 +16,237 @@
 }
 .plans-page .plans-eyebrow {
   color: var(--vygo-brand);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  margin: 0 0 14px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin: 0 0 10px;
 }
+
+/* Audience switch */
 .plans-audience {
   display: flex;
   gap: 4px;
   width: fit-content;
   max-width: 100%;
-  margin: 12px auto 40px;
-  padding: 5px;
-  border-radius: 999px;
-  background: var(--vygo-tint);
+  margin: 8px auto 40px;
+  padding: 4px;
+  border: 1px solid var(--vygo-line);
+  border-radius: 10px;
+  background: var(--vygo-paper);
 }
 .plans-audience button {
-  min-width: 130px;
-  min-height: 42px;
-  padding: 10px 22px;
+  min-width: 132px;
+  min-height: 40px;
+  padding: 8px 20px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 7px;
   background: transparent;
   color: var(--vygo-muted);
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
-}
-.plans-audience button[aria-pressed='true'] {
-  background: var(--vygo-paper);
-  color: var(--vygo-brand);
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 .plans-audience button:hover {
-  background: var(--vygo-soft);
+  color: var(--vygo-ink);
 }
-.plans-audience button[aria-pressed='true']:hover {
-  background: var(--vygo-paper);
+.plans-audience button[aria-pressed='true'] {
+  background: var(--vygo-brand);
+  color: #fff;
 }
+
+/* Plan cards — both cards share one row structure (subgrid) so every section lines up. */
 .plans-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
-  align-items: stretch;
+  grid-template-rows: repeat(5, auto);
+  column-gap: 24px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding-top: 14px;
 }
 .plan-card {
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   min-width: 0;
-  padding: 30px;
+  padding: 36px 32px 32px;
   border: 1px solid var(--vygo-line);
-  border-radius: 26px;
-  background: transparent;
+  border-radius: 20px;
+  background: var(--vygo-paper);
+  box-shadow:
+    0 1px 2px rgb(18 59 43 / 4%),
+    0 12px 32px -20px rgb(18 59 43 / 14%);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
+.plan-basic:hover {
+  border-color: var(--vygo-line-strong);
+}
+.plan-member {
+  border-color: var(--vygo-brand);
+  box-shadow:
+    0 0 0 1px var(--vygo-brand),
+    0 24px 48px -28px rgb(18 59 43 / 45%);
+}
+.plan-ribbon {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 5px 14px;
+  border: 1px solid var(--vygo-yellow-line);
+  border-radius: 999px;
+  color: var(--vygo-ink);
+  background: var(--vygo-yellow);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  line-height: 1.5;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -6px rgb(232 191 91 / 80%);
+}
+
+/* Row 1 · plan name */
 .plan-card-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-height: 34px;
-  margin-bottom: 24px;
+  margin-bottom: 10px;
 }
 .plans-page .plan-card h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
   letter-spacing: -0.4px;
   margin: 0;
 }
-.plan-status {
-  display: inline-flex;
-  padding: 7px 12px;
+.plan-demo {
+  padding: 2px 7px;
   border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--vygo-muted);
-  background: var(--vygo-soft);
+  color: var(--vygo-brand);
+  background: var(--vygo-tint);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  line-height: 1.6;
 }
-.plans-page .plan-headline {
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -0.5px;
-  margin: 0 0 10px;
+
+.plan-member .plan-demo {
+  color: var(--vygo-yellow-ink);
+  background: var(--vygo-yellow-soft);
+  box-shadow: inset 0 0 0 1px var(--vygo-yellow-line);
 }
+
+/* Row 2 · description */
 .plan-description {
-  min-height: 54px;
   margin: 0;
   color: var(--vygo-muted);
-  font-size: 1rem;
-  line-height: 1.7;
+  font-size: 0.9375rem;
+  line-height: 1.6;
 }
+
+/* Row 3 · price */
+.plan-price {
+  margin-top: 28px;
+}
+.plan-price-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.plan-price-line > strong {
+  display: inline-flex;
+  align-items: flex-start;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -2px;
+  font-variant-numeric: tabular-nums;
+}
+.plan-price-line > strong > span {
+  margin: 4px 0 0 3px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.plan-price-period {
+  color: var(--vygo-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.plan-price > p {
+  color: var(--vygo-subtle);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  margin: 10px 0 0;
+}
+
+/* Row 4 · action */
 .plan-action {
-  margin-top: 22px;
-  min-height: 50px;
+  margin-top: 28px;
 }
 .plan-cta {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   width: 100%;
-  min-height: 50px;
+  min-height: 48px;
   box-sizing: border-box;
-  padding: 12px 16px;
-  border: 1px solid var(--vygo-line-strong);
-  border-radius: 999px;
-  color: var(--vygo-brand);
-  background: transparent;
+  padding: 10px 16px;
+  border: 1px solid var(--vygo-ink);
+  border-radius: 12px;
+  color: var(--vygo-ink);
+  background: var(--vygo-paper);
   font-size: 0.9375rem;
   font-weight: 600;
-  text-align: center;
   text-decoration: none;
-  transition: background 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.plan-cta svg {
+  transition: transform 0.15s;
 }
 .plan-cta:hover {
-  background: var(--vygo-soft);
-  border-color: var(--vygo-brand);
+  color: #fff;
+  background: var(--vygo-ink);
+}
+.plan-cta:hover svg {
+  transform: translateX(3px);
 }
 .plan-cta[aria-disabled='true'] {
   opacity: 0.55;
   cursor: wait;
 }
-.plan-price {
-  margin: 25px 0 0;
-}
-.plan-price-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  min-height: 46px;
-}
-.plan-price-line > strong {
-  font-size: 2rem;
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.8px;
-}
-.plan-price-line > strong > span {
-  margin-left: 4px;
-  font-size: 1.25rem;
-}
-.plan-price-period {
-  color: var(--vygo-muted);
-  font-size: 1rem;
-}
-.plan-price > p {
-  color: var(--vygo-muted);
-  font-size: 0.875rem;
-  line-height: 1.6;
-  margin: 5px 0 0;
-}
+
+/* Row 5 · benefits */
 .plan-benefits {
+  margin-top: 32px;
   padding-top: 28px;
+  border-top: 1px solid var(--vygo-line);
 }
 .plan-benefits > p {
-  color: var(--vygo-muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  margin: 0 0 18px;
+  color: var(--vygo-subtle);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  margin: 0 0 16px;
 }
 .plan-benefits ul {
   display: grid;
-  gap: 19px;
+  gap: 14px;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -190,44 +254,33 @@
 .plan-benefits li {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  font-size: 1rem;
-  line-height: 1.6;
+  gap: 12px;
+  color: var(--vygo-ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
-.plan-benefits li svg {
+.plan-check {
   flex: 0 0 auto;
-  width: 21px;
-  height: 21px;
-  margin-top: 2px;
-  color: var(--vygo-subtle);
-}
-.plan-member {
-  border-color: color-mix(in srgb, var(--vygo-brand) 55%, transparent);
-  background:
-    linear-gradient(
-      115deg,
-      color-mix(in srgb, var(--vygo-brand) 14%, transparent),
-      color-mix(in srgb, var(--vygo-brand) 3%, transparent) 85%
-    ),
-    linear-gradient(15deg, color-mix(in srgb, var(--vygo-yellow) 7%, transparent), transparent 68%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 75%);
-}
-.plan-member .plan-status {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
   color: var(--vygo-brand);
-  background: color-mix(in srgb, var(--vygo-brand) 8%, transparent);
+  background: var(--vygo-tint);
 }
-.plan-demo {
-  padding: 3px 5px;
-  border-radius: 4px;
-  border: 1px solid var(--vygo-line);
-  color: var(--vygo-brand);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.7px;
+.plan-check svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
 }
-.plan-member .plan-benefits li svg {
-  color: var(--vygo-brand);
+.plan-member .plan-check {
+  color: #fff;
+  background: var(--vygo-brand);
 }
+
+/* MemberPanel inside the Member card */
 .plan-member-action .trade-member {
   padding: 0;
   margin: 0;
@@ -236,36 +289,50 @@
   border-radius: 0;
   background: transparent;
   font-size: 0.875rem;
-  line-height: 1.7;
-}
-.plan-member-action .trade-member > p:first-child {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  box-sizing: border-box;
-  min-height: 50px;
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--vygo-brand) 35%, transparent);
-  border-radius: 999px;
-  color: var(--vygo-brand);
-  background: color-mix(in srgb, var(--vygo-brand) 5%, transparent);
+  line-height: 1.6;
 }
 .plan-member-action .trade-member p {
   margin: 0;
 }
+/* Current plan: an information row, not a button look-alike */
+.plan-member-action .trade-member > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 10px 14px 10px 36px;
+  border-radius: 12px;
+  color: var(--vygo-muted);
+  background:
+    no-repeat 14px 50% / 14px
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23185b45' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4 4L19 6'/%3E%3C/svg%3E"),
+    var(--vygo-soft);
+}
+.plan-member-action .trade-member > p:first-child strong {
+  color: var(--vygo-ink);
+}
 .plan-member-action .trade-member p + p {
   color: var(--vygo-muted);
-  margin-top: 10px;
+  font-size: 0.8125rem;
+  margin-top: 8px;
 }
 .plan-member-action .trade-consent {
-  font-size: 0.875rem;
-  line-height: 1.6;
+  display: flex;
+  align-items: flex-start;
   gap: 10px;
-  margin: 14px 0;
+  margin: 12px 0;
+  color: var(--vygo-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  cursor: pointer;
 }
 .plan-member-action input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
   accent-color: var(--vygo-brand);
 }
 .plan-member-action button,
@@ -275,18 +342,20 @@
   justify-content: center;
   box-sizing: border-box;
   width: 100%;
-  min-height: 50px;
-  padding: 12px 16px;
+  min-height: 48px;
+  padding: 10px 16px;
   border: 1px solid var(--vygo-yellow-line);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--vygo-yellow);
   color: var(--vygo-ink);
   font: inherit;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.5;
   text-decoration: none;
   text-align: center;
   cursor: pointer;
+  transition: background 0.15s;
 }
 .plan-member-action > p {
   margin: 0;
@@ -296,66 +365,35 @@
   background: var(--vygo-yellow-hover);
 }
 .plan-member-action button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
-.plan-member-action [role='alert'] {
-  margin-top: 12px;
-}
-.plan-member-action [role='alert'] button {
-  margin-top: 10px;
-}
-.plans-trust-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-top: 24px;
-  padding: 20px 22px;
-  border: 1px solid var(--vygo-line);
-  border-radius: 14px;
-  background: transparent;
-}
-.plans-trust-icon {
-  color: var(--vygo-brand);
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-.plans-page .plans-trust-note h2 {
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.6;
-  margin: 0 0 4px;
-}
-.plans-trust-note p {
+.plan-member-action [role='status'] {
   color: var(--vygo-muted);
-  font-size: 0.875rem;
-  line-height: 1.8;
-  margin: 0;
 }
-.plans-faq {
-  display: grid;
-  grid-template-columns: 0.9fr 1.3fr;
-  gap: 60px;
-  padding-top: 48px;
-  margin-top: 12px;
-}
-.plans-faq .plans-eyebrow {
-  font-size: 0.8125rem;
-  letter-spacing: 1px;
-  margin-bottom: 10px;
-}
+
 .plans-page .plans-faq h2 {
   font-size: 1.5rem;
   font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -0.5px;
+  line-height: 1.35;
+  letter-spacing: -0.4px;
   margin: 0;
 }
-.plans-faq > div > p:last-child {
+
+/* FAQ */
+.plans-faq {
+  max-width: 880px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 0.8fr 1.4fr;
+  gap: 56px;
+  padding-top: 72px;
+}
+.plans-faq-intro > p:last-child {
   color: var(--vygo-muted);
   font-size: 0.9375rem;
-  line-height: 1.8;
-  margin: 12px 0 0;
+  line-height: 1.7;
+  margin: 10px 0 0;
 }
 .plans-faq-items {
   border-top: 1px solid var(--vygo-line);
@@ -368,85 +406,88 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 19px 0;
+  padding: 18px 0;
   color: var(--vygo-ink);
   font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 1.7;
+  line-height: 1.6;
   list-style: none;
   cursor: pointer;
 }
 .plans-faq-items summary::-webkit-details-marker {
   display: none;
 }
-.plans-faq-items summary svg {
+.plans-faq-toggle {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  color: var(--vygo-brand);
-  transition: transform 0.15s;
+  color: var(--vygo-subtle);
+  transition: transform 0.2s;
 }
-.plans-faq-items details[open] summary svg {
+.plans-faq-items details[open] .plans-faq-toggle {
   transform: rotate(45deg);
 }
 .plans-faq-items details p {
   color: var(--vygo-muted);
   font-size: 0.9375rem;
   line-height: 1.8;
-  margin: 0 0 20px;
+  margin: 0;
+  padding: 0 32px 20px 0;
 }
+
 .plans-pricing-note {
-  color: var(--vygo-muted);
-  font-size: 0.875rem;
+  max-width: 880px;
+  color: var(--vygo-subtle);
+  font-size: 0.8125rem;
   text-align: center;
   line-height: 1.8;
-  margin: 32px auto 0;
-  padding-top: 22px;
+  margin: 48px auto 0;
+  padding-top: 20px;
   border-top: 1px solid var(--vygo-line);
 }
-.plans-page :is(button, a, summary):focus-visible {
-  outline: 3px solid var(--vygo-yellow);
-  outline-offset: 4px;
+
+.plans-page :is(button, a, summary, input):focus-visible {
+  outline: 2px solid var(--vygo-brand);
+  outline-offset: 3px;
 }
+@media (prefers-reduced-motion: reduce) {
+  .plans-page * {
+    transition: none !important;
+  }
+}
+
 @media (max-width: 760px) {
   .plans-page {
-    padding-top: 24px;
+    padding: 28px 0 56px;
   }
   .plans-page > .overview-container {
     width: calc(100% - 32px);
   }
+  .plans-audience {
+    margin-bottom: 28px;
+  }
   .plans-grid {
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 28px;
   }
   .plan-card {
+    grid-row: auto;
+    grid-template-rows: none;
     padding: 24px;
   }
   .plans-faq {
-    gap: 30px;
-  }
-}
-@media (max-width: 600px) {
-  .plans-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .plans-audience {
-    margin-block: 12px 28px;
-  }
-  .plans-audience button {
-    min-width: 120px;
-    padding-inline: 16px;
-  }
-  .plan-description {
-    min-height: 0;
-  }
-  .plans-trust-note {
-    padding: 20px;
-    gap: 12px;
-  }
-  .plans-faq {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding-top: 32px;
+    gap: 20px;
+    padding-top: 56px;
   }
   .plans-pricing-note {
     text-align: left;
+  }
+}
+@media (max-width: 420px) {
+  .plans-audience button {
+    min-width: 0;
+    padding-inline: 16px;
   }
 }

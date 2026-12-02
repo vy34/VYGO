@@ -16,6 +16,7 @@ VYGO_BE/                         # Thư mục chứa solution
     VYGO_BE.csproj
     Program.cs                   # Khởi tạo ứng dụng, middleware, route, health
     Features/
+      Assistant/                 # Dịch tin nhắn, nội dung sản phẩm và gian hàng
       Auth/                      # Tài khoản, phiên, JWT, mật khẩu, email, CSRF
       Banking/                   # Liên kết ngân hàng (SePay Bank Hub), webhook, đối soát giao dịch
       Catalog/                   # Sản phẩm, ảnh, đánh giá, email sản phẩm
@@ -74,6 +75,7 @@ Mỗi file `.cs` chứa một kiểu chính (controller, service, worker, hub...
 | Tạm ngưng/khôi phục doanh nghiệp (Admin) | `VYGO_BE/Features/Workspace/Services/AdminBusinessService.cs` |
 | Email bản tin sản phẩm | `VYGO_BE/Features/Catalog/Services/ProductDigestService.cs`, `ProductEmailRecipientService.cs`, `Contracts/ProductEmailContracts.cs` |
 | Nhắc hạn thanh toán và hoa hồng | `VYGO_BE/Features/Trade/Services/SalesPaymentReminders.cs`, `PaymentScheduleReminderWorker.cs`, `CommissionCollectionWorker.cs` |
+| Dịch tin nhắn, nội dung sản phẩm và gian hàng | `VYGO_BE/Features/Assistant/Services/ChatTranslationService.cs`; mô hình ngôn ngữ chọn theo `Assistant:Provider`: Ollama/Qwen2.5 7B cục bộ ở `OllamaJsonClient.cs` (mặc định), Grok (xAI) ở `GrokJsonClient.cs`, Claude ở `ClaudeJsonClient.cs`, dịch miễn phí qua service OPUS-MT (`VYGO_TRANSLATION/`) ở `OpusMtTranslator.cs`, Google Translate ở `GoogleTextTranslator.cs`; bản dịch lưu bảng `MessageTranslation` |
 | Thêm service vào DI | `VYGO_BE/Shared/DependencyInjection.cs` |
 | Thêm mapping EF | `VYGO_BE/Features/<chức-năng>/Persistence/`; gọi cấu hình từ `Shared/Persistence/VygoDbContext.cs` |
 | Migration | `VYGO_BE/Shared/Persistence/Migrations/` |

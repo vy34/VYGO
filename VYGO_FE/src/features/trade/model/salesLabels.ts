@@ -73,6 +73,11 @@ const viActions: Record<string, string> = {
   CaseReject: 'Yêu cầu xử lý lại',
 }
 const enKinds: Record<string, string> = {
+  Quotation: 'Quotation',
+  Order: 'Order',
+  Delivery: 'Delivery',
+  Payment: 'Payment',
+  Refund: 'Refund',
   Contract: 'Framework contract',
   Issue: 'Goods issue reference',
   Receipt: 'Goods receipt',
@@ -101,18 +106,21 @@ viActions.SubmitPayment = 'Gửi minh chứng thanh toán'
 viActions.SubmitDocument = 'Gửi phiếu'
 viActions.OwnerAuthorized = 'Xác nhận quyền phát hành'
 export const kindLabel = (s: string, vi: boolean) => (vi ? (viKinds[s] ?? s) : (enKinds[s] ?? s))
-export const stateLabel = (s: string, vi: boolean) =>
-  vi
-    ? (viStates[s] ?? s)
-    : s === 'ChangesRequested'
-      ? 'Awaiting seller changes'
-      : s === 'AwaitingSeller'
-        ? 'Awaiting seller confirmation'
-        : s === 'Approved'
-          ? 'Terms sent'
-          : s === 'PendingApproval'
-            ? 'Not sent'
-            : s
+const enStates: Record<string, string> = {
+  Draft: 'Draft',
+  AwaitingSeller: 'Awaiting seller confirmation',
+  ChangesRequested: 'Awaiting seller changes',
+  PendingApproval: 'Not sent',
+  Approved: 'Terms sent',
+  Published: 'Sent',
+  Accepted: 'Agreed by both parties',
+  Declined: 'Declined',
+  Superseded: 'Superseded',
+  Confirmed: 'Confirmed',
+  Closed: 'Closed',
+  Cancelled: 'Cancelled',
+}
+export const stateLabel = (s: string, vi: boolean) => (vi ? viStates : enStates)[s] ?? s
 const enActions: Record<string, string> = {
   Submit: 'Send terms',
   PlaceOrder: 'Place order',
@@ -120,6 +128,42 @@ const enActions: Record<string, string> = {
   ProposeShipmentDeadline: 'Propose delivery date',
   ProposeChange: 'Propose changes',
   SendQuote: 'Send quotation',
+  Edit: 'Edit',
+  Approve: 'Approve',
+  Return: 'Return for changes',
+  Unapprove: 'Withdraw approval',
+  Publish: 'Issue quotation',
+  Accept: 'Accept terms',
+  Decline: 'Decline',
+  RequestChange: 'Request changes',
+  Confirm: 'Confirm document',
+  Cancel: 'Cancel document',
+  Close: 'Request / Confirm closure',
+  Reopen: 'Reopen',
+  Hold: 'Put on hold',
+  Release: 'Release hold',
+  Revise: 'Create revision',
+  Message: 'Send message',
+  Create: 'Create',
+  Save: 'Save',
+  ChangeRequested: 'Changes requested',
+  CloseRequested: 'Closure requested',
+  ClosedFrom: 'Status before closure',
+  RevisedFrom: 'Revised from',
+  Attachment: 'Attachment',
+  RemoveAttachment: 'Remove attachment',
+  Allocate: 'Allocate payment',
+  Finalize: 'Confirm trade completion',
+  FinalizeRequested: 'Trade completion requested',
+  Completed: 'Trade completed',
+  CompletionReopened: 'Reconciliation reopened',
+  CaseOpened: 'Case opened',
+  CasePropose: 'Propose resolution',
+  CaseAccept: 'Accept resolution',
+  CaseReject: 'Request another resolution',
+  AttachEvidence: 'Add evidence',
+  ReplacedDraft: 'Draft replaced',
+  OwnerAuthorized: 'Issuing authority confirmed',
 }
 enActions.PaymentSchedulePropose = 'Propose payment schedule'
 enActions.PaymentScheduleAccept = 'Accept payment schedule'
@@ -325,78 +369,218 @@ export function salesError(e: unknown, vi: boolean) {
     return vi ? 'Nhập số ngày xử lý hợp lệ.' : 'Enter a valid number of processing days.'
   if (code === 'DELIVERY_MODE_INVALID')
     return vi ? 'Chọn cách xác định ngày bàn giao.' : 'Select how to set the delivery date.'
-  const labels: Record<string, string> = {
-    CONTRACT_DATES_INVALID:
-      'Nhập ngày hiệu lực và ngày hết hiệu lực hợp đồng; ngày hết hiệu lực phải bằng hoặc sau ngày hiệu lực.',
-    REQUEST_CHANGED: 'Dữ liệu đã thay đổi. Tải lại bản mới trước khi thao tác.',
-    REQUEST_KEY_REUSED: 'Mã gửi đã dùng cho nội dung khác. Kiểm tra chứng từ trước khi gửi lại.',
-    SOURCE_UNAVAILABLE: 'Nguồn đã hết hạn, chưa được chốt, bị đóng hoặc đang treo.',
-    SOURCE_QUANTITY_EXCEEDED: 'Số lượng vượt phần nguồn còn khả dụng, kể cả phiếu nháp đang giữ nguồn.',
-    SOURCE_ROUTE_CONFLICT: 'Đã có chứng từ theo tuyến khác. Tiếp tục từ chứng từ đó để tránh ghi nhận hai lần.',
-    PAYMENT_EXCEEDS_BALANCE: 'Khoản thu vượt số tiền còn lại, kể cả khoản đang chờ đối chiếu.',
-    INVOICE_EXCEEDS_BALANCE: 'Giá trị hóa đơn vượt phần nguồn còn lại.',
-    DOCUMENT_HAS_DEPENDENCIES: 'Chứng từ đã có bước sau; không thể sửa hoặc bỏ duyệt trực tiếp.',
-    DOCUMENT_HAS_PENDING_CHILDREN: 'Còn chứng từ con chưa xử lý xong.',
-    COMMERCIAL_TERMS_REQUIRED: 'Cần hiệu lực còn hạn, giao hàng, thanh toán và giá dương cho từng dòng.',
-    EXTERNAL_REFERENCE_REQUIRED: 'Cần số tham chiếu và đơn vị phát hành/nguồn xác nhận.',
-    REASON_REQUIRED: 'Nhập nội dung hoặc lý do tối thiểu 3 ký tự.',
-    APPROVER_UNAVAILABLE: 'Người duyệt chưa nhận lời mời hoặc không còn quyền.',
-    SALES_NOT_FOUND: 'Không tìm thấy chứng từ hoặc bạn chưa được phép xem.',
-    TEAM_ACCOUNT_UNAVAILABLE: 'Cần tài khoản nhân sự đã đăng ký khác chủ sở hữu.',
-    INCOTERM_INVALID: 'Chọn Incoterm hợp lệ và nhập địa điểm cụ thể.',
-    DOCUMENT_LOCKED: 'Chứng từ đã khóa; cần bản sửa đổi hoặc xử lý bước sau.',
-    SALES_ACTION_FORBIDDEN: 'Bạn không có quyền hoặc trạng thái không cho phép thao tác.',
-    DOCUMENT_ON_HOLD: 'Chứng từ còn lý do treo chưa được xử lý.',
-    SOURCE_PRICE_MISMATCH: 'Giá, thuế và chiết khấu bước thực hiện phải khớp nguồn đã chốt.',
-    FILE_INVALID: 'Chỉ nhận PDF, PNG, JPEG hợp lệ, tối đa 5 MB.',
-    DISCOUNT_EXCEEDS_AMOUNT: 'Chiết khấu vượt tiền hàng.',
-  }
   if (code.startsWith('ORDER_NOT_READY:'))
     return vi
       ? 'Đơn chưa đủ điều kiện hoàn tất. Xem các việc còn lại tại tab Tiến độ & đối soát.'
       : 'The order is not ready. Review the blockers in Progress & reconciliation.'
-  Object.assign(labels, {
-    ALLOCATION_EXCEEDS_PAYMENT: 'Tổng phân bổ vượt khoản thu còn khả dụng.',
-    ALLOCATION_INVOICE_INVALID: 'Hóa đơn chưa xác nhận hoặc khác đối tác / tiền tệ.',
-    ALLOCATION_ORDER_MISMATCH: 'Tiền cọc chỉ phân bổ cho hóa đơn của đúng đơn hàng.',
-    REFUND_EXCEEDS_PAYMENT: 'Số tiền hoàn vượt khoản đã thu còn khả dụng.',
-    REFUND_ALLOCATION_REQUIRED: 'Khoản tiền đã phân bổ hóa đơn: cần chọn hóa đơn được đảo phân bổ khi hoàn.',
-    REFUND_ALLOCATION_EXCEEDED: 'Số tiền đảo phân bổ vượt phần còn lại trên hóa đơn.',
-    CREDIT_RETURN_REQUIRED: 'Chọn phiếu hàng trả đã xác nhận và nhập lý do điều chỉnh.',
-    CREDIT_RETURN_MISMATCH: 'Phiếu hàng trả phải thuộc cùng đơn hàng.',
-    CREDIT_EXCEEDS_RETURN: 'Lượng điều chỉnh vượt lượng hàng trả còn lại.',
-    CREDIT_EXCEEDS_INVOICE: 'Giá trị điều chỉnh vượt hóa đơn gốc.',
-    CASE_RESOLUTION_REQUIRED: 'Vụ việc cần được hai bên chấp nhận phương án xử lý để bỏ treo.',
-    CASE_COUNTERPARTY_REQUIRED: 'Bên còn lại cần xác nhận phương án xử lý.',
-    INSPECTION_QUANTITY_REQUIRED: 'Tổng lượng đạt và không đạt phải bằng lượng kiểm tra.',
-    PAYMENT_AMOUNT_REQUIRED: 'Nhập số tiền dương; khoản thu/hoàn không có phí hoặc chiết khấu.',
-  })
-  labels.RFQ_RESPONSE_DEADLINE_PASSED = 'Đã hết hạn nhận báo giá mới. Buyer cần gia hạn hoặc lập RFQ mới.'
-  labels.STATEMENT_PERIOD_INVALID = 'Kiểm tra kỳ đối soát và ngày đến hạn.'
-  labels.EXCHANGE_RATE_REQUIRED =
-    'Báo giá ngoại tệ cần tỷ giá tham chiếu VND, ngày tỷ giá và nguồn tỷ giá. Không tự dùng tỷ giá 1.'
-  Object.assign(labels, {
-    COMMISSION_POLICY_REQUIRED: 'Cần chính sách hoa hồng đã được Seller chấp nhận.',
-    COMMISSION_RATE_LOCKED: 'Đơn đã lưu tỷ lệ hoa hồng; chính sách mới không sửa tỷ lệ của đơn này.',
-    COMMISSION_POLICY_NOT_FOUND: 'Không tìm thấy chính sách hoặc bạn không phải Seller của chính sách.',
-    COMMISSION_POLICY_INVALID: 'Nhập tỷ lệ từ 0 đến 100% và điều khoản phí tối thiểu 3 ký tự.',
-    COMMISSION_RECEIPT_EXCEEDS_DUE: 'Tiền phí ghi nhận vượt phần Seller còn phải trả hoặc sai độ chính xác tiền tệ.',
-    MARKETPLACE_ADMIN_REQUIRED: 'Chức năng này chỉ dành cho quản trị sàn hoặc chủ Seller được phép.',
-  })
-  labels.TAX_CODE_MISMATCH = 'Mã thuế không khớp cách xử lý hoặc thuế suất. Chọn lại từ danh mục thuế.'
-  labels.NUMBER_RESERVATION_INVALID = 'Số chứng từ không còn hợp lệ. Mở lại phiếu để lấy số mới.'
-  labels.CREDIT_CLOSED_QUANTITY_REQUIRED = 'Cần phiếu hàng trả hoặc phần lượng chưa giao đã được hai bên xác nhận đóng.'
-  labels.CLOSED_QUANTITY_ALREADY_CREDITED =
-    'Phần đóng đã có chứng từ điều chỉnh giảm. Lập cam kết mới nếu cần đặt thêm; không bỏ đóng trực tiếp.'
-  labels.CREDIT_EXCEEDS_CLOSED_QUANTITY = 'Lượng điều chỉnh vượt phần chưa giao đã thống nhất đóng còn lại.'
-  labels.INVOICE_QUANTITY_EXCEEDED = 'Tổng lượng hóa đơn qua các tuyến vượt lượng của dòng đơn hàng.'
-  labels.SOURCE_TERMS_MISMATCH =
-    'Các báo giá phải cùng hai bên, tiền tệ, thị trường và điều kiện giao hàng, thanh toán, đóng gói, ngày giao.'
-  labels.EXTERNAL_REFERENCE_ALREADY_RECORDED =
-    'Số chứng từ của nguồn phát hành này đã được ghi nhận. Mở chứng từ cũ để đối chiếu; dùng phân bổ nhiều hóa đơn cho cùng một khoản thu.'
-  if (!vi) return `${code || 'Request failed'}. Your input is preserved; check the document and retry.`
-  return (
-    labels[code] ??
-    `Chưa thực hiện được (${code || 'lỗi kết nối'}). Nội dung đã nhập được giữ lại; vui lòng kiểm tra và thử lại.`
-  )
+  const labels: Record<string, [string, string]> = {
+    CONTRACT_DATES_INVALID: [
+      'Nhập ngày hiệu lực và ngày hết hiệu lực hợp đồng; ngày hết hiệu lực phải bằng hoặc sau ngày hiệu lực.',
+      'Enter the contract start and end dates; the end date must be on or after the start date.',
+    ],
+    REQUEST_CHANGED: [
+      'Dữ liệu đã thay đổi. Tải lại bản mới trước khi thao tác.',
+      'The data has changed. Reload the latest version before continuing.',
+    ],
+    REQUEST_KEY_REUSED: [
+      'Mã gửi đã dùng cho nội dung khác. Kiểm tra chứng từ trước khi gửi lại.',
+      'This submission key was already used for different content. Check the document before sending again.',
+    ],
+    SOURCE_UNAVAILABLE: [
+      'Nguồn đã hết hạn, chưa được chốt, bị đóng hoặc đang treo.',
+      'The source document has expired, is not agreed yet, is closed or is on hold.',
+    ],
+    SOURCE_QUANTITY_EXCEEDED: [
+      'Số lượng vượt phần nguồn còn khả dụng, kể cả phiếu nháp đang giữ nguồn.',
+      'The quantity exceeds what remains available on the source, including drafts reserving it.',
+    ],
+    SOURCE_ROUTE_CONFLICT: [
+      'Đã có chứng từ theo tuyến khác. Tiếp tục từ chứng từ đó để tránh ghi nhận hai lần.',
+      'A document already exists on another route. Continue from it to avoid recording twice.',
+    ],
+    PAYMENT_EXCEEDS_BALANCE: [
+      'Khoản thu vượt số tiền còn lại, kể cả khoản đang chờ đối chiếu.',
+      'The payment exceeds the remaining balance, including payments awaiting reconciliation.',
+    ],
+    INVOICE_EXCEEDS_BALANCE: [
+      'Giá trị hóa đơn vượt phần nguồn còn lại.',
+      'The invoice amount exceeds what remains on the source.',
+    ],
+    DOCUMENT_HAS_DEPENDENCIES: [
+      'Chứng từ đã có bước sau; không thể sửa hoặc bỏ duyệt trực tiếp.',
+      'Later steps already depend on this document; it cannot be edited or unapproved directly.',
+    ],
+    DOCUMENT_HAS_PENDING_CHILDREN: [
+      'Còn chứng từ con chưa xử lý xong.',
+      'Some follow-up documents are still in progress.',
+    ],
+    COMMERCIAL_TERMS_REQUIRED: [
+      'Cần hiệu lực còn hạn, giao hàng, thanh toán và giá dương cho từng dòng.',
+      'A valid period, delivery and payment terms, and a positive price on every line are required.',
+    ],
+    EXTERNAL_REFERENCE_REQUIRED: [
+      'Cần số tham chiếu và đơn vị phát hành/nguồn xác nhận.',
+      'Enter the reference number and the issuer or confirming source.',
+    ],
+    REASON_REQUIRED: [
+      'Nhập nội dung hoặc lý do tối thiểu 3 ký tự.',
+      'Enter a message or reason of at least 3 characters.',
+    ],
+    APPROVER_UNAVAILABLE: [
+      'Người duyệt chưa nhận lời mời hoặc không còn quyền.',
+      'The approver has not accepted the invitation or no longer has access.',
+    ],
+    SALES_NOT_FOUND: [
+      'Không tìm thấy chứng từ hoặc bạn chưa được phép xem.',
+      'The document was not found or you are not allowed to view it.',
+    ],
+    TEAM_ACCOUNT_UNAVAILABLE: [
+      'Cần tài khoản nhân sự đã đăng ký khác chủ sở hữu.',
+      'A registered team member account other than the owner is required.',
+    ],
+    INCOTERM_INVALID: [
+      'Chọn Incoterm hợp lệ và nhập địa điểm cụ thể.',
+      'Select a valid Incoterm and enter a specific place.',
+    ],
+    DOCUMENT_LOCKED: [
+      'Chứng từ đã khóa; cần bản sửa đổi hoặc xử lý bước sau.',
+      'The document is locked; create a revision or continue with the next step.',
+    ],
+    SALES_ACTION_FORBIDDEN: [
+      'Bạn không có quyền hoặc trạng thái không cho phép thao tác.',
+      'You do not have permission, or the current status does not allow this action.',
+    ],
+    DOCUMENT_ON_HOLD: ['Chứng từ còn lý do treo chưa được xử lý.', 'The document has an unresolved hold.'],
+    SOURCE_PRICE_MISMATCH: [
+      'Giá, thuế và chiết khấu bước thực hiện phải khớp nguồn đã chốt.',
+      'Prices, taxes and discounts must match the agreed source document.',
+    ],
+    FILE_INVALID: [
+      'Chỉ nhận PDF, PNG, JPEG hợp lệ, tối đa 5 MB.',
+      'Only valid PDF, PNG or JPEG files up to 5 MB are accepted.',
+    ],
+    DISCOUNT_EXCEEDS_AMOUNT: ['Chiết khấu vượt tiền hàng.', 'The discount exceeds the goods amount.'],
+    ALLOCATION_EXCEEDS_PAYMENT: [
+      'Tổng phân bổ vượt khoản thu còn khả dụng.',
+      'The total allocation exceeds the available payment.',
+    ],
+    ALLOCATION_INVOICE_INVALID: [
+      'Hóa đơn chưa xác nhận hoặc khác đối tác / tiền tệ.',
+      'The invoice is not confirmed or has a different counterparty or currency.',
+    ],
+    ALLOCATION_ORDER_MISMATCH: [
+      'Tiền cọc chỉ phân bổ cho hóa đơn của đúng đơn hàng.',
+      'A deposit can only be allocated to invoices of the same order.',
+    ],
+    REFUND_EXCEEDS_PAYMENT: [
+      'Số tiền hoàn vượt khoản đã thu còn khả dụng.',
+      'The refund exceeds the available received amount.',
+    ],
+    REFUND_ALLOCATION_REQUIRED: [
+      'Khoản tiền đã phân bổ hóa đơn: cần chọn hóa đơn được đảo phân bổ khi hoàn.',
+      'This payment is allocated to invoices; choose which invoice allocation to reverse for the refund.',
+    ],
+    REFUND_ALLOCATION_EXCEEDED: [
+      'Số tiền đảo phân bổ vượt phần còn lại trên hóa đơn.',
+      'The reversed allocation exceeds the remaining amount on the invoice.',
+    ],
+    CREDIT_RETURN_REQUIRED: [
+      'Chọn phiếu hàng trả đã xác nhận và nhập lý do điều chỉnh.',
+      'Select a confirmed goods return and enter the reason for the adjustment.',
+    ],
+    CREDIT_RETURN_MISMATCH: [
+      'Phiếu hàng trả phải thuộc cùng đơn hàng.',
+      'The goods return must belong to the same order.',
+    ],
+    CREDIT_EXCEEDS_RETURN: [
+      'Lượng điều chỉnh vượt lượng hàng trả còn lại.',
+      'The adjusted quantity exceeds the remaining returned quantity.',
+    ],
+    CREDIT_EXCEEDS_INVOICE: ['Giá trị điều chỉnh vượt hóa đơn gốc.', 'The adjustment exceeds the original invoice.'],
+    CASE_RESOLUTION_REQUIRED: [
+      'Vụ việc cần được hai bên chấp nhận phương án xử lý để bỏ treo.',
+      'Both parties must accept a resolution before the hold can be released.',
+    ],
+    CASE_COUNTERPARTY_REQUIRED: [
+      'Bên còn lại cần xác nhận phương án xử lý.',
+      'The other party must confirm the resolution.',
+    ],
+    INSPECTION_QUANTITY_REQUIRED: [
+      'Tổng lượng đạt và không đạt phải bằng lượng kiểm tra.',
+      'Accepted plus rejected quantities must equal the inspected quantity.',
+    ],
+    PAYMENT_AMOUNT_REQUIRED: [
+      'Nhập số tiền dương; khoản thu/hoàn không có phí hoặc chiết khấu.',
+      'Enter a positive amount; payments and refunds carry no fees or discounts.',
+    ],
+    RFQ_RESPONSE_DEADLINE_PASSED: [
+      'Đã hết hạn nhận báo giá mới. Buyer cần gia hạn hoặc lập RFQ mới.',
+      'The quotation deadline has passed. The buyer needs to extend it or create a new RFQ.',
+    ],
+    STATEMENT_PERIOD_INVALID: ['Kiểm tra kỳ đối soát và ngày đến hạn.', 'Check the statement period and due date.'],
+    EXCHANGE_RATE_REQUIRED: [
+      'Báo giá ngoại tệ cần tỷ giá tham chiếu VND, ngày tỷ giá và nguồn tỷ giá. Không tự dùng tỷ giá 1.',
+      'Foreign-currency quotations need a VND reference rate, its date and its source. A rate of 1 is never assumed.',
+    ],
+    COMMISSION_POLICY_REQUIRED: [
+      'Cần chính sách hoa hồng đã được Seller chấp nhận.',
+      'A commission policy accepted by the seller is required.',
+    ],
+    COMMISSION_RATE_LOCKED: [
+      'Đơn đã lưu tỷ lệ hoa hồng; chính sách mới không sửa tỷ lệ của đơn này.',
+      'This order already has a commission rate; a new policy does not change it.',
+    ],
+    COMMISSION_POLICY_NOT_FOUND: [
+      'Không tìm thấy chính sách hoặc bạn không phải Seller của chính sách.',
+      'The policy was not found or you are not its seller.',
+    ],
+    COMMISSION_POLICY_INVALID: [
+      'Nhập tỷ lệ từ 0 đến 100% và điều khoản phí tối thiểu 3 ký tự.',
+      'Enter a rate from 0 to 100% and fee terms of at least 3 characters.',
+    ],
+    COMMISSION_RECEIPT_EXCEEDS_DUE: [
+      'Tiền phí ghi nhận vượt phần Seller còn phải trả hoặc sai độ chính xác tiền tệ.',
+      'The recorded fee exceeds what the seller still owes or has the wrong currency precision.',
+    ],
+    MARKETPLACE_ADMIN_REQUIRED: [
+      'Chức năng này chỉ dành cho quản trị sàn hoặc chủ Seller được phép.',
+      'Only marketplace administrators or authorized seller owners can use this.',
+    ],
+    TAX_CODE_MISMATCH: [
+      'Mã thuế không khớp cách xử lý hoặc thuế suất. Chọn lại từ danh mục thuế.',
+      'The tax code does not match the tax treatment or rate. Select it again from the tax list.',
+    ],
+    NUMBER_RESERVATION_INVALID: [
+      'Số chứng từ không còn hợp lệ. Mở lại phiếu để lấy số mới.',
+      'The document number is no longer valid. Reopen the form to get a new number.',
+    ],
+    CREDIT_CLOSED_QUANTITY_REQUIRED: [
+      'Cần phiếu hàng trả hoặc phần lượng chưa giao đã được hai bên xác nhận đóng.',
+      'A goods return or an undelivered quantity that both parties agreed to close is required.',
+    ],
+    CLOSED_QUANTITY_ALREADY_CREDITED: [
+      'Phần đóng đã có chứng từ điều chỉnh giảm. Lập cam kết mới nếu cần đặt thêm; không bỏ đóng trực tiếp.',
+      'The closed quantity already has a credit. Create a new commitment to order more; it cannot be reopened directly.',
+    ],
+    CREDIT_EXCEEDS_CLOSED_QUANTITY: [
+      'Lượng điều chỉnh vượt phần chưa giao đã thống nhất đóng còn lại.',
+      'The adjusted quantity exceeds the remaining agreed closed quantity.',
+    ],
+    INVOICE_QUANTITY_EXCEEDED: [
+      'Tổng lượng hóa đơn qua các tuyến vượt lượng của dòng đơn hàng.',
+      'The total invoiced quantity across routes exceeds the order line quantity.',
+    ],
+    SOURCE_TERMS_MISMATCH: [
+      'Các báo giá phải cùng hai bên, tiền tệ, thị trường và điều kiện giao hàng, thanh toán, đóng gói, ngày giao.',
+      'The quotations must share the same parties, currency, market and delivery, payment, packaging and date terms.',
+    ],
+    EXTERNAL_REFERENCE_ALREADY_RECORDED: [
+      'Số chứng từ của nguồn phát hành này đã được ghi nhận. Mở chứng từ cũ để đối chiếu; dùng phân bổ nhiều hóa đơn cho cùng một khoản thu.',
+      "This issuer's document number is already recorded. Open the earlier document to compare; allocate one payment across several invoices instead.",
+    ],
+  }
+  if (labels[code]) return labels[code][vi ? 0 : 1]
+  return vi
+    ? `Chưa thực hiện được (${code || 'lỗi kết nối'}). Nội dung đã nhập được giữ lại; vui lòng kiểm tra và thử lại.`
+    : `The request could not be completed (${code || 'connection error'}). Your input is preserved; check the document and try again.`
 }

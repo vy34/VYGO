@@ -76,6 +76,7 @@ Chỉ tạo thư mục khi có file tương ứng; không cần tạo đủ bộ
 | Một endpoint API được gọi ở đâu | Tìm URL trong `src/features/*/api/` |
 | Nhãn trạng thái, loại chứng từ, lỗi giao dịch | `src/features/trade/model/salesLabels.ts` |
 | Form và các tab của chứng từ bán hàng | `src/features/trade/pages/SalesPage.tsx` và `components/Sales*Tab.tsx`, `*HeaderFields.tsx` |
+| Dịch tin nhắn chat | `src/features/trade/components/ChatMessageTranslation.tsx`, `api/assistantApi.ts` |
 | Thanh toán đợt đơn hàng qua ngân hàng | `src/features/trade/components/OrderBankPaymentDialog.tsx` |
 
 ## Quy tắc đặt file mới
