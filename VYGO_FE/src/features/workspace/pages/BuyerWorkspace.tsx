@@ -1,6 +1,6 @@
 import '../../../shared/styles/page-titles.css'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import PaymentAttention from '../components/PaymentAttention'
+import WorkQueue from '../components/WorkQueue'
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useMatch } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
@@ -15,6 +15,7 @@ import { onboardingMessages } from '../../../shared/i18n/onboardingMessages'
 import { findCountry } from '../../../shared/data/countries'
 import { tradeApi } from '../../trade/api/tradeApi'
 import type { Matching, RfqPage } from '../../trade/api/tradeApi'
+import type { OrderActivity } from '../api/workspaceApi'
 import '../styles/seller-workspace.css'
 import '../styles/buyer-workspace.css'
 
@@ -75,7 +76,12 @@ export default function BuyerWorkspace() {
   )
 }
 
-type Summary = { requests?: RfqPage; matching?: Matching; failed: boolean }
+type Summary = {
+  requests?: RfqPage
+  matching?: Matching
+  activity?: OrderActivity
+  failed: boolean
+}
 
 export function BuyerOverview() {
   const { user } = useAuth()
@@ -89,12 +95,14 @@ export function BuyerOverview() {
     void Promise.allSettled([
       tradeApi.list(1, controller.signal, { kind: 'Quotation' }),
       tradeApi.matching(controller.signal),
-    ]).then(([requests, matching]) => {
+      workspaceApi.orderActivity('buyer', 12, controller.signal),
+    ]).then(([requests, matching, activity]) => {
       if (controller.signal.aborted) return
       setSummary({
         requests: requests.status === 'fulfilled' ? requests.value : undefined,
         matching: matching.status === 'fulfilled' ? matching.value : undefined,
-        failed: requests.status === 'rejected' || matching.status === 'rejected',
+        activity: activity.status === 'fulfilled' ? activity.value : undefined,
+        failed: [requests, matching, activity].some((result) => result.status === 'rejected'),
       })
     })
     return () => controller.abort()
@@ -112,6 +120,14 @@ export function BuyerOverview() {
       label: vi ? 'Mua hàng (RFQ)' : 'Purchasing (RFQ)',
       note: vi ? 'Báo giá & đặt hàng' : 'Quotations & orders',
     },
+    {
+      to: '/buyer/sales',
+      count: summary?.activity
+        ? (summary.activity.statuses.find((row) => row.status === 'InProgress')?.count ?? 0)
+        : undefined,
+      label: vi ? 'Đơn đang thực hiện' : 'Orders in progress',
+      note: vi ? 'Trong 12 tháng qua' : 'Last 12 months',
+    },
   ]
   const companyName = user ? readBuyerOnboarding(user).profile.companyName.trim() : ''
   return (
@@ -128,7 +144,7 @@ export function BuyerOverview() {
       metricsLabel={vi ? 'Số liệu mua hàng' : 'Purchasing totals'}
       metrics={metrics}
       loading={!summary}
-      work={<PaymentAttention workspace="buyer" />}
+      work={<WorkQueue workspace="buyer" />}
     >
       {!summary && (
         <p className="ss-loading" role="status">

@@ -8,8 +8,7 @@ import { workspaceApi } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import SellerNavigation from '../components/SellerNavigation'
-import PaymentAttention from '../components/PaymentAttention'
-import SellerCommissionAttention from '../components/SellerCommissionAttention'
+import WorkQueue from '../components/WorkQueue'
 import WorkspaceAccount from '../components/WorkspaceAccount'
 import WorkspaceOverview from '../components/WorkspaceOverview'
 import type { OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
@@ -88,6 +87,8 @@ type Summary = {
   storefrontName: string | undefined
   products: number | undefined
   requests: number | undefined
+  awaiting: number | undefined
+  inProgress: number | undefined
   failed: boolean
 }
 
@@ -107,17 +108,25 @@ export function SellerOverview() {
       profile,
       catalogApi.own('pageSize=1', controller.signal),
       tradeApi.list(1, controller.signal, { kind: 'Quotation' }),
-    ]).then(([own, products, requests]) => {
+      workspaceApi.orderActivity('seller', 12, controller.signal),
+    ]).then(([own, products, requests, activity]) => {
       if (controller.signal.aborted) return
       const profileMissing = own.status === 'fulfilled' && own.value === null
+      const status = (name: string) =>
+        activity.status === 'fulfilled'
+          ? (activity.value.statuses.find((row) => row.status === name)?.count ?? 0)
+          : undefined
       setSummary({
         storefrontName: own.status === 'fulfilled' ? own.value?.profile.displayName : undefined,
         products: products.status === 'fulfilled' ? products.value.totalCount : profileMissing ? 0 : undefined,
         requests: requests.status === 'fulfilled' ? requests.value.totalCount : undefined,
+        awaiting: status('AwaitingConfirmation'),
+        inProgress: status('InProgress'),
         failed:
           own.status === 'rejected' ||
           (!profileMissing && products.status === 'rejected') ||
-          requests.status === 'rejected',
+          requests.status === 'rejected' ||
+          activity.status === 'rejected',
       })
     })
     return () => controller.abort()
@@ -134,6 +143,18 @@ export function SellerOverview() {
       count: summary?.products,
       note: vi ? 'Bản nháp và sản phẩm công khai' : 'Drafts and published products',
       to: '/seller/products',
+    },
+    {
+      label: vi ? 'Đơn chờ xác nhận' : 'Orders to confirm',
+      count: summary?.awaiting,
+      note: vi ? 'Trong 12 tháng qua' : 'Last 12 months',
+      to: '/seller/sales',
+    },
+    {
+      label: vi ? 'Đơn đang thực hiện' : 'Orders in progress',
+      count: summary?.inProgress,
+      note: vi ? 'Trong 12 tháng qua' : 'Last 12 months',
+      to: '/seller/sales',
     },
   ]
   const links: { label: string; to: string; icon: OverviewIconName }[] = [
@@ -160,12 +181,7 @@ export function SellerOverview() {
       metricsLabel={vi ? 'Số liệu bán hàng' : 'Sales totals'}
       metrics={metrics}
       loading={!summary}
-      work={
-        <>
-          <PaymentAttention workspace="seller" />
-          <SellerCommissionAttention />
-        </>
-      }
+      work={<WorkQueue workspace="seller" />}
     >
       {!summary && (
         <p className="ss-loading" role="status">

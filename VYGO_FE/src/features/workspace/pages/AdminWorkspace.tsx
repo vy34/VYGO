@@ -1,6 +1,7 @@
 import '../../../shared/styles/page-titles.css'
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
+import AccountEmailStatus from '../../auth/components/AccountEmailStatus'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { ApiError } from '../../../shared/api/client'
 import { workspaceApi } from '../api/workspaceApi'
@@ -126,6 +127,7 @@ export function AdminAccount() {
               <dd>{value || '—'}</dd>
             </div>
           ))}
+          <AccountEmailStatus />
         </dl>
       </section>
     </div>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -18,6 +18,14 @@ type WorkspaceOverviewProps = {
   children?: ReactNode
 }
 
+const heroPhoto = '/images/overview/buyer-scallion-harvest.webp'
+
+function greeting(vi: boolean, hour: number) {
+  if (hour < 11) return vi ? 'Chào buổi sáng' : 'Good morning'
+  if (hour < 18) return vi ? 'Chào buổi chiều' : 'Good afternoon'
+  return vi ? 'Chào buổi tối' : 'Good evening'
+}
+
 export default function WorkspaceOverview({
   workspace,
   title,
@@ -31,65 +39,88 @@ export default function WorkspaceOverview({
   children,
 }: WorkspaceOverviewProps) {
   const { locale } = useLocale()
+  const vi = locale === 'vi'
   const number = new Intl.NumberFormat(locale)
-  const attentionLabel = locale === 'vi' ? 'Thông báo công việc' : 'Work updates'
+  const now = new Date()
+  const today = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now)
   const workHeadingId = `${workspace}-work-heading`
+  const [primary, ...secondary] = links
 
   return (
     <div className={`workspace-overview workspace-overview--${workspace}`}>
-      <header className="workspace-overview-heading workspace-overview-inner">
-        <div className="workspace-overview-identity">
-          {account && (
+      <header className="workspace-overview-heading">
+        <div className="workspace-overview-identity workspace-overview-inner">
+          {account ? (
             <Link to={account.to} className="workspace-overview-account">
-              <OverviewIcon name="briefcase" size={17} />
-              {account.name}
+              <OverviewIcon name="briefcase" size={15} />
+              <span>{account.name}</span>
             </Link>
+          ) : (
+            <span />
           )}
+          <time className="workspace-overview-date" dateTime={now.toISOString().slice(0, 10)}>
+            {today}
+          </time>
         </div>
-        <div className="workspace-overview-lead">
-          <div className="workspace-overview-intro">
-            <h1>
-              {title[0]} <em>{title[1]}</em>
-            </h1>
-            <nav className="workspace-overview-links" aria-label={navigationLabel}>
-              {links.map(({ to, label, icon }, index) => (
-                <Link to={to} key={to} className={index === 0 ? 'workspace-overview-primary' : undefined}>
-                  <OverviewIcon name={icon} size={index === 0 ? 19 : 17} />
-                  {label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <div className="workspace-overview-landscape" aria-hidden="true">
-            <img src="/images/overview/agriculture-collage.webp" width={1200} height={630} alt="" />
+
+        <div className="workspace-overview-hero">
+          <figure className="workspace-overview-photo" aria-hidden="true">
+            <img src={heroPhoto} width={1800} height={1200} alt="" />
+          </figure>
+          <div className="workspace-overview-lead workspace-overview-inner">
+            <div className="workspace-overview-intro">
+              <p className="workspace-overview-greeting">{greeting(vi, now.getHours())}</p>
+              <h1>
+                {title[0]} <em>{title[1]}</em>
+              </h1>
+              <nav className="workspace-overview-links" aria-label={navigationLabel}>
+                {primary && (
+                  <Link to={primary.to} className="workspace-overview-primary">
+                    {primary.label}
+                    <OverviewIcon name="arrow" size={16} />
+                  </Link>
+                )}
+                {secondary.map(({ to, label, icon }) => (
+                  <Link to={to} key={to}>
+                    <OverviewIcon name={icon} size={16} />
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+            </div>
           </div>
         </div>
-        <ul className="workspace-overview-metrics" aria-label={metricsLabel} aria-busy={loading}>
-          {metrics.map(({ to, label, note, count }) => (
-            <li key={to}>
-              <Link to={to}>
-                <span className="workspace-metric-value">
-                  {count !== undefined ? number.format(count) : <span aria-hidden="true">—</span>}
-                </span>
-                <span className="workspace-metric-caption">
-                  <strong>{label}</strong>
-                  <small>{note}</small>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {children}
-      </header>
-      <section className="workspace-work-queue" aria-labelledby={workHeadingId}>
+
         <div className="workspace-overview-inner">
-          <h2 id={workHeadingId} className="workspace-work-heading" tabIndex={-1}>
-            <OverviewIcon name="bell" size={18} />
-            {attentionLabel}
-          </h2>
-          <div className="workspace-work-items">{work}</div>
+          <ul
+            className="workspace-overview-metrics"
+            aria-label={metricsLabel}
+            aria-busy={loading}
+            style={{ '--metric-count': metrics.length } as CSSProperties}
+          >
+            {metrics.map(({ to, label, note, count }) => (
+              <li key={label}>
+                <Link to={to}>
+                  <span className="workspace-metric-label">
+                    {label}
+                    <OverviewIcon name="arrow" size={14} />
+                  </span>
+                  <span className="workspace-metric-value">
+                    {count !== undefined ? number.format(count) : <span aria-hidden="true">—</span>}
+                  </span>
+                  <small className="workspace-metric-note">{note}</small>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {children}
         </div>
+      </header>
+
+      <section className="workspace-work-queue" aria-labelledby={workHeadingId}>
+        <div className="workspace-overview-inner">{work}</div>
       </section>
+
       <div className="workspace-overview-activity workspace-overview-inner">
         <OrderActivityCharts workspace={workspace} />
       </div>

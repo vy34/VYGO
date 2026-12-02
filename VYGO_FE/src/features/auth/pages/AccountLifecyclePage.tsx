@@ -14,7 +14,7 @@ export default function AccountLifecyclePage({ mode }: { mode: 'verify' | 'forgo
   const vi = locale === 'vi'
   const { user, acceptSession, clearSession } = useAuth()
   const location = useLocation()
-  const [link] = useState(() => new URLSearchParams(location.hash.slice(1)))
+  const [link, setLink] = useState(() => new URLSearchParams(location.hash.slice(1)))
   const token = link.get('token') ?? ''
   const [enteredEmail, setEmail] = useState<string | undefined>(() => link.get('email') ?? undefined)
   const email = enteredEmail ?? (mode === 'verify' ? (user?.email ?? '') : '')
@@ -37,7 +37,14 @@ export default function AccountLifecyclePage({ mode }: { mode: 'verify' | 'forgo
           ? 'Đặt lại mật khẩu'
           : 'Reset password'
   useEffect(() => {
-    if (location.hash) window.history.replaceState(window.history.state, '', location.pathname + location.search)
+    if (!location.hash) return
+    const verificationLink = new URLSearchParams(location.hash.slice(1))
+    setLink(verificationLink)
+    setEmail(verificationLink.get('email') ?? undefined)
+    setDone(false)
+    setNotice('')
+    setError('')
+    window.history.replaceState(window.history.state, '', location.pathname + location.search)
   }, [location.hash, location.pathname, location.search])
 
   async function sendEmail() {

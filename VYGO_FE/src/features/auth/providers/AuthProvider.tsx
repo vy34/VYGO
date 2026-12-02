@@ -25,8 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0)
   const [onboardingOwner, setOnboardingOwner] = useState<string | null>(null)
   const [onboardingError, setOnboardingError] = useState(false)
+  const awaitingEmailVerification = user !== null && needsEmailVerification(user)
   useEffect(() => {
-    if (!user || needsEmailVerification(user)) {
+    if (!user || awaitingEmailVerification) {
       setOnboardingOwner(null)
       return
     }
@@ -43,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false
     }
     // Refresh tokens do not reload or overwrite an in-progress form.
-  }, [user?.id, attempt])
+  }, [user?.id, awaitingEmailVerification, attempt])
   const acceptSession = useCallback((session: AuthSession) => {
     setOnboardingAccount(session.user.id)
     setAccessToken(session.accessToken)

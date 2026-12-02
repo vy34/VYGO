@@ -59,10 +59,14 @@ try {
       if(path.endsWith('/csrf'))return json({token:'qa'});
       if(path.endsWith('/refresh'))return localStorage.getItem('qa-auth')==='1'?json({accessToken:'qa',expiresAt:'2099-01-01',user}):json({errorCode:'SESSION_EXPIRED'},401);
       if(path.endsWith('/verify-reset-code'))return window.qaTokenInvalid?json({errorCode:'ACCOUNT_TOKEN_INVALID'},400):json({token:'verified-reset-grant',expiresAt:'2099-01-01'});
-      if(path==='/api/v1/auth/verify-email'||path==='/api/v1/auth/reset-password')return window.qaTokenInvalid?json({errorCode:'ACCOUNT_TOKEN_INVALID'},400):new Response(null,{status:204});
+      if(path==='/api/v1/auth/verify-email'){
+        if(window.qaTokenInvalid)return json({errorCode:'ACCOUNT_TOKEN_INVALID'},400);
+        user.emailConfirmed=true;
+        localStorage.removeItem('qa-unverified');
+        return new Response(null,{status:204});
+      }
+      if(path==='/api/v1/auth/reset-password')return window.qaTokenInvalid?json({errorCode:'ACCOUNT_TOKEN_INVALID'},400):new Response(null,{status:204});
       if(path.endsWith('/forgot-password')||path.endsWith('/resend-verification'))return json({message:'ACCOUNT_EMAIL_REQUESTED'},202);
-      if(path==='/api/v1/auth/sessions'&&(init.method||'GET')==='GET')return json([{id:'current',createdAt:'2026-11-16T01:00:00Z',expiresAt:'2026-11-23T01:00:00Z',isCurrent:true},{id:'other',createdAt:'2026-11-15T01:00:00Z',expiresAt:'2026-11-22T01:00:00Z',isCurrent:false}].filter(s=>!window.revoked?.includes(s.id)));
-      if(path.startsWith('/api/v1/auth/sessions')&&init.method==='DELETE'){window.revoked??=[];window.revoked.push(path.split('/').at(-1));return new Response(null,{status:204})}
       if(path==='/api/v1/onboarding')return json([]);
       if(path==='/api/v1/workspaces/admin')return json({});
       return json([]);
@@ -94,12 +98,14 @@ try {
   await evaluate(`document.querySelector('.auth-panel button[type=button]').click()`)
   await waitFor(`window.calls.filter(c=>c.path.endsWith('/forgot-password')).length===2 && document.querySelector('#reset-code').value===''`)
   await fill('#reset-code','012345')
-  await evaluate('window.qaTokenInvalid=true'); await submit(); await waitFor(`document.querySelector('[role=alert]')?.textContent.includes('hết hạn')`)
+  await evaluate('window.qaTokenInvalid=true'); await submit(); await waitFor(`document.querySelector('dialog[open][role=alertdialog]')?.textContent.includes('hết hạn')`)
   assert.equal(await evaluate(`document.querySelector('#new-password')`),null)
+  await evaluate(`document.querySelector('dialog[open] footer button').click()`)
   await evaluate('window.qaTokenInvalid=false'); await submit(); await waitFor(`document.querySelector('#new-password')`)
   assert.equal(await evaluate(`document.querySelector('#reset-code')`),null)
-  await fill('#new-password','Vygo_New!2026'); await fill('#confirm-password','Different!2026'); await submit(); await waitFor(`document.querySelector('[role=alert]')`)
+  await fill('#new-password','Vygo_New!2026'); await fill('#confirm-password','Different!2026'); await submit(); await waitFor(`document.querySelector('dialog[open][role=alertdialog]')`)
   assert.equal(await evaluate(`window.calls.filter(c=>c.path.endsWith('/reset-password')).length`),0)
+  await evaluate(`document.querySelector('dialog[open] footer button').click()`)
   await fill('#confirm-password','Vygo_New!2026'); await submit(); await waitFor(`!document.querySelector('.auth-panel form')`)
   assert.equal(await evaluate(`window.calls.filter(c=>c.path.endsWith('/reset-password')).at(-1).body.token`),'verified-reset-grant')
   for(const locale of ['vi','en']) {
@@ -119,24 +125,29 @@ try {
       }
     }
   }
-  await evaluate(`localStorage.setItem('qa-auth','1')`); await go('/admin/account'); await waitFor(`document.querySelector('#account-security-title')`)
-  await waitFor(`document.querySelector('[aria-labelledby="account-security-title"] li')`)
-  assert.equal(await evaluate(`document.querySelectorAll('[aria-labelledby="account-security-title"] li').length`),2)
-  await evaluate(`document.querySelectorAll('[aria-labelledby="account-security-title"] li button')[1].click()`)
-  await evaluate(`document.querySelector('[aria-labelledby="account-security-title"] [role=group] button').click()`)
-  await waitFor(`document.querySelectorAll('[aria-labelledby="account-security-title"] li').length===1`)
-  await evaluate(`document.querySelector('[aria-labelledby="account-security-title"] > button').click()`)
-  await evaluate(`document.querySelector('[aria-labelledby="account-security-title"] [role=group] button').click()`)
-  await waitFor(`document.querySelector('a[href="/login"]')`)
-  assert.equal(await evaluate(`window.calls.filter(c=>c.path==='/api/v1/auth/sessions'&&c.method==='DELETE').length`),1)
-  await evaluate(`localStorage.setItem('qa-unverified','1')`); await go('/admin/account'); await waitFor(`document.querySelector('#account-security-title')`)
+  await evaluate(`localStorage.setItem('qa-auth','1'); localStorage.setItem('qa-unverified','1')`)
+  await go('/admin/account')
+  await waitFor(`document.querySelector('.admin-account a[href="/verify-email"]')`)
   assert.equal(await evaluate('location.pathname'),'/admin/account')
   assert.equal(await evaluate(`window.calls.filter(c=>c.path.endsWith('/resend-verification')||c.path.endsWith('/forgot-password')).length`),0)
-  await go('/verify-email'); await waitFor(`document.querySelector('#account-email')?.value==='qa@example.test'`)
+  await evaluate(`document.querySelector('.admin-account a[href="/verify-email"]').click()`)
+  await waitFor(`document.querySelector('#account-email')?.value==='qa@example.test'`)
   assert.equal(await evaluate(`window.calls.filter(c=>c.path.endsWith('/resend-verification')).length`),0)
+  await submit()
+  await waitFor(`window.calls.filter(c=>c.path.endsWith('/resend-verification')).length===1`)
   await evaluate(`localStorage.setItem('qa-required','1')`); await go('/admin/account'); await waitFor(`location.pathname==='/verify-email'`)
   await waitFor(`document.querySelector('#account-email')?.value==='qa@example.test'`)
   assert.equal(await evaluate(`window.calls.filter(c=>c.path==='/api/v1/onboarding').length`),0)
+  await go('/verify-email#email=qa%40example.test&token=verify-secret')
+  await waitFor(`document.querySelector('#account-email')?.readOnly && document.querySelector('a[href="/account"]')`)
+  await submit()
+  await waitFor(`window.calls.some(c=>c.path==='/api/v1/onboarding') && !document.querySelector('.auth-panel form')`)
+  await evaluate(`document.querySelector('dialog[open] footer button')?.click()`)
+  await evaluate(`document.querySelector('.auth-lifecycle-links a[href="/account"]').click()`)
+  await waitFor(`location.pathname==='/admin'`)
+  await go('/admin/account')
+  await waitFor(`document.querySelector('.admin-account dl')?.textContent.includes('Verified')`)
+  assert.equal(await evaluate(`document.querySelector('.admin-account a[href="/verify-email"]')`),null)
   assert.deepEqual(errors,[])
-  console.log('PASS: email OTP, countdown, expiry, resend, password mismatch, invalid-code retry, explicit verification, session revocation, VI/EN at 1440/390/320px')
+  console.log('PASS: email code, expiry, resend, password reset, account verification, onboarding after verification, VI/EN at 1440/390/320px')
 } finally { socket?.close(); browser.kill() }

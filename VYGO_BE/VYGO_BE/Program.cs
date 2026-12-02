@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.OpenApi.Models;
@@ -193,6 +194,7 @@ if (bootstrapAdmin)
     app.Logger.LogInformation("Admin account created. No server started.");
     return;
 }
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto });
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -206,6 +208,9 @@ else
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseCors("Frontend");
 app.UseRateLimiter();
@@ -245,6 +250,11 @@ app.MapHealthChecks(
         Predicate = registration => registration.Tags.Contains("ready"),
         ResponseWriter = WriteHealthResponse,
     }
+);
+
+app.MapFallbackToFile(
+    "{*path:nonfile:regex(^(?!(api|health)(/|$)).*$)}",
+    "index.html"
 );
 app.Run();
 
