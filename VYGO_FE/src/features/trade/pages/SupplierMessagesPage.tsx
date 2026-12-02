@@ -15,6 +15,7 @@ import type {
 import { useAuth } from '../../auth/providers/AuthProvider'
 import SupplierChatProduct, { readProductMessage, writeProductMessage } from '../components/SupplierChatProduct'
 import { useChatRealtime } from '../components/SupplierChatRealtime'
+import ChatMessageTranslation from '../components/ChatMessageTranslation'
 import '../styles/supplier-messages.css'
 
 const initials = (name: string) => {
@@ -549,6 +550,12 @@ export default function SupplierMessagesPage({
                             </>
                           ) : (
                             <p>{message.text}</p>
+                          )}
+                          {!own && !message.isAutomatic && (enquiry ? enquiry.caption.trim() : message.text.trim()) && (
+                            <ChatMessageTranslation
+                              source={{ kind: 'chat', conversationId: thread.id, messageId: message.id }}
+                              vi={vi}
+                            />
                           )}
                           <time className="supplier-message-time" dateTime={message.createdAt}>
                             {date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}

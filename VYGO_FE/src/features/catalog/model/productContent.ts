@@ -17,6 +17,8 @@ export type ProductCertificate = {
   issuedOn: string | null
   expiresOn: string | null
   scope: string
+  /** Public responses only: machine translation when the seller wrote the scope in Vietnamese. */
+  scopeEn?: string
 }
 export type ProductContent = {
   highlights: ProductText[]

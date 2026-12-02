@@ -317,7 +317,7 @@ export type SalesDoc = {
   createdAt: string
   updatedAt: string
   lines: SalesLine[]
-  events: { actorId: string; action: string; message: string; createdAt: string }[]
+  events: { id?: string; actorId: string; action: string; message: string; createdAt: string }[]
   approvals: { userId: string; position: number; round: number; approved: boolean; active: boolean }[]
   holds: { id: string; reason: string; active: boolean }[]
   files: { id: string; name: string; shared: boolean; size?: number }[]

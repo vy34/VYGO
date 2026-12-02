@@ -60,6 +60,9 @@ public sealed class ProductCertificate
 
     [Required, StringLength(500)]
     public string Scope { get; init; } = "";
+
+    [StringLength(500)]
+    public string ScopeEn { get; init; } = "";
 }
 
 public sealed class ProductContent

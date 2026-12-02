@@ -266,7 +266,7 @@ public sealed partial class SalesService : IMarketplaceService
             order!
                 .Events.Where(x => !x.Internal)
                 .OrderBy(x => x.CreatedAt)
-                .Select(x => new SalesEventResponse(x.ActorId, x.Action, x.Message, x.CreatedAt))
+                .Select(x => new SalesEventResponse(x.ActorId, x.Action, x.Message, x.CreatedAt) { Id = x.Id })
                 .ToArray(),
             documents.Where(x => x.Kind == "Invoice" && Posted(x)).Sum(x => x.Total),
             balances.Sum(x => x.Credited),

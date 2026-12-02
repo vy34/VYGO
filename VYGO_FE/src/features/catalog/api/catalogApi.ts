@@ -28,6 +28,10 @@ export type Product = {
   createdAt: string
   updatedAt: string
   content?: ProductContent
+  /** nameEn / descriptionEn include a stored machine translation (the seller entered no English). */
+  machineTranslated?: boolean
+  /** Machine translation of packaging (sellers enter packaging in one language only). */
+  packagingEn?: string | null
 }
 export type OwnProduct = {
   product: Product
@@ -99,3 +103,5 @@ export const productImageUrl = (product: Product) =>
   `${apiBase}/api/v1/products/${product.id}/image?v=${encodeURIComponent(product.updatedAt)}`
 export const productName = (product: Product, locale: 'vi' | 'en') =>
   locale === 'en' && product.nameEn ? product.nameEn : product.nameVi
+export const productPackaging = (product: Product, locale: 'vi' | 'en') =>
+  ((locale === 'en' && product.packagingEn) || product.packaging)?.trim() || ''

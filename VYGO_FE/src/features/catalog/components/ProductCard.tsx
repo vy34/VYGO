@@ -5,7 +5,7 @@ import { catalogMessages, catalogUnit } from '../i18n/catalogMessages'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { TrustBadge } from '../../suppliers/components/SupplierCard'
 import { tagName } from '../../suppliers/api/suppliersApi'
-import { catalogApi, productImageUrl, productName } from '../api/catalogApi'
+import { catalogApi, productImageUrl, productName, productPackaging } from '../api/catalogApi'
 import type { Product } from '../api/catalogApi'
 import { productContentMessages, productExperienceApi } from '../model/productContent'
 import { marketProductReference } from '../model/marketProductReferences'
@@ -233,7 +233,7 @@ export default function ProductCard({
     ? locale === 'vi'
       ? marketReference.packagingVi
       : marketReference.packagingEn
-    : product.packaging?.trim()
+    : productPackaging(product, locale)
   if (showSupplyDetails)
     return (
       <article className="catalog-card catalog-commerce-card">

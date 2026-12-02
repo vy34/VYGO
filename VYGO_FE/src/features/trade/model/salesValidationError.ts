@@ -41,6 +41,49 @@ const fieldLabels: Record<string, string> = {
   lines: 'Danh sách hàng hóa',
 }
 
+const enFieldLabels: Record<string, string> = {
+  name: 'Item name',
+  unit: 'Unit',
+  quantity: 'Quantity',
+  unitPrice: 'Unit price',
+  discountRate: 'Discount (%)',
+  taxTreatment: 'Tax treatment',
+  taxCode: 'Tax code',
+  taxRate: 'Tax rate',
+  specifications: 'Specifications',
+  lot: 'Lot',
+  warehouse: 'Warehouse',
+  acceptedQuantity: 'Accepted quantity',
+  rejectedQuantity: 'Rejected quantity',
+  effectiveFrom: 'Effective from',
+  effectiveUntil: 'Effective until',
+  validUntil: 'Terms valid until',
+  neededOn: 'Required date',
+  shipByOn: 'Shipment deadline',
+  quotedDeliveryOn: 'Estimated delivery date',
+  requestedDeliveryOn: 'Requested delivery date',
+  deliveryLeadDays: 'Processing days',
+  paymentTerms: 'Payment terms',
+  destination: 'Destination',
+  deliveryMethod: 'Delivery method',
+  incoterm: 'Incoterm',
+  incotermPlace: 'Incoterm place',
+  currency: 'Currency',
+  exchangeRate: 'Exchange rate',
+  exchangeRateDate: 'Exchange rate date',
+  exchangeRateSource: 'Exchange rate source',
+  documentDiscount: 'Document discount',
+  fee: 'Fee',
+  feeTaxRate: 'Fee tax rate',
+  packaging: 'Packaging',
+  notes: 'Notes',
+  internalNotes: 'Internal notes',
+  actionMessage: 'Message',
+  rfqId: 'Source RFQ',
+  sourceId: 'Source document',
+  lines: 'Items',
+}
+
 export function salesValidationError(errors: Record<string, string[]>, vi: boolean) {
   const hasConversionError = Object.keys(errors).some((path) => path.startsWith('$.'))
   const details = Object.entries(errors).flatMap(([path, messages]) => {
@@ -50,7 +93,7 @@ export function salesValidationError(errors: Record<string, string[]>, vi: boole
     const line = /^lines(?:\[(\d+)\]|\.(\d+))\.(.+)$/i.exec(normalized)
     const field = line ? line[3] : normalized
     const key = field.charAt(0).toLowerCase() + field.slice(1)
-    const label = vi ? (fieldLabels[key] ?? field) : field
+    const label = (vi ? fieldLabels : enFieldLabels)[key] ?? field
     const prefix = line ? `${vi ? 'Dòng' : 'Line'} ${Number(line[1] ?? line[2]) + 1} · ` : ''
     return messages.map((message) => {
       const detail =

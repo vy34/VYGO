@@ -6,6 +6,7 @@ import type { SalesDoc } from '../api/salesApi'
 import { salesApi } from '../api/salesApi'
 import { salesError } from '../model/salesLabels'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
+import ChatMessageTranslation from './ChatMessageTranslation'
 import { ApiError } from '../../../shared/api/client'
 import '../styles/quotation-chat.css'
 
@@ -134,6 +135,12 @@ export default function QuotationChat({
                   </time>
                 </div>
                 <p>{message.message}</p>
+                {!own && message.id && message.message.trim() && (
+                  <ChatMessageTranslation
+                    source={{ kind: 'document', documentId: doc.id, eventId: message.id }}
+                    vi={vi}
+                  />
+                )}
               </article>
             )
           })

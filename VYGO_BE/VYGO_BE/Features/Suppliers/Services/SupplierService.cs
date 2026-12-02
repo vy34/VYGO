@@ -13,7 +13,8 @@ public sealed partial class SupplierService(
     TimeProvider clock,
     VYGO.Api.Features.Onboarding.Contracts.IOnboardingService onboarding,
     VYGO.Api.Features.Catalog.Contracts.ICatalogImageProcessor images,
-    VYGO.Api.Features.Catalog.Contracts.IProductExperienceService assets
+    VYGO.Api.Features.Catalog.Contracts.IProductExperienceService assets,
+    VYGO.Api.Features.Assistant.Services.ContentTranslationSignal translations
 ) : ISupplierService
 {
     private IQueryable<SellerProfile> PublicProfiles =>
@@ -640,6 +641,8 @@ public sealed partial class SupplierService(
         {
             throw new SupplierException("PROFILE_EXISTS", 409);
         }
+        if (profile.Status == SellerProfileStatus.Published)
+            translations.Notify();
         return ToOwn(profile);
     }
 

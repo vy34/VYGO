@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './app/App'
 import StartupScreen from './app/StartupScreen'
+import { guardAgainstBrowserTranslation } from './shared/i18n/pageLanguage'
 import './app/styles/base.css'
 import './shared/styles/emphasis.css'
 import './shared/styles/theme.css'
@@ -17,6 +18,8 @@ import './features/onboarding/styles/business-document-check.css'
 import './shared/styles/list-pages.css'
 import './shared/styles/tables.css'
 import './shared/styles/workspace-headings.css'
+
+guardAgainstBrowserTranslation()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
