@@ -78,7 +78,7 @@ public sealed partial class SalesService
         var canChange = authority && order.State is "Accepted" or "Closed" && order.CompletedAt == null;
         return response with
         {
-            CanPropose = canChange && response.Proposal == null,
+            CanPropose = canChange && response.Proposal == null && PendingShipmentCancellation(order) == null,
             CanReview =
                 canChange && response.Proposal != null && response.Proposal.ProposedByBuyer != (actor == order.BuyerId),
             CanWithdraw =
@@ -121,6 +121,7 @@ public sealed partial class SalesService
         switch (r.Action)
         {
             case "Propose":
+                Need(PendingShipmentCancellation(order) == null, "SHIPMENT_CANCELLATION_PENDING");
                 Need(proposal == null, "PAYMENT_SCHEDULE_PROPOSAL_EXISTS");
                 Need(r.Terms != null, "PAYMENT_SCHEDULE_INVALID", 400);
                 ValidateSchedule(r.Terms!, order.Total, order.Currency);
@@ -210,10 +211,9 @@ public sealed partial class SalesService
         return await GetAsync(actor, id, ct);
     }
 
-    private async Task CheckDeliveryPayment(SalesDocument delivery, CancellationToken ct)
+    private async Task CheckDeliveryPayment(SalesDocument order, CancellationToken ct)
     {
-        var order = await OrderFor(delivery, ct);
-        if (order == null || ScheduleTerms(order) == null)
+        if (ScheduleTerms(order) == null)
             return;
         var docs = await OrderDocuments(order, ct);
         var money = await OrderMoney(order, ct, documents: docs);

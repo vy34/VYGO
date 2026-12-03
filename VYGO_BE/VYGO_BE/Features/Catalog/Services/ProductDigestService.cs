@@ -1,4 +1,3 @@
-using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +5,7 @@ using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Catalog.Models;
 using VYGO.Api.Features.Onboarding.Services;
 using VYGO.Api.Features.Suppliers.Models;
+using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Trade.Models;
 using VYGO.Api.Shared.Persistence;
 
@@ -45,7 +45,52 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
             .ToListAsync(ct);
         foreach (var purchase in purchases)
             result[purchase.BuyerId].Add(purchase.Category);
+        await AddRequestedProductCategories(buyers, result, ct);
         return result;
+    }
+
+    private async Task AddRequestedProductCategories(
+        Guid[] buyers,
+        Dictionary<Guid, HashSet<string>> interests,
+        CancellationToken ct
+    )
+    {
+        var requests = await db.Rfqs.AsNoTracking()
+            .Where(x =>
+                buyers.Contains(x.BuyerId)
+                && x.Status != "Draft"
+                && x.Status != "Cancelled"
+                && (x.SubmittedAt != null || x.Number == "")
+            )
+            .Select(x => new { x.BuyerId, x.ItemsJson })
+            .ToListAsync(ct);
+        var requestedProducts = new HashSet<(Guid BuyerId, Guid ProductId)>();
+        foreach (var request in requests)
+        {
+            RfqItemRequest[]? items;
+            try
+            {
+                items = JsonSerializer.Deserialize<RfqItemRequest[]>(request.ItemsJson);
+            }
+            catch (JsonException)
+            {
+                // A malformed legacy request cannot supply an interest or block publishing.
+                continue;
+            }
+            foreach (var item in items ?? [])
+                if (item?.ProductId is { } productId)
+                    requestedProducts.Add((request.BuyerId, productId));
+        }
+        if (requestedProducts.Count == 0)
+            return;
+
+        var productIds = requestedProducts.Select(x => x.ProductId).Distinct().ToArray();
+        var categories = await db.Products.AsNoTracking()
+            .Where(x => productIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.CategoryCode, ct);
+        foreach (var (buyer, product) in requestedProducts)
+            if (categories.TryGetValue(product, out var category))
+                interests[buyer].Add(category);
     }
 
     public async Task<ProductEmailSettings> SettingsAsync(Guid buyer, CancellationToken ct)
@@ -255,7 +300,7 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
                 SubscriptionToken = subscription.UnsubscribeToken,
                 NextAttemptAt = now,
             };
-            digest.PayloadJson = Render(products, subscription, email);
+            digest.PayloadJson = ProductDigestEmail.Render(products, subscription, email, configuration);
             db.Add(digest);
             foreach (var item in items.Where(x => x.State == "Pending"))
                 item.DigestId = digest.Id;
@@ -359,51 +404,5 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
                 await db.Database.CloseConnectionAsync();
             }
         }
-    }
-
-    private string Render(List<Product> products, ProductEmailSubscription subscription, string email)
-    {
-        static string E(string value) => WebUtility.HtmlEncode(value);
-        var site = configuration["ProductEmail:WebsiteUrl"]!.TrimEnd('/');
-        var api = configuration["ProductEmail:PublicApiUrl"]!.TrimEnd('/');
-        var unsubscribe = $"{api}/api/v1/product-emails/unsubscribe/{subscription.UnsubscribeToken}";
-        var vi = subscription.Locale == "vi";
-        var subject = vi
-            ? "VYGO — Nông sản mới phù hợp với nhu cầu của bạn"
-            : "VYGO — New products for your sourcing needs";
-        var links = products
-            .OrderBy(x => x.Id)
-            .Select(p =>
-                (
-                    Name: !vi && !string.IsNullOrWhiteSpace(p.NameEn) ? p.NameEn! : p.NameVi,
-                    Seller: p.Seller.DisplayName,
-                    Url: $"{site}/products/{p.Id}"
-                )
-            )
-            .ToArray();
-        var html =
-            $"<h1>{E(subject)}</h1><p>{(vi ? "Dựa trên ngành hàng bạn quan tâm và các đơn mua đã hoàn tất." : "Based on your saved interests and completed purchases.")}</p><ul>"
-            + string.Join("", links.Select(p => $"<li><a href=\"{E(p.Url)}\">{E(p.Name)}</a> — {E(p.Seller)}</li>"))
-            + $"</ul><p><a href=\"{E(unsubscribe)}\">{(vi ? "Hủy đăng ký nhận email" : "Unsubscribe")}</a></p>";
-        var text =
-            subject
-            + "\n\n"
-            + string.Join("\n", links.Select(p => $"{p.Name} — {p.Seller}: {p.Url}"))
-            + $"\n\nUnsubscribe: {unsubscribe}";
-        return JsonSerializer.Serialize(
-            new
-            {
-                from = configuration["ProductEmail:From"],
-                to = new[] { email },
-                subject,
-                html,
-                text,
-                headers = new Dictionary<string, string>
-                {
-                    ["List-Unsubscribe"] = $"<{unsubscribe}>",
-                    ["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click",
-                },
-            }
-        );
     }
 }

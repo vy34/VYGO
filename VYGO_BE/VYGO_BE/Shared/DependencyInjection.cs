@@ -89,6 +89,10 @@ public static class DependencyInjection
             VYGO.Api.Features.Assistant.Services.ChatTranslationService
         >();
         services.AddScoped<
+            VYGO.Api.Features.Assistant.Contracts.IQuotationAssistantService,
+            VYGO.Api.Features.Assistant.Services.QuotationAssistantService
+        >();
+        services.AddScoped<
             VYGO.Api.Features.Trade.Contracts.ITradeService,
             VYGO.Api.Features.Trade.Services.TradeService
         >();
@@ -110,6 +114,13 @@ public static class DependencyInjection
         >();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.NoticeRetentionService>();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.PaymentScheduleReminderWorker>();
+        services.AddScoped<VYGO.Api.Features.Trade.Services.TradeDeadlineReminders>();
+        services.AddScoped<VYGO.Api.Features.Trade.Services.ScheduledReminderService>();
+        services.AddHostedService<VYGO.Api.Features.Trade.Services.ScheduledReminderWorker>();
+        services.AddHttpClient<
+            VYGO.Api.Features.Trade.Contracts.IScheduledReminderSender,
+            VYGO.Api.Features.Trade.Services.ScheduledReminderSender
+        >(client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddHttpClient<
             VYGO.Api.Features.Trade.Contracts.IPaymentReminderSender,
             VYGO.Api.Features.Trade.Services.PaymentReminderSender

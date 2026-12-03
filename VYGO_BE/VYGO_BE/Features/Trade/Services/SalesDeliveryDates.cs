@@ -10,6 +10,7 @@ public sealed partial class SalesService
     private const string EstimatedDate = "EstimatedDate";
     private const string AtOrder = "AtOrder";
     private const string DeliveryDateAgreed = "DeliveryDateAgreed";
+    private const string ShipmentRecorded = "ShipmentRecorded";
 
     private static string QuotationDeliveryMode(SalesDocument quote) =>
         quote.DeliveryMode ?? (quote.ShipByOn.HasValue ? EstimatedDate : AtOrder);
@@ -55,6 +56,42 @@ public sealed partial class SalesService
 
     private static DateTimeOffset? OrderConfirmedAt(SalesDocument order) =>
         order.Events.Where(e => e.Action is "ConfirmOrder" or "Accept").Select(e => (DateTimeOffset?)e.CreatedAt).Min();
+
+    private static DeliveryDateChange[] OrderDeliveryDateHistory(SalesDocument order) =>
+        order
+            .Events.Where(e => e.Action == DeliveryDateAgreed)
+            .OrderByDescending(e => e.CreatedAt)
+            .Select(e => JsonSerializer.Deserialize<DeliveryDateChange>(e.Message)!)
+            .ToArray();
+
+    private static ShipmentRecord? RecordedShipment(SalesDocument delivery) =>
+        PaymentScheduleCalculator.Read<ShipmentRecord>(
+            delivery.Events.FirstOrDefault(e => e.Action == ShipmentRecorded)?.Message ?? ""
+        );
+
+    private async Task RecordShipment(SalesDocument delivery, Guid actor, DateOnly? occurredOn, CancellationToken ct)
+    {
+        var order = await OrderFor(delivery, ct);
+        if (order == null)
+            return;
+        await CheckDeliveryPayment(order, ct);
+        var terms = ScheduleTerms(order);
+        var today = PaymentScheduleCalculator.Date(Now, terms);
+        var shippedOn = occurredOn ?? today;
+        var confirmedOn = PaymentScheduleCalculator.Date(OrderConfirmedAt(order) ?? order.CreatedAt, terms);
+        Need(shippedOn >= confirmedOn && shippedOn <= today, "SHIPMENT_DATE_INVALID", 400);
+
+        var laterAgreement = OrderDeliveryDateHistory(order)
+            .LastOrDefault(change => PaymentScheduleCalculator.Date(change.AgreedAt, terms) > shippedOn);
+        var deadline = laterAgreement == null ? order.ShipByOn : laterAgreement.PreviousOn;
+        Event(
+            delivery,
+            actor,
+            ShipmentRecorded,
+            JsonSerializer.Serialize(new ShipmentRecord(shippedOn, deadline)),
+            true
+        );
+    }
 
     private static DateOnly? ProcessingDeliveryDate(SalesDocument document, DateTimeOffset confirmationTime)
     {

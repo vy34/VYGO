@@ -1,0 +1,48 @@
+:is(.localized-date-input, .localized-datetime-input) {
+  position: relative;
+  min-width: 0;
+}
+:is(.localized-date-input, .localized-datetime-input) > input[type='text'] {
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline-end: 36px;
+}
+:is(.localized-date-input, .localized-datetime-input) > :is(.localized-date-picker, .localized-datetime-picker) {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 28px;
+  min-width: 0;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.localized-date-button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--vygo-ink);
+  transform: translateY(-50%);
+}
+.localized-date-button:hover:enabled {
+  background: var(--vygo-soft);
+}
+.localized-date-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.localized-date-button:focus-visible {
+  outline: 2px solid var(--vygo-brand);
+  outline-offset: 1px;
+}

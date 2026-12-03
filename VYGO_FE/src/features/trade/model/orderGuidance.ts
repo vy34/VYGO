@@ -21,6 +21,11 @@ const messages: Record<string, [string, string]> = {
   REFUND_PENDING: ['Tiếp tục xử lý phiếu hoàn tiền', 'Continue processing the refund'],
   RETURN_PENDING: ['Kiểm tra và xác nhận yêu cầu trả hàng', 'Review and confirm the return request'],
   SHIPMENT_PENDING: ['Tiếp tục xử lý phiếu giao hàng', 'Continue processing the shipment'],
+  SHIPMENT_CANCELLATION_PENDING: ['Phản hồi yêu cầu hủy phần chưa giao', 'Respond to cancellation of unshipped goods'],
+  SHIPMENT_DRAFT_CANCELLATION: [
+    'Xử lý phiếu giao nháp trước khi xác nhận hủy',
+    'Review the draft shipment before confirming cancellation',
+  ],
   PENDING_DOCUMENT: ['Xử lý chứng từ đang chờ', 'Process the pending document'],
   UNFULFILLED_QUANTITY: ['Giao phần hàng còn lại', 'Ship the remaining goods'],
   OUTSTANDING_BALANCE: ['Còn tiền hàng chưa được xác nhận nhận', 'Order funds remain unconfirmed'],

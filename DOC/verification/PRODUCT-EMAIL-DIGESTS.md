@@ -2,11 +2,11 @@
 
 ## Luồng sử dụng
 
-- Buyer tích checkbox ngay dưới ngành hàng tại bước 2 “Nhu cầu tìm nguồn hàng” trong `/buyer/onboarding`. Mặc định không tích; checkbox là tùy chọn, không bắt buộc để hoàn tất. Email gửi tới địa chỉ đăng nhập của Buyer và dùng ngôn ngữ giao diện tại lúc đăng ký. Đã bỏ khối cấu hình email riêng khỏi trang tài khoản.
-- Dòng mô tả dưới checkbox hiển thị rõ địa chỉ email của tài khoản đang đăng nhập. Đây là địa chỉ nhận bản tin; trường “Email liên hệ” trong onboarding dành cho trao đổi mua hàng và báo giá.
+- Buyer tích checkbox ngay dưới ngành hàng tại bước 2 “Nhu cầu tìm nguồn hàng” trong `/buyer/onboarding`. Mặc định không tích; checkbox là tùy chọn, không bắt buộc để hoàn tất. Email mặc định gửi tới địa chỉ đăng nhập của Buyer và dùng ngôn ngữ giao diện tại lúc đăng ký. Buyer có thể xác minh địa chỉ khác trong mục “Email nhận bản tin” ở trang tài khoản.
+- Trường “Email liên hệ” trong onboarding dành cho trao đổi mua hàng và báo giá. Địa chỉ nhận bản tin được quản lý riêng.
 - Giá trị checkbox được lưu trong bản nháp và hiển thị tại bước xem lại; đăng ký chỉ có hiệu lực khi hoàn tất hồ sơ thành công. Subscription và hồ sơ được lưu trong cùng transaction. Lưu bản nháp hoặc hoàn tất bị lỗi không bật nhận email. Buyer có thể sửa qua `/buyer/onboarding?edit=1`, bỏ tích rồi hoàn tất để tắt nhận tin.
 - Khi sửa hồ sơ đã hoàn tất, đọc trạng thái đăng ký đang có trên server để phản ánh cả việc hủy đăng ký bằng email. Nếu Buyer không thay đổi checkbox, thao tác sửa thông tin khác không ghi đè subscription, tránh bật lại từ một bản nháp cũ.
-- Ngành hàng phù hợp là hợp của ngành hàng trong onboarding Buyer đã hoàn tất và các dòng đơn mua đã hoàn tất có số lượng thực nhận dương. RFQ, báo giá, đơn nháp, đơn chưa hoàn tất hoặc đã mở lại không được tính. Không suy đoán ngành hàng từ tên dòng hàng không có liên kết sản phẩm.
+- Ngành hàng phù hợp gồm ngành hàng trong onboarding Buyer đã hoàn tất, ngành hàng của sản phẩm catalog trong yêu cầu báo giá đã gửi và ngành hàng được lưu trên dòng đơn mua đã hoàn tất có số lượng thực nhận dương. Bỏ qua yêu cầu báo giá nháp hoặc đã hủy, báo giá của Seller, đơn chưa hoàn tất và đơn đã mở lại. Yêu cầu chỉ nhập tên hàng không tạo tín hiệu nếu thiếu liên kết sản phẩm catalog.
 - Khi hoàn tất đơn hàng, `SalesLine.PurchasedCategoryCode` lưu lại ngành hàng của sản phẩm tại thời điểm đó. Thay đổi sản phẩm sau này không viết lại ngành hàng đã mua.
 - Lần đầu Seller công khai sản phẩm, marker `Product.FirstPublishedAt` và các dòng hàng đợi cho Buyer phù hợp được ghi trong cùng lần `SaveChanges`. Chỉ Buyer đã bật nhận tin tại thời điểm công khai được đưa vào hàng đợi. Sửa, ẩn rồi công khai lại không gửi lại; bật nhận tin sau đó không nhận bù catalog cũ.
 - Mặc định sau 09:00 giờ Việt Nam (UTC+7), worker gom các sản phẩm từ trước 00:00 hôm đó, tối đa 100 sản phẩm/bản tin và một bản tin/Buyer/ngày. Sản phẩm dư chờ ngày sau. Worker chạy mỗi phút, xử lý từng lượt có giới hạn; khi khởi động lại có thể gửi bản tổng hợp sau giờ dự kiến.
@@ -48,6 +48,8 @@ Mẫu cấu hình nằm trong `VYGO_BE/VYGO_BE/appsettings.example.json`. Worker
 
 Chưa cấu hình hoặc `Enabled=false`: vẫn lưu nhu cầu, subscription và hàng đợi, không gọi dịch vụ gửi. Không dùng `localhost` làm URL trong email thật. Sau khi cấu hình cần khởi động lại backend. Chưa thực hiện gửi email thật trong quá trình kiểm thử.
 
+IIS của `vygo.id.vn` đã bật worker, gửi từ `VYGO <news@vygo.id.vn>` lúc 09:00 giờ Việt Nam. Link sản phẩm và link hủy đăng ký dùng cùng tên miền HTTPS. Resend đã chấp nhận thư mô phỏng của cấu hình này.
+
 `IProductDigestSender` là adapter có thể thay thế. Adapter hiện tại gọi Resend bằng HTTP, đặt `Idempotency-Key` theo digest ID và lưu nguyên payload trước lần đầu gửi. Lỗi mạng, timeout, HTTP 408/409/429/5xx được thử lại với thời gian chờ tăng dần; lỗi khác chuyển `Failed`. Sau 23 giờ kể từ lần thử đầu, bản tin còn chưa xác nhận chuyển `Unknown`, không tự gửi tiếp vì [Resend chỉ giữ khóa chống trùng trong 24 giờ](https://resend.com/docs/dashboard/emails/idempotency-keys). Cần đối chiếu với dịch vụ email khi xử lý trạng thái này; không tạo lại yêu cầu mới một cách tự động.
 
 Worker giữ SQL Server application lock theo session để chỉ một instance xử lý hàng đợi tại một thời điểm. Unique indexes `(BuyerId, ProductId)` và `(BuyerId, Day)` bảo vệ việc tạo trùng. Không giữ database transaction trong lúc chờ HTTP. Không ghi body lỗi từ provider vào lịch sử.
@@ -60,6 +62,7 @@ API:
 
 ## Kiểm chứng
 
+- 28 bài kiểm thử email sản phẩm đạt, gồm yêu cầu báo giá đã gửi, yêu cầu nháp hoặc đã hủy, ngành hàng đã mua, đồng ý nhận thư, lần công khai đầu tiên, gom bản tin, thử lại và hủy đăng ký.
 - Build .NET và frontend đạt; EF xác nhận model khớp migration.
 - Sau khi chuyển checkbox vào onboarding: 31/31 ca thuộc `ProductEmails_*`, `ProductDigestSenderTests` và các ca Buyer onboarding đạt. Có kiểm tra lưu nháp chưa bật nhận tin, lưu consent cùng hoàn tất hồ sơ, hồ sơ không hợp lệ và không ghi đè hủy đăng ký từ draft cũ. Không cần migration mới. Backend đang chạy cần khởi động lại để nhận phần lưu consent trong API hoàn tất.
 - Các ca `ProductEmails_*` chạy trên SQL Server kiểm tra quyền/ownership, opt-in, matching, first publication/republication, gom nhiều sản phẩm, nội dung retry không đổi, kiểm tra sản phẩm/gian hàng, hủy đăng ký và token cũ, hết thời hạn chống trùng, lỗi vĩnh viễn, lịch theo ngày/giờ Việt Nam, ngành hàng từ đơn đã hoàn tất và khóa xử lý giữa hai worker đồng thời. Có ca hoàn tất đơn qua luồng giao dịch thật rồi sửa ngành hàng sản phẩm để kiểm tra snapshot vẫn giữ nguyên.

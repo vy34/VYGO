@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useLocale } from '../../i18n/LocaleProvider'
 import { formatDayFirstDateTime, parseDayFirstDateTime } from '../../i18n/calendarDateTime'
 import OverviewIcon from '../icons/OverviewIcon'
+import './localized-date-input.css'
 
 export default function LocalizedDateTimeInput({
   value,
@@ -54,6 +55,7 @@ export default function LocalizedDateTimeInput({
         }}
       />
       <button
+        className="localized-date-button"
         type="button"
         aria-label={pickerLabel}
         title={pickerLabel}

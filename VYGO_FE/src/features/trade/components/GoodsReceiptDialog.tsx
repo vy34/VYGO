@@ -45,6 +45,7 @@ export default function GoodsReceiptDialog({
   const command = useRef({ payload: '', key: '' })
   const valid =
     !!date &&
+    (!delivery.shipment || date >= delivery.shipment.shippedOn) &&
     rows.some((r) => r.quantity > 0) &&
     rows.every(
       (r) =>
@@ -96,6 +97,7 @@ export default function GoodsReceiptDialog({
             required
             dayFirst
             value={date}
+            min={delivery.shipment?.shippedOn}
             onChange={setDate}
           />
         </label>

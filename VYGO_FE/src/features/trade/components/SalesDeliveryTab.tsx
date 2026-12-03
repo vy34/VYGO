@@ -346,7 +346,7 @@ export default function SalesDeliveryTab({
           )}
           {kind === 'Order' && (
             <>
-              <dt>{vi ? 'Ngày bàn giao thực tế' : 'Actual delivery date'}</dt>
+              <dt>{vi ? 'Ngày nhận hàng cuối' : 'Last receipt date'}</dt>
               <dd>{doc?.actualDeliveryOn ? shipmentDateLabel(doc.actualDeliveryOn, vi) : '—'}</dd>
             </>
           )}

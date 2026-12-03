@@ -252,6 +252,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         var internalUser = role is not null;
         var buyer = actor == d.BuyerId;
         var authority = role is "Owner" or "Approver";
+        var shipmentCancellation = PendingShipmentCancellation(d);
         var actions = new List<string>();
         // Retired issue drafts can be cancelled, but cannot be sent or reserve a shipment.
         if (d.Kind == "Issue" && d.State is "Draft" or "PendingApproval" or "Approved")
@@ -357,6 +358,18 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             && d.State is "Accepted" or "Published" or "Confirmed" or "Declined"
         )
             actions.Add("Close");
+        if (shipmentCancellation != null)
+        {
+            if (buyer)
+            {
+                actions.Remove("Close");
+                actions.Add("WithdrawShipmentCancellation");
+                if (CanEscalateShipmentCancellation(d, shipmentCancellation))
+                    actions.Add("EscalateShipmentCancellation");
+            }
+            else if (authority)
+                actions.Add("RejectShipmentCancellation");
+        }
         if (authority && d.State == "Closed" && (d.Kind == "Order" || !Expired(d)) && d.CompletedAt == null)
             actions.Add("Reopen");
         if ((authority || buyer) && d.Kind == "Order" && d.State is "Accepted" or "Closed" && d.CompletedAt == null)
@@ -369,7 +382,9 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 actions.Add("Create:Order");
             if (d.Kind == "Order")
             {
-                actions.AddRange(["Create:Delivery", "Create:Invoice", "Create:Advance"]);
+                if (shipmentCancellation == null)
+                    actions.Add("Create:Delivery");
+                actions.AddRange(["Create:Invoice", "Create:Advance"]);
                 if (authority)
                     actions.Add("Create:Payment");
             }
@@ -437,6 +452,13 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             if (counterparty)
                 actions.Add("Confirm");
         }
+        if (
+            d.Kind == "Delivery"
+            && d.State is "Draft" or "PendingApproval" or "Approved"
+            && await OrderFor(d, ct) is { } order
+            && PendingShipmentCancellation(order) != null
+        )
+            actions.RemoveAll(a => a is "Edit" or "Confirm" or "Submit" or "Approve");
         return actions;
     }
 
@@ -797,12 +819,10 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         }
         var orderDocs = d.Kind == "Order" ? await OrderDocuments(d, ct) : null;
         var orderProgress = orderDocs != null ? Progress(d, orderDocs).ToDictionary(p => p.LineId) : null;
+        if (orderProgress != null && orderProgress.Values.All(line => line.Shipped + line.Closed >= line.Ordered))
+            availableActions.Remove("EscalateShipmentCancellation");
         var confirmedAt = orderDocs != null ? OrderConfirmedAt(d) : null;
-        var deliveryDateHistory = d
-            .Events.Where(e => e.Action == DeliveryDateAgreed)
-            .OrderByDescending(e => e.CreatedAt)
-            .Select(e => JsonSerializer.Deserialize<DeliveryDateChange>(e.Message)!)
-            .ToArray();
+        var deliveryDateHistory = OrderDeliveryDateHistory(d);
         var expectedDelivery =
             orderDocs != null
                 ? deliveryDateHistory.LastOrDefault()?.ExpectedOn ?? ProcessingDeliveryDate(d, confirmedAt ?? Now)
@@ -936,6 +956,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             OrderChanges = d.Kind == "Order" && includeCompletion ? await OrderChanges(d, actor, ct) : null,
             GoodsReceiptToday = goodsReceiptToday,
             Operations = operations,
+            Shipment = d.Kind == "Delivery" ? RecordedShipment(d) : null,
             Guidance = guidance,
             PaymentSource = Cash(d)
                 ? d.Events.Any(e => e.Action == "BankConfirmed")
@@ -1625,7 +1646,14 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         var seller = await db.SellerProfiles.SingleAsync(x => x.Id == d.SellerProfileId, ct);
         Need(
             seller.Status != SellerProfileStatus.Suspended
-                || r.Action is "Message" or "Close" or "Cancel" or "Finalize"
+                || r.Action
+                    is "Message"
+                        or "Close"
+                        or "Cancel"
+                        or "Finalize"
+                        or "RejectShipmentCancellation"
+                        or "WithdrawShipmentCancellation"
+                        or "EscalateShipmentCancellation"
                 || r.Action is "Confirm" or "SubmitPayment" && SettlementKind(d.Kind),
             "SELLER_SUSPENDED",
             403
@@ -1639,6 +1667,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 or "Decline"
                 or "RequestChange"
                 or "Close"
+                or "RejectShipmentCancellation"
                 or "Reopen"
                 or "Hold"
                 or "Release"
@@ -1896,7 +1925,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 if (d.Kind is "Issue" or "Invoice" or "Advance" or "Refund" or "Credit")
                     Need(d.ExternalReference.Length > 0 && d.Issuer.Length > 0, "EXTERNAL_REFERENCE_REQUIRED", 400);
                 if (d.Kind == "Delivery")
-                    await CheckDeliveryPayment(d, ct);
+                    await RecordShipment(d, actor, r.OccurredOn, ct);
                 await CheckExternalReference(d, ct);
                 if (Cash(d))
                 {
@@ -1946,6 +1975,12 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 Need(hold!.CaseId == null, "CASE_RESOLUTION_REQUIRED");
                 hold.Active = false;
                 break;
+            case "RejectShipmentCancellation":
+            case "WithdrawShipmentCancellation":
+                break;
+            case "EscalateShipmentCancellation":
+                await RecordShipmentCancellationEscalation(d, actor, r.Message, ct);
+                break;
             case "Close":
                 Need(!d.Holds.Any(x => x.Active), "DOCUMENT_ON_HOLD");
                 if (d.Kind == "Order")
@@ -1957,6 +1992,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                     Need((await Balance(d, ct)).Outstanding == 0, "INVOICE_BALANCE_REMAINS");
                 var overdueShipment =
                     d.Kind == "Order" && d.ShipByOn < PaymentScheduleCalculator.Date(Now, ScheduleTerms(d));
+                var shipmentCancellation = PendingShipmentCancellation(d);
                 var pendingChildren = Dependents(d.Id)
                     .Where(x =>
                         (x.State == "Draft" || x.State == "PendingApproval")
@@ -1976,8 +2012,25 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                     ),
                     "DOCUMENT_HAS_PENDING_CHILDREN"
                 );
-                // Closure of committed documents needs the other party's recorded consent.
-                if (d.Kind is "Order" or "Contract" && !await ClosureConsent(d, actor, ct, overdueShipment))
+                if (overdueShipment && actor == d.BuyerId)
+                {
+                    var docs = await OrderDocuments(d, ct);
+                    var progress = Progress(d, docs);
+                    var money = await OrderMoney(d, ct, documents: docs);
+                    var schedule = PaymentScheduleCalculator.Calculate(d, docs, progress, money, Now);
+                    if (ShipmentDeadlineStatus(d, progress, schedule) == "ShipmentOverdue")
+                    {
+                        action = "ShipmentCancellationRequested";
+                        break;
+                    }
+                }
+                if (shipmentCancellation != null)
+                {
+                    if (shipmentCancellation.Action == "CloseRequested")
+                        Need(await ClosureConsent(d, actor, ct, overdueShipment), "SHIPMENT_CANCELLATION_CHANGED");
+                    action = "ShipmentCancellationConfirmed";
+                }
+                else if (d.Kind is "Order" or "Contract" && !await ClosureConsent(d, actor, ct, overdueShipment))
                 {
                     Event(d, actor, "CloseRequested", r.Message);
                     break;
@@ -2109,11 +2162,11 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 await tx.CommitAsync(ct);
                 return await GetAsync(actor, copy.Id, ct);
         }
-        if (r.Action != "RequestChange")
+        if (r.Action is not ("RequestChange" or "EscalateShipmentCancellation"))
             Event(
                 d,
                 actor,
-                r.Action,
+                action,
                 r.Message.Trim(),
                 r.Action is "Submit" or "Approve" or "Return" or "Unapprove" or "Hold" or "Release"
             );

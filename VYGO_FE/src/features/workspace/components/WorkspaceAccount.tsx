@@ -7,6 +7,7 @@ import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import '../../../shared/styles/page-titles.css'
 import MemberPanel from '../../trade/components/MemberPanel'
 import ProductEmailRecipient from '../../catalog/components/ProductEmailRecipient'
+import AccountReminders from './AccountReminders'
 import ReceivingBankAccounts from '../../banking/components/ReceivingBankAccounts'
 import { readBuyerOnboarding } from '../../onboarding/model/buyerOnboarding'
 import { readSellerOnboarding } from '../../onboarding/model/sellerOnboarding'
@@ -91,6 +92,7 @@ export default function WorkspaceAccount({
             </Link>
           </div>
         </section>
+        <AccountReminders key={user?.id} />
         {showBanking && <ReceivingBankAccounts />}
       </div>
     </div>

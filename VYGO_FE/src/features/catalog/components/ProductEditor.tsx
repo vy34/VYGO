@@ -16,6 +16,8 @@ import '../styles/product-editor.css'
 import ProductContentEditor from './ProductContentEditor'
 import { emptyProductContent } from '../model/productContent'
 
+const currencies = ['VND', 'USD', 'EUR']
+
 export default function ProductEditor({
   initial,
   filters,
@@ -32,10 +34,12 @@ export default function ProductEditor({
   const { locale } = useLocale()
   const t = catalogMessages[locale]
   const copy = sellerOnboardingMessages[locale]
+  const isPublished = initial?.status === 'Published'
   const dialog = useRef<HTMLDialogElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const discardDialog = useRef<HTMLDialogElement>(null)
   const continueEditing = useRef<HTMLButtonElement>(null)
+  const shouldFocusInvalidField = useRef(false)
   const [form, setForm] = useState(() => ({
     nameVi: initial?.product.nameVi ?? '',
     nameEn: initial?.product.nameEn ?? '',
@@ -59,6 +63,8 @@ export default function ProductEditor({
   const [failure, setFailure] = useState<string>()
   const [photoFailure, setPhotoFailure] = useState<string>()
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const hasCurrency = currencies.includes(form.currency)
+
   useEffect(() => {
     if (!confirmClose) return
     const element = discardDialog.current
@@ -84,15 +90,39 @@ export default function ProductEditor({
       previous?.focus()
     }
   }, [])
+  useEffect(() => {
+    if (saving || !shouldFocusInvalidField.current) return
+    shouldFocusInvalidField.current = false
+    const field = dialog.current?.querySelector<HTMLElement>(':is(input, select, textarea)[aria-invalid="true"]')
+    if (!field) return
+
+    const section = field.closest('details')
+    if (section) section.open = true
+    field.scrollIntoView({ block: 'center' })
+    field.focus({ preventScroll: true })
+  }, [errors, saving])
+
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((p) => ({ ...p, [key]: value }))
     setDirty(true)
     setConfirmClose(false)
-    setErrors((p) => {
-      const next = { ...p }
-      delete next[key]
-      return next
-    })
+    setErrors((p) =>
+      Object.fromEntries(
+        Object.entries(p).filter(([id]) => id !== key && !(key === 'content' && id.startsWith('content-'))),
+      ),
+    )
+  }
+  function showErrors(invalid: Record<string, string>) {
+    const hasErrors = Object.keys(invalid).length > 0
+    shouldFocusInvalidField.current = hasErrors
+    setErrors(invalid)
+    return hasErrors
+  }
+  function errorProps(key: string) {
+    return {
+      'aria-invalid': Boolean(errors[key]),
+      'aria-describedby': errors[key] ? `catalog-edit-${key}-error` : undefined,
+    }
   }
   function close() {
     if (!saving && !uploading) {
@@ -127,20 +157,17 @@ export default function ProductEditor({
     if (saving || uploading) return
     const invalid: Record<string, string> = {}
     if (form.nameVi.trim().length < 2) invalid.nameVi = t.required
-    if (!form.categoryCode) invalid.categoryCode = t.required
+    if (!filters.categories.some((category) => category.code === form.categoryCode)) invalid.categoryCode = t.required
+    if (!hasCurrency) invalid.currency = t.required
     const moq = Number(form.minQuantity)
     const capacity = form.monthlyCapacity === '' ? null : Number(form.monthlyCapacity)
-    if (
-      !form.minQuantity ||
-      !Number.isFinite(moq) ||
-      moq <= 0 ||
-      moq > 1e9 ||
-      Math.abs(Math.round(moq * 1000) - moq * 1000) > 1e-5
-    )
+    if (!form.minQuantity) invalid.minQuantity = t.required
+    else if (!Number.isFinite(moq) || moq < 0.001 || moq > 1e9 || Math.abs(Math.round(moq * 1000) - moq * 1000) > 1e-5)
       invalid.minQuantity = t.quantityInvalid
     if (
       capacity !== null &&
       (!Number.isFinite(capacity) ||
+        capacity < 0.001 ||
         capacity < moq ||
         capacity > 1e9 ||
         Math.abs(Math.round(capacity * 1000) - capacity * 1000) > 1e-5)
@@ -152,31 +179,26 @@ export default function ProductEditor({
       (!Number.isFinite(price) || price < 0 || price > 1e12 || Math.abs(Math.round(price * 100) - price * 100) > 0.001)
     )
       invalid.referencePrice = t.priceInvalid
-    if (initial?.status === 'Published') {
+    if (isPublished) {
       if (!form.unit) invalid.unit = t.required
-      if (form.descriptionVi.trim().length < 20) invalid.descriptionVi = t.publishHint
+      if (form.descriptionVi.trim().length < 20) invalid.descriptionVi = t.descriptionRequired
     }
-    const c = form.content
-    if (
-      c.highlights.some((x) => !x.vi.trim()) ||
-      c.specifications.some((x) => !x.nameVi.trim() || !x.valueVi.trim()) ||
-      c.certificates.some(
-        (x) =>
-          !x.name.trim() ||
-          !x.issuer.trim() ||
-          !x.scope.trim() ||
-          (x.issuedOn && x.expiresOn && x.issuedOn > x.expiresOn),
-      )
-    ) {
-      setFailure('PRODUCT_CONTENT_INVALID')
-      return
-    }
-    setErrors(invalid)
+    form.content.highlights.forEach((highlight, index) => {
+      if (!highlight.vi.trim()) invalid[`content-highlight-${index}-vi`] = t.required
+    })
+    form.content.specifications.forEach((spec, index) => {
+      if (!spec.nameVi.trim()) invalid[`content-spec-${index}-name-vi`] = t.required
+      if (!spec.valueVi.trim()) invalid[`content-spec-${index}-value-vi`] = t.required
+    })
+    form.content.certificates.forEach((cert, index) => {
+      if (!cert.name.trim()) invalid[`content-cert-${index}-name`] = t.required
+      if (!cert.issuer.trim()) invalid[`content-cert-${index}-issuer`] = t.required
+      if (cert.issuedOn && cert.expiresOn && cert.issuedOn > cert.expiresOn)
+        invalid[`content-cert-${index}-expires`] = t.expiryBeforeIssue
+      if (!cert.scope.trim()) invalid[`content-cert-${index}-scope`] = t.required
+    })
     setFailure(undefined)
-    if (Object.keys(invalid).length) {
-      document.getElementById(`catalog-edit-${Object.keys(invalid)[0]}`)?.focus()
-      return
-    }
+    if (showErrors(invalid)) return
     const payload: SaveProduct = {
       ...form,
       minQuantity: moq,
@@ -190,7 +212,7 @@ export default function ProductEditor({
     } catch (e) {
       setFailure(e instanceof ApiError ? e.code : 'NETWORK_ERROR')
       if (e instanceof ApiError)
-        setErrors(
+        showErrors(
           Object.fromEntries(
             Object.keys(e.errors).map((key) => [key.charAt(0).toLowerCase() + key.slice(1), t.required]),
           ),
@@ -231,8 +253,7 @@ export default function ProductEditor({
         required={required}
         maxLength={key === 'packaging' ? 500 : 200}
         onChange={(e) => update(key, e.target.value)}
-        aria-invalid={!!errors[key]}
-        aria-describedby={errors[key] ? `catalog-edit-${key}-error` : undefined}
+        {...errorProps(key)}
       />,
       required,
     )
@@ -252,8 +273,7 @@ export default function ProductEditor({
         step={key === 'referencePrice' ? '.01' : '.001'}
         required={required}
         onChange={(e) => update(key, e.target.value)}
-        aria-invalid={!!errors[key]}
-        aria-describedby={errors[key] ? `catalog-edit-${key}-error` : undefined}
+        {...errorProps(key)}
       />,
       required,
     )
@@ -347,7 +367,7 @@ export default function ProductEditor({
                 value={form.categoryCode}
                 required
                 onChange={(e) => update('categoryCode', e.target.value)}
-                aria-invalid={!!errors.categoryCode}
+                {...errorProps('categoryCode')}
               >
                 <option value="" disabled hidden>
                   {locale === 'vi' ? 'Chọn danh mục ngành hàng' : 'Select a product category'}
@@ -392,8 +412,9 @@ export default function ProductEditor({
               <select
                 id="catalog-edit-unit"
                 value={form.unit}
+                required={isPublished}
                 onChange={(e) => update('unit', e.target.value)}
-                aria-invalid={!!errors.unit}
+                {...errorProps('unit')}
               >
                 <option value="">{t.chooseUnit}</option>
                 {Object.entries(t.units).map(([code, label]) => (
@@ -402,6 +423,7 @@ export default function ProductEditor({
                   </option>
                 ))}
               </select>,
+              isPublished,
             )}
             <div className="catalog-editor-pair">
               {number('minQuantity', t.moq, true)}
@@ -415,16 +437,22 @@ export default function ProductEditor({
                 'short',
                 <select
                   id="catalog-edit-currency"
-                  value={form.currency}
+                  value={hasCurrency ? form.currency : ''}
+                  required
                   onChange={(e) => update('currency', e.target.value)}
+                  {...errorProps('currency')}
                 >
-                  {['VND', 'USD', 'EUR'].map((c) => (
+                  <option value="" disabled hidden>
+                    {t.chooseCurrency}
+                  </option>
+                  {currencies.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>,
+                true,
               )}
             </div>
-            {form.referencePrice !== '' && Number.isFinite(Number(form.referencePrice)) && (
+            {hasCurrency && form.referencePrice !== '' && Number.isFinite(Number(form.referencePrice)) && (
               <p className="catalog-price-notice" role="status">
                 {locale === 'vi' ? 'Giá sẽ hiển thị' : 'Displayed price'}:{' '}
                 <strong>
@@ -450,10 +478,11 @@ export default function ProductEditor({
                 maxLength={3000}
                 placeholder={copy.descriptionPlaceholder}
                 value={form.descriptionVi}
+                required={isPublished}
                 onChange={(e) => update('descriptionVi', e.target.value)}
-                aria-invalid={!!errors.descriptionVi}
-                aria-describedby={errors.descriptionVi ? 'catalog-edit-descriptionVi-error' : undefined}
+                {...errorProps('descriptionVi')}
               />,
+              isPublished,
             )}
             {field(
               'descriptionEn',
@@ -465,7 +494,7 @@ export default function ProductEditor({
                 maxLength={3000}
                 value={form.descriptionEn}
                 onChange={(e) => update('descriptionEn', e.target.value)}
-                aria-invalid={!!errors.descriptionEn}
+                {...errorProps('descriptionEn')}
               />,
             )}
             <section className="catalog-editor-photo-row" aria-labelledby="catalog-editor-photo-label">
@@ -513,6 +542,7 @@ export default function ProductEditor({
             </section>
             <ProductContentEditor
               value={form.content}
+              errors={errors}
               onChange={(next) => update('content', next)}
               onBusy={setUploading}
             />

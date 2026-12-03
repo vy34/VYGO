@@ -173,6 +173,8 @@ public sealed partial class SalesService
         static HashSet<Guid> idsFor(SalesDocument source) => source.Lines.Select(x => x.Id).ToHashSet();
         foreach (var source in sources)
         {
+            if (d.Kind == "Delivery")
+                Need(PendingShipmentCancellation(source) == null, "SHIPMENT_CANCELLATION_PENDING");
             Need((await Actions(source, actor, ct)).Contains("Create:" + d.Kind), "SOURCE_UNAVAILABLE");
             if (source.Kind == "Quotation")
                 Need(

@@ -36,7 +36,7 @@ public sealed class AccountEmailSenderTests
         }
     }
 
-    private static IConfiguration Config(string website = "https://vygo.example", string? key = "fake-key") =>
+    private static IConfiguration Config(string? website = "https://vygo.example", string? key = "fake-key") =>
         new ConfigurationBuilder()
             .AddInMemoryCollection(
                 new Dictionary<string, string?>
@@ -71,7 +71,7 @@ public sealed class AccountEmailSenderTests
         using var handler = new Handler();
         using var client = new HttpClient(handler);
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var sender = new AccountEmailSender(client, Config(), new Environment(), cache);
+        var sender = new AccountEmailSender(client, Config(website: null), new Environment(), cache);
         await sender.SendAsync("a@example.test", "012345", false, default);
         using var payload = JsonDocument.Parse(handler.Payload!);
         var text = payload.RootElement.GetProperty("text").GetString()!;
@@ -82,10 +82,11 @@ public sealed class AccountEmailSenderTests
     }
 
     [Theory]
+    [InlineData(null, "fake-key")]
     [InlineData("http://vygo.example", "fake-key")]
     [InlineData("https://vygo.example?redirect=evil", "fake-key")]
     [InlineData("https://vygo.example", null)]
-    public async Task InvalidConfiguration_DoesNotCallProvider(string website, string? key)
+    public async Task InvalidConfiguration_DoesNotCallProvider(string? website, string? key)
     {
         using var handler = new Handler();
         using var client = new HttpClient(handler);

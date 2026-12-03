@@ -151,6 +151,35 @@ public sealed partial class SalesService
             order.Lines.Single(x => x.Id == p.LineId).ClosedQuantity = Math.Max(0, p.Ordered - p.Shipped);
     }
 
+    private static bool ShipmentCancellationResolved(SalesEvent e) =>
+        e.Action is "RejectShipmentCancellation" or "WithdrawShipmentCancellation";
+
+    private static SalesEvent? PendingShipmentCancellation(SalesDocument order)
+    {
+        if (order.Kind != "Order" || order.State != "Accepted" || order.CompletedAt != null || order.ShipByOn == null)
+            return null;
+
+        var resetAt = order
+            .Events.Where(e =>
+                e.Action is "ClosedFrom" or "Reopen" or DeliveryDateAgreed || ShipmentCancellationResolved(e)
+            )
+            .Select(e => e.CreatedAt)
+            .DefaultIfEmpty(DateTimeOffset.MinValue)
+            .Max();
+        // Orders already in progress may have an overdue request recorded under CloseRequested.
+        return order
+            .Events.Where(e =>
+                e.CreatedAt > resetAt
+                && e.ActorId == order.BuyerId
+                && (
+                    e.Action == "ShipmentCancellationRequested"
+                    || e.Action == "CloseRequested"
+                        && order.ShipByOn < PaymentScheduleCalculator.Date(e.CreatedAt, ScheduleTerms(order))
+                )
+            )
+            .MaxBy(e => e.CreatedAt);
+    }
+
     private async Task<bool> ClosureConsent(
         SalesDocument d,
         Guid actor,
@@ -180,7 +209,7 @@ public sealed partial class SalesService
             )
             : null;
         var reopened = d
-            .Events.Where(x => x.Action == "Reopen")
+            .Events.Where(x => x.Action == "Reopen" || ShipmentCancellationResolved(x))
             .Select(x => x.CreatedAt)
             .DefaultIfEmpty(DateTimeOffset.MinValue)
             .Max();

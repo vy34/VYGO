@@ -18,26 +18,28 @@ public sealed class AccountEmailSender(
 
     public async Task SendAsync(string email, string token, bool verification, CancellationToken ct)
     {
-        var website = configuration["AccountEmail:WebsiteUrl"];
         var key = configuration["AccountEmail:ApiKey"];
         if (string.IsNullOrWhiteSpace(key))
             key = configuration["ProductEmail:ApiKey"];
         var from = configuration["AccountEmail:From"];
-        if (
-            !Uri.TryCreate(website, UriKind.Absolute, out var origin)
-            || (
-                origin.Scheme != "https"
-                && !(environment.IsDevelopment() && origin.IsLoopback && origin.Scheme == "http")
-            )
-            || !string.IsNullOrEmpty(origin.Query)
-            || !string.IsNullOrEmpty(origin.Fragment)
-            || string.IsNullOrWhiteSpace(key)
-            || string.IsNullOrWhiteSpace(from)
-        )
+        if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(from))
             throw new AuthException("EMAIL_DELIVERY_UNAVAILABLE", 503);
-        var cooldown = ("account-email", email.ToUpperInvariant(), verification);
-        // Reset-code cooldown is enforced transactionally in the database by AuthService.
+        string? link = null;
         if (verification)
+        {
+            if (
+                !Uri.TryCreate(configuration["AccountEmail:WebsiteUrl"], UriKind.Absolute, out var website)
+                || (
+                    website.Scheme != "https"
+                    && !(environment.IsDevelopment() && website.IsLoopback && website.Scheme == "http")
+                )
+                || !string.IsNullOrEmpty(website.Query)
+                || !string.IsNullOrEmpty(website.Fragment)
+            )
+                throw new AuthException("EMAIL_DELIVERY_UNAVAILABLE", 503);
+
+            // Reset-code cooldown is enforced transactionally in the database by AuthService.
+            var cooldown = ("account-email", email.ToUpperInvariant(), verification);
             lock (SendGate)
             {
                 if (cache.TryGetValue(cooldown, out _))
@@ -48,9 +50,10 @@ public sealed class AccountEmailSender(
                     new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1), Size = 1 }
                 );
             }
-        // Fragment keeps account tokens out of HTTP access logs and referrer URLs.
-        var link =
-            $"{website!.TrimEnd('/')}/verify-email#email={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(token)}";
+            // Fragment keeps account tokens out of HTTP access logs and referrer URLs.
+            link =
+                $"{website.AbsoluteUri.TrimEnd('/')}/verify-email#email={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(token)}";
+        }
         var title = verification
             ? "Xác minh email VYGO / Verify your email"
             : "Đặt lại mật khẩu VYGO / Reset your password";

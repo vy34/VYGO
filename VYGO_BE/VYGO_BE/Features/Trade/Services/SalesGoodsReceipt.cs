@@ -22,7 +22,7 @@ public sealed partial class SalesService
         if (order.Lines.Any(l => l.ClosedQuantity > 0))
         {
             var closedAt = order
-                .Events.Where(e => e.Action == "Close")
+                .Events.Where(e => e.Action == "ClosedFrom")
                 .Select(e => e.CreatedAt)
                 .DefaultIfEmpty(order.CreatedAt)
                 .Max();
@@ -60,15 +60,17 @@ public sealed partial class SalesService
             line.Quantity
             - receipts.SelectMany(r => r.Lines).Where(r => r.SourceLineId == line.Id).Sum(r => r.Quantity);
         var receivingOrder = await OrderFor(delivery, ct);
-        var shippedOn = PaymentScheduleCalculator.Date(
-            delivery
-                .Events.Where(e => e.Action == "Confirm")
-                .Select(e => e.CreatedAt)
-                .DefaultIfEmpty(delivery.CreatedAt)
-                .Min(),
-            ScheduleTerms(receivingOrder!)
-        );
-        Need(receivedOn >= shippedOn, "PAYMENT_DATE_INVALID", 400);
+        var shippedOn =
+            RecordedShipment(delivery)?.ShippedOn
+            ?? PaymentScheduleCalculator.Date(
+                delivery
+                    .Events.Where(e => e.Action == "Confirm")
+                    .Select(e => e.CreatedAt)
+                    .DefaultIfEmpty(delivery.CreatedAt)
+                    .Min(),
+                ScheduleTerms(receivingOrder!)
+            );
+        Need(receivedOn >= shippedOn, "RECEIPT_BEFORE_SHIPMENT", 400);
         if (input == null && receipts.Length == 0)
         {
             delivery.GoodsReceivedOn = receivedOn;

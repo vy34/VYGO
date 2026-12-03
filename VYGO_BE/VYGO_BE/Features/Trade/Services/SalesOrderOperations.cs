@@ -25,6 +25,8 @@ public sealed partial class SalesService
     )
     {
         var lines = Progress(order, docs);
+        var cancellation = PendingShipmentCancellation(order);
+        var deliveryTiming = DeliveryTiming(order, lines, schedule, cancellation);
         var fulfillment =
             lines.Any(l => l.Shipped > l.Received) ? "AwaitingReceipt"
             : lines.All(l => l.Received + l.Closed >= l.Ordered) ? "Received"
@@ -46,6 +48,7 @@ public sealed partial class SalesService
             payment,
             order.State == "Accepted"
                 && order.CompletedAt == null
+                && cancellation == null
                 && !order.Holds.Any(h => h.Active)
                 && (schedule.BeforeDeliveryOutstanding == 0 || DeliveryPaymentOverridden(order))
                 && !schedule.Installments.Any(i => i.OverdueDays > 0 && i.Outstanding > 0)
@@ -57,20 +60,32 @@ public sealed partial class SalesService
             schedule.NextDueOn
         )
         {
-            DeliveryTiming = DeliveryTiming(order, lines, schedule),
+            DeliveryTiming = deliveryTiming,
+            ShipmentCancellation =
+                cancellation != null && deliveryTiming?.ShipmentCancellationRespondBy is { } respondBy
+                    ? new(
+                        cancellation.Message,
+                        cancellation.CreatedAt,
+                        respondBy,
+                        deliveryTiming.ShipmentCancellationResponseOverdue
+                    )
+                    : null,
+            ShipmentCancellationSupport = ShipmentCancellationSupport(order),
         };
     }
 
     private static OrderDeliveryTimingResponse? DeliveryTiming(
         SalesDocument order,
         SalesOrderProgress[] lines,
-        PaymentScheduleResponse schedule
+        PaymentScheduleResponse schedule,
+        SalesEvent? cancellation
     )
     {
         if (order.State is not ("Accepted" or "Closed"))
             return PendingDeliveryTiming(order);
         if (order.CompletedAt != null)
             return null;
+        var respondBy = cancellation == null ? (DateTimeOffset?)null : ShipmentCancellationRespondBy(cancellation);
         return new(
             order.State == "Accepted" && lines.Any(l => l.Shipped + l.Closed < l.Ordered) ? order.ShipByOn : null,
             lines.Any(l => l.Shipped > l.Received) ? ReceiptDeadline(order) : null,
@@ -80,6 +95,8 @@ public sealed partial class SalesService
         )
         {
             DeliveryDateRole = HasQuotationDelivery(order) ? "Official" : null,
+            ShipmentCancellationRespondBy = respondBy,
+            ShipmentCancellationResponseOverdue = Now >= respondBy,
         };
     }
 

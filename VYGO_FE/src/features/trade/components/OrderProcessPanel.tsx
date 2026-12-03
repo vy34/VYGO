@@ -4,6 +4,16 @@ import { Link } from 'react-router'
 import { salesApi } from '../api/salesApi'
 import { actionLabel, salesError } from '../model/salesLabels'
 import type { SalesDoc, SalesFlow } from '../api/salesApi'
+import { shipmentDateLabel } from '../model/shipmentDeadline'
+
+const cancellationEvents = new Set([
+  'ShipmentCancellationRequested',
+  'ShipmentCancellationConfirmed',
+  'RejectShipmentCancellation',
+  'WithdrawShipmentCancellation',
+  'ShipmentCancellationEscalated',
+  'ShipmentCancellationSupportResponded',
+])
 
 export default function OrderProcessPanel({ doc, base, vi }: { doc: SalesDoc; base: string; vi: boolean }) {
   const [flow, setFlow] = useState<SalesFlow | null>(null)
@@ -36,11 +46,28 @@ export default function OrderProcessPanel({ doc, base, vi }: { doc: SalesDoc; ba
               'CloseConsent',
               'GoodsReceiptRecorded',
               'DeliveryDateAgreed',
+              'ShipmentRecorded',
             ].includes(event.action),
         )
-        .map((event) => ({ ...event, number: document.number, id: document.id, kind: document.kind })),
+        .map((event) => ({
+          ...event,
+          number: document.number,
+          id: document.id,
+          kind: document.kind,
+          shipment: event.action === 'Confirm' ? document.shipment : null,
+        })),
     )
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .filter((event, index, events) => {
+      const prior = events[index - 1]
+      return !(
+        event.action === 'Close' &&
+        prior?.action === 'CloseRequested' &&
+        event.id === prior.id &&
+        event.actorId === prior.actorId &&
+        event.message.trim() === prior.message.trim()
+      )
+    })
   return (
     <section className="sales-tab-content sales-flow order-process-tab">
       {error && (
@@ -72,11 +99,33 @@ export default function OrderProcessPanel({ doc, base, vi }: { doc: SalesDoc; ba
                     </span>
                     <div className="order-process-content">
                       <div className="order-process-title">
-                        <strong>{actionLabel(event.action, vi, event.kind)}</strong>
+                        <strong>
+                          {event.shipment?.isLate
+                            ? vi
+                              ? 'Đã giao trễ hạn'
+                              : 'Shipped late'
+                            : actionLabel(event.action, vi, event.kind)}
+                        </strong>
                         {index === timeline.length - 1 && (
                           <span className="order-process-latest">{vi ? 'Mới nhất' : 'Latest'}</span>
                         )}
                       </div>
+                      {event.shipment && (
+                        <p>
+                          {vi ? 'Ngày bàn giao thực tế' : 'Actual shipment date'} ·{' '}
+                          {shipmentDateLabel(event.shipment.shippedOn, vi)}
+                          {event.shipment.agreedShipByOn && (
+                            <>
+                              {' '}
+                              · {vi ? 'Hạn đã thống nhất' : 'Agreed deadline'} ·{' '}
+                              {shipmentDateLabel(event.shipment.agreedShipByOn, vi)}
+                            </>
+                          )}
+                        </p>
+                      )}
+                      {(cancellationEvents.has(event.action) || event.shipment) && event.message && (
+                        <p>{event.message}</p>
+                      )}
                       <div className="order-process-meta">
                         <time dateTime={event.createdAt}>
                           {new Date(event.createdAt).toLocaleDateString(vi ? 'vi-VN' : 'en-GB')} ·{' '}

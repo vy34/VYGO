@@ -1,6 +1,6 @@
 import { request } from '../../../shared/api/client'
 import type { MarketplaceNotice } from '../model/notificationText'
-import type { SalesFlow } from './salesApi'
+import type { SalesFlow, ShipmentCancellationSupport } from './salesApi'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -76,6 +76,7 @@ export type OperationsSeller = { id: string; name: string }
 export type MarketplaceOrder = {
   workflowStatus?: string | null
   commissionOutstanding?: number
+  shipmentCancellationNeedsSupport?: boolean
   id: string
   number: string
   sellerId: string
@@ -102,6 +103,7 @@ export type MarketplaceOrderDetail = {
   confirmedPaid: number
   outstanding: number
   hasOpenCase: boolean
+  shipmentCancellationSupport?: ShipmentCancellationSupport | null
 }
 
 export type MarketplaceOrderFilters = { number: string; seller: string; buyer: string; state?: string; page: number }
@@ -167,4 +169,9 @@ export const marketplaceApi = {
     request<MarketplaceOrderPage>(`${marketplace(true)}/orders?page=${page}`, { signal }),
   order: (orderId: string, signal?: AbortSignal) =>
     request<MarketplaceOrderDetail>(`${marketplace(true)}/orders/${orderId}`, { signal }),
+  replyToShipmentCancellation: (orderId: string, supportId: string, message: string, requestKey: string) =>
+    request<ShipmentCancellationSupport>(`${marketplace(true)}/orders/${orderId}/shipment-cancellation-support/reply`, {
+      method: 'POST',
+      body: { supportId, message, requestKey },
+    }),
 }

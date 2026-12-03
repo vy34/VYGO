@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import type { OrderDeliveryTiming } from '../api/salesApi'
 import { orderProgressLabel } from '../model/orderStatus'
-import { shipmentDateLabel } from '../model/shipmentDeadline'
+import { shipmentDateLabel, shipmentResponseDeadlineLabel } from '../model/shipmentDeadline'
 
 export default function OrderListDeliveryDeadline({
   timing,
@@ -18,6 +18,7 @@ export default function OrderListDeliveryDeadline({
   vi: boolean
 }) {
   const { shipByOn, receiveByOn, today, shipmentDeadlineStatus, receiptOverdue } = timing
+  const responseDeadline = timing.shipmentCancellationRespondBy
   const missing = shipmentDeadlineStatus === 'ShipmentDeadlineMissing'
   const reschedule = shipmentDeadlineStatus === 'ShipmentRescheduleRequired'
   const shipmentOverdue = shipmentDeadlineStatus === 'ShipmentOverdue'
@@ -41,9 +42,16 @@ export default function OrderListDeliveryDeadline({
             : vi
               ? 'Hạn bàn giao'
               : 'Ship by'
-  const renderDeadline = (date: string, label: string, overdue: boolean, needsAttention = false) => {
+  const renderDeadline = (
+    date: string,
+    label: string,
+    overdue: boolean,
+    kind: 'shipment' | 'receipt',
+    needsAttention = false,
+  ) => {
     const days = (Date.parse(date) - Date.parse(today)) / 86_400_000
-    const tone = overdue ? 'overdue' : needsAttention || days <= 3 ? 'attention' : undefined
+    const dueToday = kind === 'shipment' && !awaitingAgreement && days === 0
+    const tone = overdue ? 'overdue' : dueToday ? 'today' : needsAttention || days <= 3 ? 'attention' : undefined
     const countdown =
       days > 0
         ? vi
@@ -60,19 +68,43 @@ export default function OrderListDeliveryDeadline({
             : vi
               ? `Đã qua mốc ${-days} ngày`
               : `${-days}d past the date`
+    const displayedDate = <time dateTime={date}>{shipmentDateLabel(date, vi)}</time>
     return (
-      <small className="marketplace-delivery-deadline" data-tone={tone}>
+      <small className="marketplace-delivery-deadline" data-deadline={kind} data-tone={tone}>
         <OverviewIcon name="calendar" size={14} />
-        <span>
-          {label} <time dateTime={date}>{shipmentDateLabel(date, vi)}</time>
-          {' · '}
-          {countdown}
-        </span>
+        {kind === 'shipment' && tone ? (
+          <span className="marketplace-delivery-deadline-content">
+            <span>{label}</span>
+            <span className="marketplace-delivery-deadline-details">
+              {displayedDate}
+              <span className="marketplace-delivery-deadline-countdown">{countdown}</span>
+            </span>
+          </span>
+        ) : (
+          <span>
+            {label} {displayedDate}
+            {' · '}
+            {countdown}
+          </span>
+        )}
       </small>
     )
   }
   return (
     <>
+      {responseDeadline && (
+        <small
+          className="marketplace-delivery-deadline"
+          data-tone={timing.shipmentCancellationResponseOverdue ? 'overdue' : 'attention'}
+        >
+          <OverviewIcon name="calendar" size={14} />
+          <span>
+            {vi ? 'Hạn phản hồi hủy' : 'Cancellation reply due'}{' '}
+            <time dateTime={responseDeadline}>{shipmentResponseDeadlineLabel(responseDeadline, vi)}</time>
+            {timing.shipmentCancellationResponseOverdue && (vi ? ' · Đã quá hạn' : ' · Overdue')}
+          </span>
+        </small>
+      )}
       {missing && (
         <small className="marketplace-delivery-deadline" data-tone="attention">
           <OverviewIcon name="calendar" size={14} />
@@ -90,6 +122,7 @@ export default function OrderListDeliveryDeadline({
             ? orderProgressLabel(shipmentDeadlineStatus, vi)
             : label,
           shipmentOverdue,
+          'shipment',
           reschedule,
         )}
       {receiveByOn &&
@@ -102,6 +135,7 @@ export default function OrderListDeliveryDeadline({
               ? 'Hạn nhận hàng'
               : 'Receive by',
           receiptOverdue,
+          'receipt',
         )}
     </>
   )

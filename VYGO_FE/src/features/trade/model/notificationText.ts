@@ -52,6 +52,21 @@ const actions: Record<string, [string, string]> = {
   Attachment: ['Có tệp đính kèm mới', 'New attachment'],
   Allocate: ['Đã cập nhật phân bổ thanh toán', 'Payment allocation updated'],
   CloseRequested: ['Có yêu cầu đóng giao dịch', 'Transaction closure requested'],
+  ShipmentCancellationRequested: [
+    'Bên mua yêu cầu hủy phần chưa giao',
+    'Buyer requests cancellation of unshipped goods',
+  ],
+  ShipmentCancellationConfirmed: [
+    'Bên bán đã xác nhận hủy phần chưa giao',
+    'Seller confirmed cancellation of unshipped goods',
+  ],
+  RejectShipmentCancellation: ['Bên bán đã từ chối yêu cầu hủy', 'Seller declined the cancellation request'],
+  WithdrawShipmentCancellation: ['Bên mua đã rút yêu cầu hủy', 'Buyer withdrew the cancellation request'],
+  ShipmentCancellationEscalated: [
+    'Bên mua cần VYGO hỗ trợ yêu cầu hủy',
+    'Buyer requests VYGO support for cancellation',
+  ],
+  ShipmentCancellationSupportResponded: ['VYGO đã phản hồi yêu cầu hỗ trợ', 'VYGO replied to the support request'],
   Reopen: ['Đã mở lại', 'Reopened'],
   FinalizeRequested: ['Đề nghị xác nhận hoàn tất', 'Completion confirmation requested'],
   Completed: ['Giao dịch đã hoàn tất', 'Transaction completed'],

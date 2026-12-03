@@ -74,7 +74,11 @@ public sealed partial class SalesService
         var proposal = PendingOrderChange(order);
         var authority = actor == order.BuyerId || await Role(actor, order.OrganizationId, ct) is "Owner" or "Approver";
         var active =
-            authority && order.State == "Accepted" && order.CompletedAt == null && !order.Holds.Any(h => h.Active);
+            authority
+            && order.State == "Accepted"
+            && order.CompletedAt == null
+            && !order.Holds.Any(h => h.Active)
+            && PendingShipmentCancellation(order) == null;
         var docs = await OrderDocuments(order, ct);
         return new(
             proposal,
@@ -110,6 +114,7 @@ public sealed partial class SalesService
             "DOCUMENT_LOCKED"
         );
         Need(r.ExpectedVersion == Convert.ToBase64String(order.RowVersion), "REQUEST_CHANGED");
+        Need(PendingShipmentCancellation(order) == null, "SHIPMENT_CANCELLATION_PENDING");
         Need(
             actor == order.BuyerId || await Role(actor, order.OrganizationId, ct) is "Owner" or "Approver",
             "SALES_ACTION_FORBIDDEN",

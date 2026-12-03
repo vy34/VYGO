@@ -10,10 +10,12 @@ import '../styles/product-content.css'
 
 export default function ProductContentEditor({
   value,
+  errors,
   onChange,
   onBusy,
 }: {
   value: ProductContent
+  errors: Record<string, string>
   onChange: (value: ProductContent) => void
   onBusy: (busy: boolean) => void
 }) {
@@ -25,11 +27,24 @@ export default function ProductContentEditor({
   const mediaInput = useRef<HTMLInputElement>(null)
   const change = <K extends keyof ProductContent>(key: K, next: ProductContent[K]) =>
     onChange({ ...value, [key]: next })
-  function field(id: string, label: string, control: ReactNode, size = 'text') {
+  function field(id: string, label: string, control: ReactNode, size = 'text', required = false) {
+    const message = errors[`content-${id}`]
     return (
       <div className="catalog-field" data-field-size={size}>
-        <label htmlFor={`content-${id}`}>{label}</label>
+        <label htmlFor={`content-${id}`}>
+          {label}
+          {required && (
+            <span className="form-required" aria-hidden="true">
+              *
+            </span>
+          )}
+        </label>
         {control}
+        {message && (
+          <span className="field-error" id={`content-${id}-error`}>
+            {message}
+          </span>
+        )}
       </div>
     )
   }
@@ -42,6 +57,7 @@ export default function ProductContentEditor({
     required = false,
     size = 'text',
   ) {
+    const invalid = Boolean(errors[`content-${id}`])
     return field(
       id,
       label,
@@ -50,9 +66,12 @@ export default function ProductContentEditor({
         value={text}
         maxLength={max}
         required={required}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? `content-${id}-error` : undefined}
         onChange={(e) => update(e.target.value)}
       />,
       size,
+      required,
     )
   }
   function vietnameseText(
@@ -304,6 +323,8 @@ export default function ProductContentEditor({
                 'certificates',
                 value.certificates.map((v, i) => (i === index ? { ...v, ...next } : v)),
               )
+            const expiryId = `content-cert-${index}-expires`
+            const invalidExpiry = Boolean(errors[expiryId])
             return (
               <div className="content-editor-entry" key={cert.assetId}>
                 <div className="content-entry-heading">
@@ -334,9 +355,11 @@ export default function ProductContentEditor({
                   `cert-${index}-expires`,
                   t.expiresOn,
                   <LocalizedDateInput
-                    id={`content-cert-${index}-expires`}
+                    id={expiryId}
                     min={cert.issuedOn ?? undefined}
                     value={cert.expiresOn ?? ''}
+                    invalid={invalidExpiry}
+                    describedBy={invalidExpiry ? `${expiryId}-error` : undefined}
                     onChange={(value) => edit({ expiresOn: value || null })}
                   />,
                   'short',

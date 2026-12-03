@@ -14,6 +14,7 @@ export function actionTone(action: string) {
       'ConfirmOrder',
       'Confirm',
       'Finalize',
+      'EscalateShipmentCancellation',
       'Respond',
       'Create:Order',
       'Create:Quotation',

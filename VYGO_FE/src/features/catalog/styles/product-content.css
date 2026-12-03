@@ -141,6 +141,9 @@
   outline: 2px solid var(--vygo-brand);
   outline-offset: -1px;
 }
+.catalog-editor .content-editor-section .localized-date-input > input[aria-invalid='true'] {
+  border-color: var(--vygo-error);
+}
 .content-entry-heading {
   display: flex;
   align-items: center;

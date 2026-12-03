@@ -62,7 +62,7 @@
 .sales-page a:hover {
   color: var(--vygo-brand-hover);
 }
-.sales-page :is(button, .sales-toolbar a, .sales-menu a) {
+.sales-page :is(button:where(:not(.localized-date-button)), .sales-toolbar a, .sales-menu a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -83,7 +83,7 @@
     border-color 0.15s,
     box-shadow 0.15s;
 }
-.sales-page :is(button, .sales-toolbar a, .sales-menu a):hover {
+.sales-page :is(button:where(:not(.localized-date-button)), .sales-toolbar a, .sales-menu a):hover {
   background: var(--vygo-trade-selected);
   border-color: var(--vygo-brand);
   color: var(--vygo-brand-hover);
@@ -111,8 +111,8 @@
   background: var(--vygo-error-soft);
   border-color: var(--vygo-error);
 }
-.sales-page button:disabled,
-.sales-page button:disabled:hover {
+.sales-page button:where(:not(.localized-date-button)):disabled,
+.sales-page button:where(:not(.localized-date-button)):disabled:hover {
   background: var(--vygo-trade-soft);
   color: var(--vygo-muted);
   border-color: var(--sales-border);
@@ -777,7 +777,7 @@
   .sales-line-tools {
     padding-inline: 12px;
   }
-  .sales-page :is(button, .sales-toolbar a, .sales-menu a) {
+  .sales-page :is(button:where(:not(.localized-date-button)), .sales-toolbar a, .sales-menu a) {
     min-height: 44px;
   }
   .sales-header-fields,

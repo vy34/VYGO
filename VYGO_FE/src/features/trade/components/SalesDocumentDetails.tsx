@@ -4,6 +4,7 @@ import type { SalesDoc, SalesKind } from '../api/salesApi'
 import { contractExpired } from '../model/contractValidity'
 import { orderStatusLabel } from '../model/orderStatus'
 import { paymentStatusLabel } from '../model/paymentStatus'
+import { shipmentDateLabel } from '../model/shipmentDeadline'
 
 type Props = {
   vi: boolean
@@ -35,6 +36,20 @@ export default function SalesDocumentDetails({ vi, locale, base, doc, currentKin
         <div>
           <span>{vi ? 'Đã nhận hàng ngày' : 'Goods received on'}</span>
           <strong>{new Date(`${doc.goodsReceivedOn}T00:00:00`).toLocaleDateString(locale)}</strong>
+        </div>
+      )}
+      {doc.shipment && (
+        <div data-field-size="standard">
+          <span>{vi ? 'Ngày bàn giao thực tế' : 'Actual shipment date'}</span>
+          <strong>
+            {shipmentDateLabel(doc.shipment.shippedOn, vi)}
+            {doc.shipment.isLate && (
+              <span className="order-deadline-status" data-overdue="true">
+                {' · '}
+                {vi ? 'Giao trễ hạn' : 'Shipped late'}
+              </span>
+            )}
+          </strong>
         </div>
       )}
       {doc.paymentSource === 'SePayBankHub' && (

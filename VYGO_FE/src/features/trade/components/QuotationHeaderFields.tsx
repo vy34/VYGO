@@ -53,7 +53,11 @@ export default function QuotationHeaderFields({
       <div>
         <span>{vi ? 'Ngày lập' : 'Document date'}</span>
         <strong>
-          {(doc && !isNew ? new Date(doc.createdAt) : draftDate).toLocaleDateString(vi ? 'vi-VN' : 'en-GB')}
+          {(doc && !isNew ? new Date(doc.createdAt) : draftDate).toLocaleDateString(vi ? 'vi-VN' : 'en-GB', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+          })}
         </strong>
       </div>
       <div>

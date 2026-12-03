@@ -79,10 +79,14 @@ export type OrderDeliveryTiming = {
   shipmentDeadlineStatus: ShipmentDeadlineStatus | null
   receiptOverdue: boolean
   deliveryDateRole?: 'Requested' | 'Proposed' | 'Official' | null
+  shipmentCancellationRespondBy?: string | null
+  shipmentCancellationResponseOverdue?: boolean
 }
 export type OrderOperations = {
   fulfillment: string
   shipmentDeadlineStatus?: ShipmentDeadlineStatus | null
+  shipmentCancellation?: { reason: string; requestedAt: string; respondBy?: string; responseOverdue?: boolean } | null
+  shipmentCancellationSupport?: ShipmentCancellationSupport | null
   receiptOverdue?: boolean
   deliveryTiming?: OrderDeliveryTiming | null
   payment: string
@@ -92,6 +96,14 @@ export type OrderOperations = {
   overdue: number
   pending: number
   nextDueOn: string | null
+}
+export type ShipmentCancellationSupport = {
+  id: string
+  reason: string
+  requestedAt: string
+  awaitingResponse: boolean
+  response: string | null
+  respondedAt: string | null
 }
 export type OrderTask = {
   detail?: string | null
@@ -224,6 +236,7 @@ export type SalesDoc = {
   orderChanges?: OrderChanges | null
   goodsReceiptToday?: string | null
   operations?: OrderOperations | null
+  shipment?: { shippedOn: string; agreedShipByOn: string | null; isLate: boolean } | null
   paymentScheduleTerms?: PaymentScheduleTerms | null
   paymentSchedule?: PaymentSchedule | null
   paymentApplications?: PaymentApplication[]
