@@ -239,6 +239,15 @@ public sealed record RfqColumnFilters(
 
 public interface ITradeService
 {
+    Task<BuyerSourcingRequestPage> BuyerSourcingRequestsAsync(Guid buyer, int page, CancellationToken ct);
+    Task<BuyerSourcingRequestDetail> BuyerSourcingDetailAsync(Guid buyer, Guid id, CancellationToken ct);
+    Task<SourcingRequestSummary> OpenSourcingAsync(Guid buyer, OpenSourcingRequest request, CancellationToken ct);
+    Task<SourcingRequestSummary> CloseSourcingAsync(Guid buyer, Guid id, CancellationToken ct);
+    Task<SellerSourcingOpportunityPage> SellerSourcingOpportunitiesAsync(Guid seller, int page, Guid? id, CancellationToken ct);
+    Task<Guid> SendSourcingProposalAsync(Guid seller, Guid id, SourcingProposalRequest request, CancellationToken ct);
+    Task<SourcingInvitation> CreateSourcingRfqDraftAsync(Guid buyer, Guid id, Guid proposalId, CancellationToken ct);
+    Task RequireActiveMemberAsync(Guid owner, CancellationToken ct);
+    Task<IReadOnlyList<MemberFollowUp>> UnquotedRfqFollowUpsAsync(Guid owner, CancellationToken ct);
     Task<MembershipResponse> MembershipAsync(Guid owner, CancellationToken ct);
     Task<MembershipResponse> ActivateAsync(Guid owner, ActivateMemberRequest request, CancellationToken ct);
     Task<MatchingResponse> MatchAsync(Guid buyer, CancellationToken ct, bool? requireVerifiedL3Scope = null);

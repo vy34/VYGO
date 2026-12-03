@@ -8,6 +8,7 @@ import MemberPanel from '../components/MemberPanel'
 import { TrustBadge } from '../../suppliers/components/SupplierCard'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { onboardingMessages } from '../../../shared/i18n/onboardingMessages'
+import { tradeWorkspaceLabels } from '../../workspace/i18n/workspaceMessages'
 import '../styles/trade.css'
 import '../styles/matching.css'
 
@@ -51,7 +52,10 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
   return <div className={`matching-page${workspace ? ' buyer-matching' : ''}`}>
     {!workspace && <Link className="matching-back" to="/buyer">← {vi ? 'Khu vực người mua' : 'Buyer workspace'}</Link>}
     <header className="matching-heading"><div className="matching-intro">
-      <h1 className="workspace-page-title"><OverviewIcon name="handshake" size={22} />{vi ? 'Nhà cung cấp phù hợp' : 'Supplier matches'}</h1>
+      <h1 className="workspace-page-title">
+        <OverviewIcon name="handshake" size={22} />
+        {tradeWorkspaceLabels.buyerMatching[locale]}
+      </h1>
       <p>{vi ? 'Khám phá đối tác theo ngành hàng và cấp xác minh, dựa trên nhu cầu bạn đã lưu.' : 'Discover partners by category and verification level, based on your saved sourcing needs.'}</p>
     </div>
     </header>

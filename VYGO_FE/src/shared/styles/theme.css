@@ -117,6 +117,8 @@
   --vygo-form-radius: 14px;
   --vygo-form-control-height: 44px;
   --vygo-form-padding: 24px;
+  --vygo-rfq-form-surface: color-mix(in srgb, var(--vygo-soft) 60%, var(--vygo-paper));
+  --vygo-rfq-form-heading: color-mix(in srgb, var(--vygo-tint) 70%, var(--vygo-paper));
 
   /* Footer and illustration accents are part of the same palette. */
   --vygo-footer-start: #103e30;

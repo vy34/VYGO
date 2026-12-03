@@ -80,7 +80,7 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Fact]
-    public async Task ScheduledReminders_PersonalCrud_RequiresVerifiedEmailAndKeepsOwnership()
+    public async Task ScheduledReminders_PersonalCrud_AllowsUnverifiedSignInEmailAndKeepsOwnership()
     {
         var buyer = await ReminderAccount("Buyer");
         var seller = await ReminderAccount("Seller");
@@ -91,9 +91,7 @@ public sealed partial class SalesWorkflowTests
         var due = DateTimeOffset.UtcNow.AddHours(4);
         var input = new SaveScheduledReminder { Title = "Gọi đối tác", Note = "Trao đổi về báo giá", RemindAt = due };
         const string url = "/api/v1/reminders";
-        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(url, input)).StatusCode);
-        await db.Users.Where(x => x.Id == buyer.Owner)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailConfirmed, true));
+        Assert.False(await db.Users.Where(x => x.Id == buyer.Owner).Select(x => x.EmailConfirmed).SingleAsync());
         var created = await client.PostAsJsonAsync(url, input);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var row = (await created.Content.ReadFromJsonAsync<ScheduledReminderResponse>())!;
@@ -111,12 +109,13 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Fact]
-    public async Task ScheduledReminders_RetryKeepsPayload_AndSendDeduplicates()
+    public async Task ScheduledReminders_PersonalDelivery_UsesSignInEmailAndKeepsRetryPayload()
     {
         var party = await Seed();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        await ConfirmReminderEmail(db, party.Buyer);
+        const string email = "reminder@example.test";
+        await db.Users.Where(x => x.Id == party.Buyer).ExecuteUpdateAsync(s => s.SetProperty(x => x.Email, email));
         var clock = new ReminderClock(DateTimeOffset.UtcNow);
         var service = Reminders(scope.ServiceProvider, clock);
         var reminder = await service.SaveAsync(party.Buyer, null,
@@ -129,6 +128,8 @@ public sealed partial class SalesWorkflowTests
         await service.DeliverDueAsync(sender, default);
         Assert.Single(sender.Calls);
         Assert.Equal(reminder.Id, sender.Calls[0].Id);
+        using var payload = JsonDocument.Parse(sender.Calls[0].Payload);
+        Assert.Equal(email, payload.RootElement.GetProperty("to")[0].GetString());
         sender.Result = ReminderDeliveryResult.Accepted;
         clock.Current = clock.Current.AddMinutes(15);
         await service.DeliverDueAsync(sender, default);

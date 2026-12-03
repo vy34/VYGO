@@ -59,7 +59,9 @@ public sealed partial class SalesService
             baseAmount == 0
                 ? (order.Lines.Count == 0 ? 0 : quantityFractions / order.Lines.Count)
                 : linesAmount / baseAmount;
-        var expected = Math.Max(0, linesAmount + Round(fee * feeFraction) - AgreedPriceReduction(order));
+        var chargeableTotal = linesAmount + Round(fee * feeFraction);
+        var lateShipmentDiscount = LateShipmentDiscount(order, chargeableTotal);
+        var expected = Math.Max(0, chargeableTotal - lateShipmentDiscount - AgreedPriceReduction(order));
         var direct = docs.Where(x =>
                 x.Id != excludeCash
                 && x.SourceId == order.Id
@@ -146,6 +148,9 @@ public sealed partial class SalesService
             Math.Max(0, expected - received + refunded),
             Math.Max(0, received - refunded - expected),
             applied
-        );
+        )
+        {
+            LateShipmentDiscount = lateShipmentDiscount,
+        };
     }
 }

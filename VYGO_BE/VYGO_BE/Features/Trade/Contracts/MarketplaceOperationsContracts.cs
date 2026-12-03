@@ -16,6 +16,7 @@ public sealed record MarketplaceNoticeResponse(
 {
     public Guid? ConversationId { get; init; }
     public Guid? RfqId { get; init; }
+    public Guid? SourcingRequestId { get; init; }
     public bool IsBuyer { get; init; }
 }
 

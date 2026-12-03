@@ -4,6 +4,7 @@ import { paymentTriggerLabel } from '../model/paymentSchedule'
 export default function OrderPaymentOverview({ doc, vi }: { doc: SalesDoc; vi: boolean }) {
   if (!doc.money) return null
   const totals = doc.money
+  const discount = totals.lateShipmentDiscount ?? 0
   const paidPercent =
     totals.expected > 0
       ? Math.min(
@@ -39,6 +40,12 @@ export default function OrderPaymentOverview({ doc, vi }: { doc: SalesDoc; vi: b
       <h4 className="order-payment-status" data-paid={doc.state !== 'Cancelled' && totals.outstanding <= 0}>
         {status}
       </h4>
+      {discount > 0 && (
+        <p className="order-payment-note">
+          {vi ? 'Giảm 10% do đơn trước giao trễ' : '10% discount for a previous late shipment'}{' '}
+          <strong>−{money(discount)}</strong>
+        </p>
+      )}
       <dl className="order-money-primary">
         <div>
           <dt>{vi ? 'Tổng cần thanh toán' : 'Total payable'}</dt>

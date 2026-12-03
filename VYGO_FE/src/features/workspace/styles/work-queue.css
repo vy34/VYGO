@@ -68,6 +68,24 @@
   font: 600 0.9375rem / 1.35 var(--vygo-font-sans);
 }
 
+.workspace-overview--seller .work-queue {
+  --wq-ink: color-mix(in srgb, var(--workspace-ink) 83%, white);
+  --wq-accent: color-mix(in srgb, var(--workspace-accent) 90%, white);
+}
+
+.workspace-overview--seller
+  .work-queue
+  :is(
+    .work-queue-title,
+    .work-queue-all,
+    .work-queue-columns,
+    .work-queue-state,
+    .work-queue-order,
+    .work-queue-amount
+  ) {
+  font-weight: 550;
+}
+
 .work-queue-title > svg {
   flex: none;
   color: #a8833a;
@@ -98,12 +116,19 @@
   text-underline-offset: 0.25em;
 }
 
+.quotation-follow-ups,
+.seller-sourcing-preview {
+  --wq-columns: minmax(0, 12rem) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 11rem) 1rem;
+  margin-block-start: 0.75rem;
+  border-block-start: 1px solid var(--wq-rule);
+}
+
 /* ---------- List: one line per task ---------- */
 
 .work-queue-columns,
 .work-queue-list a {
   display: grid;
-  grid-template-columns: minmax(0, 12rem) minmax(0, 9rem) minmax(0, 1fr) minmax(0, 9rem) 1rem;
+  grid-template-columns: var(--wq-columns, minmax(0, 12rem) minmax(0, 9rem) minmax(0, 1fr) minmax(0, 9rem) 1rem);
   align-items: center;
   column-gap: 1.25rem;
 }
@@ -167,6 +192,11 @@
 .work-queue-order {
   font-weight: 650;
   white-space: nowrap;
+}
+
+:is(.quotation-follow-ups, .seller-sourcing-preview) :is(.work-queue-state, .work-queue-order) {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .work-queue-partner {

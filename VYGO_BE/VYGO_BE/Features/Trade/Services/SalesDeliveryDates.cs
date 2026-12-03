@@ -84,13 +84,10 @@ public sealed partial class SalesService
         var laterAgreement = OrderDeliveryDateHistory(order)
             .LastOrDefault(change => PaymentScheduleCalculator.Date(change.AgreedAt, terms) > shippedOn);
         var deadline = laterAgreement == null ? order.ShipByOn : laterAgreement.PreviousOn;
-        Event(
-            delivery,
-            actor,
-            ShipmentRecorded,
-            JsonSerializer.Serialize(new ShipmentRecord(shippedOn, deadline)),
-            true
-        );
+        var shipment = new ShipmentRecord(shippedOn, deadline);
+        Event(delivery, actor, ShipmentRecorded, JsonSerializer.Serialize(shipment), true);
+        if (shipment.IsLate && !order.Events.Any(e => e.Action == LateShipmentDiscountEarned))
+            Event(order, actor, LateShipmentDiscountEarned, delivery.Id.ToString(), internalOnly: true);
     }
 
     private static DateOnly? ProcessingDeliveryDate(SalesDocument document, DateTimeOffset confirmationTime)

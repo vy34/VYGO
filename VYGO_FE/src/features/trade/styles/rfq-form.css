@@ -1,7 +1,7 @@
 /* The same form is used for creating, reading and editing RFQs. */
 .sales-page.rfq-form-dialog {
-  --rfq-form-surface: color-mix(in srgb, var(--vygo-soft) 60%, var(--vygo-paper));
-  --rfq-form-heading: color-mix(in srgb, var(--vygo-tint) 70%, var(--vygo-paper));
+  --rfq-form-surface: var(--vygo-rfq-form-surface);
+  --rfq-form-heading: var(--vygo-rfq-form-heading);
   --sales-border: var(--vygo-form-line);
   --sales-head: var(--rfq-form-heading);
   --vygo-trade-paper: var(--rfq-form-surface);
@@ -43,8 +43,14 @@
   font-size: 18px;
   font-weight: 600;
 }
-.rfq-form-dialog .rfq-form-dialog-heading > button {
+.rfq-form-dialog-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
+}
+.rfq-form-dialog .rfq-form-dialog-actions > button {
   min-height: 32px;
   padding: 5px;
   border: 0;

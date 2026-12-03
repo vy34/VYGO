@@ -115,6 +115,12 @@
 .buyer-sourcing-page .ss-page-heading > div > p:last-child {
   margin-top: 8px;
 }
+.buyer-needs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .buyer-sourcing-page .ss-page-heading .buyer-edit-action {
   flex-shrink: 0;
 }

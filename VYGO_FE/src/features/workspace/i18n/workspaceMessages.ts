@@ -1,3 +1,14 @@
+export const tradeWorkspaceLabels = {
+  buyerNeeds: { vi: 'Tiêu chí mua hàng', en: 'Sourcing criteria' },
+  buyerSourcingPosts: { vi: 'Bài đăng tìm nguồn', en: 'Sourcing posts' },
+  buyerMatching: { vi: 'Nhà cung cấp phù hợp', en: 'Supplier matches' },
+  buyerQuoteRequests: { vi: 'Yêu cầu báo giá của tôi', en: 'My quote requests' },
+  buyerTransactions: { vi: 'Đơn mua & báo giá', en: 'Purchase orders & quotes' },
+  sellerQuoteRequests: { vi: 'Yêu cầu báo giá từ khách', en: 'Incoming quote requests' },
+  sellerOpportunities: { vi: 'Nhu cầu từ người mua', en: 'Buyer sourcing requests' },
+  sellerTransactions: { vi: 'Đơn bán & báo giá', en: 'Sales orders & quotes' },
+}
+
 export const workspaceMessages = {
   vi: {
     overview: 'Tổng quan',
@@ -32,7 +43,7 @@ export const workspaceMessages = {
     suppliers: 'Nhà cung cấp',
     suppliersText: 'Xem hồ sơ, phạm vi và cấp xác minh trước khi kết nối.',
     suppliersAction: 'Tìm nhà cung cấp',
-    needs: 'Nhu cầu mua',
+    needs: tradeWorkspaceLabels.buyerNeeds.vi,
     needsText: 'Điều chỉnh ngành hàng, số lượng và tiêu chí tìm nguồn.',
     needsAction: 'Cập nhật nhu cầu',
     review: 'Thẩm định hồ sơ',
@@ -73,7 +84,7 @@ export const workspaceMessages = {
     suppliers: 'Suppliers',
     suppliersText: 'Review supplier profiles, verification levels and scope.',
     suppliersAction: 'Find suppliers',
-    needs: 'Sourcing needs',
+    needs: tradeWorkspaceLabels.buyerNeeds.en,
     needsText: 'Update categories, quantities and sourcing criteria.',
     needsAction: 'Update your needs',
     review: 'Review submissions',

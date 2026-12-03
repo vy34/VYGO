@@ -755,13 +755,8 @@ public sealed partial class TradeService(
                         reasons.Add(new("Market", market));
                 }
                 var ownProducts = products.Where(x => x.SellerProfileId == s.Id).ToArray();
-                decimal? Needed(string productUnit) =>
-                    productUnit == unit ? quantity
-                    : productUnit == "kg" && unit == "tons" ? quantity * 1000
-                    : productUnit == "tons" && unit == "kg" ? quantity / 1000
-                    : null;
                 var capacity = ownProducts.Any(x =>
-                    Needed(x.Unit) is decimal n && n >= x.MinQuantity && x.MonthlyCapacity >= n
+                    QuantityInUnit(quantity, unit, x.Unit) is decimal n && n >= x.MinQuantity && x.MonthlyCapacity >= n
                 );
                 if (capacity)
                 {

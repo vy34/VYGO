@@ -3,6 +3,7 @@ export type MarketplaceNotice = {
   documentId: string | null
   rfqId?: string | null
   conversationId?: string | null
+  sourcingRequestId?: string | null
   title: string
   createdAt: string
   readAt: string | null
@@ -26,6 +27,8 @@ const kinds: Record<string, [string, string]> = {
   Refund: ['Hoàn tiền', 'Refund'],
 }
 const actions: Record<string, [string, string]> = {
+  SourcingOpportunity: ['Có nhu cầu mua phù hợp', 'New matching purchase request'],
+  SourcingProposal: ['Có nhà cung cấp gửi đề xuất', 'A supplier sent a proposal'],
   OrderChangeProposed: ['Có đề xuất điều chỉnh đơn', 'Order amendment proposed'],
   OrderChangeAccepted: ['Đã chấp thuận điều chỉnh đơn', 'Order amendment accepted'],
   OrderChangeRejected: ['Đã từ chối điều chỉnh đơn', 'Order amendment rejected'],

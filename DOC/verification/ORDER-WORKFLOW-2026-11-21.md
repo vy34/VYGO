@@ -36,7 +36,7 @@ Không ghi đè hoặc tái tạo dữ liệu cũ. Các tính năng mới dùng 
 
 - Seller nhận một email trong 24 giờ cuối của RFQ còn mở và chưa gửi báo giá. Seller nhận email nhắc bàn giao khi còn tối đa ba ngày và vào ngày đến hạn nếu đơn còn hàng chưa bàn giao, không bị giữ và không bị chặn do thanh toán.
 - Buyer nhận email trước hạn và trong ngày đến hạn nhận hàng nếu đơn còn hàng đã gửi mà chưa nhận. Worker dùng múi giờ của đơn khi tính ngày, kiểm tra lại hạn, tình trạng giao dịch và email trước khi gửi. Nhắc thanh toán và thông báo quá hạn trên sàn tiếp tục theo quy tắc hiện có.
-- Buyer và Seller có thể tạo, sửa, hủy lịch nhắc cá nhân trong **Tài khoản → Lịch nhắc**. Form nhập giờ Việt Nam và gửi tới email đăng nhập đã xác minh. Trạng thái “Đã chuyển dịch vụ email” ghi nhận Resend chấp nhận yêu cầu gửi.
+- Buyer và Seller có thể tạo, sửa, hủy lịch nhắc cá nhân trong **Tài khoản → Lịch nhắc**. Form nhập giờ Việt Nam. Lịch nhắc gửi đến email đăng nhập của tài khoản kể cả khi địa chỉ chưa xác minh. Trạng thái “Đã chuyển dịch vụ email” ghi nhận Resend chấp nhận yêu cầu gửi.
 - Migration `AddScheduledReminders` tạo bảng hàng đợi riêng. Worker mặc định bật khi có cấu hình gửi thư. Có thể đặt `ReminderEmail__Enabled=false` để tắt. `ReminderEmail__ApiKey` và `ReminderEmail__From` có thể dùng riêng. Khi để trống, worker dùng cấu hình gửi thư tài khoản và API key của bản tin nếu cần.
 
 ## Xử lý thanh toán trễ — cập nhật 24/11/2026

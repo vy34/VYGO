@@ -13,6 +13,7 @@ public sealed class MarketplaceNotice
     public Guid? DocumentId { get; set; }
     public Guid? RfqId { get; set; }
     public Guid? ConversationId { get; set; }
+    public Guid? SourcingRequestId { get; set; }
     public string Title { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReadAt { get; set; }

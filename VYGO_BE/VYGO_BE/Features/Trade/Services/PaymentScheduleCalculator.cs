@@ -36,6 +36,16 @@ public static class PaymentScheduleCalculator
         return amounts;
     }
 
+    private static void ReduceFromLast(decimal[] amounts, decimal reduction)
+    {
+        for (var i = amounts.Length - 1; i >= 0 && reduction > 0; i--)
+        {
+            var cut = Math.Min(amounts[i], reduction);
+            amounts[i] -= cut;
+            reduction -= cut;
+        }
+    }
+
     public static PaymentScheduleResponse Calculate(
         SalesDocument order,
         SalesDocument[] docs,
@@ -117,15 +127,12 @@ public static class PaymentScheduleCalculator
             )
         )
             fullReceipt = establishedReceipt;
-        var amounts = Amounts(terms, order.Total, order.Currency);
         // Reductions consume later installments first, preserving the original advance agreement.
-        var reduction = Math.Max(0, order.Total - money.Expected);
-        for (var i = amounts.Length - 1; i >= 0 && reduction > 0; i--)
-        {
-            var cut = Math.Min(amounts[i], reduction);
-            amounts[i] -= cut;
-            reduction -= cut;
-        }
+        var discount = SalesService.LateShipmentDiscount(order, order.Total);
+        var scheduledAmounts = Amounts(terms, order.Total, order.Currency);
+        ReduceFromLast(scheduledAmounts, discount);
+        var amounts = scheduledAmounts.ToArray();
+        ReduceFromLast(amounts, Math.Max(0, order.Total - discount - money.Expected));
         var rows = new List<PaymentInstallmentResponse>();
         for (var i = 0; i < terms.Lines.Length; i++)
         {
@@ -164,9 +171,7 @@ public static class PaymentScheduleCalculator
                                 (
                                     order.Total == 0
                                         ? 0
-                                        : Amounts(terms, order.Total, order.Currency)[i]
-                                            * Math.Max(0, receipt.Total - returned)
-                                            / order.Total
+                                        : scheduledAmounts[i] * Math.Max(0, receipt.Total - returned) / order.Total
                                 ),
                                 order.Currency
                             )

@@ -11,10 +11,13 @@ import SellerNavigation from '../components/SellerNavigation'
 import WorkQueue from '../components/WorkQueue'
 import WorkspaceAccount from '../components/WorkspaceAccount'
 import WorkspaceOverview from '../components/WorkspaceOverview'
+import { tradeWorkspaceLabels } from '../i18n/workspaceMessages'
 import type { OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { suppliersApi } from '../../suppliers/api/suppliersApi'
 import { catalogApi } from '../../catalog/api/catalogApi'
 import { tradeApi } from '../../trade/api/tradeApi'
+import SellerFollowUps from '../components/SellerFollowUps'
+import SellerSourcingPreview from '../components/SellerSourcingPreview'
 import VerificationWorkspace from '../../onboarding/components/VerificationWorkspace'
 import L3Workspace from '../../onboarding/components/L3Workspace'
 import '../styles/seller-workspace.css'
@@ -133,7 +136,7 @@ export function SellerOverview() {
   }, [attempt, user?.id])
   const metrics = [
     {
-      label: vi ? 'Yêu cầu báo giá' : 'Quote requests',
+      label: tradeWorkspaceLabels.sellerQuoteRequests[locale],
       count: summary?.requests,
       note: vi ? 'Tất cả yêu cầu đến nay' : 'All-time requests',
       to: '/seller/requests',
@@ -158,7 +161,7 @@ export function SellerOverview() {
     },
   ]
   const links: { label: string; to: string; icon: OverviewIconName }[] = [
-    { label: vi ? 'Đơn hàng & báo giá' : 'Orders & quotes', to: '/seller/sales', icon: 'list' },
+    { label: tradeWorkspaceLabels.sellerTransactions[locale], to: '/seller/sales', icon: 'list' },
     {
       label: vi ? 'Gian hàng' : 'Storefront',
       to: '/seller/profile',
@@ -181,7 +184,13 @@ export function SellerOverview() {
       metricsLabel={vi ? 'Số liệu bán hàng' : 'Sales totals'}
       metrics={metrics}
       loading={!summary}
-      work={<WorkQueue workspace="seller" />}
+      work={
+        <>
+          <WorkQueue workspace="seller" />
+          <SellerFollowUps />
+          <SellerSourcingPreview key={user?.id} />
+        </>
+      }
     >
       {!summary && (
         <p className="ss-loading" role="status">

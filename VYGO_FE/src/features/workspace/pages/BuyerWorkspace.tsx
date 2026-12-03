@@ -10,6 +10,7 @@ import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import WorkspaceNavigation from '../components/WorkspaceNavigation'
 import WorkspaceOverview from '../components/WorkspaceOverview'
+import { tradeWorkspaceLabels } from '../i18n/workspaceMessages'
 import { buyerCategories, readBuyerOnboarding } from '../../onboarding/model/buyerOnboarding'
 import { onboardingMessages } from '../../../shared/i18n/onboardingMessages'
 import { findCountry } from '../../../shared/data/countries'
@@ -111,14 +112,14 @@ export function BuyerOverview() {
     {
       to: '/buyer/matching',
       count: summary?.matching?.totalCount,
-      label: vi ? 'Nhà cung cấp phù hợp' : 'Matching suppliers',
+      label: tradeWorkspaceLabels.buyerMatching[locale],
       note: vi ? 'Theo nhu cầu đã lưu' : 'Based on your saved needs',
     },
     {
       to: '/buyer/requests',
       count: summary?.requests?.totalCount,
-      label: vi ? 'Mua hàng (RFQ)' : 'Purchasing (RFQ)',
-      note: vi ? 'Báo giá & đặt hàng' : 'Quotations & orders',
+      label: tradeWorkspaceLabels.buyerQuoteRequests[locale],
+      note: vi ? 'Bản nháp và yêu cầu đã gửi' : 'Drafts and sent requests',
     },
     {
       to: '/buyer/sales',
@@ -137,8 +138,8 @@ export function BuyerOverview() {
       account={companyName ? { name: companyName, to: '/buyer/profile' } : undefined}
       navigationLabel={vi ? 'Công cụ mua hàng' : 'Purchasing tools'}
       links={[
-        { to: '/buyer/sales', label: vi ? 'Báo giá & đơn hàng' : 'Quotes & orders', icon: 'list' },
-        { to: '/buyer/needs', label: vi ? 'Nhu cầu mua hàng' : 'Sourcing needs', icon: 'request' },
+        { to: '/buyer/sales', label: tradeWorkspaceLabels.buyerTransactions[locale], icon: 'list' },
+        { to: '/buyer/needs', label: tradeWorkspaceLabels.buyerNeeds[locale], icon: 'request' },
         { to: '/buyer/messages', label: vi ? 'Tin nhắn' : 'Messages', icon: 'chat' },
       ]}
       metricsLabel={vi ? 'Số liệu mua hàng' : 'Purchasing totals'}
@@ -287,7 +288,7 @@ export function BuyerNeeds() {
         <div>
           <h1 className="workspace-page-title">
             <OverviewIcon name="request" size={22} />
-            {vi ? 'Nhu cầu tìm nguồn hàng' : 'Your sourcing needs'}
+            {tradeWorkspaceLabels.buyerNeeds[locale]}
           </h1>
           <p>
             {vi
@@ -295,10 +296,16 @@ export function BuyerNeeds() {
               : 'Your purchasing plans and criteria for finding suitable suppliers.'}
           </p>
         </div>
-        <Link className="buyer-edit-action" to="/buyer/onboarding?edit=1&next=%2Fbuyer%2Fneeds">
-          <OverviewIcon name="edit" size={16} />
-          {vi ? 'Chỉnh sửa nhu cầu' : 'Edit sourcing needs'}
-        </Link>
+        <div className="buyer-needs-actions">
+          <Link className="buyer-edit-action" to="/buyer/onboarding?edit=1&next=%2Fbuyer%2Fneeds">
+            <OverviewIcon name="edit" size={16} />
+            {vi ? 'Chỉnh sửa nhu cầu' : 'Edit sourcing needs'}
+          </Link>
+          <Link className="buyer-edit-action" to="/buyer/sourcing-requests">
+            <OverviewIcon name="handshake" size={16} />
+            {tradeWorkspaceLabels.buyerSourcingPosts[locale]}
+          </Link>
+        </div>
       </header>
       <div className="buyer-sourcing-notebook">
         <aside className="buyer-sourcing-book-cover" aria-label={vi ? 'Mục lục hồ sơ' : 'Dossier contents'}>

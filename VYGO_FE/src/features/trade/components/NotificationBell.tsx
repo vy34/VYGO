@@ -142,8 +142,9 @@ export default function NotificationBell() {
           : user?.roles.includes('Seller')
             ? 'seller'
             : 'buyer'
-    const target =
-      user?.roles.includes('Admin') && !n.rfqId
+    const target = n.sourcingRequestId
+      ? `${workspace === 'buyer' ? '/buyer/sourcing-requests' : '/seller/opportunities'}?request=${n.sourcingRequestId}`
+      : user?.roles.includes('Admin') && !n.rfqId
         ? n.documentId
           ? `/admin/orders/${n.documentId}`
           : n.title.includes('Overdue debt escalated')
