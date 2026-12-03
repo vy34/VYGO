@@ -63,6 +63,7 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
                         // Local Bank Hub secrets must never start real provider polling in tests.
                         ,
                         ["BankHub:Enabled"] = "false",
+                        ["ReminderEmail:Enabled"] = "false",
                         // Background pre-translation is exercised explicitly via ContentTranslationWorker.RunOnceAsync.
                         ["Assistant:PretranslateContent"] = "false",
                         ["Documents:StoragePath"] = DocumentsPath,

@@ -14,6 +14,7 @@ import '../styles/sales.css'
 import '../../../shared/styles/list-pages.css'
 import '../styles/marketplace-orders.css'
 import CommissionPanel from '../components/CommissionPanel'
+import ShipmentCancellationSupportPanel from '../components/ShipmentCancellationSupportPanel'
 
 export default function MarketplaceOrdersPage() {
   const { id } = useParams()
@@ -25,9 +26,12 @@ export default function MarketplaceOrdersPage() {
   const [columns, setColumns] = useState({ number: '', seller: '', buyer: '' })
   const requestedColumns = useRef(columns)
   const [state, setState] = useState(() =>
-    ['AwaitingCommissionPayment', 'AwaitingCommissionConfirmation', 'AwaitingCommissionPolicy'].includes(
-      params.get('state') ?? '',
-    )
+    [
+      'AwaitingCommissionPayment',
+      'AwaitingCommissionConfirmation',
+      'AwaitingCommissionPolicy',
+      'ShipmentCancellationNeedsSupport',
+    ].includes(params.get('state') ?? '')
       ? params.get('state')!
       : '',
   )
@@ -73,17 +77,22 @@ export default function MarketplaceOrdersPage() {
   const money = (n: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(n)
   const status = (o: MarketplaceOrder) =>
-    orderStatusLabel({ ...o, kind: 'Order' }, vi) ??
-    (o.completedAt
+    o.shipmentCancellationNeedsSupport
       ? vi
-        ? 'Đã hoàn thành giao dịch'
-        : 'Trade completed'
-      : o.onHold
-        ? vi
-          ? 'Đang treo / Có vụ việc'
-          : 'On hold'
-        : stateLabel(o.state, vi))
+        ? 'Chờ VYGO hỗ trợ hủy'
+        : 'Awaiting VYGO cancellation support'
+      : (orderStatusLabel({ ...o, kind: 'Order' }, vi) ??
+        (o.completedAt
+          ? vi
+            ? 'Đã hoàn thành giao dịch'
+            : 'Trade completed'
+          : o.onHold
+            ? vi
+              ? 'Đang treo / Có vụ việc'
+              : 'On hold'
+            : stateLabel(o.state, vi)))
   const statusTone = (o: MarketplaceOrder) => {
+    if (o.shipmentCancellationNeedsSupport) return 'info'
     const ws = o.workflowStatus ?? ''
     if (ws === 'Completed') return 'done'
     if (o.state === 'Cancelled' || o.state === 'Rejected') return 'danger'
@@ -224,6 +233,9 @@ export default function MarketplaceOrdersPage() {
                       </option>
                       <option value="Completed">{vi ? 'Đã tất toán đơn hàng' : 'Order settled'}</option>
                       <option value="OnHold">{vi ? 'Đang treo' : 'On hold'}</option>
+                      <option value="ShipmentCancellationNeedsSupport">
+                        {vi ? 'Yêu cầu hủy cần hỗ trợ' : 'Cancellation requests needing support'}
+                      </option>
                     </select>
                   </td>
                   <td />
@@ -333,6 +345,31 @@ export default function MarketplaceOrdersPage() {
               <strong>{detail.hasOpenCase ? (vi ? 'Có' : 'Yes') : vi ? 'Không' : 'No'}</strong>
             </div>
           </div>
+          {detail.shipmentCancellationSupport && (
+            <ShipmentCancellationSupportPanel
+              key={detail.shipmentCancellationSupport.id}
+              orderId={detail.order.id}
+              support={detail.shipmentCancellationSupport}
+              vi={vi}
+              onReply={(support) =>
+                setResult((previous) =>
+                  previous.detail?.order.id !== detail.order.id
+                    ? previous
+                    : {
+                        ...previous,
+                        detail: {
+                          ...previous.detail,
+                          order: {
+                            ...previous.detail.order,
+                            shipmentCancellationNeedsSupport: support.awaitingResponse,
+                          },
+                          shipmentCancellationSupport: support,
+                        },
+                      },
+                )
+              }
+            />
+          )}
           <div className="sales-tab-content marketplace-order-totals">
             <dl className="sales-reconciliation">
               {[

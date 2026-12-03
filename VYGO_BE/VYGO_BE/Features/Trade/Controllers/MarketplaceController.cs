@@ -56,6 +56,13 @@ public sealed class MarketplaceController(IMarketplaceService marketplace) : Con
     [HttpGet("orders/{id:guid}")]
     public Task<IActionResult> Order(Guid id, CancellationToken ct) => Run(() => marketplace.OrderAsync(Actor, id, ct));
 
+    [HttpPost("orders/{id:guid}/shipment-cancellation-support/reply")]
+    public Task<IActionResult> ShipmentCancellationReply(
+        Guid id,
+        ShipmentCancellationSupportReply request,
+        CancellationToken ct
+    ) => Run(() => marketplace.RespondToShipmentCancellationAsync(Actor, id, request, ct));
+
     [HttpGet("sellers/{seller:guid}/commission-policies")]
     public Task<IActionResult> Policies(Guid seller, CancellationToken ct) =>
         Run(() => marketplace.PoliciesAsync(Actor, seller, ct));

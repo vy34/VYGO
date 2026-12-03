@@ -50,7 +50,8 @@ public sealed partial class CatalogTests(AuthApiFactory factory)
         Guid? image = null,
         string category = "coffee",
         decimal moq = 5,
-        decimal? capacity = 100
+        decimal? capacity = 100,
+        decimal? referencePrice = 45000
     ) =>
         new()
         {
@@ -59,7 +60,7 @@ public sealed partial class CatalogTests(AuthApiFactory factory)
             DescriptionVi = "Cà phê từ vùng trồng Việt Nam, đóng gói và cung ứng theo thỏa thuận.",
             CategoryCode = category,
             Unit = unit,
-            ReferencePrice = 45000,
+            ReferencePrice = referencePrice,
             Currency = "VND",
             MinQuantity = moq,
             MonthlyCapacity = capacity,

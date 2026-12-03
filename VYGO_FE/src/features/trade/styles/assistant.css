@@ -89,3 +89,157 @@
   color: var(--vygo-error);
   font-size: 11px;
 }
+
+/* Quotation assistant (seller quotation form) */
+.quotation-assistant {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--vygo-line);
+  border-left: 3px solid var(--vygo-brand);
+  border-radius: 8px;
+  background: var(--vygo-sourcing-soft, var(--vygo-soft));
+}
+
+.quotation-assistant > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.quotation-assistant > header strong {
+  color: var(--vygo-brand);
+}
+
+.quotation-assistant > header p {
+  margin: 2px 0 0;
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-xs, 12px);
+}
+
+.quotation-assistant-actions,
+.quotation-assistant footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.quotation-assistant footer {
+  justify-content: flex-end;
+}
+
+.quotation-assistant footer [role='status'] {
+  color: var(--vygo-muted);
+  font-size: 12px;
+}
+
+.quotation-assistant-body {
+  display: grid;
+  gap: 10px;
+}
+
+.quotation-assistant-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--vygo-muted);
+  font-size: 12px;
+}
+
+.quotation-assistant-source span {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--vygo-line);
+  color: var(--vygo-ink);
+  font-weight: var(--vygo-weight-semibold, 600);
+}
+
+.quotation-assistant-source span[data-ai='true'] {
+  background: var(--vygo-brand);
+  color: var(--vygo-yellow, #fff);
+}
+
+.quotation-assistant-warnings {
+  margin: 0;
+  padding: 8px 10px 8px 26px;
+  border: 1px solid var(--vygo-gold-line, var(--vygo-line));
+  border-radius: 6px;
+  background: var(--vygo-paper);
+  font-size: 12px;
+}
+
+.quotation-assistant-table {
+  overflow-x: auto;
+}
+
+.quotation-assistant-table table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--vygo-paper);
+  font-size: 13px;
+}
+
+.quotation-assistant-table th,
+.quotation-assistant-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--vygo-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.quotation-assistant-table td small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.quotation-assistant-muted {
+  color: var(--vygo-muted);
+}
+
+.quotation-assistant-confidence {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--vygo-line);
+  font-size: 11px;
+  font-weight: var(--vygo-weight-semibold, 600);
+}
+
+.quotation-assistant-confidence[data-level='High'] {
+  background: var(--vygo-match-soft, var(--vygo-line));
+  color: var(--vygo-match, var(--vygo-ink));
+}
+
+.quotation-assistant-confidence[data-level='None'] {
+  background: var(--vygo-error-soft, var(--vygo-line));
+  color: var(--vygo-error, var(--vygo-ink));
+}
+
+.quotation-assistant-terms {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.quotation-assistant-terms dt {
+  color: var(--vygo-muted);
+}
+
+.quotation-assistant-terms dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.quotation-assistant-internal {
+  margin: 0;
+  font-size: 12px;
+}

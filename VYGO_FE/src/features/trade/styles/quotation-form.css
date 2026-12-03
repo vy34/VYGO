@@ -186,7 +186,11 @@
 }
 .quotation-form-dialog
   .quotation-document
-  :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='file'], .localized-date-picker, .localized-datetime-picker),
+    select,
+    textarea
+  ) {
   min-height: 36px;
   padding: 6px 4px;
   border: 0;
@@ -202,8 +206,7 @@
 .quotation-form-dialog .quotation-document :is(input, select, textarea):disabled {
   background: transparent;
 }
-.quotation-form-dialog .quotation-document .localized-datetime-input > input[type='text'] {
-  border: 0;
+.quotation-form-dialog .quotation-document :is(.localized-date-input, .localized-datetime-input) > input[type='text'] {
   padding-right: 36px;
 }
 .quotation-form-dialog .quotation-document .localized-datetime-input > input[aria-invalid='true'] {
@@ -710,7 +713,7 @@
 .quotation-form-dialog
   :is(.delivery-document, .issue-document, .receipt-document, .payment-document)
   .sales-header-fields
-  .localized-datetime-input {
+  :is(.localized-date-input, .localized-datetime-input) {
   width: min(100%, var(--vygo-field-width));
 }
 .quotation-form-dialog :is(.delivery-document, .issue-document, .receipt-document, .payment-document) .sales-tabs {

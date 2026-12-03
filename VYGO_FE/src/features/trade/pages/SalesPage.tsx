@@ -36,6 +36,8 @@ import type { PendingSalesFile } from '../components/SalesAttachments'
 import { actionTone } from '../model/actionTone'
 import { quotationPreview } from '../model/quotationPreview'
 import QuotationRfqInput from '../components/QuotationRfqInput'
+import QuotationAssistantPanel from '../components/QuotationAssistantPanel'
+import type { QuotationDraft } from '../api/assistantApi'
 import { quotationErrorTab, validateQuotation } from '../model/quotationValidation'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
@@ -67,7 +69,7 @@ export default function SalesPage() {
   const { user } = useAuth()
   const { locale } = useLocale()
   const vi = locale === 'vi'
-  const base = user?.roles.includes('Seller') ? '/seller/sales' : '/buyer/sales'
+  const base = routeLocation.pathname.startsWith('/seller/') ? '/seller/sales' : '/buyer/sales'
   const navigate = useNavigate()
   const [columns, setColumns] = useState({ number: '', partner: '', destination: '' })
   const [work, setWork] = useState(() =>
@@ -93,10 +95,14 @@ export default function SalesPage() {
   const input = readOnlyQuotation && doc ? draft(doc) : editInput
   const [tab, setTab] = useState('lines')
   const [occurredOn, setOccurredOn] = useState('')
+  const [actualShipmentOn, setActualShipmentOn] = useState<string | null>(null)
+  const actualShipmentToday = doc?.paymentSchedule?.today ?? shipmentToday(doc?.paymentSchedule?.terms)
+  const shipmentFormDate = actualShipmentOn ?? actualShipmentToday
   const [autoPayCommission, setAutoPayCommission] = useState(false)
   const [separateDapPlace, setSeparateDapPlace] = useState(false)
   const beginInput = (value: SalesInput) => {
     setSendConsent(false)
+    setActualShipmentOn(null)
     setSeparateDapPlace(hasSeparateDapPlace(value))
     setInput(initializeIncotermLocation(value))
   }
@@ -527,6 +533,42 @@ export default function SalesPage() {
       return next
     })
   }
+  /** Fills the quotation form from the assistant's draft: one line's price, or the whole draft. */
+  const applyQuotationDraft = (suggestion: QuotationDraft, only?: number) => {
+    if (readOnlyQuotation) return
+    setInput((current) => {
+      if (!current) return current
+      const lines = current.lines.map((line, index) => {
+        const proposed = suggestion.lines.find((item) => item.index === index)
+        if (!proposed || (only !== undefined && only !== index)) return line
+        return {
+          ...line,
+          unitPrice: proposed.unitPrice ?? line.unitPrice,
+          specifications: only === undefined && proposed.specifications ? proposed.specifications : line.specifications,
+        }
+      })
+      if (only !== undefined) return { ...current, lines }
+      const internal = suggestion.internalSummary
+        ? [current.internalNotes, `[${viRef.current ? 'Trợ lý AI' : 'AI assistant'}] ${suggestion.internalSummary}`]
+            .filter(Boolean)
+            .join('\n\n')
+            .slice(0, 3000)
+        : current.internalNotes
+      return {
+        ...current,
+        lines,
+        notes: suggestion.notes || current.notes,
+        paymentTerms: suggestion.paymentTerms || current.paymentTerms,
+        packaging: suggestion.packaging || current.packaging,
+        internalNotes: internal,
+        validUntil: new Date(Date.now() + suggestion.validityDays * 86400000).toISOString(),
+        ...(suggestion.deliveryLeadDays != null
+          ? { deliveryMode: 'ProcessingTime' as const, deliveryLeadDays: suggestion.deliveryLeadDays }
+          : {}),
+      }
+    })
+    setQuotationErrors({})
+  }
   const chooseDapPlace = (separate: boolean) => {
     setSeparateDapPlace(separate)
     if (!separate) setInput((current) => (current ? { ...current, incotermPlace: current.destination } : current))
@@ -656,6 +698,11 @@ export default function SalesPage() {
       return
     }
     const sendQuotation = input.kind === 'Quotation'
+    const shipmentOn = input.kind === 'Delivery' ? shipmentFormDate : undefined
+    if (input.kind === 'Delivery' && (!shipmentOn || shipmentOn > actualShipmentToday)) {
+      setError(vi ? 'Nhập ngày bàn giao thực tế đến hôm nay.' : 'Enter the actual shipment date, no later than today.')
+      return
+    }
     if (
       isCash(input.kind) &&
       !pendingFiles.some((file) => file.shared) &&
@@ -722,7 +769,9 @@ export default function SalesPage() {
           value,
           action,
           message,
-          keyFor({ id: value.id, version: value.version, action, message }),
+          keyFor({ id: value.id, version: value.version, action, message, shipmentOn }),
+          undefined,
+          shipmentOn,
         )
       }
       pendingSaved.current = null
@@ -901,16 +950,26 @@ export default function SalesPage() {
       void navigate(`${base}?source=${doc.id}&kind=${name.slice(7)}`)
       return
     }
-    setOccurredOn(doc.paymentDate ?? dayTime(new Date().toISOString()).slice(0, 10))
+    setOccurredOn(
+      doc.kind === 'Delivery'
+        ? (doc.goodsReceiptToday ?? shipmentToday(doc.paymentSchedule?.terms))
+        : (doc.paymentDate ?? dayTime(new Date().toISOString()).slice(0, 10)),
+    )
     setAction(name)
     setAllocationDraft([])
     setMessage(
       name === 'SendQuote'
         ? (draft(doc).actionMessage ?? '')
-        : name === 'Close' && doc.isBuyer && doc.operations?.shipmentDeadlineStatus === 'ShipmentOverdue'
-          ? vi
-            ? 'Yêu cầu hủy phần hàng chưa bàn giao do quá hạn.'
-            : 'Cancel the unshipped balance after the shipment deadline.'
+        : name === 'Close' && doc.kind === 'Order'
+          ? doc.operations?.shipmentCancellation
+            ? vi
+              ? 'Đồng ý hủy phần hàng chưa bàn giao.'
+              : 'Agreed to cancel the unshipped goods.'
+            : doc.isBuyer && doc.operations?.shipmentDeadlineStatus === 'ShipmentOverdue'
+              ? vi
+                ? 'Yêu cầu hủy phần hàng chưa bàn giao do quá hạn.'
+                : 'Cancel the unshipped goods after the shipment deadline.'
+              : ''
           : '',
     )
     setConsent(false)
@@ -1348,6 +1407,35 @@ export default function SalesPage() {
       </dl>
     </div>
   )
+  const shipmentCancellation = doc?.kind === 'Order' ? doc.operations?.shipmentCancellation : null
+  const confirmingShipment = action === 'Confirm' && doc?.kind === 'Delivery'
+  const shipmentDeadline = confirmingShipment ? doc.operations?.deliveryTiming?.shipByOn : null
+  const requestShipmentCancellation =
+    action === 'Close' &&
+    doc?.isBuyer &&
+    doc.operations?.shipmentDeadlineStatus === 'ShipmentOverdue' &&
+    !shipmentCancellation
+  const confirmShipmentCancellation = action === 'Close' && !!shipmentCancellation
+  const actionTitle = requestShipmentCancellation
+    ? vi
+      ? 'Yêu cầu hủy phần chưa giao'
+      : 'Request cancellation of unshipped goods'
+    : confirmShipmentCancellation
+      ? vi
+        ? 'Xác nhận hủy phần chưa giao'
+        : 'Confirm cancellation of unshipped goods'
+      : actionLabel(action, vi, doc?.kind)
+  const reasonRequired = [
+    'Close',
+    'RejectShipmentCancellation',
+    'Reopen',
+    'Hold',
+    'Release',
+    'Decline',
+    'RequestChange',
+    'ProposeChange',
+    'ReturnPayment',
+  ].includes(action)
   return (
     <div
       className={`sales-page trade-heading-page${!id && !isNew ? ' list-page sales-register-page sales-marketplace-page' : ''}`}
@@ -1445,6 +1533,13 @@ export default function SalesPage() {
                       {vi ? 'Trao đổi' : 'Chat'}
                     </button>
                   )}
+                  {doc?.kind === 'Delivery' && doc.state === 'Draft' && doc.operations?.shipmentCancellation && (
+                    <span className="order-action-status" role="status">
+                      {vi
+                        ? 'Đơn đang chờ phản hồi yêu cầu hủy. Nếu hàng chưa giao, hãy hủy phiếu nháp.'
+                        : 'The order is awaiting a cancellation response. Cancel this draft if the goods have not shipped.'}
+                    </span>
+                  )}
                   {!documentDialog && currentKind !== 'Payment' && (
                     <button
                       onClick={() => {
@@ -1465,6 +1560,7 @@ export default function SalesPage() {
                         vi={vi}
                         busy={busy}
                         onChoose={chooseAction}
+                        onViewOrderChanges={() => setTab('process')}
                         onCommission={() => {
                           setTab('commission')
                           setAutoPayCommission(true)
@@ -1565,6 +1661,11 @@ export default function SalesPage() {
                           input={input}
                           currentKind={currentKind}
                           parties={parties}
+                          shipmentDate={{
+                            value: shipmentFormDate,
+                            today: actualShipmentToday,
+                            onChange: setActualShipmentOn,
+                          }}
                           update={update}
                           field={field}
                         />
@@ -1629,6 +1730,20 @@ export default function SalesPage() {
                       )}
                   </div>
                 </fieldset>
+                {editing &&
+                  quotationDialog &&
+                  !readOnlyQuotation &&
+                  !lockedPrice &&
+                  !!input?.rfqId &&
+                  !!user?.roles.includes('Seller') && (
+                    <QuotationAssistantPanel
+                      key={input.rfqId}
+                      vi={vi}
+                      input={input}
+                      disabled={busy || !!pendingSaved.current}
+                      onApply={applyQuotationDraft}
+                    />
+                  )}
                 {!editing && doc && (doc.sources?.length ?? 0) > 1 && (
                   <div className="sales-toolbar">
                     <span>{vi ? 'Các báo giá nguồn:' : 'Source quotations:'}</span>
@@ -1943,9 +2058,13 @@ export default function SalesPage() {
                       ? vi
                         ? 'Xác nhận nhận tiền'
                         : 'Confirm payment receipt'
-                      : vi
-                        ? 'Xác nhận'
-                        : 'Confirm'
+                      : confirmingShipment
+                        ? vi
+                          ? 'Xác nhận bàn giao hàng'
+                          : 'Confirm shipment'
+                        : vi
+                          ? 'Xác nhận'
+                          : 'Confirm'
                     : vi
                       ? 'Xác nhận gửi đặt hàng'
                       : 'Confirm order submission'
@@ -2002,6 +2121,42 @@ export default function SalesPage() {
                         />
                       </label>
                     )}
+                    {confirmingShipment && (
+                      <>
+                        <p>
+                          {vi
+                            ? 'Nhập ngày hàng thực tế được bàn giao.'
+                            : 'Enter the date the goods were actually dispatched.'}
+                          {shipmentDeadline && (
+                            <>
+                              {' '}
+                              {vi ? 'Hạn bàn giao hiện tại' : 'Current shipment deadline'} ·{' '}
+                              {shipmentDateLabel(shipmentDeadline, vi)}.
+                            </>
+                          )}
+                        </p>
+                        <label data-field-size="short" htmlFor="confirm-actual-shipment-date">
+                          <span>{vi ? 'Ngày bàn giao thực tế' : 'Actual shipment date'}</span>
+                          <LocalizedDateInput
+                            id="confirm-actual-shipment-date"
+                            value={occurredOn}
+                            max={doc.goodsReceiptToday ?? undefined}
+                            required
+                            dayFirst
+                            onChange={setOccurredOn}
+                          />
+                        </label>
+                        <label data-field-size="text">
+                          <span>{vi ? 'Ghi chú bàn giao (không bắt buộc)' : 'Shipment note (optional)'}</span>
+                          <textarea
+                            rows={3}
+                            maxLength={3000}
+                            value={message}
+                            onChange={(e) => setMessage(e.target.value)}
+                          />
+                        </label>
+                      </>
+                    )}
                     <footer className="sales-action-footer">
                       <button type="button" disabled={busy} onClick={() => setAction('')}>
                         {vi ? 'Hủy' : 'Cancel'}
@@ -2009,7 +2164,10 @@ export default function SalesPage() {
                       <button
                         type="submit"
                         data-tone="primary"
-                        disabled={busy || (action === 'Confirm' && !!doc && isCash(doc.kind) && !occurredOn)}
+                        disabled={
+                          busy ||
+                          (action === 'Confirm' && !!doc && (confirmingShipment || isCash(doc.kind)) && !occurredOn)
+                        }
                       >
                         {busy ? (vi ? 'Đang gửi…' : 'Sending…') : vi ? 'Xác nhận' : 'Confirm'}
                       </button>
@@ -2034,22 +2192,16 @@ export default function SalesPage() {
               <SalesActionDialog
                 key={action}
                 modal={documentDialog}
-                label={`${
-                  action === 'Close' && doc?.isBuyer && doc.operations?.shipmentDeadlineStatus === 'ShipmentOverdue'
-                    ? vi
-                      ? 'Yêu cầu hủy phần chưa giao'
-                      : 'Request cancellation of unshipped goods'
-                    : actionLabel(action, vi, doc?.kind)
-                } · ${doc?.number ?? ''}`}
+                label={`${actionTitle} · ${doc?.number ?? ''}`}
                 busy={busy}
                 onClose={() => setAction('')}
               >
-                <section className="sales-action-box" aria-label={actionLabel(action, vi, doc?.kind)}>
+                <section className="sales-action-box" aria-label={actionTitle}>
                   <form onSubmit={act}>
                     {documentDialog && error && <ToastNotice variant="error">{error}</ToastNotice>}
                     {!documentDialog && (
                       <h3>
-                        {actionLabel(action, vi, doc?.kind)} — {doc?.number}
+                        {actionTitle} — {doc?.number}
                       </h3>
                     )}
                     {action === 'Cancel' && (
@@ -2099,15 +2251,43 @@ export default function SalesPage() {
                     )}
                     {action === 'Close' && (
                       <p>
-                        {doc?.kind === 'Quotation'
+                        {requestShipmentCancellation
                           ? vi
-                            ? 'Báo giá sẽ được đóng ngay sau khi xác nhận, không cần bên còn lại xác nhận. Lịch sử báo giá vẫn được lưu.'
-                            : 'The quotation closes immediately upon confirmation without counterparty approval. Its history is preserved.'
-                          : vi
-                            ? 'Đóng ngừng cam kết/giao hàng mới; giữ nguyên nghĩa vụ hàng đã giao và công nợ. Đơn hàng/hợp đồng cần bên còn lại xác nhận phần còn lại được đóng.'
-                            : 'Closing stops new commitments/shipments and preserves existing goods and debt obligations. Orders/contracts require the counterparty to agree to close the remainder.'}
+                            ? 'VYGO tạm dừng giao phần còn lại trong khi chờ bên bán phản hồi. Sau 48 giờ chưa có phản hồi, bạn có thể gửi VYGO hỗ trợ.'
+                            : 'VYGO pauses the remaining shipment during review. If the seller has not responded after 48 hours, you can ask VYGO for support.'
+                          : confirmShipmentCancellation
+                            ? vi
+                              ? 'Chỉ phần chưa giao được đóng. Hàng đã giao vẫn được đối soát, và bên bán lập phiếu hoàn tiền nếu phát sinh tiền thu dư.'
+                              : 'Only unshipped goods will be closed. Reconcile delivered goods and create a refund if there is any overpayment.'
+                            : doc?.kind === 'Quotation'
+                              ? vi
+                                ? 'Báo giá sẽ được đóng ngay sau khi xác nhận, không cần bên còn lại xác nhận. Lịch sử báo giá vẫn được lưu.'
+                                : 'The quotation closes immediately upon confirmation without counterparty approval. Its history is preserved.'
+                              : vi
+                                ? 'Đóng ngừng cam kết/giao hàng mới; giữ nguyên nghĩa vụ hàng đã giao và công nợ. Đơn hàng/hợp đồng cần bên còn lại xác nhận phần còn lại được đóng.'
+                                : 'Closing stops new commitments/shipments and preserves existing goods and debt obligations. Orders/contracts require the counterparty to agree to close the remainder.'}
                       </p>
                     )}
+                    {action === 'EscalateShipmentCancellation' && (
+                      <p>
+                        {vi
+                          ? 'VYGO sẽ xem yêu cầu hủy và phản hồi trong lịch sử đơn. Bên bán vẫn có thể phản hồi yêu cầu hủy trong thời gian này.'
+                          : 'VYGO will review the cancellation request and reply in the order history. The seller can still respond in the meantime.'}
+                      </p>
+                    )}
+                    {shipmentCancellation &&
+                      (confirmShipmentCancellation ||
+                        action === 'RejectShipmentCancellation' ||
+                        action === 'WithdrawShipmentCancellation' ||
+                        action === 'EscalateShipmentCancellation') && (
+                        <p>
+                          {vi ? 'Lý do bên mua gửi' : 'Buyer’s reason'} · {shipmentCancellation.reason}
+                          {' · '}
+                          <time dateTime={shipmentCancellation.requestedAt}>
+                            {new Date(shipmentCancellation.requestedAt).toLocaleString(vi ? 'vi-VN' : 'en-GB')}
+                          </time>
+                        </p>
+                      )}
                     {action === 'Finalize' && (
                       <p>
                         {vi
@@ -2118,30 +2298,8 @@ export default function SalesPage() {
                     <label data-field-size="text">
                       <span>{vi ? 'Nội dung / Lý do' : 'Message / Reason'}</span>
                       <textarea
-                        required={[
-                          'Close',
-                          'Reopen',
-                          'Hold',
-                          'Release',
-                          'Decline',
-                          'RequestChange',
-                          'ProposeChange',
-                          'ReturnPayment',
-                        ].includes(action)}
-                        minLength={
-                          [
-                            'Close',
-                            'Reopen',
-                            'Hold',
-                            'Release',
-                            'Decline',
-                            'RequestChange',
-                            'ProposeChange',
-                            'ReturnPayment',
-                          ].includes(action)
-                            ? 3
-                            : undefined
-                        }
+                        required={reasonRequired}
+                        minLength={reasonRequired ? 3 : undefined}
                         rows={3}
                         placeholder={
                           vi
@@ -2149,32 +2307,14 @@ export default function SalesPage() {
                               ? 'Ví dụ: điều chỉnh ngày giao hàng, số lượng hoặc điều kiện thanh toán…'
                               : action === 'Cancel'
                                 ? 'Nhập lý do hủy (không bắt buộc)…'
-                                : [
-                                      'Close',
-                                      'Reopen',
-                                      'Hold',
-                                      'Release',
-                                      'Decline',
-                                      'RequestChange',
-                                      'ProposeChange',
-                                      'ReturnPayment',
-                                    ].includes(action)
+                                : reasonRequired
                                   ? 'Nhập lý do (tối thiểu 3 ký tự)…'
                                   : 'Ghi chú (không bắt buộc)…'
                             : action === 'ProposeChange'
                               ? 'For example: delivery date, quantity or payment terms…'
                               : action === 'Cancel'
                                 ? 'Reason for cancellation (optional)…'
-                                : [
-                                      'Close',
-                                      'Reopen',
-                                      'Hold',
-                                      'Release',
-                                      'Decline',
-                                      'RequestChange',
-                                      'ProposeChange',
-                                      'ReturnPayment',
-                                    ].includes(action)
+                                : reasonRequired
                                   ? 'Reason (at least 3 characters)…'
                                   : 'Notes (optional)…'
                         }
@@ -2230,7 +2370,7 @@ export default function SalesPage() {
                             ? vi
                               ? 'Tiếp tục chỉnh sửa'
                               : 'Continue editing'
-                            : actionLabel(action, vi, doc?.kind)}
+                            : actionTitle}
                       </button>
                     </footer>
                   </form>

@@ -183,7 +183,7 @@ public sealed class SalesActionRequest
     [
         Required,
         RegularExpression(
-            "^(Submit|Approve|Return|Unapprove|Publish|SendQuote|PlaceOrder|ConfirmOrder|ProposeShipmentDeadline|ProposeChange|Accept|Decline|RequestChange|Confirm|SubmitPayment|SubmitDocument|Cancel|Close|Reopen|Hold|Release|Revise|Message|Finalize|AcknowledgeDelivery|ReturnPayment)$"
+            "^(Submit|Approve|Return|Unapprove|Publish|SendQuote|PlaceOrder|ConfirmOrder|ProposeShipmentDeadline|ProposeChange|Accept|Decline|RequestChange|Confirm|SubmitPayment|SubmitDocument|Cancel|Close|RejectShipmentCancellation|WithdrawShipmentCancellation|EscalateShipmentCancellation|Reopen|Hold|Release|Revise|Message|Finalize|AcknowledgeDelivery|ReturnPayment)$"
         )
     ]
     public string Action { get; init; } = "";
@@ -349,6 +349,7 @@ public sealed record SalesDocumentResponse(
     public string? WorkflowStatus { get; init; }
     public OrderGuidanceResponse? Guidance { get; init; }
     public OrderOperationsResponse? Operations { get; init; }
+    public ShipmentRecord? Shipment { get; init; }
     public DateOnly? ShipByOn { get; init; }
     public OrderChangeResponse? OrderChanges { get; init; }
     public string ReturnTreatment { get; init; } = "Refund";
@@ -397,8 +398,31 @@ public sealed record OrderOperationsResponse(
 )
 {
     public OrderDeliveryTimingResponse? DeliveryTiming { get; init; }
+    public ShipmentCancellationResponse? ShipmentCancellation { get; init; }
+    public ShipmentCancellationSupportResponse? ShipmentCancellationSupport { get; init; }
     public string? ShipmentDeadlineStatus => DeliveryTiming?.ShipmentDeadlineStatus;
     public bool ReceiptOverdue => DeliveryTiming?.ReceiptOverdue == true;
+}
+
+public sealed record ShipmentCancellationResponse(
+    string Reason,
+    DateTimeOffset RequestedAt,
+    DateTimeOffset RespondBy,
+    bool ResponseOverdue
+);
+
+public sealed record ShipmentCancellationSupportResponse(
+    Guid Id,
+    string Reason,
+    DateTimeOffset RequestedAt,
+    bool AwaitingResponse,
+    string? Response,
+    DateTimeOffset? RespondedAt
+);
+
+public sealed record ShipmentRecord(DateOnly ShippedOn, DateOnly? AgreedShipByOn)
+{
+    public bool IsLate => ShippedOn > AgreedShipByOn;
 }
 
 public sealed record DeliveryDateChange(
@@ -418,6 +442,8 @@ public sealed record OrderDeliveryTimingResponse(
 )
 {
     public string? DeliveryDateRole { get; init; }
+    public DateTimeOffset? ShipmentCancellationRespondBy { get; init; }
+    public bool ShipmentCancellationResponseOverdue { get; init; }
 }
 
 public sealed record OrderMoneyResponse(

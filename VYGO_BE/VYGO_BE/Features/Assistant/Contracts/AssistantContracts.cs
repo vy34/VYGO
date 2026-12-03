@@ -3,7 +3,8 @@ using System.Text.Json;
 
 namespace VYGO.Api.Features.Assistant.Contracts;
 
-public sealed record AssistantStatusResponse(bool Translation);
+/// <summary>QuotationAi: the quotation assistant writes texts with a language model (prices work without it).</summary>
+public sealed record AssistantStatusResponse(bool Translation, bool QuotationAi);
 
 public sealed class ChatTranslationRequest
 {

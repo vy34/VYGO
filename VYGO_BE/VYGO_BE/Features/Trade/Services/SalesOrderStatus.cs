@@ -35,6 +35,8 @@ public sealed partial class SalesService
 
     private string ActiveOrderWorkflowStatus(SalesDocument order, OrderMoneyResponse money, SalesDocument[] docs)
     {
+        if (PendingShipmentCancellation(order) != null)
+            return "AwaitingShipmentCancellation";
         var progress = Progress(order, docs);
         var schedule = PaymentScheduleCalculator.Calculate(order, docs, progress, money, Now);
         var pending = docs.Where(x =>

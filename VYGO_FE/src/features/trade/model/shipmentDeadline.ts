@@ -5,6 +5,17 @@ export function shipmentDateLabel(date: string, vi: boolean) {
   return formatCalendarDate(date, vi ? 'vi' : 'en')
 }
 
+export function shipmentResponseDeadlineLabel(date: string, vi: boolean) {
+  return new Date(date).toLocaleString(vi ? 'vi-VN' : 'en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
+}
+
 export function shipmentToday(terms?: PaymentScheduleTerms | null, now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: terms?.timeZoneId ?? 'Asia/Ho_Chi_Minh' }).format(now)
 }

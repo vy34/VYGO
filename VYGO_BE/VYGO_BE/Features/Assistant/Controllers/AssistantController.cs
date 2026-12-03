@@ -9,7 +9,8 @@ namespace VYGO.Api.Features.Assistant.Controllers;
 
 [ApiController, Authorize(Roles = UserRoles.Buyer + "," + UserRoles.Seller)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AssistantController(IChatTranslationService translation) : ControllerBase
+public sealed class AssistantController(IChatTranslationService translation, IQuotationAssistantService quotations)
+    : ControllerBase
 {
     private Guid Actor => Guid.Parse(User.FindFirst("sub")!.Value);
 
@@ -46,7 +47,7 @@ public sealed class AssistantController(IChatTranslationService translation) : C
 
     /// <summary>Reports whether message translation is configured.</summary>
     [HttpGet("api/v1/assistant/status")]
-    public AssistantStatusResponse Status() => new(translation.Enabled);
+    public AssistantStatusResponse Status() => new(translation.Enabled, quotations.AiEnabled);
 
     [HttpPost("api/v1/conversations/{id:guid}/messages/{messageId:long}/translation"), EnableRateLimiting("assistant")]
     public Task<IActionResult> Translate(
@@ -63,4 +64,13 @@ public sealed class AssistantController(IChatTranslationService translation) : C
         ChatTranslationRequest request,
         CancellationToken ct
     ) => Run(() => translation.TranslateDocumentMessageAsync(Actor, id, eventId, request.Target, ct));
+
+    /// <summary>
+    /// Drafts a quotation for an RFQ the seller received: price ranges from the seller's own sales history and
+    /// reference prices, texts written by the language model. Nothing is saved.
+    /// </summary>
+    [HttpPost("api/v1/rfqs/{id:guid}/quotation-draft"), EnableRateLimiting("assistant")]
+    [Authorize(Roles = UserRoles.Seller)]
+    public Task<IActionResult> DraftQuotation(Guid id, QuotationDraftRequest request, CancellationToken ct) =>
+        Run(() => quotations.DraftAsync(Actor, id, request, ct));
 }

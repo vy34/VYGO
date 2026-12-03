@@ -49,13 +49,14 @@ export function SalesFlowPanel({
   const money = (n: number) =>
     new Intl.NumberFormat(vi ? 'vi' : 'en', { style: 'currency', currency: doc.currency }).format(n)
   const reportMissing = casesOnly && doc.isBuyer && doc.operations?.receiptOverdue
+  const reportLate = casesOnly && doc.isBuyer && flow?.documents.some((document) => document.shipment?.isLate)
   const choose = (action: string, caseId?: string, reason = '') => {
     setCommand({ action, caseId })
     setMessage(reason)
     setPriceReduction(0)
     setAcceptRejectedGoods(false)
   }
-  if (casesOnly && !reportMissing && !command && !flow?.cases.length && !error) return null
+  if (casesOnly && !reportMissing && !reportLate && !command && !flow?.cases.length && !error) return null
   return (
     <section className="sales-tab-content sales-flow">
       {error && <ToastNotice variant="error">{error}</ToastNotice>}
@@ -206,20 +207,36 @@ export function SalesFlowPanel({
           {flow.canManageCases &&
             flow.orderId === doc.id &&
             !command &&
-            (!casesOnly || (reportMissing && !flow.cases.some((c) => c.state !== 'Resolved'))) && (
+            (!casesOnly || ((reportMissing || reportLate) && !flow.cases.some((c) => c.state !== 'Resolved'))) && (
               <button
                 type="button"
                 onClick={() =>
-                  choose('Open', undefined, reportMissing ? (vi ? 'Chưa nhận được hàng' : 'Goods not received') : '')
+                  choose(
+                    'Open',
+                    undefined,
+                    reportMissing
+                      ? vi
+                        ? 'Chưa nhận được hàng'
+                        : 'Goods not received'
+                      : reportLate
+                        ? vi
+                          ? 'Bên bán giao hàng trễ hạn'
+                          : 'Seller shipped late'
+                        : '',
+                  )
                 }
               >
                 {reportMissing
                   ? vi
                     ? 'Báo chưa nhận được hàng'
                     : 'Report goods not received'
-                  : vi
-                    ? 'Mở vụ việc / Khiếu nại'
-                    : 'Open a dispute'}
+                  : reportLate
+                    ? vi
+                      ? 'Mở vụ việc giao trễ'
+                      : 'Report late shipment'
+                    : vi
+                      ? 'Mở vụ việc / Khiếu nại'
+                      : 'Open a dispute'}
               </button>
             )}
           {command && (

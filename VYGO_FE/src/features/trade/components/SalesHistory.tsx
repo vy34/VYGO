@@ -45,7 +45,9 @@ export default function SalesHistory({ doc, team, vi }: { doc: SalesDoc | null; 
   const events = revisions
     .flatMap((revision) =>
       revision.events
-        .filter((event) => doc?.kind !== 'Quotation' || event.action !== 'Message')
+        .filter(
+          (event) => event.action !== 'ShipmentRecorded' && (doc?.kind !== 'Quotation' || event.action !== 'Message'),
+        )
         .map((event, index) => ({ ...event, revision: revision.revision, documentId: revision.id, index })),
     )
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.revision - a.revision || b.index - a.index)

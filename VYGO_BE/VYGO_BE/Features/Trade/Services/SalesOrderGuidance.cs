@@ -87,7 +87,15 @@ public sealed partial class SalesService
                 }
             );
 
-        var shipmentOverdue = schedule.Installments.Any(i => i.OverdueDays > 0 && i.Outstanding > 0);
+        var cancellation = PendingShipmentCancellation(order);
+        var paymentOverdue = schedule.Installments.Any(i => i.OverdueDays > 0 && i.Outstanding > 0);
+        if (cancellation != null)
+            Add(
+                Task("SHIPMENT_CANCELLATION_PENDING", "Seller", buyer || held ? null : "Close") with
+                {
+                    Detail = cancellation.Message,
+                }
+            );
         var depositBlocked = schedule.BeforeDeliveryOutstanding > 0 && !deliveryOverridden;
         if (depositBlocked)
         {
@@ -132,7 +140,7 @@ public sealed partial class SalesService
                     ? "PAYMENT_EVIDENCE"
                     : "PAYMENT_CONFIRMATION",
                 "Refund" => "REFUND_PENDING",
-                "Delivery" => "SHIPMENT_PENDING",
+                "Delivery" => cancellation == null ? "SHIPMENT_PENDING" : "SHIPMENT_DRAFT_CANCELLATION",
                 _ => "PENDING_DOCUMENT",
             };
             if (doc.Kind == "Return")
@@ -151,10 +159,12 @@ public sealed partial class SalesService
                     "ViewDocument",
                     doc.Id,
                     doc.Number,
-                    (doc.Kind != "Delivery" || !held && !depositBlocked && !shipmentOverdue)
-                        && doc.AllowedActions.Any(a =>
-                            a is "Edit" or "Confirm" or "SubmitPayment" or "SubmitDocument" or "Submit"
-                        ),
+                    doc.Kind == "Delivery" && cancellation != null
+                        ? doc.AllowedActions.Contains("Cancel")
+                        : (doc.Kind != "Delivery" || !held && !depositBlocked && !paymentOverdue)
+                            && doc.AllowedActions.Any(a =>
+                                a is "Edit" or "Confirm" or "SubmitPayment" or "SubmitDocument" or "Submit"
+                            ),
                     doc.Kind is "Payment" or "Advance" or "Refund" ? doc.PaidAmount : null
                 )
             );
@@ -166,7 +176,7 @@ public sealed partial class SalesService
                 Task("UNFULFILLED_QUANTITY", "Seller", pending ? "ViewProgress" : "Create:Delivery") with
                 {
                     CanAct =
-                        !held && !depositBlocked && !shipmentOverdue && !pending && actions.Contains("Create:Delivery"),
+                        !held && !depositBlocked && !paymentOverdue && !pending && actions.Contains("Create:Delivery"),
                     Item = line.Name,
                     Quantity = line.Ordered - line.Shipped - line.Closed,
                     Unit = line.Unit,
@@ -286,6 +296,7 @@ public sealed partial class SalesService
             t.Code switch
             {
                 "OPEN_CASE" or "OPEN_HOLD" => 0,
+                "SHIPMENT_CANCELLATION_PENDING" or "SHIPMENT_DRAFT_CANCELLATION" => 1,
                 "PAYMENT_CONFIRMATION" or "PAYMENT_EVIDENCE" or "REFUND_PENDING" => 1,
                 "DEPOSIT_REQUIRED" => 2,
                 "AWAITING_RECEIPT" or "AWAITING_INSPECTION" => 3,
@@ -302,6 +313,7 @@ public sealed partial class SalesService
                 "PAYMENT_EVIDENCE" or "PAYMENT_CONFIRMATION" or "OUTSTANDING_BALANCE" => "Payment",
                 "REFUND_PENDING" or "OVERPAYMENT_REQUIRES_REFUND" => "Refund",
                 "SHIPMENT_PENDING" or "UNFULFILLED_QUANTITY" => "Fulfillment",
+                "SHIPMENT_CANCELLATION_PENDING" or "SHIPMENT_DRAFT_CANCELLATION" => "Resolution",
                 "AWAITING_RECEIPT" or "AWAITING_INSPECTION" => "Receipt",
                 _ => "Completion",
             };

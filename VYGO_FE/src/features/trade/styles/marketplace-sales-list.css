@@ -112,6 +112,46 @@
   color: var(--vygo-error);
   font-weight: 600;
 }
+.marketplace-sales-table .marketplace-delivery-deadline[data-deadline='shipment'][data-tone] {
+  margin-top: 6px;
+  color: var(--vygo-ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.marketplace-delivery-deadline[data-deadline='shipment'][data-tone] svg {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.marketplace-delivery-deadline-content {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  font-weight: 600;
+}
+.marketplace-delivery-deadline-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+.marketplace-sales-table .marketplace-delivery-deadline-details time {
+  color: inherit;
+  white-space: nowrap;
+}
+.marketplace-delivery-deadline-countdown {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--vygo-warning-soft);
+  color: var(--vygo-yellow-ink);
+  font-weight: 700;
+}
+.marketplace-delivery-deadline[data-tone='today'] .marketplace-delivery-deadline-countdown {
+  background: #ffe3b2;
+}
+.marketplace-delivery-deadline[data-tone='overdue'] .marketplace-delivery-deadline-countdown {
+  background: #fbdcd6;
+  color: var(--vygo-error);
+}
 .marketplace-delivery-deadline a {
   color: inherit;
   text-decoration: underline;
@@ -253,16 +293,28 @@
   background: var(--vygo-error, #a52e2e);
   color: #fff;
 }
-.marketplace-sales-table tbody tr[data-due='today'] > td {
+.marketplace-sales-table
+  tbody
+  tr:is([data-due='today'], :has(> td > [data-deadline='shipment'][data-tone='today']))
+  > td {
   background: #fff6e5;
 }
-.marketplace-sales-table tbody tr[data-due='overdue'] > td {
+.marketplace-sales-table
+  tbody
+  tr:is([data-due='overdue'], :has(> td > [data-deadline='shipment'][data-tone='overdue']))
+  > td {
   background: #fff1f1;
 }
-.marketplace-sales-table tbody tr[data-due='today'] > td:first-child {
+.marketplace-sales-table
+  tbody
+  tr:is([data-due='today'], :has(> td > [data-deadline='shipment'][data-tone='today']))
+  > td:first-child {
   box-shadow: inset 4px 0 0 #e08a00;
 }
-.marketplace-sales-table tbody tr[data-due='overdue'] > td:first-child {
+.marketplace-sales-table
+  tbody
+  tr:is([data-due='overdue'], :has(> td > [data-deadline='shipment'][data-tone='overdue']))
+  > td:first-child {
   box-shadow: inset 4px 0 0 var(--vygo-error, #a52e2e);
 }
 @keyframes payment-due-pulse {

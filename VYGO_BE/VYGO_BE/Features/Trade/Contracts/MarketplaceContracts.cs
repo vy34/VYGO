@@ -19,6 +19,7 @@ public sealed record MarketplaceOrderRow(
 {
     public string? WorkflowStatus { get; init; }
     public decimal CommissionOutstanding { get; init; }
+    public bool ShipmentCancellationNeedsSupport { get; init; }
 }
 
 public sealed record MarketplaceOrderPage(
@@ -63,7 +64,19 @@ public sealed record MarketplaceOrderDetail(
     decimal ConfirmedPaid,
     decimal Outstanding,
     bool HasOpenCase
-);
+)
+{
+    public ShipmentCancellationSupportResponse? ShipmentCancellationSupport { get; init; }
+}
+
+public sealed class ShipmentCancellationSupportReply
+{
+    public Guid RequestKey { get; init; }
+    public Guid SupportId { get; init; }
+
+    [Required, StringLength(3000, MinimumLength = 3)]
+    public string Message { get; init; } = "";
+}
 
 public interface IMarketplaceService
 {
@@ -121,6 +134,12 @@ public interface IMarketplaceService
         MarketplaceOrderColumnFilters? columns = null
     );
     Task<MarketplaceOrderDetail> OrderAsync(Guid admin, Guid id, CancellationToken ct);
+    Task<ShipmentCancellationSupportResponse> RespondToShipmentCancellationAsync(
+        Guid admin,
+        Guid id,
+        ShipmentCancellationSupportReply request,
+        CancellationToken ct
+    );
     Task<IReadOnlyList<CommissionPolicyResponse>> PoliciesAsync(Guid actor, Guid seller, CancellationToken ct);
     Task<CommissionPolicyResponse> ProposePolicyAsync(
         Guid admin,

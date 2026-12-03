@@ -27,12 +27,12 @@ Thiết lập bằng environment/user-secrets, không commit API key:
 | --- | --- |
 | `AccountEmail__ApiKey` | API key Resend có quyền gửi. Nếu trống, dùng `ProductEmail:ApiKey` hiện có. |
 | `AccountEmail__From` | Địa chỉ gửi trên tên miền đã xác minh, ví dụ `VYGO <accounts@example.com>`. |
-| `AccountEmail__WebsiteUrl` | URL frontend công khai HTTPS, không query/fragment. Development cho phép HTTP loopback, ví dụ `http://localhost:5174`. |
+| `AccountEmail__WebsiteUrl` | URL frontend công khai HTTPS dùng để tạo liên kết xác minh email, không query/fragment. Development cho phép HTTP loopback, ví dụ `http://localhost:5174`. Email mã đặt lại mật khẩu chỉ cần địa chỉ gửi và API key. |
 | `Auth__RequireConfirmedEmail` | Mặc định `false`; chỉ bật `true` nếu có yêu cầu bắt buộc xác minh rõ ràng. Development đã đặt `false` để tài khoản hiện tại không bị chặn. |
 
 Tài khoản cũ có `EmailConfirmed=false` vẫn truy cập bình thường theo cấu hình mặc định. Nếu quản trị bật chế độ bắt buộc, tài khoản cũ cũng cần xác minh; không tự xác nhận thay người dùng. Cần cấu hình email trước khi bật chế độ này. Nếu thiếu cấu hình, yêu cầu gửi vẫn trả thông báo chung và backend ghi cảnh báo, không gửi thư. Email tài khoản độc lập với `ProductEmail:Enabled`, không cần bật worker bản tin.
 
-Development đã cấu hình `AccountEmail:From=VYGO <onboarding@resend.dev>` và `AccountEmail:WebsiteUrl=http://localhost:5174`, dùng API key `ProductEmail:ApiKey` trong user-secrets hiện có. Đây là sender thử; để gửi tới email bất kỳ cần thay bằng địa chỉ thuộc tên miền đã xác minh với Resend. Không ghi API key vào appsettings. Cấu hình JSON được reload khi backend chạy bằng cấu hình host mặc định; yêu cầu gửi bị thiếu cấu hình trước đó cần người dùng bấm lại, hệ thống không tự gửi bù.
+Development dùng `AccountEmail:From=VYGO <no-reply@vygo.id.vn>` và `AccountEmail:WebsiteUrl=http://localhost:5174`. Đặt API key có quyền gửi cho `vygo.id.vn` trong user-secrets. Cấu hình JSON được reload khi backend chạy bằng cấu hình host mặc định; yêu cầu gửi bị thiếu cấu hình trước đó cần người dùng bấm lại, hệ thống không tự gửi bù.
 
 Production nhiều instance phải lưu và chia sẻ Data Protection key ring ổn định cùng application name để liên kết vẫn sử dụng được khi đổi instance/khởi động lại. Khóa JWT và kết nối database tiếp tục dùng cấu hình xác thực hiện tại.
 
@@ -57,7 +57,7 @@ Các endpoint dùng chính sách rate limit auth hiện có. `AuthUserResponse` 
 - Các ca `AuthenticationTests`, `AccountLifecycleTests`, `AccountEmailSenderTests` kiểm tra cấu hình mặc định không chặn tài khoản và không gửi thư sau đăng ký/đăng nhập; chế độ bắt buộc xác minh được bật riêng trong ca tương ứng. Có kiểm tra token sai tài khoản/mục đích/hết hạn/tái sử dụng, mật khẩu yếu, thu hồi access/refresh của hai thiết bị, ownership phiên, gửi email ẩn sự tồn tại tài khoản, CSRF, nội dung/link email, cooldown và lỗi provider/cấu hình.
 - `npm run build` đạt. Toàn bộ lint không có error; repo còn các warning hiện có. Hai component UI mới không có warning trong kiểm tra lint riêng. Vite còn cảnh báo kích thước bundle lớn.
 - `scripts/account-lifecycle-browser-smoke.mjs` dùng API giả lập và Chrome local để kiểm tra mã đặt lại, xác minh từ trang Tài khoản, xóa fragment, bật lại onboarding sau xác minh và giao diện Việt/Anh ở 1440/390/320px. Kiểm thử thu hồi phiên nằm trong `AccountLifecycleTests`.
-- Chưa gửi email thật hoặc xác nhận inbox. Chưa thay cấu hình bí mật và chưa restart backend đang chạy.
+- Resend chấp nhận gửi mô phỏng từ `no-reply@vygo.id.vn` tới địa chỉ thử `delivered@resend.dev`. Chưa xác nhận thư trong inbox thật.
 
 Lệnh chạy lại:
 

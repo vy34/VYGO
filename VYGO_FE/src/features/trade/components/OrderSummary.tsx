@@ -107,7 +107,7 @@ export default function OrderSummary({ doc, base, vi }: { doc: SalesDoc; base: s
       )}
       {doc.actualDeliveryOn && (
         <div data-field-size="short">
-          <span>{vi ? 'Ngày bàn giao thực tế' : 'Actual delivery date'}</span>
+          <span>{vi ? 'Ngày nhận hàng cuối' : 'Last receipt date'}</span>
           <strong>{shipmentDateLabel(doc.actualDeliveryOn, vi)}</strong>
         </div>
       )}
@@ -127,6 +127,13 @@ export default function OrderSummary({ doc, base, vi }: { doc: SalesDoc; base: s
         <span>{vi ? 'Điều kiện thanh toán' : 'Payment terms'}</span>
         <strong>{doc.paymentTerms || ''}</strong>
       </div>
+      {doc.operations?.payment === 'Paid' &&
+        (deadlineStatus === 'ShipmentOverdue' || doc.operations.shipmentCancellation) && (
+          <div data-field-size="standard">
+            <span>{vi ? 'Trạng thái thanh toán' : 'Payment status'}</span>
+            <strong>{vi ? 'Đã thanh toán đủ' : 'Paid in full'}</strong>
+          </div>
+        )}
       {doc.currency !== 'VND' && (
         <>
           <div data-field-size="short">

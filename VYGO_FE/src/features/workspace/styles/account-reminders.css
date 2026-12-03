@@ -1,0 +1,94 @@
+.account-reminders {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--ss-line);
+  padding-bottom: 0;
+}
+.account-reminders-heading,
+.account-reminders-actions,
+.account-reminders-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.account-reminders-heading {
+  justify-content: space-between;
+}
+.account-reminders-heading .ss-account-card-heading {
+  margin: 0;
+}
+.account-reminders p {
+  color: var(--vygo-muted);
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.account-reminders p.account-reminders-error {
+  color: #a03124;
+}
+.account-reminders a {
+  text-decoration: underline;
+}
+.account-reminders button {
+  padding: 7px 12px;
+  border: 1px solid var(--ss-line);
+  border-radius: var(--vygo-form-radius);
+  background: var(--vygo-canvas);
+  color: inherit;
+  font: inherit;
+}
+.account-reminders button:disabled {
+  opacity: 0.55;
+}
+.account-reminders-heading button,
+.account-reminders-form button[type='submit'] {
+  background: #1e5341;
+  color: white;
+}
+.account-reminders-form {
+  display: grid;
+  gap: 12px;
+  margin-block: 16px;
+  padding: 16px;
+  border: 1px solid var(--ss-line);
+  border-radius: var(--vygo-form-radius);
+}
+.account-reminders-form label {
+  display: grid;
+  gap: 5px;
+  max-width: 100%;
+}
+.account-reminders-form .account-reminders-time label {
+  flex: 0 1 var(--vygo-field-width-short);
+  min-width: 0;
+}
+.account-reminders-form :is(input, textarea) {
+  width: min(100%, var(--vygo-field-width));
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid var(--ss-line);
+  border-radius: var(--vygo-form-radius);
+  color: inherit;
+  background: var(--vygo-canvas);
+  font: inherit;
+}
+.account-reminders-list {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+.account-reminders-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ss-line);
+  overflow-wrap: anywhere;
+}
+.account-reminders-list li > div:first-child {
+  min-width: 0;
+}

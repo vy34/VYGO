@@ -52,6 +52,7 @@ public sealed partial class SalesService : IMarketplaceService
             CompletedAt = view.CompletedAt,
             WorkflowStatus = view.WorkflowStatus,
             CommissionOutstanding = view.CommissionOutstanding,
+            ShipmentCancellationNeedsSupport = view.Operations?.ShipmentCancellationSupport?.AwaitingResponse == true,
         };
     }
 
@@ -78,6 +79,7 @@ public sealed partial class SalesService : IMarketplaceService
                         or "AwaitingCommissionPayment"
                         or "AwaitingCommissionConfirmation"
                         or "OnHold"
+                        or "ShipmentCancellationNeedsSupport"
                         or "AwaitingSeller"
                         or "Approved"
                         or "Declined"
@@ -93,6 +95,7 @@ public sealed partial class SalesService : IMarketplaceService
                 x.Number.Contains(value) || x.SellerName.Contains(value) || x.BuyerName.Contains(value)
             );
         }
+        var supportQueue = ShipmentCancellationSupportQueue();
         if (
             state
             is "Completed"
@@ -104,6 +107,8 @@ public sealed partial class SalesService : IMarketplaceService
             query = FilterCompletedOrders(query, state);
         else if (state == "OnHold")
             query = query.Where(x => x.Holds.Any(h => h.Active));
+        else if (state == "ShipmentCancellationNeedsSupport")
+            query = query.Where(x => supportQueue.Contains(x.Id));
         else if (state != null)
             query = query.Where(x => x.State == state && x.CompletedAt == null);
         if (columns is not null)
@@ -157,6 +162,7 @@ public sealed partial class SalesService : IMarketplaceService
                 OpenCase = active
                     && order.CompletedAt == null
                     && db.Set<SalesCase>().Any(c => c.OrderId == order.Id && c.State != "Resolved"),
+                NeedsShipmentSupport = supportQueue.Contains(order.Id),
                 CancelledForOverdue = order.State == "Cancelled"
                     && order.Events.Any(e => e.Action == "PaymentOverdueCancelled"),
                 CommissionCharge = completedForSeller
@@ -220,7 +226,14 @@ public sealed partial class SalesService : IMarketplaceService
                 else if (summary.Active)
                     status = ActiveOrderWorkflowStatus(order, money, documents);
             }
-            rows.Add(row with { WorkflowStatus = status, CommissionOutstanding = outstanding });
+            rows.Add(
+                row with
+                {
+                    WorkflowStatus = status,
+                    CommissionOutstanding = outstanding,
+                    ShipmentCancellationNeedsSupport = summary.NeedsShipmentSupport,
+                }
+            );
         }
 
         return new(rows, page, (int)Math.Ceiling(count / 25m), count);
@@ -273,6 +286,9 @@ public sealed partial class SalesService : IMarketplaceService
             money.NetReceived,
             money.Outstanding,
             await db.Set<SalesCase>().AnyAsync(x => x.OrderId == id && x.State != "Resolved", ct)
-        );
+        )
+        {
+            ShipmentCancellationSupport = ShipmentCancellationSupport(order!),
+        };
     }
 }

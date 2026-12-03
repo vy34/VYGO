@@ -9,6 +9,7 @@ using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Catalog.Models;
 using VYGO.Api.Features.Catalog.Services;
 using VYGO.Api.Features.Onboarding.Models;
+using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Trade.Models;
 using VYGO.Api.Shared.Persistence;
 using Xunit;
@@ -154,10 +155,10 @@ public sealed partial class CatalogTests
         var buyer = await EmailBuyer();
         using var buyerClient = buyer.Client;
         for (var i = 0; i < 2; i++)
-            Assert.Equal(
-                HttpStatusCode.OK,
-                (await Publish(sellerClient, await Create(sellerClient, Body("Email product " + i)))).StatusCode
-            );
+        {
+            var product = await Create(sellerClient, Body($"Email product {i}", referencePrice: i == 0 ? 45000 : null));
+            Assert.Equal(HttpStatusCode.OK, (await Publish(sellerClient, product)).StatusCode);
+        }
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
         var clock = new DigestClock();
@@ -179,13 +180,65 @@ public sealed partial class CatalogTests
         Assert.Equal(calls[0].Payload, calls[1].Payload);
         Assert.Equal("Sent", digest.State);
         using var payload = JsonDocument.Parse(calls[0].Payload);
-        Assert.Contains("/products/", payload.RootElement.GetProperty("html").GetString());
-        Assert.Contains("Unsubscribe", payload.RootElement.GetProperty("html").GetString());
+        var html = payload.RootElement.GetProperty("html").GetString();
+        Assert.Equal("VYGO | 2 new products", payload.RootElement.GetProperty("subject").GetString());
+        Assert.Contains("Vietnamese coffee", html);
+        Assert.Contains("Reference price: 45,000 VND/kg", html);
+        Assert.Contains("Contact the supplier for a quote", html);
+        Assert.Contains("/products/", html);
+        Assert.Contains("View product", html);
+        Assert.Contains("Unsubscribe", html);
+        Assert.DoesNotContain("<img", html);
         var history = (
             await buyerClient.GetFromJsonAsync<List<ProductEmailHistory>>("/api/v1/product-emails/history")
         )!;
         Assert.Equal(2, Assert.Single(history).ProductCount);
         Assert.Equal("Sent", history[0].State);
+    }
+
+    [Fact]
+    public async Task ProductEmails_DigestUsesVietnameseCopyAndPublicProductDetails()
+    {
+        var seller = await Account();
+        using var sellerClient = seller.Client;
+        var profile = await Profile(sellerClient);
+        var buyer = await EmailBuyer();
+        using var buyerClient = buyer.Client;
+        var settings = await buyerClient.PutAsJsonAsync(
+            "/api/v1/product-emails",
+            new SaveProductEmailSettings(true, "vi")
+        );
+        Assert.Equal(HttpStatusCode.OK, settings.StatusCode);
+
+        const string name = "Cà phê & cacao";
+        var product = await Create(sellerClient, Body(name, unit: "tons", moq: 1.5m));
+        Assert.Equal(HttpStatusCode.OK, (await Publish(sellerClient, product)).StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        await Digests(db, new DigestClock()).BuildDailyAsync(default);
+        var digest = await db.Set<ProductEmailDigest>().SingleAsync(x => x.BuyerId == buyer.Owner);
+        using var payload = JsonDocument.Parse(digest.PayloadJson);
+        var html = payload.RootElement.GetProperty("html").GetString();
+        var text = payload.RootElement.GetProperty("text").GetString();
+        var headers = payload.RootElement.GetProperty("headers");
+        var productUrl = $"https://vygo.example/products/{product.Product.Id}";
+        var unsubscribe = $"https://api.vygo.example/api/v1/product-emails/unsubscribe/{digest.SubscriptionToken}";
+
+        Assert.Equal("VYGO | 1 sản phẩm mới", payload.RootElement.GetProperty("subject").GetString());
+        Assert.Contains("<html lang=\"vi\">", html);
+        Assert.Contains("Cà phê &amp; cacao", html);
+        Assert.Contains($"Nhà cung cấp: {profile.Profile.DisplayName}", html);
+        Assert.Contains("Số lượng tối thiểu: 1,5 tấn", html);
+        Assert.Contains("Giá tham khảo: 45.000 VND/tấn", html);
+        Assert.Contains($"href=\"{productUrl}\">Xem sản phẩm", html);
+        Assert.Contains($"href=\"{unsubscribe}\"", html);
+        Assert.Contains($"{name}\nNhà cung cấp: {profile.Profile.DisplayName}\nSố lượng tối thiểu: 1,5 tấn", text);
+        Assert.Contains("Giá tham khảo: 45.000 VND/tấn", text);
+        Assert.Contains($"Xem sản phẩm: {productUrl}", text);
+        Assert.Contains($"Hủy đăng ký nhận email: {unsubscribe}", text);
+        Assert.Equal($"<{unsubscribe}>", headers.GetProperty("List-Unsubscribe").GetString());
+        Assert.Equal("List-Unsubscribe=One-Click", headers.GetProperty("List-Unsubscribe-Post").GetString());
     }
 
     [Theory]
@@ -352,6 +405,84 @@ public sealed partial class CatalogTests
             await db.Set<ProductDigestItem>()
                 .AnyAsync(x => x.ProductId == product.Product.Id && x.BuyerId == buyer.Owner)
         );
+    }
+
+    [Fact]
+    public async Task ProductEmails_MatchesProductsInSubmittedRfqs_AndIgnoresDraftsAndCancelledRequests()
+    {
+        var seller = await Account();
+        using var sellerClient = seller.Client;
+        var profile = await Profile(sellerClient);
+        var inquiry = await EmailBuyer("rice");
+        using var inquiryClient = inquiry.Client;
+        var draft = await EmailBuyer("rice");
+        using var draftClient = draft.Client;
+        var cancelled = await EmailBuyer("rice");
+        using var cancelledClient = cancelled.Client;
+
+        var original = await Create(sellerClient, Body("Coffee from the previous harvest"));
+        Assert.Equal(HttpStatusCode.OK, (await Publish(sellerClient, original)).StatusCode);
+        var items = new RfqItemRequest[]
+        {
+            new()
+            {
+                ProductId = original.Product.Id,
+                Name = "Coffee",
+                Quantity = 3,
+                Unit = "tons",
+            },
+        };
+        var submitted = await inquiryClient.PostAsJsonAsync(
+            "/api/v1/rfqs",
+            new CreateRfqRequest
+            {
+                SellerId = profile.Profile.Id,
+                RequestKey = Guid.NewGuid(),
+                Subject = "Coffee inquiry",
+                Message = "Please send a quote for this product.",
+                Terms = new() { Destination = "Hamburg" },
+                Items = items,
+            }
+        );
+        Assert.True(submitted.IsSuccessStatusCode, await submitted.Content.ReadAsStringAsync());
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        foreach (
+            var (buyer, status, submittedAt) in new[]
+            {
+                (draft.Owner, "Draft", (DateTimeOffset?)null),
+                (cancelled.Owner, "Cancelled", DateTimeOffset.UtcNow),
+            }
+        )
+        {
+            db.Add(
+                new Rfq
+                {
+                    BuyerId = buyer,
+                    SellerProfileId = profile.Profile.Id,
+                    Subject = "Coffee inquiry",
+                    RequestKey = Guid.NewGuid(),
+                    ItemsJson = JsonSerializer.Serialize(items),
+                    Status = status,
+                    SubmittedAt = submittedAt,
+                }
+            );
+        }
+        await db.SaveChangesAsync();
+
+        var anotherSeller = await Account();
+        using var anotherSellerClient = anotherSeller.Client;
+        await Profile(anotherSellerClient);
+        var matching = await Create(anotherSellerClient, Body("Coffee from the new harvest"));
+        Assert.Equal(HttpStatusCode.OK, (await Publish(anotherSellerClient, matching)).StatusCode);
+        var recipients = await db.Set<ProductDigestItem>()
+            .Where(x => x.ProductId == matching.Product.Id)
+            .Select(x => x.BuyerId)
+            .ToListAsync();
+        Assert.Contains(inquiry.Owner, recipients);
+        Assert.DoesNotContain(draft.Owner, recipients);
+        Assert.DoesNotContain(cancelled.Owner, recipients);
     }
 
     [Fact]

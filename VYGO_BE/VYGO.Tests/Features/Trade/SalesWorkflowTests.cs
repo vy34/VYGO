@@ -144,7 +144,8 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
         string message = "Reviewed and confirmed",
         Guid? key = null,
         Guid? hold = null,
-        DateOnly? shipByOn = null
+        DateOnly? shipByOn = null,
+        DateOnly? occurredOn = null
     ) =>
         Call(s =>
             s.ActAsync(
@@ -158,6 +159,7 @@ public sealed partial class SalesWorkflowTests(AuthApiFactory factory)
                     Message = message,
                     HoldId = hold,
                     ShipByOn = shipByOn,
+                    OccurredOn = occurredOn,
                 },
                 default
             )

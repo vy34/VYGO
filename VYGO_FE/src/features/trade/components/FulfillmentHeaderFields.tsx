@@ -9,12 +9,22 @@ type Props = {
   input: SalesInput
   currentKind: SalesKind
   parties: { buyer: string; seller: string }
+  shipmentDate: { value: string; today: string; onChange: (value: string) => void }
   update: <K extends keyof SalesInput>(key: K, value: SalesInput[K]) => void
   field: (label: string, key: keyof SalesInput, type?: string, size?: string) => ReactNode
 }
 
 /** Header fields for delivery, payment, advance, refund, return and inspection documents. */
-export default function FulfillmentHeaderFields({ vi, doc, input, currentKind, parties, update, field }: Props) {
+export default function FulfillmentHeaderFields({
+  vi,
+  doc,
+  input,
+  currentKind,
+  parties,
+  shipmentDate,
+  update,
+  field,
+}: Props) {
   return (
     <>
       <div>
@@ -70,6 +80,17 @@ export default function FulfillmentHeaderFields({ vi, doc, input, currentKind, p
         <>
           {field(vi ? 'Nơi giao hàng' : 'Delivery destination', 'destination', 'text', 'text')}
           {field(vi ? 'Ngày giao dự kiến' : 'Expected delivery date', 'neededOn', 'date', 'short')}
+          <label data-field-size="short" htmlFor="delivery-actual-shipment-date">
+            <span>{vi ? 'Ngày bàn giao thực tế' : 'Actual shipment date'}</span>
+            <LocalizedDateInput
+              id="delivery-actual-shipment-date"
+              value={shipmentDate.value}
+              max={shipmentDate.today}
+              dayFirst
+              required
+              onChange={shipmentDate.onChange}
+            />
+          </label>
           {field(
             vi ? 'Thông tin vận chuyển (nếu có)' : 'Shipping reference (optional)',
             'externalReference',

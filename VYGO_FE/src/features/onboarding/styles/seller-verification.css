@@ -491,29 +491,6 @@ button.certificate-ocr-tag,
   opacity: 0;
   pointer-events: none;
 }
-.localized-date-button {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--vygo-ink);
-  transform: translateY(-50%);
-  cursor: pointer;
-}
-.localized-date-button:hover {
-  background: var(--vygo-soft);
-}
-.localized-date-button:focus-visible {
-  outline: 2px solid var(--vygo-brand);
-  outline-offset: 1px;
-}
 .seller-certificate-dialog-file {
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr);

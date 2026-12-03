@@ -169,7 +169,9 @@ public sealed partial class SalesService
             progress != null ? PaymentScheduleCalculator.Calculate(order, documents!, progress, money!, Now) : null;
         var payment = active ? RegisterPayment(schedule) ?? new SalesRegisterPayment(false, 0, null) : null;
         var deliveryTiming =
-            schedule != null ? DeliveryTiming(order, progress!, schedule) : PendingDeliveryTiming(order);
+            schedule != null
+                ? DeliveryTiming(order, progress!, schedule, PendingShipmentCancellation(order))
+                : PendingDeliveryTiming(order);
         if (isBuyer && order.CompletedAt != null)
             return ("TransactionCompleted", 0, payment, deliveryTiming);
 

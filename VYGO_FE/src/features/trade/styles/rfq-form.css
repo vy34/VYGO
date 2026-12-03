@@ -212,28 +212,6 @@
   border: 0;
   background: transparent;
 }
-.rfq-form-dialog .localized-datetime-input > .localized-datetime-picker {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 28px;
-  height: 28px;
-  min-height: 0;
-  padding: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-.rfq-form-dialog .localized-datetime-input > button {
-  position: absolute;
-  top: 3px;
-  right: 0;
-  width: 30px;
-  height: 30px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
 .rfq-form-dialog .rfq-terms-fields [data-field-size] > .localized-date-input {
   position: relative;
   width: min(100%, var(--vygo-field-width));

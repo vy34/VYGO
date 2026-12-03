@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useLocale } from '../../i18n/LocaleProvider'
 import { formatCalendarDate, parseCalendarDate } from '../../i18n/calendarDate'
 import OverviewIcon from '../icons/OverviewIcon'
+import './localized-date-input.css'
 
 export default function LocalizedDateInput({
   id,
