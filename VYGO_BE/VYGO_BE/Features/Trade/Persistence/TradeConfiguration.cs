@@ -20,6 +20,30 @@ internal static class TradeConfiguration
             e.HasIndex(x => new { x.OwnerId, x.CreatedAt });
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
         });
+        builder.Entity<SourcingRequest>(e =>
+        {
+            e.ToTable("SourcingRequests");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.ProductName).HasMaxLength(200);
+            e.Property(x => x.CategoryCode).HasMaxLength(60);
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.Unit).HasMaxLength(20);
+            e.Property(x => x.Market).HasMaxLength(20);
+            e.Property(x => x.Destination).HasMaxLength(500);
+            e.Property(x => x.Details).HasMaxLength(1000);
+            e.HasIndex(x => x.BuyerId).IsUnique().HasFilter("[ClosedAt] IS NULL");
+            e.HasIndex(x => new { x.BuyerId, x.CreatedAt });
+            e.HasIndex(x => new { x.ClosedAt, x.CategoryCode, x.CreatedAt });
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<SourcingProposal>(e =>
+        {
+            e.ToTable("SourcingProposals");
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasIndex(x => new { x.RequestId, x.SellerProfileId }).IsUnique();
+            e.HasOne<SourcingRequest>().WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Seller).WithMany().HasForeignKey(x => x.SellerProfileId).OnDelete(DeleteBehavior.Restrict);
+        });
         builder.Entity<Rfq>(e =>
         {
             e.Property(x => x.Subject).HasMaxLength(200);

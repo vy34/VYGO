@@ -462,14 +462,14 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         return actions;
     }
 
-    private IQueryable<SalesDocument> VisibleDocuments(Guid actor)
+    private IQueryable<SalesDocument> VisibleDocuments(Guid actor, bool buyerOnly = false)
     {
         var orgs = db.Set<SalesTeamMember>()
             .Where(x => x.UserId == actor && x.Active && x.Accepted)
             .Select(x => x.OrganizationId);
         return db.Set<SalesDocument>()
             .Where(d =>
-                (d.OrganizationId == actor || orgs.Contains(d.OrganizationId))
+                !buyerOnly && (d.OrganizationId == actor || orgs.Contains(d.OrganizationId))
                     && (!d.BuyerPlacedOrder || d.Events.Any(e => e.Action == "PlaceOrder"))
                 || d.BuyerId == actor
                     && (
@@ -528,7 +528,8 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         DateTimeOffset? validUntilFrom,
         DateTimeOffset? validUntilBefore,
         bool effectiveOnly,
-        SalesColumnFilters? columns
+        SalesColumnFilters? columns,
+        bool buyerOnly = false
     )
     {
         Need(kind is null || Kinds.Contains(kind), "FILTER_INVALID", 400);
@@ -538,7 +539,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             "FILTER_INVALID",
             400
         );
-        var visible = VisibleDocuments(actor);
+        var visible = VisibleDocuments(actor, buyerOnly);
         // Pick the latest visible revision before filtering/counting so old states cannot reappear as duplicate rows.
         // A seller's private revision must not hide the last quotation shared with the buyer.
         var q = visible.Where(d =>
@@ -1877,6 +1878,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 break;
             case "ConfirmOrder":
                 AgreeDeliveryDate(d, actor, r.ShipByOn!.Value);
+                await ApplyLateShipmentDiscount(d, actor, ct);
                 d.State = "Accepted";
                 if (ScheduleTerms(d) != null)
                     d.PaymentScheduleRevision = 1;
@@ -1892,6 +1894,7 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
                 if (d.Kind == "Order")
                 {
                     AgreeDeliveryDate(d, actor, d.ShipByOn!.Value);
+                    await ApplyLateShipmentDiscount(d, actor, ct);
                     if (ScheduleTerms(d) != null)
                         d.PaymentScheduleRevision = 1;
                 }

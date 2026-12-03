@@ -19,6 +19,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { ApiError } from '../../../shared/api/client'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
+import { tradeWorkspaceLabels } from '../../workspace/i18n/workspaceMessages'
 import { tradeApi } from '../api/tradeApi'
 import { salesApi, salesKinds, isCash } from '../api/salesApi'
 import { kindLabel, actionLabel, salesError } from '../model/salesLabels'
@@ -36,7 +37,7 @@ import type { PendingSalesFile } from '../components/SalesAttachments'
 import { actionTone } from '../model/actionTone'
 import { quotationPreview } from '../model/quotationPreview'
 import QuotationRfqInput from '../components/QuotationRfqInput'
-import QuotationAssistantPanel from '../components/QuotationAssistantPanel'
+import QuotationAssistantButton from '../components/QuotationAssistantButton'
 import type { QuotationDraft } from '../api/assistantApi'
 import { quotationErrorTab, validateQuotation } from '../model/quotationValidation'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
@@ -69,11 +70,15 @@ export default function SalesPage() {
   const { user } = useAuth()
   const { locale } = useLocale()
   const vi = locale === 'vi'
-  const base = routeLocation.pathname.startsWith('/seller/') ? '/seller/sales' : '/buyer/sales'
+  const seller = routeLocation.pathname.startsWith('/seller/')
+  const base = seller ? '/seller/sales' : '/buyer/sales'
+  const transactionsLabel = seller
+    ? tradeWorkspaceLabels.sellerTransactions
+    : tradeWorkspaceLabels.buyerTransactions
   const navigate = useNavigate()
   const [columns, setColumns] = useState({ number: '', partner: '', destination: '' })
   const [work, setWork] = useState(() =>
-    base.startsWith('/seller') && params.get('work') === 'Commission' ? 'Commission' : '',
+    seller && params.get('work') === 'Commission' ? 'Commission' : '',
   )
   const [kind, setKind] = useState('Order')
   const [state, setState] = useState('')
@@ -122,6 +127,7 @@ export default function SalesPage() {
   const pendingSaved = useRef<{ id: string; fingerprint: string } | null>(null)
   const [selectedLine, setSelectedLine] = useState(0)
   const [deadlineInvalid, setDeadlineInvalid] = useState(false)
+  const [quotationDrafting, setQuotationDrafting] = useState(false)
   const [quotationErrors, setQuotationErrors] = useState<Record<string, string>>({})
   const [validationNotice, setValidationNotice] = useState<{ key: string; message: string } | null>(null)
   const [leaveRequest, setLeaveRequest] = useState<{ proceed: () => void } | null>(null)
@@ -533,40 +539,38 @@ export default function SalesPage() {
       return next
     })
   }
-  /** Fills the quotation form from the assistant's draft: one line's price, or the whole draft. */
-  const applyQuotationDraft = (suggestion: QuotationDraft, only?: number) => {
+  const applyQuotationDraft = (suggestion: QuotationDraft) => {
     if (readOnlyQuotation) return
     setInput((current) => {
-      if (!current) return current
+      if (!current || current.rfqId !== suggestion.rfqId) return current
       const lines = current.lines.map((line, index) => {
         const proposed = suggestion.lines.find((item) => item.index === index)
-        if (!proposed || (only !== undefined && only !== index)) return line
+        if (!proposed) return line
         return {
           ...line,
           unitPrice: proposed.unitPrice ?? line.unitPrice,
-          specifications: only === undefined && proposed.specifications ? proposed.specifications : line.specifications,
+          specifications: proposed.specifications || line.specifications,
         }
       })
-      if (only !== undefined) return { ...current, lines }
-      const internal = suggestion.internalSummary
-        ? [current.internalNotes, `[${viRef.current ? 'Trợ lý AI' : 'AI assistant'}] ${suggestion.internalSummary}`]
-            .filter(Boolean)
-            .join('\n\n')
-            .slice(0, 3000)
-        : current.internalNotes
+      const summary = `[${vi ? 'Trợ lý AI' : 'AI assistant'}] ${suggestion.internalSummary}`
+      const internalNotes =
+        suggestion.internalSummary && !current.internalNotes?.includes(summary)
+          ? [current.internalNotes, summary].filter(Boolean).join('\n\n').slice(0, 3000)
+          : current.internalNotes
       return {
         ...current,
         lines,
         notes: suggestion.notes || current.notes,
         paymentTerms: suggestion.paymentTerms || current.paymentTerms,
         packaging: suggestion.packaging || current.packaging,
-        internalNotes: internal,
+        internalNotes,
         validUntil: new Date(Date.now() + suggestion.validityDays * 86400000).toISOString(),
         ...(suggestion.deliveryLeadDays != null
           ? { deliveryMode: 'ProcessingTime' as const, deliveryLeadDays: suggestion.deliveryLeadDays }
           : {}),
       }
     })
+    setDeadlineInvalid(false)
     setQuotationErrors({})
   }
   const chooseDapPlace = (separate: boolean) => {
@@ -621,7 +625,7 @@ export default function SalesPage() {
   }, [quotationErrors, tab, editing])
   async function save(e: FormEvent) {
     e.preventDefault()
-    if (!editing || !input || busy) return
+    if (!editing || !input || busy || quotationDrafting) return
     if (
       input.kind === 'Order' &&
       input.deliveryMode &&
@@ -1386,6 +1390,8 @@ export default function SalesPage() {
         !(currentKind === 'Payment' && a === 'Allocate') &&
         (!quotationDialog || !['Submit', 'Approve', 'Return', 'Unapprove', 'Publish'].includes(a)),
     ) ?? []
+  const lateShipmentDiscount = !editing && doc?.kind === 'Order' ? (doc.money?.lateShipmentDiscount ?? 0) : 0
+  const discountedPayable = lateShipmentDiscount > 0 ? doc?.money?.expected : undefined
   const quotationSummary = (
     <div className="quotation-summary">
       <span className="quotation-summary-caption">
@@ -1397,7 +1403,12 @@ export default function SalesPage() {
           [vi ? 'Chi phí' : 'Charges', quotationAmounts?.fee],
           [vi ? 'Tiền chiết khấu' : 'Discount', quotationAmounts?.discount],
           [vi ? 'Tiền thuế' : 'Tax', quotationAmounts?.tax],
-          [vi ? 'Tổng cộng' : 'Total', quotationAmounts?.total],
+          ...(lateShipmentDiscount > 0
+            ? [[vi ? 'Giảm 10% do giao trễ' : '10% late shipment discount', -lateShipmentDiscount]]
+            : []),
+          discountedPayable === undefined
+            ? [vi ? 'Tổng cộng' : 'Total', quotationAmounts?.total]
+            : [vi ? 'Cần thanh toán' : 'Total payable', discountedPayable],
         ].map(([label, value]) => (
           <div key={String(label)}>
             <dt>{label}</dt>
@@ -1443,12 +1454,12 @@ export default function SalesPage() {
       <header className="sales-heading">
         <h1>
           <OverviewIcon name="box" size={22} />
-          {vi ? 'Giao dịch của tôi' : 'My transactions'}
+          {transactionsLabel[locale]}
         </h1>
       </header>
       <SalesNavigation
         selected={(id || isNew ? currentKind : kind) as SalesKind}
-        seller={base.startsWith('/seller')}
+        seller={seller}
         vi={vi}
         onSelect={(selectedKind) =>
           requestLeave(() => {
@@ -1518,6 +1529,25 @@ export default function SalesPage() {
               : `${kindLabel(currentKind, vi)} · ${doc?.number ?? ''}`
           }
           onClose={closeQuotation}
+          headerAction={
+            editing &&
+            quotationDialog &&
+            !readOnlyQuotation &&
+            !lockedPrice &&
+            input?.rfqId &&
+            user?.roles.includes('Seller') ? (
+              <QuotationAssistantButton
+                key={input.rfqId}
+                vi={vi}
+                rfqId={input.rfqId}
+                input={input}
+                disabled={busy || !!pendingSaved.current}
+                busy={quotationDrafting}
+                onBusyChange={setQuotationDrafting}
+                onApply={applyQuotationDraft}
+              />
+            ) : undefined
+          }
         >
           <article
             className={`sales-document${documentDialog ? ' quotation-document' : ''}${currentKind === 'Contract' ? ' contract-document' : ''}${currentKind === 'Order' ? ' order-document' : ''}${currentKind === 'Delivery' ? ' delivery-document' : ''}${currentKind === 'Issue' ? ' issue-document' : ''}${currentKind === 'Receipt' ? ' receipt-document' : ''}${isCash(currentKind) ? ' payment-document' : ''}${editing ? ' is-editing' : ''}`}
@@ -1620,7 +1650,7 @@ export default function SalesPage() {
               </p>
             )}
             <form ref={documentForm} noValidate={quotationDialog || currentKind === 'Contract'} onSubmit={save}>
-              <fieldset disabled={busy} className="sales-fieldset">
+              <fieldset disabled={busy || quotationDrafting} className="sales-fieldset">
                 {directNewQuotation && (
                   <QuotationRfqInput
                     vi={vi}
@@ -1730,20 +1760,6 @@ export default function SalesPage() {
                       )}
                   </div>
                 </fieldset>
-                {editing &&
-                  quotationDialog &&
-                  !readOnlyQuotation &&
-                  !lockedPrice &&
-                  !!input?.rfqId &&
-                  !!user?.roles.includes('Seller') && (
-                    <QuotationAssistantPanel
-                      key={input.rfqId}
-                      vi={vi}
-                      input={input}
-                      disabled={busy || !!pendingSaved.current}
-                      onApply={applyQuotationDraft}
-                    />
-                  )}
                 {!editing && doc && (doc.sources?.length ?? 0) > 1 && (
                   <div className="sales-toolbar">
                     <span>{vi ? 'Các báo giá nguồn:' : 'Source quotations:'}</span>
@@ -1998,7 +2014,7 @@ export default function SalesPage() {
                       !documentDialog && (
                         <>
                           <span>{vi ? 'Tổng thanh toán' : 'Total'}</span>
-                          <strong>{money(doc.total)}</strong>
+                          <strong>{money(discountedPayable ?? doc.total)}</strong>
                           {isCash(doc.kind) && (
                             <>
                               <span>{vi ? 'Khoản khai báo' : 'Declared payment'}</span>
@@ -2397,7 +2413,7 @@ export default function SalesPage() {
             }}
             data={data}
             kind={kind as SalesKind}
-            seller={base.startsWith('/seller')}
+            seller={seller}
             vi={vi}
             base={base}
             query={query}

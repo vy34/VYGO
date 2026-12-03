@@ -71,44 +71,41 @@ export const plansMessages = {
     descriptions: {
       seller: [
         'Giới thiệu nông sản và xây dựng gian hàng với những công cụ nền tảng.',
-        'Tìm thêm cơ hội được người mua phù hợp biết đến và kết nối.',
+        'Chủ động tìm khách đang cần mặt hàng bạn cung ứng.',
       ],
       buyer: [
-        'Khám phá nguồn hàng và tìm hiểu nhà cung cấp trước khi kết nối.',
-        'Tìm đối tác phù hợp hơn và rút ngắn quá trình lựa chọn nhà cung cấp.',
+        'Tìm nguồn hàng, nhận đề xuất và mời nhà cung cấp báo giá.',
+        'Xem thêm nhà cung cấp phù hợp và so sánh báo giá trước khi chốt đơn.',
       ],
     },
     benefits: {
       seller: [
         [
-          'Tạo hồ sơ doanh nghiệp',
-          'Đăng sản phẩm',
-          'Upload bằng chứng',
-          'Xác minh cơ bản L0–L1',
-          'Matching cơ bản',
-          'Gửi RFQ giới hạn',
+          'Tạo gian hàng và đăng sản phẩm',
+          'Nộp bằng chứng và theo dõi hồ sơ xác minh',
+          'Nhận yêu cầu báo giá và gửi báo giá cho bên mua',
+          'Xem phạm vi và thời hạn xác minh',
         ],
         [
-          'Xác minh cấp cao hơn',
-          'Ưu tiên xuất hiện trong matching',
-          'Buyer dễ tìm thấy hơn',
-          'Được tiếp cận Provider ưu đãi',
+          'Nhận thông báo khi có nhu cầu mua khớp ngành hàng',
+          'Chủ động gửi đề xuất. Gửi báo giá khi được bên mua mời.',
+          'Theo dõi yêu cầu chưa báo giá và báo giá sắp hết hạn',
+          'Ưu tiên trong gợi ý khi cùng cấp xác minh và mức phù hợp L3',
         ],
       ],
       buyer: [
         [
-          'Tạo hồ sơ doanh nghiệp',
-          'Đăng sản phẩm',
-          'Upload bằng chứng',
-          'Xác minh cơ bản L0–L1',
-          'Matching cơ bản',
-          'Gửi RFQ giới hạn',
+          'Lưu tiêu chí tìm nguồn hàng',
+          'Xem tối đa 5 gợi ý nhà cung cấp, kèm lý do phù hợp',
+          'Mở 1 nhu cầu mua tại một thời điểm để nhận đề xuất',
+          'Chọn nhà cung cấp, gửi yêu cầu báo giá (RFQ) và theo dõi phản hồi',
+          'Hạn mức mặc định 3 RFQ mỗi tháng',
         ],
         [
-          'Matching nâng cao',
-          'Có lý do vì sao đối tác phù hợp',
-          'Lọc và sàng lọc nhà cung cấp',
-          'Giảm thời gian thẩm định',
+          'Xem tối đa 20 gợi ý nhà cung cấp',
+          'Xem thêm lý do phù hợp về lượng đặt tối thiểu, năng lực và thị trường tự khai',
+          'So sánh 2–4 báo giá đã nhận',
+          'Hạn mức mặc định 30 RFQ mỗi tháng',
         ],
       ],
     },
@@ -134,24 +131,22 @@ export const plansMessages = {
     },
     faqs: [
       {
-        question: 'Cơ bản và Member khác nhau thế nào?',
+        question: 'Từ nhu cầu mở đến báo giá diễn ra thế nào?',
         answer:
-          'Cơ bản cung cấp các chức năng nền tảng đang mở. Member được định hướng tập trung vào matching nâng cao và quyền lợi từ đối tác dịch vụ. Giá và hạn mức cụ thể chưa được chốt.',
+          'Bên mua mở nhu cầu để nhận đề xuất từ nhà cung cấp Member phù hợp. Khi chọn được nhà cung cấp, bên mua có thể soạn rồi gửi RFQ để mời họ báo giá.',
       },
       {
-        question: 'Trả phí có tự được nâng lên L2/L3 không?',
+        question: 'Lượt gửi RFQ được tính thế nào?',
         answer:
-          'Không. Cấp xác minh phụ thuộc hồ sơ, bằng chứng và quy trình thẩm định. Phí Member hoặc phí dịch vụ thẩm định không bảo đảm được duyệt hay tự nâng cấp xác minh.',
+          'Mỗi yêu cầu báo giá mới đã gửi tính 1 lượt, kể cả khi gửi nhiều yêu cầu cho cùng một nhà cung cấp. Lưu nháp và sửa yêu cầu đã gửi không tính thêm lượt. Lượt được tính theo tháng lịch UTC. Bạn có thể xem hạn mức hiện tại trong mục Tài khoản.',
       },
       {
-        question: 'Báo cáo AI và thẩm định nâng cao có nằm trong Member không?',
-        answer:
-          'Đây là các dịch vụ bổ sung, dự kiến tính phí riêng theo lượt, gói hoặc phạm vi hỗ trợ. Quyền lợi cụ thể sẽ được công bố trước khi mở đăng ký; không mặc định Member được sử dụng không giới hạn.',
+        question: 'Member có tự nâng cấp xác minh không?',
+        answer: 'Cấp xác minh được xét riêng theo bằng chứng. Cấp L2 vẫn cần Admin kiểm tra và phê duyệt.',
       },
       {
-        question: 'Hiện tại tôi có cần thanh toán không?',
-        answer:
-          'Chưa. Bạn có thể sử dụng các tính năng Cơ bản đang có. Member và các dịch vụ bổ sung chưa mở thanh toán. Trải nghiệm Member ở giai đoạn MVP, nếu được mở, sẽ ghi rõ là mô phỏng và không thay đổi cấp xác minh.',
+        question: 'Dùng thử Member có mất phí không?',
+        answer: 'Member Demo miễn phí trong 30 ngày kể từ khi bạn xác nhận kích hoạt. Sau đó tài khoản trở về Free.',
       },
     ],
     recommended: 'ĐỀ XUẤT',
@@ -228,44 +223,41 @@ export const plansMessages = {
     descriptions: {
       seller: [
         'Showcase your produce and build a storefront with foundational tools.',
-        'Create more opportunities to be discovered by relevant buyers.',
+        'Find buyers actively looking for products you supply.',
       ],
       buyer: [
-        'Explore products and get to know suppliers before connecting.',
-        'Find more relevant partners and spend less time selecting suppliers.',
+        'Find suppliers, receive proposals and invite suppliers to quote.',
+        'See more supplier matches and compare quotations before ordering.',
       ],
     },
     benefits: {
       seller: [
         [
-          'Create a business profile',
-          'List products',
-          'Upload evidence',
-          'Basic L0–L1 verification',
-          'Basic matching',
-          'Limited RFQ requests',
+          'Create a storefront and publish products',
+          'Submit evidence and track verification',
+          'Receive RFQs and send quotations to buyers',
+          'See verification scope and validity',
         ],
         [
-          'Higher-level verification',
-          'Priority placement in matching',
-          'Easier discovery by buyers',
-          'Access to preferred trade service providers',
+          'Get notified of purchase requests in your categories',
+          'Send proposals proactively. Quote when a buyer invites you.',
+          'Track requests awaiting a quote and quotations nearing expiry',
+          'Priority in matches among suppliers with the same verification level and L3 fit',
         ],
       ],
       buyer: [
         [
-          'Create a business profile',
-          'List products',
-          'Upload evidence',
-          'Basic L0–L1 verification',
-          'Basic matching',
-          'Limited RFQ requests',
+          'Save sourcing criteria',
+          'See up to 5 supplier matches with reasons',
+          'Keep 1 purchasing request open at a time to receive proposals',
+          'Select suppliers, send requests for quotation (RFQs) and track replies',
+          'Default allowance of 3 RFQs per month',
         ],
         [
-          'Advanced matching',
-          'Reasons why each partner is a fit',
-          'Supplier filtering and screening',
-          'Less time spent on due diligence',
+          'See up to 20 supplier matches',
+          'See additional match reasons based on supplier-declared minimum orders, capacity and markets',
+          'Compare 2–4 received quotations',
+          'Default allowance of 30 RFQs per month',
         ],
       ],
     },
@@ -291,24 +283,23 @@ export const plansMessages = {
     },
     faqs: [
       {
-        question: 'How do Basic and Member differ?',
+        question: 'How do purchasing requests lead to quotations?',
         answer:
-          'Basic covers foundational features available today. Member is planned around advanced matching and trade service provider benefits. Pricing and specific usage limits have not been finalized.',
+          'Buyers open purchasing requests and receive proposals from matching Member suppliers. After selecting a supplier, the buyer can prepare and send an RFQ to invite them to quote.',
       },
       {
-        question: 'Does payment automatically grant L2/L3?',
+        question: 'How is RFQ usage counted?',
         answer:
-          'No. Verification depends on the submitted evidence and review process. Membership or review fees do not guarantee approval or automatically increase a verification level.',
+          'Each new RFQ you send counts once, even if you send multiple requests to the same supplier. Saving a draft and editing a sent RFQ use no additional allowance. RFQs are counted by UTC calendar month. See Account for your current allowance.',
       },
       {
-        question: 'Does Member include AI reports and enhanced verification?',
+        question: 'Does Member upgrade my verification?',
         answer:
-          'These are additional services, planned to be priced separately per request, package or support scope. Benefits will be published before enrollment opens; unlimited access is not assumed.',
+          'Verification is reviewed separately based on submitted evidence. L2 still requires review and approval by an admin.',
       },
       {
-        question: 'Do I need to pay now?',
-        answer:
-          'Not yet. You can use the Basic features available today. Payments for Member and additional services are not open. Any Member trial offered during the MVP will be explicitly labeled as simulated and will not change verification levels.',
+        question: 'Does the Member trial cost anything?',
+        answer: 'Member Demo is free for 30 days after you confirm activation. Your account then returns to Free.',
       },
     ],
     recommended: 'RECOMMENDED',

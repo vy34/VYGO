@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
+import { tradeWorkspaceLabels } from '../../workspace/i18n/workspaceMessages'
 import { tradeApi, tradeError, rfqStatus, quotationProgress } from '../api/tradeApi'
 import { printRfq } from '../printing/printRfq'
 import type { Rfq, RfqPage } from '../api/tradeApi'
@@ -38,6 +39,9 @@ export default function RfqsPage({
   const navigate = useNavigate()
   const seller = workspace === true || (!workspace && !!user?.roles.includes('Seller'))
   const base = paths(seller, samples)
+  const quoteRequestsLabel = seller
+    ? tradeWorkspaceLabels.sellerQuoteRequests
+    : tradeWorkspaceLabels.buyerQuoteRequests
   const [page, setPage] = useState(1)
   const [attempt, setAttempt] = useState(0)
   const [columns, setColumns] = useState({ number: '', partner: '', subject: '', item: '', currency: '' })
@@ -131,7 +135,7 @@ export default function RfqsPage({
       <header className="sales-heading">
         <h1>
           <OverviewIcon name="request" size={22} />
-          {vi ? (seller ? 'Bán hàng (RFQ)' : 'Mua hàng (RFQ)') : seller ? 'Sales (RFQ)' : 'Purchasing / Requests'}
+          {samples ? (vi ? 'Yêu cầu mẫu' : 'Sample requests') : quoteRequestsLabel[locale]}
         </h1>
       </header>
       <dialog ref={searchDialog} className="list-search-dialog" aria-labelledby="rfq-search-title">

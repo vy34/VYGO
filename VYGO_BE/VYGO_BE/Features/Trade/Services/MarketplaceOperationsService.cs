@@ -89,10 +89,12 @@ public sealed partial class SalesService : IMarketplaceOperations
             {
                 RfqId = x.RfqId,
                 ConversationId = x.ConversationId,
+                SourcingRequestId = x.SourcingRequestId,
                 IsBuyer =
                     db.Set<SalesDocument>().Any(d => d.Id == x.DocumentId && d.BuyerId == actor)
                     || db.Rfqs.Any(r => r.Id == x.RfqId && r.BuyerId == actor)
-                    || db.Set<SupplierConversation>().Any(c => c.Id == x.ConversationId && c.BuyerId == actor),
+                    || db.Set<SupplierConversation>().Any(c => c.Id == x.ConversationId && c.BuyerId == actor)
+                    || db.Set<SourcingRequest>().Any(r => r.Id == x.SourcingRequestId && r.BuyerId == actor),
             })
             .ToArrayAsync(ct);
     }

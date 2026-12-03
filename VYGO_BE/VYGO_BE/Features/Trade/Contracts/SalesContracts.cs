@@ -455,7 +455,10 @@ public sealed record OrderMoneyResponse(
     decimal Outstanding,
     decimal Overpaid,
     decimal InvoiceApplied
-);
+)
+{
+    public decimal LateShipmentDiscount { get; init; }
+}
 
 public sealed record SalesSourceResponse(Guid Id, string Number, int Revision, Guid RfqId, string Kind);
 
@@ -611,6 +614,9 @@ public sealed class SalesTeamRequest
 
 public interface ISalesService
 {
+    Task<MemberQuotationPage> MemberQuotationCandidatesAsync(Guid buyer, string? search, int page, CancellationToken ct);
+    Task<IReadOnlyList<MemberQuotationComparison>> CompareMemberQuotationsAsync(Guid buyer, Guid[] ids, CancellationToken ct);
+    Task<IReadOnlyList<MemberFollowUp>> ExpiringQuotationFollowUpsAsync(Guid seller, CancellationToken ct);
     Task<BuyerOrderActivityResponse> BuyerOrderActivityAsync(Guid actor, int months, CancellationToken ct);
     Task<BuyerOrderActivityResponse> SellerOrderActivityAsync(Guid actor, int months, CancellationToken ct);
     Task<IReadOnlyList<PaymentAttentionResponse>> PaymentAttentionAsync(

@@ -54,7 +54,7 @@ public sealed class ScheduledReminderService(
             row = new() { UserId = user };
             Reminders.Add(row);
         }
-        if (string.IsNullOrWhiteSpace(await VerifiedEmailAsync(user, ct)))
+        if (string.IsNullOrWhiteSpace(await RecipientEmailAsync(user, requireConfirmed: false, ct)))
             throw new TradeException("REMINDER_EMAIL_REQUIRED", 409);
 
         row.Title = title;
@@ -85,8 +85,8 @@ public sealed class ScheduledReminderService(
         await Personal(user).SingleOrDefaultAsync(x => x.Id == id, ct)
         ?? throw new TradeException("REMINDER_NOT_FOUND", 404);
 
-    private Task<string?> VerifiedEmailAsync(Guid user, CancellationToken ct) =>
-        db.Users.Where(x => x.Id == user && x.EmailConfirmed && !x.BusinessSuspended)
+    private Task<string?> RecipientEmailAsync(Guid user, bool requireConfirmed, CancellationToken ct) =>
+        db.Users.Where(x => x.Id == user && !x.BusinessSuspended && (!requireConfirmed || x.EmailConfirmed))
             .Select(x => x.Email).SingleOrDefaultAsync(ct);
 
     public async Task QueueTradeDeadlinesAsync(DateTimeOffset now, CancellationToken ct)
@@ -179,7 +179,7 @@ public sealed class ScheduledReminderService(
     {
         if (row.Status is not ("Scheduled" or "Retrying") || row.NextAttemptAt > now)
             return;
-        var email = await VerifiedEmailAsync(row.UserId, ct);
+        var email = await RecipientEmailAsync(row.UserId, requireConfirmed: row.AutomaticKey != null, ct);
         if (row.FirstAttemptAt is { } first && now - first >= TimeSpan.FromHours(23))
             row.Status = "Unknown";
         else if (row.AutomaticKey != null && !await deadlines.IsCurrentAsync(row, now, ct))

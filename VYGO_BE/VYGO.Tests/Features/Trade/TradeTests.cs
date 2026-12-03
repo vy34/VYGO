@@ -10,6 +10,7 @@ using VYGO.Api.Features.Onboarding.Contracts;
 using VYGO.Api.Features.Suppliers.Contracts;
 using VYGO.Api.Features.Suppliers.Models;
 using VYGO.Api.Features.Trade.Contracts;
+using VYGO.Api.Features.Trade.Models;
 using VYGO.Api.Shared.Persistence;
 using Xunit;
 
@@ -114,6 +115,184 @@ public sealed class TradeTests(AuthApiFactory factory)
         var response = await buyer.PostAsJsonAsync("/api/v1/rfqs", request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<RfqResponse>())!;
+    }
+
+    [Fact]
+    public async Task Sourcing_BuyerOpensRequest_SellerProposes_BuyerInvitesThroughExistingRfq()
+    {
+        const string requests = "/api/v1/sourcing/requests";
+        const string opportunities = "/api/v1/sourcing/opportunities";
+        const string notices = "/api/v1/marketplace/operations/notices";
+        var buyer = await Account();
+        var outsider = await Account();
+        var seller = await Account("Seller");
+        var unrelatedSeller = await Account("Seller");
+        using var b = buyer.Client;
+        using var o = outsider.Client;
+        using var s = seller.Client;
+        using var x = unrelatedSeller.Client;
+        var sellerProfile = (await Profile(s)).Profile;
+        await Profile(x, "rice");
+        Assert.Equal(HttpStatusCode.Forbidden, (await s.GetAsync(opportunities)).StatusCode);
+        (await s.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })).EnsureSuccessStatusCode();
+        (await x.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })).EnsureSuccessStatusCode();
+
+        OpenSourcingRequest RequestInput(Guid? key = null) => new()
+        {
+            RequestKey = key ?? Guid.NewGuid(), CategoryCode = "coffee", ProductName = "Robusta coffee",
+            Quantity = 5, Unit = "tons", Market = "Domestic", Destination = "Đắk Lắk",
+            NeededOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(15)), Details = "Washed beans, 60 kg bags.",
+        };
+
+        var input = RequestInput();
+        using var published = await b.PostAsJsonAsync(requests, input);
+        published.EnsureSuccessStatusCode();
+        var request = (await published.Content.ReadFromJsonAsync<SourcingRequestSummary>())!;
+        using var repeated = await b.PostAsJsonAsync(requests, input);
+        repeated.EnsureSuccessStatusCode();
+        Assert.Equal(request.Id, (await repeated.Content.ReadFromJsonAsync<SourcingRequestSummary>())!.Id);
+        Assert.Equal(HttpStatusCode.Conflict, (await b.PostAsJsonAsync(requests, RequestInput())).StatusCode);
+        var initialList = (await b.GetFromJsonAsync<BuyerSourcingRequestPage>(requests))!;
+        Assert.Equal(request.Id, initialList.OpenRequestId);
+        Assert.Equal(0, Assert.Single(initialList.Items).ProposalCount);
+        Assert.Equal(HttpStatusCode.NotFound, (await o.GetAsync($"{requests}/{request.Id}")).StatusCode);
+
+        var opportunity = Assert.Single((await s.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items);
+        Assert.Equal(request.Id, opportunity.Request.Id);
+        Assert.False(opportunity.ProposalSent);
+        Assert.Empty((await x.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items);
+        Assert.Equal(HttpStatusCode.NotFound, (await x.PostAsJsonAsync($"{opportunities}/{request.Id}/proposals",
+            new SourcingProposalRequest("Wrong category"))).StatusCode);
+        var sellerNotice = Assert.Single((await s.GetFromJsonAsync<MarketplaceNoticeResponse[]>(notices))!,
+            n => n.SourcingRequestId == request.Id);
+        Assert.False(sellerNotice.IsBuyer);
+        Assert.DoesNotContain((await x.GetFromJsonAsync<MarketplaceNoticeResponse[]>(notices))!, n => n.SourcingRequestId == request.Id);
+        var proposalPayload = new SourcingProposalRequest("We can supply 5 tons.");
+        using var proposed = await s.PostAsJsonAsync($"{opportunities}/{request.Id}/proposals", proposalPayload);
+        proposed.EnsureSuccessStatusCode();
+        var proposalId = await proposed.Content.ReadFromJsonAsync<Guid>();
+        using var replay = await s.PostAsJsonAsync($"{opportunities}/{request.Id}/proposals", proposalPayload);
+        replay.EnsureSuccessStatusCode();
+        Assert.Equal(proposalId, await replay.Content.ReadFromJsonAsync<Guid>());
+        Assert.True(Assert.Single((await s.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items).ProposalSent);
+        Assert.Equal(1, Assert.Single((await b.GetFromJsonAsync<BuyerSourcingRequestPage>(requests))!.Items).ProposalCount);
+        Assert.Empty((await o.GetFromJsonAsync<BuyerSourcingRequestPage>(requests))!.Items);
+
+        var proposal = Assert.Single((await b.GetFromJsonAsync<BuyerSourcingRequestDetail>($"{requests}/{request.Id}"))!.Proposals);
+        Assert.Equal(proposalId, proposal.Id);
+        Assert.Equal(sellerProfile.Id, proposal.SellerProfileId);
+        Assert.Null(proposal.RfqId);
+        var buyerNotice = Assert.Single((await b.GetFromJsonAsync<MarketplaceNoticeResponse[]>(notices))!,
+            n => n.SourcingRequestId == request.Id);
+        Assert.True(buyerNotice.IsBuyer);
+
+        var invite = $"{requests}/{request.Id}/proposals/{proposalId}/rfq";
+        Assert.Equal(HttpStatusCode.NotFound, (await o.PostAsync(invite, null)).StatusCode);
+        using var drafted = await b.PostAsync(invite, null);
+        drafted.EnsureSuccessStatusCode();
+        var rfq = (await drafted.Content.ReadFromJsonAsync<SourcingInvitation>())!.RfqId;
+        using var sameDraft = await b.PostAsync(invite, null);
+        sameDraft.EnsureSuccessStatusCode();
+        Assert.Equal(rfq, (await sameDraft.Content.ReadFromJsonAsync<SourcingInvitation>())!.RfqId);
+        var draft = (await b.GetFromJsonAsync<RfqResponse>($"/api/v1/rfqs/{rfq}"))!;
+        Assert.Equal("Draft", draft.Status);
+        Assert.Equal(5, Assert.Single(draft.Items).Quantity);
+        Assert.Equal(input.Destination, draft.Terms!.Destination);
+        Assert.Equal(HttpStatusCode.NotFound, (await s.GetAsync($"/api/v1/rfqs/{rfq}")).StatusCode);
+        using var sent = await b.PostAsJsonAsync($"/api/v1/rfqs/{rfq}/actions", new RfqActionRequest
+        {
+            RequestKey = Guid.NewGuid(), ExpectedVersion = draft.Version, Action = "Submit", Message = "Ready to quote",
+        });
+        sent.EnsureSuccessStatusCode();
+        Assert.Equal("Open", (await s.GetFromJsonAsync<RfqResponse>($"/api/v1/rfqs/{rfq}"))!.Status);
+        Assert.Equal("Open", Assert.Single((await b.GetFromJsonAsync<BuyerSourcingRequestDetail>($"{requests}/{request.Id}"))!.Proposals).RfqStatus);
+
+        (await b.PostAsync($"{requests}/{request.Id}/close", null)).EnsureSuccessStatusCode();
+        Assert.DoesNotContain((await s.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items,
+            item => item.Request.Id == request.Id);
+        (await b.PostAsJsonAsync(requests, RequestInput())).EnsureSuccessStatusCode();
+        var history = (await b.GetFromJsonAsync<BuyerSourcingRequestPage>(requests))!.Items;
+        Assert.Equal(1, Assert.Single(history, item => item.Id == request.Id).ProposalCount);
+        Assert.Equal(0, Assert.Single(history, item => item.Id != request.Id).ProposalCount);
+    }
+
+    [Fact]
+    public async Task MemberTools_RequireActiveMembership_AndUseOnlyVisibleTradeDocuments()
+    {
+        const string buyerPath = "/api/v1/membership/buyer/quotations";
+        const string sellerPath = "/api/v1/membership/seller/follow-ups";
+        var buyer = await Account();
+        var seller = await Account("Seller");
+        var otherBuyer = await Account();
+        using var b = buyer.Client;
+        using var s = seller.Client;
+        using var o = otherBuyer.Client;
+        var profile = (await Profile(s)).Profile;
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await b.GetAsync(buyerPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await s.GetAsync(sellerPath)).StatusCode);
+        (await b.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })).EnsureSuccessStatusCode();
+        (await s.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Forbidden, (await s.GetAsync(buyerPath)).StatusCode);
+
+        var first = await Create(b, Request(profile.Id));
+        var second = await Create(b, Request(profile.Id));
+        var pending = await Create(b, Request(profile.Id));
+        var other = await Create(o, Request(profile.Id));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        var now = DateTimeOffset.UtcNow;
+
+        SalesDocument Quotation(RfqResponse rfq, Guid recipient, string state = "Published", int revision = 1)
+        {
+            var id = Guid.NewGuid();
+            return new SalesDocument
+            {
+                Id = id,
+                RootId = id,
+                RfqId = rfq.Id,
+                SellerProfileId = profile.Id,
+                OrganizationId = seller.Owner,
+                BuyerId = recipient,
+                SellerName = profile.DisplayName,
+                Number = id.ToString("N"),
+                State = state,
+                Revision = revision,
+                ValidUntil = now.AddDays(2),
+                CreatedAt = now,
+                UpdatedAt = now,
+                Lines = [new() { Name = "Coffee", Unit = "kg", Quantity = 5, UnitPrice = 42 }],
+            };
+        }
+
+        var q1 = Quotation(first, buyer.Owner);
+        var q2 = Quotation(second, buyer.Owner);
+        var draft = Quotation(first, buyer.Owner, "Draft", 2);
+        draft.RootId = q1.RootId;
+        var foreign = Quotation(other, otherBuyer.Owner);
+        db.AddRange(q1, q2, draft, foreign);
+        await db.SaveChangesAsync();
+
+        var candidates = (await b.GetFromJsonAsync<MemberQuotationPage>($"{buyerPath}?search=Coffee"))!;
+        Assert.Equal(2, candidates.Items.Count);
+        Assert.Contains(candidates.Items, x => x.Id == q1.Id && x.RequestSubject == first.Subject);
+        Assert.Contains(candidates.Items, x => x.Id == q2.Id);
+        var compared = await b.PostAsJsonAsync($"{buyerPath}/compare", new MemberQuotationSelection([q2.Id, q1.Id]));
+        compared.EnsureSuccessStatusCode();
+        var comparison = (await compared.Content.ReadFromJsonAsync<MemberQuotationComparison[]>())!;
+        Assert.Equal(new[] { q2.Id, q1.Id }, comparison.Select(x => x.Quotation.Id));
+        Assert.Equal(42, Assert.Single(comparison[0].Quotation.Lines).UnitPrice);
+        Assert.Equal(HttpStatusCode.NotFound, (await b.PostAsJsonAsync($"{buyerPath}/compare",
+            new MemberQuotationSelection([q1.Id, foreign.Id]))).StatusCode);
+
+        var followUps = (await s.GetFromJsonAsync<MemberSellerFollowUps>(sellerPath))!;
+        Assert.Equal(pending.Id, Assert.Single(followUps.Requests).Id);
+        Assert.Equal(3, followUps.Quotations.Count);
+
+        await db.MemberAccounts.Where(x => x.OwnerId == buyer.Owner)
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.MemberUntil, now.AddMinutes(-1)));
+        Assert.Equal(HttpStatusCode.Forbidden, (await b.PostAsJsonAsync($"{buyerPath}/compare",
+            new MemberQuotationSelection([q1.Id, q2.Id]))).StatusCode);
     }
 
     [Fact]

@@ -6,15 +6,17 @@ export default function SalesDocumentFrame({
   modal,
   title,
   onClose,
+  headerAction,
   children,
 }: {
   modal: boolean
   title: string
   onClose: () => void
+  headerAction?: ReactNode
   children: ReactNode
 }) {
   return modal ? (
-    <RfqFormDialog className="quotation-form-dialog" title={title} onClose={onClose}>
+    <RfqFormDialog className="quotation-form-dialog" title={title} onClose={onClose} headerAction={headerAction}>
       {children}
     </RfqFormDialog>
   ) : (

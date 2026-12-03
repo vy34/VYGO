@@ -261,6 +261,7 @@ export type SalesDoc = {
     outstanding: number
     overpaid: number
     invoiceApplied: number
+    lateShipmentDiscount?: number
   }
   exchangeRate?: number | null
   exchangeRateDate?: string | null

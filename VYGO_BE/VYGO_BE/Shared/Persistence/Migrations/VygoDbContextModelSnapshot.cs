@@ -2629,6 +2629,9 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.Property<Guid?>("RfqId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("SourcingRequestId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -2644,6 +2647,8 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.HasIndex("DocumentId");
 
                     b.HasIndex("RfqId");
+
+                    b.HasIndex("SourcingRequestId");
 
                     b.HasIndex("UserId", "CreatedAt");
 
@@ -3897,6 +3902,100 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.ToTable("SellerOrderRestrictionEvent");
                 });
 
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SourcingProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SellerProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SellerProfileId");
+
+                    b.HasIndex("RequestId", "SellerProfileId")
+                        .IsUnique();
+
+                    b.ToTable("SourcingProposals", (string)null);
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SourcingRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CategoryCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Market")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly?>("NeededOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId")
+                        .IsUnique()
+                        .HasFilter("[ClosedAt] IS NULL");
+
+                    b.HasIndex("BuyerId", "CreatedAt");
+
+                    b.HasIndex("ClosedAt", "CategoryCode", "CreatedAt");
+
+                    b.ToTable("SourcingRequests", (string)null);
+                });
+
             modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SupplierChatMessage", b =>
                 {
                     b.Property<long>("Id")
@@ -4595,6 +4694,11 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("RfqId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("VYGO.Api.Features.Trade.Models.SourcingRequest", null)
+                        .WithMany()
+                        .HasForeignKey("SourcingRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("VYGO.Api.Features.Trade.Models.MemberAccount", b =>
@@ -4898,6 +5002,32 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SourcingProposal", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Trade.Models.SourcingRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VYGO.Api.Features.Suppliers.Models.SellerProfile", "Seller")
+                        .WithMany()
+                        .HasForeignKey("SellerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Seller");
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Trade.Models.SourcingRequest", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("BuyerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

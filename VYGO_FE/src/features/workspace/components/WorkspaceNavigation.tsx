@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/providers/AuthProvider'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import type { OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
+import { tradeWorkspaceLabels } from '../i18n/workspaceMessages'
 import '../styles/seller-navigation.css'
 
 const sellerSections: { path: string; icon: OverviewIconName; vi: string; en: string }[] = [
@@ -11,8 +12,9 @@ const sellerSections: { path: string; icon: OverviewIconName; vi: string; en: st
   { path: '/seller/products', icon: 'box', vi: 'Sản phẩm', en: 'Products' },
   { path: '/seller/profile', icon: 'briefcase', vi: 'Gian hàng', en: 'Storefront' },
   { path: '/seller/verification', icon: 'shield', vi: 'Xác minh', en: 'Verification' },
-  { path: '/seller/requests', icon: 'handshake', vi: 'Bán hàng (RFQ)', en: 'Sales (RFQ)' },
-  { path: '/seller/sales', icon: 'list', vi: 'Đơn hàng & báo giá', en: 'Orders & quotes' },
+  { path: '/seller/requests', icon: 'handshake', ...tradeWorkspaceLabels.sellerQuoteRequests },
+  { path: '/seller/opportunities', icon: 'handshake', ...tradeWorkspaceLabels.sellerOpportunities },
+  { path: '/seller/sales', icon: 'list', ...tradeWorkspaceLabels.sellerTransactions },
   { path: '/seller/messages', icon: 'chat', vi: 'Trao đổi', en: 'Messages' },
   { path: '/seller/commissions', icon: 'list', vi: 'Hoa hồng & đối soát', en: 'Commission & statements' },
   { path: '/seller/account', icon: 'list', vi: 'Tài khoản', en: 'Account' },
@@ -21,10 +23,12 @@ const sellerSections: { path: string; icon: OverviewIconName; vi: string; en: st
 const buyerSections: typeof sellerSections = [
   { path: '/buyer', icon: 'grid', vi: 'Tổng quan', en: 'Overview' },
   { path: '/buyer/profile', icon: 'briefcase', vi: 'Công ty', en: 'Company' },
-  { path: '/buyer/needs', icon: 'request', vi: 'Nhu cầu', en: 'Sourcing' },
-  { path: '/buyer/matching', icon: 'search', vi: 'Nguồn cung', en: 'Matches' },
-  { path: '/buyer/requests', icon: 'handshake', vi: 'Mua hàng (RFQ)', en: 'Purchasing (RFQ)' },
-  { path: '/buyer/sales', icon: 'list', vi: 'Báo giá & đơn hàng', en: 'Quotes & orders' },
+  { path: '/buyer/needs', icon: 'request', ...tradeWorkspaceLabels.buyerNeeds },
+  { path: '/buyer/sourcing-requests', icon: 'request', ...tradeWorkspaceLabels.buyerSourcingPosts },
+  { path: '/buyer/matching', icon: 'search', ...tradeWorkspaceLabels.buyerMatching },
+  { path: '/buyer/requests', icon: 'handshake', ...tradeWorkspaceLabels.buyerQuoteRequests },
+  { path: '/buyer/sales', icon: 'list', ...tradeWorkspaceLabels.buyerTransactions },
+  { path: '/buyer/quote-comparison', icon: 'list', vi: 'So sánh báo giá', en: 'Compare quotations' },
   { path: '/buyer/messages', icon: 'chat', vi: 'Trao đổi', en: 'Messages' },
   { path: '/buyer/account', icon: 'list', vi: 'Tài khoản', en: 'Account' },
 ]

@@ -1,0 +1,485 @@
+.sourcing-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.sourcing-open-request {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-inline-start: 1px solid var(--list-line);
+  color: var(--list-muted);
+  font-size: var(--vygo-text-xs);
+}
+
+.sourcing-register .sales-toolbar .sourcing-open-request a {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vygo-brand);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.sourcing-register-table,
+.sourcing-proposal-table {
+  table-layout: fixed;
+}
+
+.sales-grid .sourcing-register-table {
+  min-width: 36rem;
+}
+
+:is(.sourcing-register-table, .sourcing-proposal-table) :is(td, th) {
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+:is(.sourcing-register-table, .sourcing-proposal-table) th[scope='row'] {
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: var(--vygo-weight-medium);
+  white-space: normal;
+}
+
+:is(.sourcing-register-table, .sourcing-proposal-table) a {
+  font-weight: var(--vygo-weight-medium);
+  text-decoration: none;
+}
+
+:is(.sourcing-register-table, .sourcing-proposal-table) a:hover {
+  text-decoration: underline;
+}
+
+.sourcing-register-table thead th:first-child {
+  width: 30%;
+}
+
+.sourcing-register-table thead th:nth-child(2) {
+  width: 19%;
+}
+
+.sourcing-register-table thead th:nth-child(3) {
+  width: 14%;
+}
+
+.sourcing-register-table thead th:last-child {
+  width: 17%;
+}
+
+.sourcing-buyer-register .sales-grid .sourcing-register-table {
+  min-width: 41rem;
+}
+
+.sourcing-buyer-register .sourcing-register-table thead th:first-child {
+  width: 26%;
+}
+
+.sourcing-buyer-register .sourcing-register-table thead th:where(:not(:first-child)) {
+  width: 16%;
+}
+
+.sourcing-buyer-register .sourcing-register-table thead .sourcing-quantity-cell {
+  width: 12%;
+}
+
+.sales-grid .sourcing-register-table .sourcing-quantity-cell {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.sourcing-register-table .sales-state {
+  white-space: nowrap;
+}
+
+.sourcing-register .sourcing-register-state > p {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  color: var(--list-muted);
+}
+
+.sourcing-register .sourcing-register-state > [role='alert'] {
+  color: var(--vygo-error);
+}
+
+.sourcing-register .sales-pagination > span {
+  order: -1;
+  white-space: nowrap;
+}
+
+.sales-page.sales-action-dialog.sourcing-dialog {
+  --action-surface: var(--vygo-rfq-form-surface);
+  --action-heading: var(--vygo-rfq-form-heading);
+  --sourcing-form-padding: clamp(1rem, 2.6vw, var(--vygo-form-padding));
+  overscroll-behavior: contain;
+  font-size: var(--vygo-text-md);
+}
+
+.sales-page.sales-action-dialog.sourcing-create {
+  --vygo-trade-paper: var(--action-surface);
+  --vygo-trade-soft: var(--action-heading);
+  --vygo-trade-line-strong: var(--vygo-form-line);
+  --vygo-trade-selected: var(--vygo-tint);
+  width: min(60rem, calc(100% - 32px));
+  scroll-padding-block-end: 5rem;
+}
+
+.sales-page.sales-action-dialog.sourcing-detail-dialog {
+  --sales-border: var(--list-line);
+  --sales-head: var(--list-soft);
+  --vygo-trade-paper: var(--list-surface);
+  --vygo-trade-soft: var(--list-stripe);
+  --vygo-trade-line-strong: var(--list-line);
+  --vygo-trade-selected: var(--vygo-tint);
+  width: min(62rem, calc(100% - 32px));
+}
+
+.sales-action-dialog.sourcing-dialog .sales-action-heading > button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vygo-control-radius);
+  background: transparent;
+  color: var(--vygo-brand);
+}
+
+.sourcing-dialog .sales-action-heading > button:hover:enabled {
+  background: var(--vygo-tint);
+}
+
+.sourcing-dialog :is(.sourcing-actions, .member-tools-state, .sourcing-proposal-table) button {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--vygo-form-line);
+  border-radius: var(--vygo-control-radius);
+  background: var(--vygo-paper);
+  color: var(--vygo-ink);
+  font: inherit;
+  font-weight: var(--vygo-weight-medium);
+}
+
+.sourcing-dialog button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sourcing-form {
+  --sourcing-label-width: 130px;
+  --sourcing-label-gap: 10px;
+  --sourcing-quantity-width: calc(
+    var(--sourcing-label-width) + var(--sourcing-label-gap) + var(--vygo-field-width-short)
+  );
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem var(--sourcing-form-padding) 0;
+}
+
+.sourcing-form-fields {
+  display: grid;
+  align-items: start;
+  gap: 1rem 1.75rem;
+}
+
+.sourcing-form-group {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sourcing-form-group legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  color: var(--vygo-ink);
+  font-weight: var(--vygo-weight-semibold);
+}
+
+@media (min-width: 58rem) {
+  .sourcing-form-fields {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}
+
+.sourcing-form [data-field-size] {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--sourcing-label-width) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sourcing-label-gap);
+  min-width: 0;
+}
+
+.sourcing-quantity-row {
+  display: grid;
+  grid-template-columns: minmax(0, var(--sourcing-quantity-width)) minmax(6rem, 1fr);
+  align-items: end;
+  gap: var(--sourcing-label-gap);
+}
+
+.sourcing-quantity-row > [data-field-size='standard'] {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.sourcing-dialog .sourcing-form [data-field-size] > :is(span:first-child, label) {
+  padding: 0;
+  color: var(--vygo-ink);
+  font-size: inherit;
+  font-weight: var(--vygo-weight-normal);
+  line-height: 1.35;
+}
+
+.sourcing-dialog .sourcing-form .rfq-required {
+  position: absolute;
+  inset-inline-start: var(--sourcing-label-width);
+  top: 50%;
+  padding: 0;
+  color: var(--vygo-error);
+  font-size: inherit;
+  font-weight: var(--vygo-weight-semibold);
+  line-height: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.sourcing-form .sourcing-field-optional {
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-xs);
+  white-space: nowrap;
+}
+
+.sourcing-form [data-field-size] > :is(input, select, textarea, .localized-date-input) {
+  width: min(100%, var(--vygo-field-width));
+  min-width: 0;
+}
+
+.sourcing-form [data-field-size] > :is(input, select, textarea),
+.sourcing-form .localized-date-input > input[type='text'] {
+  min-height: 36px;
+  padding: 6px 4px;
+  color: var(--vygo-ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--vygo-form-line);
+  border-radius: 0 0 5px 5px;
+  font: inherit;
+}
+
+.sourcing-form .localized-date-input > input[type='text'] {
+  padding-inline-end: 2.5rem;
+}
+
+.sourcing-form :is(input, select, textarea):focus {
+  border-bottom-color: var(--vygo-brand);
+  outline: 2px solid color-mix(in srgb, var(--vygo-brand) 25%, transparent);
+  outline-offset: 1px;
+}
+
+.sourcing-form .localized-date-input > input[aria-invalid='true'] {
+  border-bottom-color: var(--vygo-error);
+}
+
+.sourcing-form textarea {
+  resize: vertical;
+}
+
+.sourcing-form > [data-field-size] {
+  align-items: start;
+}
+
+.sourcing-dialog .sourcing-form > [data-field-size] > span:first-child {
+  padding-top: 0.5rem;
+}
+
+.sourcing-dialog .sourcing-form > [data-field-size] > .rfq-required {
+  top: 1rem;
+}
+
+.sourcing-dialog .sourcing-form-actions {
+  z-index: 1;
+  flex-direction: row;
+  align-items: center;
+  margin-inline: calc(-1 * var(--sourcing-form-padding));
+  padding-inline: var(--sourcing-form-padding);
+}
+
+.sourcing-dialog .sourcing-form .sourcing-form-actions button {
+  min-width: 0;
+}
+
+.sourcing-form-actions p[role='alert'] {
+  flex: 1 1 16rem;
+  margin: 0;
+  color: var(--vygo-error);
+  overflow-wrap: anywhere;
+}
+
+.sourcing-detail {
+  padding: 1rem var(--sourcing-form-padding);
+}
+
+.sourcing-detail p {
+  margin: 0;
+  color: var(--vygo-muted);
+  line-height: 1.55;
+}
+
+.sourcing-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-sm);
+}
+
+.sourcing-detail [role='alert'] {
+  color: var(--vygo-error);
+}
+
+.sourcing-proposals .sales-grid {
+  margin-top: 0.5rem;
+  border: 1px solid var(--list-line);
+  border-radius: var(--table-radius);
+}
+
+.sales-grid .sourcing-proposal-table {
+  min-width: 33rem;
+}
+
+.sourcing-proposal-table > :is(thead, tbody) > tr > :is(td, th) {
+  padding: 8px 16px;
+  border-inline-end-color: var(--list-line);
+  white-space: normal;
+}
+
+.sourcing-proposal-table tr > :last-child {
+  border-inline-end: 0;
+}
+
+.sourcing-proposal-table tbody tr > :is(td, th) {
+  height: 48px;
+}
+
+.sourcing-dialog .sourcing-proposal-table button {
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  line-height: 1.35;
+}
+
+.sourcing-proposal-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.sourcing-proposal-table tbody tr:nth-child(odd) {
+  background: var(--list-stripe);
+}
+
+.sourcing-proposal-table tbody tr:nth-child(even) {
+  background: var(--vygo-canvas);
+}
+
+.sourcing-proposal-table thead th:first-child {
+  width: 24%;
+}
+
+.sourcing-proposal-table thead th:nth-child(2) {
+  width: 17%;
+}
+
+.sourcing-proposal-table thead th:last-child {
+  width: 25%;
+}
+
+@media (max-width: 42rem) {
+  .sourcing-form {
+    --sourcing-quantity-width: var(--vygo-field-width-short);
+  }
+
+  .sourcing-form [data-field-size] {
+    grid-template-columns: fit-content(calc(100% - 1rem)) minmax(0, 1fr);
+    gap: 0.25rem 0.375rem;
+  }
+
+  .sourcing-form [data-field-size] > :is(input, select, textarea, .localized-date-input) {
+    grid-column: 1 / -1;
+  }
+
+  .sourcing-dialog .sourcing-form .rfq-required {
+    position: static;
+    transform: none;
+  }
+
+  .sourcing-dialog .sourcing-form > [data-field-size] > span:first-child {
+    padding-top: 0;
+  }
+
+  .sourcing-form [data-field-size] > :is(input, select, textarea),
+  .sourcing-form .localized-date-input > input[type='text'] {
+    min-height: var(--vygo-form-control-height);
+    font-size: var(--vygo-text-input);
+  }
+}
+
+.sourcing-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 0.55rem 1rem;
+  margin: 0.85rem 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.5rem;
+  background: var(--vygo-soft);
+}
+
+.sourcing-facts dt {
+  color: var(--vygo-muted);
+  font-size: var(--vygo-text-sm);
+}
+
+.sourcing-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--vygo-weight-semibold);
+}
+
+.sourcing-detail .sourcing-request-details {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sourcing-opportunities .sourcing-register-table .sales-state {
+  white-space: normal;
+}
+
+.sourcing-opportunity-dialog .sourcing-opportunity-guidance {
+  margin-top: 0.75rem;
+}
+
+.sourcing-opportunity-dialog [role='alert'] {
+  color: var(--vygo-error);
+  overflow-wrap: anywhere;
+}
+
+.sourcing-proposals {
+  margin-top: 0.8rem;
+}
+
+.sourcing-proposals a {
+  overflow-wrap: anywhere;
+}
+
+.sourcing-proposals h3 {
+  margin: 0 0 0.35rem;
+  font-size: var(--vygo-text-base);
+}

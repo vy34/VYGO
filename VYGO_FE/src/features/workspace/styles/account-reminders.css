@@ -25,9 +25,6 @@
 .account-reminders p.account-reminders-error {
   color: #a03124;
 }
-.account-reminders a {
-  text-decoration: underline;
-}
 .account-reminders button {
   padding: 7px 12px;
   border: 1px solid var(--ss-line);

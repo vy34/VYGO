@@ -7,11 +7,13 @@ export default function RfqFormDialog({
   title,
   children,
   onClose,
+  headerAction,
   className = '',
 }: {
   title: string
   children: ReactNode
   onClose: () => void
+  headerAction?: ReactNode
   className?: string
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -42,9 +44,12 @@ export default function RfqFormDialog({
       <header className="rfq-form-dialog-heading">
         <OverviewIcon name="document" size={23} />
         <h2 id="rfq-form-title">{title}</h2>
-        <button type="button" onClick={close} aria-label={locale === 'vi' ? 'Đóng form' : 'Close form'}>
-          <OverviewIcon name="close" size={20} />
-        </button>
+        <div className="rfq-form-dialog-actions">
+          {headerAction}
+          <button type="button" onClick={close} aria-label={locale === 'vi' ? 'Đóng form' : 'Close form'}>
+            <OverviewIcon name="close" size={20} />
+          </button>
+        </div>
       </header>
       <div className="rfq-form-dialog-content">{children}</div>
     </dialog>

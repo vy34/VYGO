@@ -7,12 +7,12 @@ export type TranslationSource =
   | { kind: 'document'; documentId: string; eventId: string }
 
 // Status rarely changes during a session; share one request between all components.
-type AssistantStatus = { translation: boolean; quotationAi: boolean }
+type AssistantStatus = { translation: boolean }
 let status: Promise<AssistantStatus> | null = null
 const loadStatus = () =>
   (status ??= request<AssistantStatus>('/api/v1/assistant/status').catch(() => {
     status = null
-    return { translation: false, quotationAi: false }
+    return { translation: false }
   }))
 
 export type PriceHistory = {
@@ -69,7 +69,6 @@ export type QuotationDraftRequest = {
 
 export const assistantApi = {
   translationEnabled: () => loadStatus().then((value) => value.translation),
-  quotationAiEnabled: () => loadStatus().then((value) => value.quotationAi),
   draftQuotation: (rfqId: string, body: QuotationDraftRequest, signal?: AbortSignal) =>
     request<QuotationDraft>(`/api/v1/rfqs/${encodeURIComponent(rfqId)}/quotation-draft`, {
       method: 'POST',

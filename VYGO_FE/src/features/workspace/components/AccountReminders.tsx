@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router'
 import { ApiError } from '../../../shared/api/client'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -70,7 +69,7 @@ export default function AccountReminders() {
   function message(failure: unknown) {
     if (failure instanceof ApiError) {
       if (failure.code === 'REMINDER_EMAIL_REQUIRED')
-        return vi ? 'Hãy xác minh email đăng nhập trước.' : 'Verify your sign-in email first.'
+        return vi ? 'Tài khoản chưa có email đăng nhập.' : 'Your account has no sign-in email.'
       if (failure.code === 'REMINDER_INVALID')
         return vi ? 'Nhập tên và thời điểm trong tương lai.' : 'Enter a title and a future time.'
       if (failure.code === 'REMINDER_LOCKED')
@@ -127,21 +126,16 @@ export default function AccountReminders() {
       <div className="account-reminders-heading">
         <div className="ss-account-card-heading">
           <OverviewIcon name="calendar" size={20} />
-          <h2 id="account-reminders-title">{vi ? 'Lịch nhắc' : 'Reminders'}</h2>
+          <h2 id="account-reminders-title">{vi ? 'Lịch nhắc qua email' : 'Email reminders'}</h2>
         </div>
-        <button type="button" disabled={busy || !user?.emailConfirmed} onClick={() => showForm()}>
+        <button type="button" disabled={busy} onClick={() => showForm()}>
           {vi ? 'Thêm lịch nhắc' : 'Add reminder'}
         </button>
       </div>
-      {user?.emailConfirmed ? (
+      {user?.email && (
         <p>
-          {vi ? 'Email nhắc sẽ gửi tới' : 'Reminders go to'} <strong>{user.email}</strong>.
-        </p>
-      ) : (
-        <p>
-          <Link to="/verify-email">
-            {vi ? 'Xác minh email để tạo lịch nhắc' : 'Verify your email to create reminders'}
-          </Link>
+          {vi ? 'Lịch nhắc sẽ gửi đến email đăng nhập' : 'Reminders go to your sign-in email'}{' '}
+          <strong>{user.email}</strong>.
         </p>
       )}
       {notice && <p role="status">{notice}</p>}
@@ -241,7 +235,7 @@ export default function AccountReminders() {
               {(item.status === 'Scheduled' || item.status === 'Retrying') && (
                 <div className="account-reminders-actions">
                   {item.status === 'Scheduled' && (
-                    <button type="button" disabled={busy || !user?.emailConfirmed} onClick={() => showForm(item)}>
+                    <button type="button" disabled={busy} onClick={() => showForm(item)}>
                       {vi ? 'Sửa' : 'Edit'}
                     </button>
                   )}

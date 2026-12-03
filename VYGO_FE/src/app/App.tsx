@@ -37,6 +37,9 @@ const MatchingPage = lazy(() => import('../features/trade/pages/MatchingPage'))
 const RfqsPage = lazy(() => import('../features/trade/pages/RfqsPage'))
 const NewRfqPage = lazy(() => import('../features/trade/pages/NewRfqPage'))
 const SalesPage = lazy(() => import('../features/trade/pages/SalesPage'))
+const BuyerQuotationComparisonPage = lazy(() => import('../features/trade/pages/BuyerQuotationComparisonPage'))
+const BuyerSourcingRequestsPage = lazy(() => import('../features/trade/pages/BuyerSourcingRequestsPage'))
+const SellerSourcingOpportunitiesPage = lazy(() => import('../features/trade/pages/SellerSourcingOpportunitiesPage'))
 const SupplierMessagesPage = lazy(() => import('../features/trade/pages/SupplierMessagesPage'))
 const MarketplaceOrdersPage = lazy(() => import('../features/trade/pages/MarketplaceOrdersPage'))
 const MarketplaceOperationsPage = lazy(() => import('../features/trade/pages/MarketplaceOperationsPage'))
@@ -297,6 +300,22 @@ export default function App() {
                       }
                     />
                     <Route
+                      path="quote-comparison"
+                      element={
+                        <DeferredPage>
+                          <BuyerQuotationComparisonPage />
+                        </DeferredPage>
+                      }
+                    />
+                    <Route
+                      path="sourcing-requests"
+                      element={
+                        <DeferredPage>
+                          <BuyerSourcingRequestsPage />
+                        </DeferredPage>
+                      }
+                    />
+                    <Route
                       path="samples/:id"
                       element={
                         <DeferredPage>
@@ -435,6 +454,15 @@ export default function App() {
                       element={
                         <DeferredPage>
                           <MarketplaceOperationsPage />
+                        </DeferredPage>
+                      }
+                    />
+                    <Route path="follow-ups" element={<Navigate to="/seller" replace />} />
+                    <Route
+                      path="opportunities"
+                      element={
+                        <DeferredPage>
+                          <SellerSourcingOpportunitiesPage />
                         </DeferredPage>
                       }
                     />

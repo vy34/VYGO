@@ -8,7 +8,7 @@ namespace VYGO.Api.Features.Trade.Controllers;
 [ApiController, Authorize(Roles = UserRoles.Buyer + "," + UserRoles.Seller)]
 [Route("api/v1")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class TradeController(ITradeService trade) : ControllerBase
+public sealed class TradeController(ITradeService trade, ISalesService sales) : ControllerBase
 {
     private Guid Owner => Guid.Parse(User.FindFirst("sub")!.Value);
 
@@ -53,6 +53,55 @@ public sealed class TradeController(ITradeService trade) : ControllerBase
     [HttpPost("membership/demo")]
     public Task<IActionResult> Activate(ActivateMemberRequest request, CancellationToken ct) =>
         Run(() => trade.ActivateAsync(Owner, request, ct));
+
+    private Task<IActionResult> RunForMember<T>(Func<Task<T>> action, CancellationToken ct) => Run(async () =>
+    {
+        await trade.RequireActiveMemberAsync(Owner, ct);
+        return await action();
+    });
+
+    [HttpGet("membership/buyer/quotations"), Authorize(Roles = UserRoles.Buyer)]
+    public Task<IActionResult> MemberQuotations([FromQuery] string? search, [FromQuery] int page = 1, CancellationToken ct = default) =>
+        RunForMember(() => sales.MemberQuotationCandidatesAsync(Owner, search, page, ct), ct);
+
+    [HttpPost("membership/buyer/quotations/compare"), Authorize(Roles = UserRoles.Buyer), RequestSizeLimit(4_096)]
+    public Task<IActionResult> CompareMemberQuotations(MemberQuotationSelection selection, CancellationToken ct) =>
+        RunForMember(() => sales.CompareMemberQuotationsAsync(Owner, selection.Ids, ct), ct);
+
+    [HttpGet("membership/seller/follow-ups"), Authorize(Roles = UserRoles.Seller)]
+    public Task<IActionResult> SellerFollowUps(CancellationToken ct) => RunForMember(async () => new MemberSellerFollowUps(
+        await trade.UnquotedRfqFollowUpsAsync(Owner, ct),
+        await sales.ExpiringQuotationFollowUpsAsync(Owner, ct)
+    ), ct);
+
+    [HttpGet("sourcing/requests"), Authorize(Roles = UserRoles.Buyer)]
+    public Task<IActionResult> BuyerSourcingRequests([FromQuery] int page = 1, CancellationToken ct = default) =>
+        Run(() => trade.BuyerSourcingRequestsAsync(Owner, page, ct));
+
+    [HttpGet("sourcing/requests/{id:guid}"), Authorize(Roles = UserRoles.Buyer)]
+    public Task<IActionResult> BuyerSourcingRequest(Guid id, CancellationToken ct) =>
+        Run(() => trade.BuyerSourcingDetailAsync(Owner, id, ct));
+
+    [HttpPost("sourcing/requests"), Authorize(Roles = UserRoles.Buyer), RequestSizeLimit(8_192)]
+    public Task<IActionResult> OpenSourcingRequest(OpenSourcingRequest request, CancellationToken ct) =>
+        Run(() => trade.OpenSourcingAsync(Owner, request, ct));
+
+    [HttpPost("sourcing/requests/{id:guid}/close"), Authorize(Roles = UserRoles.Buyer)]
+    public Task<IActionResult> CloseSourcingRequest(Guid id, CancellationToken ct) =>
+        Run(() => trade.CloseSourcingAsync(Owner, id, ct));
+
+    [HttpGet("sourcing/opportunities"), Authorize(Roles = UserRoles.Seller)]
+    public Task<IActionResult> SellerSourcingOpportunities(
+        [FromQuery] Guid? requestId, [FromQuery] int page = 1, CancellationToken ct = default) =>
+        RunForMember(() => trade.SellerSourcingOpportunitiesAsync(Owner, page, requestId, ct), ct);
+
+    [HttpPost("sourcing/opportunities/{id:guid}/proposals"), Authorize(Roles = UserRoles.Seller), RequestSizeLimit(4_096)]
+    public Task<IActionResult> SendSourcingProposal(Guid id, SourcingProposalRequest request, CancellationToken ct) =>
+        RunForMember(() => trade.SendSourcingProposalAsync(Owner, id, request, ct), ct);
+
+    [HttpPost("sourcing/requests/{id:guid}/proposals/{proposalId:guid}/rfq"), Authorize(Roles = UserRoles.Buyer)]
+    public Task<IActionResult> CreateSourcingRfq(Guid id, Guid proposalId, CancellationToken ct) =>
+        Run(() => trade.CreateSourcingRfqDraftAsync(Owner, id, proposalId, ct));
 
     [HttpGet("matching"), Authorize(Roles = UserRoles.Buyer)]
     public Task<IActionResult> Match(CancellationToken ct, [FromQuery] bool? requireVerifiedL3Scope = null) =>
