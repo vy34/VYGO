@@ -1,193 +1,254 @@
-.member-tools-page {
-  display: grid;
-  gap: 1rem;
-  max-width: 75rem;
-  min-width: 0;
-  margin: 0 auto;
-  padding: 1rem 0 2rem;
-  color: var(--vygo-ink);
-  font-size: var(--vygo-text-md);
-}
-
-.member-tools-heading,
 .member-tools-panel-heading,
-.member-tools-state,
-.member-tools-selection,
-.member-tools-pagination,
-.member-tools-search {
+.member-tools-state {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-.member-tools-page h1,
-.member-tools-page h2,
-.member-tools-page p {
-  margin: 0;
-}
-
-.member-tools-page h1 {
-  font-size: var(--vygo-title-page);
-}
-
-.member-tools-page h2 {
-  font-size: var(--vygo-text-lg);
-}
-
-.member-tools-page p {
-  color: var(--vygo-muted);
-  line-height: 1.55;
-}
-
 .member-tools-panel {
-  min-width: 0;
-  padding: clamp(0.85rem, 2vw, 1.35rem);
-  border: 1px solid var(--vygo-line);
-  border-radius: 1rem;
-  background: var(--vygo-paper);
+  padding: 1rem;
+  border: 1px solid var(--list-line);
+  border-radius: var(--table-radius);
+  background: var(--list-surface);
 }
 
-.member-tools-panel h2 + p {
-  margin-top: 0.35rem;
+.member-tools-panel p,
+.quote-list-error p {
+  margin: 0;
+  color: var(--vygo-muted);
 }
 
-.member-tools-page a {
-  color: var(--vygo-brand);
-  font-weight: var(--vygo-weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 0.16em;
-}
-
-.member-tools-page button,
-.member-tools-page .member-tools-primary,
-.member-tools-search input {
-  min-height: 2.5rem;
-  padding: 0.45rem 0.8rem;
-  color: var(--vygo-ink);
-  font: inherit;
-  border: 1px solid var(--vygo-line-strong);
-  border-radius: 0.45rem;
-  background: var(--vygo-paper);
-}
-
-.member-tools-page button:not(:disabled) {
-  cursor: pointer;
-}
-
-.member-tools-page .member-tools-primary {
+.member-tools-panel .member-tools-primary {
   display: inline-flex;
   align-items: center;
-  color: white;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: var(--vygo-control-radius);
   background: var(--vygo-brand);
-  border-color: var(--vygo-brand);
+  color: var(--vygo-paper);
   font-weight: var(--vygo-weight-semibold);
   text-decoration: none;
 }
 
-.member-tools-page button:disabled {
-  opacity: 0.55;
+.quote-comparison-page .sales-toolbar > button[data-tone='primary']:not(:disabled) {
+  background: var(--vygo-brand);
+  color: var(--vygo-paper);
 }
 
-.member-tools-page :focus-visible {
-  outline: 2px solid var(--vygo-brand);
-  outline-offset: 2px;
+.quote-comparison-page .sales-toolbar > button[data-tone='primary']:hover:not(:disabled) {
+  background: var(--vygo-brand-hover);
 }
 
-.member-tools-search input {
-  width: min(15rem, 100%);
-}
-
-.member-tools-table-scroll {
-  margin-top: 1rem;
-  overflow-x: auto;
-  border: 1px solid var(--vygo-line);
-  border-radius: 0.6rem;
-}
-
-.member-tools-table {
-  width: 100%;
-  border-collapse: collapse;
-  color: inherit;
-}
-
-.member-tools-table th,
-.member-tools-table td {
-  padding: 0.65rem 0.8rem;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid var(--vygo-line);
-}
-
-.member-tools-table tbody tr:last-child > * {
-  border-bottom: 0;
-}
-
-.member-tools-table thead th,
-.member-comparison-table tbody th {
-  background: var(--vygo-soft);
-}
-
-.member-quote-picker th:last-child,
-.member-quote-picker td:last-child {
-  text-align: right;
+.quote-register-toolbar .list-record-count {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.member-quote-picker input {
-  width: 1.05rem;
-  height: 1.05rem;
-  accent-color: var(--vygo-brand);
+.quote-register-search,
+.quote-selection {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
 }
 
-.member-tools-pagination {
-  justify-content: flex-end;
-  margin-top: 0.75rem;
+.quote-register-search {
+  flex: 0 1 19rem;
+  margin-inline-start: auto;
 }
 
-.member-tools-selection {
-  margin-top: 0.75rem;
+.quote-comparison-page .quote-register-search :is(input, button) {
+  min-height: 36px;
+  padding-block: 4px;
+  font-size: var(--vygo-text-sm);
 }
 
-.member-tools-selection ul,
+.quote-register-search input {
+  flex: 1;
+}
+
+.quote-selection {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quote-selection li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.quote-comparison-page .quote-selection button {
+  min-height: 30px;
+  padding: 3px 6px;
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--vygo-text-xs);
+  overflow-wrap: anywhere;
+}
+
+.quote-comparison-page .quote-selection button:hover:not(:disabled) {
+  background: var(--vygo-paper);
+}
+
+.quote-selection svg {
+  flex: none;
+}
+
+.quote-picker-grid table {
+  min-width: 0;
+}
+
+.member-quote-picker th:first-child {
+  width: var(--table-select-column-width);
+}
+
+.member-quote-picker td:nth-child(2) {
+  width: 32%;
+}
+
+.member-quote-picker td {
+  overflow-wrap: anywhere;
+}
+
+.member-quote-picker .sales-number {
+  width: 10rem;
+}
+
+.member-quote-mobile {
+  display: none;
+}
+
+.quote-list-error {
+  padding: 0.75rem 1rem;
+}
+
+.quote-comparison-result {
+  margin-top: 1.25rem;
+}
+
+.quote-comparison-result > h2 {
+  scroll-margin-block-start: calc(var(--workspace-header-height, 5rem) + 0.5rem);
+}
+
+.quote-comparison-grid {
+  --quote-comparison-criteria-width: 11rem;
+  --quote-comparison-quote-width: 10.5rem;
+}
+
+.quote-comparison-grid .quote-comparison-table {
+  min-width: calc(
+    var(--quote-comparison-criteria-width) + var(--quote-comparison-count) * var(--quote-comparison-quote-width)
+  );
+  table-layout: fixed;
+}
+
+.quote-comparison-criteria {
+  width: var(--quote-comparison-criteria-width);
+}
+
+.quote-comparison-grid:focus-visible {
+  outline: 2px solid var(--vygo-brand);
+  outline-offset: -2px;
+}
+
+.quote-comparison-table tr > :first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  white-space: normal;
+}
+
+.quote-comparison-table th,
+.quote-comparison-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+body:has(> #root) .quote-comparison-table > :is(thead, tbody) > tr > :is(th, td) {
+  height: auto;
+  padding-block: 0.65rem;
+  vertical-align: top;
+}
+
+.quote-comparison-table tbody td {
+  white-space: pre-line;
+}
+
+.quote-comparison-table tbody td > strong {
+  color: var(--vygo-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-comparison-table thead th > span,
+.member-comparison-items span {
+  display: block;
+}
+
+.quote-comparison-table thead th > span {
+  margin-bottom: 0.2rem;
+  line-height: 1.4;
+}
+
+.member-comparison-items span {
+  color: var(--list-muted);
+  font-size: var(--vygo-text-sm);
+}
+
 .member-comparison-items {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.member-tools-selection ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.member-tools-selection li button {
-  background: var(--vygo-soft);
-}
-
-.member-comparison-table tr > :first-child {
-  min-width: 8.5rem;
-}
-
-.member-comparison-table tr > :not(:first-child) {
-  min-width: 12rem;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.member-comparison-table thead span,
-.member-comparison-items span {
-  display: block;
-}
-
 .member-comparison-items li + li {
-  margin-top: 0.5rem;
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--list-line);
 }
 
-.member-tools-page .member-tools-empty,
-.member-tools-panel [role='status'],
-.member-tools-panel [role='alert'] {
-  margin-top: 0.85rem;
+.quote-comparison-result > .quote-comparison-note {
+  margin: 0;
+  padding: 0.65rem 1rem;
+  border-top: 1px solid var(--list-line);
+  font-size: var(--vygo-text-sm);
+}
+
+@media (width <= 40rem) {
+  .quote-comparison-grid {
+    --quote-comparison-criteria-width: 6.75rem;
+  }
+
+  .quote-register-search {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+
+  .quote-comparison-page .quote-register-search input {
+    font-size: var(--vygo-text-input);
+  }
+
+  .member-quote-picker .member-quote-wide {
+    display: none;
+  }
+
+  .member-quote-picker td:nth-child(2) {
+    width: auto;
+  }
+
+  .member-quote-picker .sales-number {
+    width: 5.75rem;
+    white-space: normal;
+  }
+
+  .member-quote-mobile {
+    display: grid;
+    justify-items: start;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
+    color: var(--vygo-muted);
+    font-size: var(--vygo-text-sm);
+  }
 }
