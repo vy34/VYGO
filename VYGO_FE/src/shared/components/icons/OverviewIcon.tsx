@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 
 const paths = {
+  play: <path d="M8 5v14l11-7Z" />,
+  pause: <path d="M9 5v14m6-14v14" />,
   expand: (
     <>
       <path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5M3 3l6 6M21 3l-6 6M21 21l-6-6M3 21l6-6" />

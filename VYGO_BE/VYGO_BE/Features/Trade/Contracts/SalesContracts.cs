@@ -346,6 +346,7 @@ public sealed record SalesDocumentResponse(
     public DateOnly? ExchangeRateDate { get; init; }
     public string ExchangeRateSource { get; init; } = "";
     public OrderMoneyResponse? Money { get; init; }
+    public int? AvailableLateShipmentDiscountPercent { get; init; }
     public string? WorkflowStatus { get; init; }
     public OrderGuidanceResponse? Guidance { get; init; }
     public OrderOperationsResponse? Operations { get; init; }

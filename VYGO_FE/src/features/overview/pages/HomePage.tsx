@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { useAuth } from '../../auth/providers/AuthProvider'
@@ -14,26 +14,12 @@ import { overviewMessages } from '../i18n/overviewMessages'
 import '../styles/HeroBackdrop.css'
 import '../styles/home-chapters.css'
 
+const repeatRevealThreshold = 0.24
+
 export default function HomePage() {
   const { locale, t } = useLocale()
   const { user } = useAuth()
   const pageRef = useRef<HTMLDivElement>(null)
-  const heroRef = useRef<HTMLElement>(null)
-
-  useLayoutEffect(() => {
-    const hero = heroRef.current
-    const opening = hero?.parentElement
-    if (!hero || !opening) return
-
-    const measure = () => opening.style.setProperty('--home-hero-height', `${hero.getBoundingClientRect().height}px`)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(hero)
-    return () => {
-      observer.disconnect()
-      opening.style.removeProperty('--home-hero-height')
-    }
-  }, [])
 
   useEffect(() => {
     const shell = pageRef.current?.closest('.hero-header-shell')
@@ -42,13 +28,25 @@ export default function HomePage() {
     const groups = Array.from(
       shell.querySelectorAll<HTMLElement>('[data-home-reveal], .footer-main-layout > *, .footer-utility-content'),
     )
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return
-        entry.target.setAttribute('data-reveal', 'visible')
-        observer.unobserve(entry.target)
-      })
-    })
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const group = entry.target as HTMLElement
+          const repeats = group.dataset.homeReveal === 'repeat'
+          if (!entry.isIntersecting) {
+            if (repeats) group.dataset.reveal = 'pending'
+            return
+          }
+          // Let the closed curtain come into view first, including on short screens.
+          const viewportHeight = entry.rootBounds?.height ?? 0
+          const canReachThreshold = entry.boundingClientRect.height * repeatRevealThreshold < viewportHeight
+          if (repeats && canReachThreshold && entry.intersectionRatio < repeatRevealThreshold) return
+          if (group.dataset.reveal === 'pending') group.dataset.reveal = 'visible'
+          if (!repeats) observer.unobserve(group)
+        })
+      },
+      { threshold: [0, repeatRevealThreshold] },
+    )
     const clearReveals = () => {
       observer.disconnect()
       groups.forEach((group) => delete group.dataset.reveal)
@@ -58,9 +56,9 @@ export default function HomePage() {
         clearReveals()
         return
       }
-      // Leave groups already in view or above the viewport visible on entry.
-      const belowViewport = groups.filter((group) => group.getBoundingClientRect().top >= window.innerHeight)
-      belowViewport.forEach((group) => {
+      groups.forEach((group) => {
+        const belowViewport = group.getBoundingClientRect().top >= window.innerHeight
+        if (!belowViewport && group.dataset.homeReveal !== 'repeat') return
         group.dataset.reveal = 'pending'
         observer.observe(group)
       })
@@ -78,7 +76,7 @@ export default function HomePage() {
     <div className="overview-page" ref={pageRef}>
       <div className="overview-opening">
         <HeroBackdrop />
-        <section ref={heroRef} id="overview" className="overview-hero" aria-labelledby="overview-title">
+        <section id="overview" className="overview-hero" aria-labelledby="overview-title">
           <div className="overview-container">
             <div className="overview-eyebrow">
               <OverviewIcon name="sprout" size={16} />
@@ -101,15 +99,16 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-        <div className="overview-map-transition">
-          <ConnectionExplorer />
-        </div>
+        <ConnectionExplorer />
       </div>
 
-      <SolutionsShowcase />
-      <TradeJourney />
-
-      <TrustShowcase />
+      <SolutionsShowcase>
+        <div className="journey-trust-transition">
+          <TradeJourney />
+          <div id="trust" className="trust-anchor" aria-hidden="true" />
+          <TrustShowcase />
+        </div>
+      </SolutionsShowcase>
 
       <HomeFaq />
     </div>

@@ -38,60 +38,6 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.home-chapter-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.65fr);
-  align-items: end;
-  gap: 24px 72px;
-  margin-bottom: clamp(32px, 5vw, 64px);
-}
-.home-chapter-description {
-  max-width: 38ch;
-  margin: 0;
-  color: var(--overview-muted);
-  font-size: var(--vygo-text-input);
-  line-height: 1.75;
-}
-.home-image-reveal {
-  overflow: hidden;
-  background: var(--home-sage);
-}
-.home-image-reveal img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-header-shell .home-heading[data-reveal] {
-    opacity: 1;
-    translate: none;
-  }
-  .home-heading[data-reveal='pending'] .home-heading-line > span {
-    transform: translateY(110%);
-  }
-  .home-heading[data-reveal='visible'] .home-heading-line > span {
-    transition: transform 760ms var(--overview-ease);
-  }
-  .home-heading[data-reveal='visible'] > em > span {
-    transition-delay: 100ms;
-  }
-  @supports (animation-timeline: view()) {
-    .home-image-reveal {
-      animation: home-image-open cubic-bezier(0.36, 0, 0.22, 1) both;
-      animation-timeline: view(block);
-      animation-range: entry 0% cover 39%;
-    }
-  }
-}
-@keyframes home-image-open {
-  from {
-    clip-path: inset(3% 21% 0 round 48% 48% 0 0);
-  }
-  to {
-    clip-path: inset(0 round 2px);
-  }
-}
 .home-faq {
   padding-block: var(--home-chapter-space);
   border-top: 1px solid var(--overview-line);
@@ -103,17 +49,11 @@
   align-items: start;
   gap: 36px clamp(40px, 8vw, 112px);
 }
-.home-faq-intro p {
-  max-width: 38ch;
-  margin-block: 22px 14px;
-  color: var(--overview-muted);
-  font-size: var(--vygo-text-input);
-  line-height: 1.75;
-}
-.home-faq-intro a {
+.home-faq-guide {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  margin-block-start: 16px;
   color: var(--overview-accent);
   text-underline-offset: 5px;
 }
@@ -159,7 +99,48 @@
   font-size: var(--vygo-text-input);
   line-height: 1.75;
 }
-@media (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) {
+  .hero-header-shell .home-faq[data-reveal] {
+    --faq-curtain-edge: color-mix(in srgb, var(--overview-accent) 65%, var(--home-cream));
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    opacity: 1;
+    translate: none;
+  }
+  .home-faq[data-reveal='pending']:not(:has(:focus-visible)) .home-faq-layout {
+    opacity: 0;
+  }
+  .home-faq[data-reveal]::before,
+  .home-faq[data-reveal]::after {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    width: calc(50% + 1px);
+    background-color: var(--home-cream);
+    content: '';
+    pointer-events: none;
+  }
+  .home-faq[data-reveal]::before {
+    --faq-curtain-travel: -100%;
+    left: 0;
+    box-shadow: inset -3px 0 var(--faq-curtain-edge);
+  }
+  .home-faq[data-reveal]::after {
+    --faq-curtain-travel: 100%;
+    right: 0;
+    box-shadow: inset 3px 0 var(--faq-curtain-edge);
+  }
+  .home-faq[data-reveal='visible']::before,
+  .home-faq[data-reveal='visible']::after {
+    transform: translateX(var(--faq-curtain-travel));
+    transition: transform 1500ms cubic-bezier(0.35, 0, 0.65, 1) 180ms;
+  }
+  .home-faq[data-reveal]:has(:focus-visible)::before,
+  .home-faq[data-reveal]:has(:focus-visible)::after {
+    transform: translateX(var(--faq-curtain-travel));
+    transition: none;
+  }
   .home-faq-list summary svg {
     transition: transform 240ms var(--overview-ease);
   }
@@ -176,7 +157,6 @@
   padding-block: 45px 36px;
 }
 @media (max-width: 760px) {
-  .home-chapter-intro,
   .home-faq-layout {
     grid-template-columns: minmax(0, 1fr);
   }

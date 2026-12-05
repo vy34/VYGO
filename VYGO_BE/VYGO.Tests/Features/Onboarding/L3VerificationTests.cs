@@ -337,6 +337,63 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         };
 
     [Fact]
+    public async Task L3_CreateResumesDraft_PreservesSavedWork_AndAllowsNewDraftAfterWithdrawal()
+    {
+        using var app = App();
+        var seller = await Register(app);
+        await Bases(app, seller.Id);
+        var created = await Act(seller, null, "Create");
+        var evidence = await Upload(seller, created, "BillOfLading");
+        var saved = await Act(
+            seller,
+            created,
+            "Save",
+            new L3Mutation
+            {
+                RequestKey = Guid.NewGuid(),
+                ExpectedVersion = created.Version,
+                Draft = new L3Draft { TradeReference = "EXPORT-DRAFT", BillOfLadingId = evidence.Id },
+            }
+        );
+
+        var resumeRequest = new L3Mutation { RequestKey = Guid.NewGuid() };
+        var results = await Task.WhenAll(Act(seller, null, "Create", resumeRequest), Act(seller, null, "Create"));
+        Assert.All(
+            results,
+            resumed =>
+            {
+                Assert.Equal(saved.Id, resumed.Id);
+                Assert.Equal("Draft", resumed.State);
+                Assert.Equal(saved.Version, resumed.Version);
+                Assert.Equal(saved.UpdatedAt, resumed.UpdatedAt);
+                Assert.Equal(saved.Draft, resumed.Draft);
+                Assert.Equal(evidence.Id, Assert.Single(resumed.Evidence).Id);
+                Assert.Single(resumed.Events, e => e.Action == "Create");
+            }
+        );
+
+        await Act(seller, saved, "Withdraw");
+        var replacement = await Act(seller, null, "Create");
+        Assert.NotEqual(saved.Id, replacement.Id);
+        var retry = await Act(seller, null, "Create", resumeRequest);
+        Assert.Equal(saved.Id, retry.Id);
+        Assert.Equal("Withdrawn", retry.State);
+    }
+
+    [Fact]
+    public async Task L3_CreateStillConflictsWhenApplicationIsSubmitted()
+    {
+        using var app = App();
+        var (seller, _) = await Submitted(app);
+        using var response = await seller.Client.PostAsJsonAsync(
+            "/api/v1/verification/l3/applications",
+            new L3Mutation { RequestKey = Guid.NewGuid() }
+        );
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("L3_ACTIVE_APPLICATION_EXISTS", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task L3_ReviewProgress_ResumesPrivately_AndCannotCompleteWithMismatch()
     {
         using var app = App();
