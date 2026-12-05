@@ -17,7 +17,7 @@ export default function PublicPageMotion() {
 
       scroller.current = new Lenis({
         autoRaf: true,
-        lerp: 0.12,
+        lerp: pathname === '/' ? 0.085 : 0.12,
         smoothWheel: true,
         syncTouch: false,
         anchors: true,

@@ -176,7 +176,9 @@ public sealed partial class TradeService(
             AllowedActions = RfqActions(r, owner),
         };
 
-    private IQueryable<Rfq> Owned(Guid owner)
+    private IQueryable<Rfq> Owned(Guid owner) => VisibleRfqs(db, owner);
+
+    internal static IQueryable<Rfq> VisibleRfqs(VygoDbContext db, Guid owner)
     {
         var organizations = db.Set<SalesTeamMember>()
             .Where(x => x.UserId == owner && x.Active && x.Accepted)

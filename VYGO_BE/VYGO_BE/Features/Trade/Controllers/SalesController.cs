@@ -163,6 +163,10 @@ public sealed class SalesController(ISalesService sales) : ControllerBase
     public Task<IActionResult> PaymentAttention([FromQuery] string workspace, CancellationToken ct) =>
         Run(() => sales.PaymentAttentionAsync(Actor, workspace, ct));
 
+    [HttpGet("work-attention")]
+    public Task<IActionResult> WorkAttention([FromQuery] string workspace, CancellationToken ct) =>
+        Run(() => sales.WorkAttentionAsync(Actor, workspace, ct));
+
     [HttpGet("buyer-order-activity")]
     public Task<IActionResult> BuyerOrderActivity([FromQuery] int months = 6, CancellationToken ct = default) =>
         Run(() => sales.BuyerOrderActivityAsync(Actor, months, ct));

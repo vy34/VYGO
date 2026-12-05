@@ -14,80 +14,13 @@ public sealed class ScheduledReminderService(
     ILogger<ScheduledReminderService> logger
 )
 {
+    private sealed record ReminderRecipient(string? Email, bool Confirmed);
+
     private DbSet<ScheduledReminder> Reminders => db.Set<ScheduledReminder>();
 
-    private IQueryable<ScheduledReminder> Personal(Guid user) =>
-        Reminders.Where(x => x.UserId == user && x.AutomaticKey == null);
-
-    private static ScheduledReminderResponse Map(ScheduledReminder row) =>
-        new(row.Id, row.Title, row.Note, row.RemindAt, row.Status);
-
-    public async Task<IReadOnlyList<ScheduledReminderResponse>> ListAsync(Guid user, CancellationToken ct)
-    {
-        var rows = Personal(user).AsNoTracking();
-        var pending = await rows.Where(x => x.Status == "Scheduled" || x.Status == "Retrying")
-            .OrderBy(x => x.RemindAt).ToArrayAsync(ct);
-        var history = await rows.Where(x => x.Status != "Scheduled" && x.Status != "Retrying")
-            .OrderByDescending(x => x.RemindAt).Take(30).ToArrayAsync(ct);
-        return pending.Concat(history).Select(Map).ToArray();
-    }
-
-    public async Task<ScheduledReminderResponse> SaveAsync(
-        Guid user, Guid? id, SaveScheduledReminder request, CancellationToken ct
-    )
-    {
-        var title = OneLine(request.Title);
-        if (title.Length == 0 || request.RemindAt <= clock.GetUtcNow())
-            throw new TradeException("REMINDER_INVALID", 400);
-
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        ScheduledReminder row;
-        if (id is { } existing)
-        {
-            await LockAsync(Resource(existing), "Transaction", ct);
-            row = await OwnedAsync(user, existing, ct);
-            if (row.Status != "Scheduled" || row.FirstAttemptAt != null)
-                throw new TradeException("REMINDER_LOCKED", 409);
-        }
-        else
-        {
-            row = new() { UserId = user };
-            Reminders.Add(row);
-        }
-        if (string.IsNullOrWhiteSpace(await RecipientEmailAsync(user, requireConfirmed: false, ct)))
-            throw new TradeException("REMINDER_EMAIL_REQUIRED", 409);
-
-        row.Title = title;
-        row.Note = request.Note?.Trim() ?? "";
-        row.RemindAt = request.RemindAt.ToUniversalTime();
-        row.NextAttemptAt = row.RemindAt;
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return Map(row);
-    }
-
-    public async Task<ScheduledReminderResponse> CancelAsync(Guid user, Guid id, CancellationToken ct)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await LockAsync(Resource(id), "Transaction", ct);
-        var row = await OwnedAsync(user, id, ct);
-        if (row.Status is not ("Scheduled" or "Retrying" or "Cancelled"))
-            throw new TradeException("REMINDER_LOCKED", 409);
-        row.Status = "Cancelled";
-        row.PayloadJson = null;
-        row.Recipient = null;
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return Map(row);
-    }
-
-    private async Task<ScheduledReminder> OwnedAsync(Guid user, Guid id, CancellationToken ct) =>
-        await Personal(user).SingleOrDefaultAsync(x => x.Id == id, ct)
-        ?? throw new TradeException("REMINDER_NOT_FOUND", 404);
-
-    private Task<string?> RecipientEmailAsync(Guid user, bool requireConfirmed, CancellationToken ct) =>
-        db.Users.Where(x => x.Id == user && !x.BusinessSuspended && (!requireConfirmed || x.EmailConfirmed))
-            .Select(x => x.Email).SingleOrDefaultAsync(ct);
+    private Task<ReminderRecipient?> RecipientAsync(Guid user, CancellationToken ct) =>
+        db.Users.Where(x => x.Id == user && !x.BusinessSuspended)
+            .Select(x => new ReminderRecipient(x.Email, x.EmailConfirmed)).SingleOrDefaultAsync(ct);
 
     public async Task QueueTradeDeadlinesAsync(DateTimeOffset now, CancellationToken ct)
     {
@@ -100,14 +33,15 @@ public sealed class ScheduledReminderService(
             var existing = await Reminders.Where(x => keys.Contains(x.AutomaticKey!))
                 .ToDictionaryAsync(x => x.AutomaticKey!, ct);
             var users = batch.Select(x => x.UserId).Distinct().ToArray();
-            var confirmed = (await db.Users
-                .Where(x => users.Contains(x.Id) && x.EmailConfirmed && x.Email != null && !x.BusinessSuspended)
-                .Select(x => x.Id).ToArrayAsync(ct)).ToHashSet();
-            foreach (var candidate in batch.DistinctBy(x => x.Key).Where(x => confirmed.Contains(x.UserId)))
+            var recipients = (await db.Users
+                .Where(x => users.Contains(x.Id) && x.Email != null && x.Email != "" && !x.BusinessSuspended)
+                .Select(x => x.Id)
+                .ToArrayAsync(ct)).ToHashSet();
+            foreach (var candidate in batch.DistinctBy(x => x.Key).Where(x => recipients.Contains(x.UserId)))
             {
                 if (existing.TryGetValue(candidate.Key, out var queued))
                 {
-                    if (queued.Status == "Cancelled" && queued.FirstAttemptAt == null)
+                    if (queued.Status is ("Cancelled" or "Failed") && queued.FirstAttemptAt == null)
                     {
                         queued.Status = "Scheduled";
                         queued.NextAttemptAt = now;
@@ -139,7 +73,9 @@ public sealed class ScheduledReminderService(
     {
         var now = clock.GetUtcNow();
         var due = await Reminders.AsNoTracking()
-            .Where(x => (x.Status == "Scheduled" || x.Status == "Retrying") && x.NextAttemptAt <= now)
+            .Where(x => x.AutomaticKey != null
+                && (x.Status == "Scheduled" || x.Status == "Retrying")
+                && x.NextAttemptAt <= now)
             .OrderBy(x => x.NextAttemptAt).ThenBy(x => x.Id)
             .Select(x => x.Id).Take(100).ToArrayAsync(ct);
         foreach (var id in due)
@@ -177,12 +113,14 @@ public sealed class ScheduledReminderService(
         ScheduledReminder row, IScheduledReminderSender sender, DateTimeOffset now, CancellationToken ct
     )
     {
-        if (row.Status is not ("Scheduled" or "Retrying") || row.NextAttemptAt > now)
+        if (row.AutomaticKey == null || row.Status is not ("Scheduled" or "Retrying") || row.NextAttemptAt > now)
             return;
-        var email = await RecipientEmailAsync(row.UserId, requireConfirmed: row.AutomaticKey != null, ct);
+        var recipient = await RecipientAsync(row.UserId, ct);
+        var email = recipient?.Email;
+        var confirmed = recipient?.Confirmed == true;
         if (row.FirstAttemptAt is { } first && now - first >= TimeSpan.FromHours(23))
             row.Status = "Unknown";
-        else if (row.AutomaticKey != null && !await deadlines.IsCurrentAsync(row, now, ct))
+        else if (!await deadlines.IsCurrentAsync(row, now, ct))
             row.Status = "Cancelled";
         else if (string.IsNullOrWhiteSpace(email) || row.Recipient != null && row.Recipient != email)
             row.Status = "Failed";
@@ -191,7 +129,7 @@ public sealed class ScheduledReminderService(
             row.FirstAttemptAt ??= now;
             row.NextAttemptAt = now.AddMinutes(15);
             row.Recipient ??= email;
-            row.PayloadJson ??= Render(row, email);
+            row.PayloadJson ??= Render(row, email, confirmed);
             row.Status = "Retrying";
             // Commit the stable request before HTTP so a retry after a crash uses the same provider key and payload.
             await db.SaveChangesAsync(ct);
@@ -225,11 +163,24 @@ public sealed class ScheduledReminderService(
         await db.SaveChangesAsync(ct);
     }
 
-    private string Render(ScheduledReminder row, string email)
+    private string Render(ScheduledReminder row, string email, bool confirmed)
     {
-        var text = row.Kind == "Personal"
-            ? $"Lịch nhắc của bạn / Your reminder\n{row.Title}\n{row.RemindAt.ToOffset(TimeSpan.FromHours(7)):dd/MM/yyyy HH:mm} (UTC+7)\n{row.Note}"
-            : $"VYGO · {row.Title}\n{row.Note}";
+        // An unverified sign-in address receives the reminder with details behind sign-in.
+        var summaryOnly = !confirmed;
+        var dueToday = row.AutomaticKey?.EndsWith(":Due", StringComparison.Ordinal) == true;
+        var title = summaryOnly
+            ? row.Kind switch
+            {
+                "Rfq" => "Sắp đến hạn gửi báo giá / Quotation due soon",
+                "Shipment" when dueToday => "Đến hạn bàn giao hôm nay / Shipment due today",
+                "Shipment" => "Sắp đến hạn bàn giao / Shipment due soon",
+                "Receipt" when dueToday => "Đến hạn nhận hàng hôm nay / Receipt due today",
+                _ => "Sắp đến hạn nhận hàng / Receipt due soon",
+            }
+            : row.Title;
+        var text = summaryOnly
+            ? $"VYGO · {title}\nĐăng nhập VYGO để xem chi tiết. / Sign in to VYGO for details."
+            : $"VYGO · {title}\n{row.Note}";
         var site = configuration["AccountEmail:WebsiteUrl"]?.TrimEnd('/');
         if (row.ReferenceId is { } id && Uri.TryCreate(site, UriKind.Absolute, out var origin)
             && (origin.Scheme == "https" || origin.Scheme == "http" && origin.IsLoopback)
@@ -237,8 +188,11 @@ public sealed class ScheduledReminderService(
         {
             var path = row.Kind switch
             {
+                "Rfq" when summaryOnly => "rfqs",
                 "Rfq" => $"rfqs/{id}",
+                "Shipment" when summaryOnly => "seller/sales",
                 "Shipment" => $"seller/sales/{id}",
+                _ when summaryOnly => "buyer/sales",
                 _ => $"buyer/sales/{id}",
             };
             text += $"\n\n{site}/{path}";
@@ -247,7 +201,7 @@ public sealed class ScheduledReminderService(
         {
             from = ScheduledReminderSender.From(configuration),
             to = new[] { email },
-            subject = $"VYGO · {OneLine(row.Title)}",
+            subject = $"VYGO · {OneLine(title)}",
             text,
         });
     }

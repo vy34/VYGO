@@ -194,7 +194,7 @@
 }
 .footer-locale select {
   min-width: 105px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 9px 8px 9px 0;
   border: 0;
   color: var(--vygo-footer-text);
@@ -230,6 +230,14 @@
 }
 .footer-back-top:hover {
   color: var(--vygo-gold-hover);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-header-shell .footer-back-top > svg {
+    transition: translate 200ms ease;
+  }
+  .hero-header-shell .footer-back-top:is(:hover, :focus-visible) > svg {
+    translate: 0 -3px;
+  }
 }
 @media (max-width: 1050px) {
   .footer-main-layout {

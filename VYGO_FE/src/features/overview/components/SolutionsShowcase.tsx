@@ -4,6 +4,7 @@ import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { overviewMessages } from '../i18n/overviewMessages'
 import { solutionsMessages } from '../i18n/solutionsMessages'
 import type { SolutionId } from '../i18n/solutionsMessages'
+import HomeHeading from './HomeHeading'
 import '../styles/SolutionsShowcase.css'
 
 const images = {
@@ -120,15 +121,36 @@ export default function SolutionsShowcase() {
         : 'process'
 
   return (
-    <section className="solutions-showcase overview-container" id="solutions" aria-labelledby="solutions-title">
-      <p className="sr-only" role="status">
-        {cards.length} {copy.solutions.count}. {selected.title}
-      </p>
-      <div className="solutions-explorer">
+    <section className="solutions-showcase" id="solutions" aria-labelledby="solutions-title">
+      <div className="solutions-explorer overview-container">
+        <div className="solutions-heading home-chapter-intro">
+          <div>
+            <p className="home-chapter-label">{copy.nav.solutions}</p>
+            <HomeHeading id="solutions-title" lead={ui.title} accent={ui.accent} />
+          </div>
+          <p className="home-chapter-description" data-home-reveal>
+            {ui.description}
+          </p>
+        </div>
+        <div className="solutions-navigation" role="group" aria-label={ui.explore} data-home-reveal>
+          {cards.map((card) => (
+            <button
+              type="button"
+              key={card.id}
+              className="solution-option"
+              aria-pressed={selected.id === card.id}
+              aria-controls="solution-detail"
+              onClick={() => setSelectedId(card.id)}
+            >
+              {ui.items[card.id].shortLabel}
+            </button>
+          ))}
+        </div>
         <article className="solution-detail" id="solution-detail" aria-labelledby="solution-detail-title">
-          <figure className={`solution-photo solution-photo-${selected.id}`} key={`photo-${selected.id}`}>
-            <div className="solution-art-main">
+          <figure className="solution-photo">
+            <div className="solution-art-main home-image-reveal">
               <img
+                key={mainPhoto.src}
                 src={mainPhoto.src}
                 alt={mainPhoto[locale]}
                 width={mainPhoto.width}
@@ -137,8 +159,9 @@ export default function SolutionsShowcase() {
                 decoding="async"
               />
             </div>
-            <div className="solution-art-inset">
+            <div className="solution-art-inset" data-home-reveal>
               <img
+                key={insetPhoto.src}
                 src={insetPhoto.src}
                 alt={insetPhoto[locale]}
                 width={insetPhoto.width}
@@ -146,27 +169,18 @@ export default function SolutionsShowcase() {
                 loading="lazy"
                 decoding="async"
               />
-              <span>{ui.photoLabel}</span>
             </div>
-            <svg className="solution-field-lines" viewBox="0 0 220 120" fill="none" aria-hidden="true">
-              <path
-                d="M-20 102C35 20 78 128 132 50S214 15 240-10M-20 118C35 36 78 144 132 66S214 31 240 6M-20 86C35 4 78 112 132 34S214-1 240-26M-20 70C35-12 78 96 132 18S214-17 240-42"
-                stroke="currentColor"
-                strokeWidth="1"
-              />
-            </svg>
+            <figcaption>{ui.photoLabel}</figcaption>
           </figure>
-          <div className="solution-story">
-            <div className="solutions-heading">
-              <p className="section-kicker">{copy.solutions.eyebrow}</p>
-              <h2 id="solutions-title" className="overview-heading">
-                {ui.title}
-                <span className="overview-heading-accent">{ui.accent}</span>
-              </h2>
-            </div>
+          <div className="solution-story" data-home-reveal aria-live="polite">
             <div className="solution-detail-content" key={selected.id}>
               <h3 id="solution-detail-title">{detail.label}</h3>
               <p className="solution-description">{detail.summary}</p>
+              <ul>
+                {detail.benefits.map((benefit) => (
+                  <li key={benefit}>{benefit}</li>
+                ))}
+              </ul>
               <div className="solution-detail-footer">
                 {action === 'suppliers' ? (
                   <Link className="solution-action" to="/suppliers">
@@ -181,34 +195,6 @@ export default function SolutionsShowcase() {
             </div>
           </div>
         </article>
-        <div className="solutions-navigation" role="group" aria-label={ui.explore}>
-          {cards.map((card) => (
-            <button
-              type="button"
-              key={card.id}
-              className="solution-option"
-              data-solution={card.id}
-              aria-label={`${ui.items[card.id].label}. ${ui.items[card.id].hint}`}
-              aria-pressed={selected.id === card.id}
-              aria-controls="solution-detail"
-              onClick={() => setSelectedId(card.id)}
-            >
-              <span className="solution-option-copy">
-                <strong>{ui.items[card.id].shortLabel}</strong>
-              </span>
-              <svg
-                className="solution-option-flourish"
-                viewBox="0 0 180 20"
-                preserveAspectRatio="none"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path className="solution-option-line" d="M0 10C30 10 30 15 60 15S90 5 120 5S150 10 180 10" />
-                <path className="solution-option-leaf" d="M85 12C87 5 93 4 97 5C95 11 90 14 85 12Z" />
-              </svg>
-            </button>
-          ))}
-        </div>
       </div>
     </section>
   )

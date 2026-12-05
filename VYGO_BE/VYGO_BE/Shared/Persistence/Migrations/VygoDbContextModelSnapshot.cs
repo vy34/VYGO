@@ -908,6 +908,98 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                     b.ToTable("SellerBankAccount");
                 });
 
+            modelBuilder.Entity("VYGO.Api.Features.Calendar.PersonalCalendarCompletion", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("OccurrenceIndex")
+                        .HasColumnType("int");
+
+                    b.HasKey("EventId", "OccurrenceIndex");
+
+                    b.ToTable("PersonalCalendarCompletions", (string)null);
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Calendar.PersonalCalendarEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AllDay")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<DateTime>("EndLocal")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly?>("LastReminderOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset?>("NextReminderAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly?>("NextReminderOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ReminderMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Repeat")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("StartLocal")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<Guid>("Version")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextReminderAt")
+                        .HasFilter("[NextReminderAt] IS NOT NULL");
+
+                    b.HasIndex("OwnerId", "StartLocal");
+
+                    b.ToTable("PersonalCalendarEvents", (string)null);
+                });
+
             modelBuilder.Entity("VYGO.Api.Features.Catalog.Models.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2614,6 +2706,15 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CalendarEventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("CalendarOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("CalendarStartsAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<Guid?>("ConversationId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2641,6 +2742,8 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CalendarEventId");
 
                     b.HasIndex("ConversationId");
 
@@ -4287,6 +4390,24 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("VYGO.Api.Features.Calendar.PersonalCalendarCompletion", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Calendar.PersonalCalendarEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VYGO.Api.Features.Calendar.PersonalCalendarEvent", b =>
+                {
+                    b.HasOne("VYGO.Api.Features.Auth.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("VYGO.Api.Features.Catalog.Models.Product", b =>
                 {
                     b.HasOne("VYGO.Api.Features.Suppliers.Models.SupplierCategory", "Category")
@@ -4680,6 +4801,11 @@ namespace VYGO.Api.Shared.Persistence.Migrations
 
             modelBuilder.Entity("VYGO.Api.Features.Trade.Models.MarketplaceNotice", b =>
                 {
+                    b.HasOne("VYGO.Api.Features.Calendar.PersonalCalendarEvent", null)
+                        .WithMany()
+                        .HasForeignKey("CalendarEventId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("VYGO.Api.Features.Trade.Models.SupplierConversation", null)
                         .WithMany()
                         .HasForeignKey("ConversationId")

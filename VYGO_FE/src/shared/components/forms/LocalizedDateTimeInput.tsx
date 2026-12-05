@@ -5,15 +5,17 @@ import OverviewIcon from '../icons/OverviewIcon'
 import './localized-date-input.css'
 
 export default function LocalizedDateTimeInput({
+  id,
   value,
   invalid,
   onChange,
   onInvalidChange,
 }: {
+  id?: string
   value: string
   invalid?: boolean
   onChange: (value: string) => void
-  onInvalidChange: (invalid: boolean) => void
+  onInvalidChange?: (invalid: boolean) => void
 }) {
   const picker = useRef<HTMLInputElement>(null)
   const { locale } = useLocale()
@@ -23,6 +25,7 @@ export default function LocalizedDateTimeInput({
   return (
     <div className="localized-datetime-input">
       <input
+        id={id}
         type="text"
         value={text}
         placeholder="dd/mm/yyyy HH:mm"
@@ -33,7 +36,7 @@ export default function LocalizedDateTimeInput({
           const raw = event.target.value
           const parsed = parseDayFirstDateTime(raw)
           setTyped({ value: parsed, text: raw })
-          onInvalidChange(!!raw.trim() && !parsed)
+          onInvalidChange?.(!!raw.trim() && !parsed)
           onChange(parsed)
         }}
         onBlur={() => {
@@ -50,7 +53,7 @@ export default function LocalizedDateTimeInput({
         onChange={(event) => {
           const next = event.target.value
           setTyped(null)
-          onInvalidChange(false)
+          onInvalidChange?.(false)
           onChange(next)
         }}
       />

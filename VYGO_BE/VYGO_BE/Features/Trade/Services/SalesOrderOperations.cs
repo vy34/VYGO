@@ -5,6 +5,8 @@ namespace VYGO.Api.Features.Trade.Services;
 
 public sealed partial class SalesService
 {
+    private const int ShipmentReminderDays = 3;
+
     private static DateOnly ShipmentToday(SalesDocument document) =>
         PaymentScheduleCalculator.Date(Now, ScheduleTerms(document));
 
@@ -138,6 +140,23 @@ public sealed partial class SalesService
                 return "ShipmentRescheduleRequired";
         }
         return "ShipmentOverdue";
+    }
+
+    private static string? ShipmentAttentionStatus(
+        SalesDocument order,
+        SalesOrderProgress[] lines,
+        PaymentScheduleResponse schedule
+    )
+    {
+        if (order.ShipByOn is not { } due || due > schedule.Today.AddDays(ShipmentReminderDays))
+            return null;
+        if (due < schedule.Today)
+            return ShipmentDeadlineStatus(order, lines, schedule) == "ShipmentOverdue" ? "Overdue" : null;
+        if (order.State != "Accepted" || order.CompletedAt != null || order.Holds.Any(h => h.Active)
+            || !lines.Any(l => l.Shipped + l.Closed < l.Ordered)
+            || schedule.Overdue > 0 || schedule.BeforeDeliveryOutstanding > 0 && !DeliveryPaymentOverridden(order))
+            return null;
+        return due == schedule.Today ? "Today" : "Upcoming";
     }
 
     private static DateOnly? ReceiptDeadline(SalesDocument order) =>

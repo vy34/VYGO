@@ -1,7 +1,5 @@
 const vi = {
   eyebrow: 'HÀNH TRÌNH KẾT NỐI CÙNG VYGO',
-  title: 'Khơi nguồn Việt.',
-  accent: 'Mở lối giao thương.',
   chooseProduct: 'Bạn đang tìm nguồn nông sản nào?',
   source: 'NGUỒN NÔNG SẢN VIỆT',
   sourceTitle: 'Nông sản Việt',
@@ -27,8 +25,6 @@ const vi = {
   productGroups: 'Khám phá theo nông sản',
   mapLabel: 'Nguồn cung Việt · Kết nối thế giới',
   mapHint: 'Chọn thị trường để xem kết nối từ Việt Nam.',
-  pause: 'Dừng hiệu ứng',
-  resume: 'Bật hiệu ứng',
   oceans: { atlantic: 'ĐẠI TÂY DƯƠNG', indian: 'ẤN ĐỘ DƯƠNG', pacific: 'THÁI BÌNH DƯƠNG' },
   products: { coffee: 'Cà phê', rice: 'Gạo', cashew: 'Hạt điều', fruit: 'Trái cây' },
   markets: {
@@ -48,7 +44,7 @@ const vi = {
     { title: 'Thống nhất trước giao dịch', description: 'Đề xuất, báo giá và tiến độ' },
   ],
   selected: 'Bộ lọc khám phá',
-  illustration: 'Minh họa kết nối; không thể hiện giao dịch đang diễn ra.',
+  illustration: 'Bản đồ minh họa kết nối từ Việt Nam đến các thị trường quốc tế.',
 }
 type ConnectionMessages = Omit<typeof vi, 'markets' | 'productDetails' | 'photoDescriptions'> & {
   markets: Record<keyof typeof vi.markets, { name: string; short: string; description: string }>
@@ -57,8 +53,6 @@ type ConnectionMessages = Omit<typeof vi, 'markets' | 'productDetails' | 'photoD
 }
 const en: ConnectionMessages = {
   eyebrow: 'EXPLORE THE VYGO CONNECTION',
-  title: 'Rooted in Vietnam.',
-  accent: 'Open to the world.',
   chooseProduct: 'What are you looking to source?',
   source: 'GROWN IN VIETNAM',
   sourceTitle: 'Vietnamese agriculture',
@@ -84,8 +78,6 @@ const en: ConnectionMessages = {
   productGroups: 'Explore by product',
   mapLabel: 'Vietnamese roots · Global connections',
   mapHint: 'Select a market to see its connection with Vietnam.',
-  pause: 'Pause motion',
-  resume: 'Play motion',
   oceans: { atlantic: 'ATLANTIC OCEAN', indian: 'INDIAN OCEAN', pacific: 'PACIFIC OCEAN' },
   products: { coffee: 'Coffee', rice: 'Rice', cashew: 'Cashews', fruit: 'Fruit' },
   markets: {
@@ -105,7 +97,7 @@ const en: ConnectionMessages = {
     { title: 'Agree before you trade', description: 'Offers, quotations and progress' },
   ],
   selected: 'Explore with these filters',
-  illustration: 'Illustrative connections, not live trading activity.',
+  illustration: 'Illustrative map of connections between Vietnam and international markets.',
 }
 export const connectionMessages = { vi, en }
 export type ConnectionProduct = keyof typeof vi.products

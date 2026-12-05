@@ -102,61 +102,9 @@ h3 {
   box-shadow: inset 0 0 0 1px var(--vygo-brand);
   background: var(--vygo-tint);
 }
-.app-shell .solutions-filters button[aria-pressed='true'],
-.app-shell .journey-flow-switch button[aria-pressed='true'] {
-  background: var(--vygo-brand);
-  border-color: var(--vygo-brand);
-  color: var(--vygo-paper);
-  font-weight: var(--vygo-weight-bold);
-}
-.app-shell .solutions-filters button[aria-pressed='true'] > span {
-  color: var(--vygo-paper);
-}
-.app-shell .solution-option[aria-pressed='true'] {
-  border-bottom-color: var(--vygo-brand);
-  background: transparent;
-}
-.app-shell .solution-option-copy strong,
-.app-shell .journey-step-copy strong {
-  color: var(--vygo-ink);
-  font-weight: var(--vygo-weight-bold);
-}
-.app-shell .journey-step[aria-pressed='true'] strong {
-  color: var(--vygo-brand);
-}
-.app-shell .journey-step-number,
-.app-shell .faq-slide-number {
-  font-weight: var(--vygo-weight-semibold);
-}
-.app-shell .faq-slide-number {
-  color: var(--vygo-line-strong);
-}
-.app-shell .trust-level-buttons button {
-  color: var(--vygo-accent);
-}
-.app-shell .trust-level-buttons button > span:nth-child(2) {
-  font-weight: var(--vygo-weight-semibold);
-}
-.app-shell .trust-level-buttons button[aria-pressed='true'] {
-  background: var(--vygo-brand);
-  border-color: var(--vygo-brand);
-  color: var(--vygo-paper);
-}
-.app-shell .trust-level-buttons button[aria-pressed='true'] .trust-level-indicator {
-  background: var(--vygo-paper);
-  color: var(--vygo-brand);
-  border-color: var(--vygo-brand);
-}
-.app-shell .trust-detail-code,
 .app-shell .connection-selection {
   color: var(--vygo-brand);
   font-weight: var(--vygo-weight-bold);
-}
-.app-shell .trust-detail-label,
-.app-shell .trust-detail h4,
-.app-shell .trust-detail li,
-.app-shell .trust-disclaimer p {
-  color: var(--vygo-muted);
 }
 .app-shell
   :is(

@@ -9,6 +9,16 @@ public sealed partial class SalesService
         Guid actor,
         string workspace,
         CancellationToken ct
+    ) => (await LoadWorkAttentionAsync(actor, workspace, includeShipments: false, ct)).Payments;
+
+    public Task<WorkAttentionResponse> WorkAttentionAsync(Guid actor, string workspace, CancellationToken ct) =>
+        LoadWorkAttentionAsync(actor, workspace, includeShipments: workspace == "seller", ct);
+
+    private async Task<WorkAttentionResponse> LoadWorkAttentionAsync(
+        Guid actor,
+        string workspace,
+        bool includeShipments,
+        CancellationToken ct
     )
     {
         Need(workspace is "buyer" or "seller", "FILTER_INVALID", 400);
@@ -23,19 +33,27 @@ public sealed partial class SalesService
             .OrderBy(d => d.Id)
             .Select(d => d.Id)
             .ToArrayAsync(ct);
-        var result = new List<PaymentAttentionResponse>();
+        var payments = new List<PaymentAttentionResponse>();
+        var shipments = new List<ShipmentAttentionResponse>();
         var now = Now;
         foreach (var id in ids)
         {
             var order = await Full.SingleAsync(d => d.Id == id, ct);
             var docs = await OrderDocuments(order, ct);
             var money = await OrderMoney(order, ct, documents: docs);
-            var schedule = PaymentScheduleCalculator.Calculate(order, docs, Progress(order, docs), money, now);
+            var progress = Progress(order, docs);
+            var schedule = PaymentScheduleCalculator.Calculate(order, docs, progress, money, now);
+            if (includeShipments && order.ShipByOn is { } due
+                && ShipmentAttentionStatus(order, progress, schedule) is { } status)
+            {
+                var overdueDays = Math.Max(0, schedule.Today.DayNumber - due.DayNumber);
+                shipments.Add(new(id, order.Number, order.BuyerName, due, overdueDays, status));
+            }
             foreach (var row in schedule.Installments.Where(r => r.Outstanding > 0))
             {
                 var pending = Math.Min(row.Outstanding, row.Pending);
                 void Add(string status, decimal amount) =>
-                    result.Add(
+                    payments.Add(
                         new(
                             id,
                             order.Number,
@@ -62,6 +80,9 @@ public sealed partial class SalesService
                 );
             }
         }
-        return result.OrderBy(r => r.DueOn).ThenBy(r => r.OrderNumber).ThenBy(r => r.InstallmentKey).ToArray();
+        return new(
+            payments.OrderBy(r => r.DueOn).ThenBy(r => r.OrderNumber).ThenBy(r => r.InstallmentKey).ToArray(),
+            shipments.OrderBy(r => r.DueOn).ThenBy(r => r.OrderNumber).ToArray()
+        );
     }
 }

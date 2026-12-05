@@ -1,6 +1,6 @@
-.trust-section {
+.overview-page .trust-section {
   position: relative;
-  padding: 104px 0 96px;
+  padding-block: clamp(40px, 5vw, 64px);
   background: var(--overview-canvas);
   overflow: clip;
 }
@@ -9,13 +9,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.28;
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--vygo-line-strong) 26.67%, transparent) 0.65px,
-    transparent 0.65px
-  );
-  background-size: 7px 7px;
-  mask-image: linear-gradient(90deg, var(--vygo-black), transparent 60%);
+  opacity: 0.23;
+  background: url('/images/overview/field-lines.svg') right top / 380px auto no-repeat;
 }
 .trust-layout {
   position: relative;
@@ -90,7 +85,7 @@
   border: 1px solid var(--overview-line);
   border-radius: 60px 60px 5px 5px;
   background: var(--overview-soft);
-  color: var(--vygo-subtle);
+  color: var(--vygo-accent);
   text-align: center;
   transform: translateY(var(--trust-level-offset, 0px));
   transition:
@@ -120,7 +115,9 @@
 }
 .trust-level-buttons button > span:nth-child(2) {
   font-size: var(--vygo-text-xs);
+  font-weight: var(--vygo-weight-semibold);
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 .trust-level-indicator {
   position: absolute;
@@ -141,12 +138,14 @@
 .trust-level-buttons button[aria-pressed='true'] {
   transform: translateY(-5px) rotate(-3deg);
   border-color: var(--vygo-brand);
+  background: var(--vygo-brand);
+  color: var(--vygo-paper);
   box-shadow: 3px 5px 0 var(--overview-line);
 }
 .trust-level-buttons button[aria-pressed='true'] .trust-level-indicator {
-  background: var(--overview-accent);
-  color: var(--vygo-paper);
-  border-color: var(--overview-accent);
+  background: var(--vygo-paper);
+  color: var(--vygo-brand);
+  border-color: var(--vygo-brand);
 }
 .trust-detail {
   position: relative;
@@ -174,8 +173,9 @@
 .trust-detail-code {
   font-family: var(--vygo-font-serif);
   font-size: var(--vygo-text-2xl);
+  font-weight: var(--vygo-weight-bold);
   line-height: 1;
-  color: var(--overview-accent);
+  color: var(--vygo-brand);
   letter-spacing: -1px;
 }
 .trust-detail-label {
@@ -184,7 +184,7 @@
   border-left: 1px solid var(--vygo-line);
   font-size: var(--vygo-text-xs);
   line-height: 1.5;
-  color: var(--vygo-line-strong);
+  color: var(--vygo-muted);
 }
 .trust-detail-top > svg {
   flex-shrink: 0;
@@ -207,7 +207,7 @@
 }
 .trust-detail h4 {
   margin: 0 0 8px;
-  color: var(--vygo-line-strong);
+  color: var(--vygo-muted);
   font-size: var(--vygo-text-xs);
   font-weight: var(--vygo-weight-medium);
   letter-spacing: 1px;
@@ -224,7 +224,7 @@
   gap: 10px;
   padding: 8px 0;
   border-top: 1px dashed var(--vygo-line);
-  color: var(--vygo-subtle);
+  color: var(--vygo-muted);
   font-size: var(--vygo-text-xs);
   line-height: 1.5;
 }
@@ -260,9 +260,6 @@
   }
 }
 @media (max-width: 850px) {
-  .trust-section {
-    padding-block: 70px;
-  }
   .trust-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'introduction' 'explorer';
@@ -287,9 +284,6 @@
   }
 }
 @media (max-width: 500px) {
-  .trust-section {
-    padding-block: 54px 48px;
-  }
   .trust-layout {
     gap: 24px;
   }

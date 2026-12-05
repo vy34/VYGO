@@ -67,8 +67,8 @@ export default function HeroBackdrop() {
   }, [])
 
   return (
-    <div className="hero-backdrop" ref={backdropRef}>
-      <div className="hero-backdrop-media" aria-hidden="true">
+    <div className="hero-backdrop" aria-hidden="true">
+      <div className="hero-backdrop-media" ref={backdropRef}>
         <img
           className="hero-backdrop-poster"
           src={poster}

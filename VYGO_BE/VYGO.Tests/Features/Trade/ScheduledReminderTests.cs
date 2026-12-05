@@ -49,9 +49,9 @@ public sealed partial class SalesWorkflowTests
             NullLogger<ScheduledReminderService>.Instance
         );
 
-    private static Task<int> ConfirmReminderEmail(VygoDbContext db, Guid owner) =>
+    private static Task<int> SetReminderEmail(VygoDbContext db, Guid owner, bool confirmed) =>
         db.Users.Where(x => x.Id == owner).ExecuteUpdateAsync(
-            s => s.SetProperty(x => x.EmailConfirmed, true).SetProperty(x => x.Email, $"{owner:N}@example.test")
+            s => s.SetProperty(x => x.EmailConfirmed, confirmed).SetProperty(x => x.Email, $"{owner:N}@example.test")
         );
 
     private async Task<(HttpClient Client, Guid Owner)> ReminderAccount(string role)
@@ -80,72 +80,64 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Fact]
-    public async Task ScheduledReminders_PersonalCrud_AllowsUnverifiedSignInEmailAndKeepsOwnership()
+    public async Task ScheduledReminders_PersonalEndpointHasBeenRemoved()
     {
-        var buyer = await ReminderAccount("Buyer");
-        var seller = await ReminderAccount("Seller");
-        using var client = buyer.Client;
-        using var other = seller.Client;
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        var due = DateTimeOffset.UtcNow.AddHours(4);
-        var input = new SaveScheduledReminder { Title = "Gọi đối tác", Note = "Trao đổi về báo giá", RemindAt = due };
+        using var client = (await ReminderAccount("Buyer")).Client;
         const string url = "/api/v1/reminders";
-        Assert.False(await db.Users.Where(x => x.Id == buyer.Owner).Select(x => x.EmailConfirmed).SingleAsync());
-        var created = await client.PostAsJsonAsync(url, input);
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var row = (await created.Content.ReadFromJsonAsync<ScheduledReminderResponse>())!;
-        var rowUrl = $"{url}/{row.Id}";
-        Assert.Equal(due, row.RemindAt);
-        Assert.Empty((await other.GetFromJsonAsync<ScheduledReminderResponse[]>(url))!);
-        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync(rowUrl)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync(rowUrl, input)).StatusCode);
-        var edited = await client.PutAsJsonAsync(rowUrl,
-            new SaveScheduledReminder { Title = "Gọi sau", RemindAt = due.AddHours(1) });
-        Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
-        Assert.Equal("Gọi sau", (await edited.Content.ReadFromJsonAsync<ScheduledReminderResponse>())!.Title);
-        Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync(rowUrl)).StatusCode);
-        Assert.Equal("Cancelled", Assert.Single((await client.GetFromJsonAsync<ScheduledReminderResponse[]>(url))!).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(url)).StatusCode);
+        var create = await client.PostAsJsonAsync(url,
+            new { title = "Legacy reminder", remindAt = DateTimeOffset.UtcNow.AddHours(4) });
+        Assert.Contains(create.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
     }
 
     [Fact]
-    public async Task ScheduledReminders_PersonalDelivery_UsesSignInEmailAndKeepsRetryPayload()
+    public async Task ScheduledReminders_OnlyTradeRemindersAreSentAndTheirRetryPayloadIsStable()
     {
         var party = await Seed();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        const string email = "reminder@example.test";
-        await db.Users.Where(x => x.Id == party.Buyer).ExecuteUpdateAsync(s => s.SetProperty(x => x.Email, email));
+        await SetReminderEmail(db, party.Seller, confirmed: true);
         var clock = new ReminderClock(DateTimeOffset.UtcNow);
+        var terms = JsonSerializer.Serialize(new RfqTerms { ResponseDeadline = clock.Current.AddHours(4) });
+        await db.Rfqs.Where(x => x.Id == party.Rfq).ExecuteUpdateAsync(s => s.SetProperty(x => x.TermsJson, terms));
+        var legacy = new[] { "Scheduled", "Retrying" }.Select(status => new ScheduledReminder
+        {
+            UserId = party.Seller, Title = "Legacy reminder", Status = status,
+            RemindAt = clock.Current, NextAttemptAt = clock.Current,
+        }).ToArray();
+        db.AddRange(legacy);
+        await db.SaveChangesAsync();
+
         var service = Reminders(scope.ServiceProvider, clock);
-        var reminder = await service.SaveAsync(party.Buyer, null,
-            new SaveScheduledReminder { Title = "Call", Note = "Details", RemindAt = clock.Current.AddMinutes(1) }, default);
+        await service.QueueTradeDeadlinesAsync(clock.Current, default);
+        var tradeReminder = await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.ReferenceId == party.Rfq);
         var sender = new ReminderSender { Result = ReminderDeliveryResult.Retry };
         await service.DeliverDueAsync(sender, default);
-        Assert.Empty(sender.Calls);
-        clock.Current = clock.Current.AddMinutes(1);
         await service.DeliverDueAsync(sender, default);
-        await service.DeliverDueAsync(sender, default);
-        Assert.Single(sender.Calls);
-        Assert.Equal(reminder.Id, sender.Calls[0].Id);
+        Assert.Equal(tradeReminder.Id, Assert.Single(sender.Calls).Id);
         using var payload = JsonDocument.Parse(sender.Calls[0].Payload);
-        Assert.Equal(email, payload.RootElement.GetProperty("to")[0].GetString());
+        Assert.Equal($"{party.Seller:N}@example.test", payload.RootElement.GetProperty("to")[0].GetString());
         sender.Result = ReminderDeliveryResult.Accepted;
         clock.Current = clock.Current.AddMinutes(15);
         await service.DeliverDueAsync(sender, default);
         await service.DeliverDueAsync(sender, default);
         Assert.Equal(2, sender.Calls.Count);
         Assert.Equal(sender.Calls[0], sender.Calls[1]);
-        Assert.Equal("Sent", Assert.Single(await service.ListAsync(party.Buyer, default)).Status);
+        Assert.Equal("Sent", (await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.Id == tradeReminder.Id)).Status);
+        var legacyIds = legacy.Select(x => x.Id).ToArray();
+        Assert.All(await db.Set<ScheduledReminder>().AsNoTracking().Where(x => legacyIds.Contains(x.Id)).ToArrayAsync(),
+            reminder => Assert.Null(reminder.SentAt));
     }
 
-    [Fact]
-    public async Task ScheduledReminders_RfqQueuesOnce_AndStopsAfterQuotation()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ScheduledReminders_RfqQueuesOnce_AndStopsAfterQuotation(bool emailConfirmed)
     {
         var party = await Seed();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        await ConfirmReminderEmail(db, party.Seller);
+        await SetReminderEmail(db, party.Seller, emailConfirmed);
         var clock = new ReminderClock(DateTimeOffset.UtcNow);
         var terms = JsonSerializer.Serialize(new RfqTerms { ResponseDeadline = clock.Current.AddHours(4) });
         await db.Rfqs.Where(x => x.Id == party.Rfq).ExecuteUpdateAsync(s => s.SetProperty(x => x.TermsJson, terms));
@@ -165,19 +157,65 @@ public sealed partial class SalesWorkflowTests
         await service.QueueTradeDeadlinesAsync(clock.Current, default);
         var revised = await db.Set<ScheduledReminder>().AsNoTracking()
             .SingleAsync(x => x.ReferenceId == party.Rfq && x.Id != row.Id);
+        if (!emailConfirmed)
+        {
+            // A reminder blocked by the old recipient check never reached the provider.
+            await db.Set<ScheduledReminder>().Where(x => x.Id == revised.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "Failed"));
+            db.ChangeTracker.Clear();
+            await service.QueueTradeDeadlinesAsync(clock.Current, default);
+        }
         await service.DeliverDueAsync(sender, default);
-        Assert.Contains(sender.Calls, x => x.Id == revised.Id && x.Payload.Contains($"/rfqs/{party.Rfq}"));
+        using var payload = JsonDocument.Parse(Assert.Single(sender.Calls, x => x.Id == revised.Id).Payload);
+        Assert.Equal($"{party.Seller:N}@example.test", payload.RootElement.GetProperty("to")[0].GetString());
+        var url = emailConfirmed ? $"https://vygo.example/rfqs/{party.Rfq}" : "https://vygo.example/rfqs";
+        Assert.EndsWith(url, payload.RootElement.GetProperty("text").GetString());
     }
 
     [Fact]
-    public async Task ScheduledReminders_HandOffAndReceiptGoToTheResponsibleParties()
+    public async Task ScheduledReminders_ShipmentDueTodayUsesUnverifiedSignInEmailWithoutOrderDetails()
     {
         var party = await Seed();
         var order = await Order(party);
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        await ConfirmReminderEmail(db, party.Seller);
-        await ConfirmReminderEmail(db, party.Buyer);
+        var email = $"{party.Seller:N}@example.test";
+        await SetReminderEmail(db, party.Seller, confirmed: false);
+        var clock = new ReminderClock(DateTimeOffset.UtcNow);
+        var date = PaymentScheduleCalculator.Date(clock.Current, null);
+        await db.Set<SalesDocument>().Where(x => x.Id == order.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.ShipByOn, date));
+        var service = Reminders(scope.ServiceProvider, clock);
+        await service.QueueTradeDeadlinesAsync(clock.Current, default);
+        await service.QueueTradeDeadlinesAsync(clock.Current, default);
+
+        var reminder = await db.Set<ScheduledReminder>().AsNoTracking()
+            .SingleAsync(x => x.ReferenceId == order.Id && x.Kind == "Shipment");
+        Assert.EndsWith(":Due", reminder.AutomaticKey);
+        var sender = new ReminderSender();
+        await service.DeliverDueAsync(sender, default);
+        await service.DeliverDueAsync(sender, default);
+        using var payload = JsonDocument.Parse(Assert.Single(sender.Calls, x => x.Id == reminder.Id).Payload);
+        var body = payload.RootElement;
+        Assert.Equal(email, body.GetProperty("to")[0].GetString());
+        Assert.Contains("Đến hạn bàn giao hôm nay", body.GetProperty("subject").GetString());
+        Assert.Contains("https://vygo.example/seller/sales", body.GetProperty("text").GetString());
+        Assert.DoesNotContain(order.Number, body.GetRawText());
+        Assert.DoesNotContain(order.Id.ToString(), body.GetRawText());
+        Assert.Equal("Sent", (await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.Id == reminder.Id)).Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ScheduledReminders_HandOffAndReceiptGoToTheResponsibleParties(bool emailConfirmed)
+    {
+        var party = await Seed();
+        var order = await Order(party);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        await SetReminderEmail(db, party.Seller, emailConfirmed);
+        await SetReminderEmail(db, party.Buyer, emailConfirmed);
         var clock = new ReminderClock(DateTimeOffset.UtcNow);
         var date = PaymentScheduleCalculator.Date(clock.Current, null).AddDays(2);
         await db.Set<SalesDocument>().Where(x => x.Id == order.Id)
@@ -195,6 +233,9 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal(party.Buyer, receipt.UserId);
         var sender = new ReminderSender();
         await service.DeliverDueAsync(sender, default);
-        Assert.Contains(sender.Calls, x => x.Id == receipt.Id && x.Payload.Contains($"/buyer/sales/{order.Id}"));
+        using var payload = JsonDocument.Parse(Assert.Single(sender.Calls, x => x.Id == receipt.Id).Payload);
+        Assert.Equal($"{party.Buyer:N}@example.test", payload.RootElement.GetProperty("to")[0].GetString());
+        var url = emailConfirmed ? $"https://vygo.example/buyer/sales/{order.Id}" : "https://vygo.example/buyer/sales";
+        Assert.EndsWith(url, payload.RootElement.GetProperty("text").GetString());
     }
 }

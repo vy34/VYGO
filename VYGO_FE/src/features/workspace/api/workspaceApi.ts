@@ -25,6 +25,19 @@ export type PaymentAttentionRow = {
   amount: number
 }
 
+type ShipmentAttentionRow = {
+  orderId: string
+  orderNumber: string
+  partnerName: string
+  dueOn: string
+  status: Exclude<PaymentAttentionStatus, 'Pending'>
+}
+
+export type WorkAttention = {
+  payments: PaymentAttentionRow[]
+  shipments: ShipmentAttentionRow[]
+}
+
 export type RevenueSnapshot = {
   currencies: {
     currency: string
@@ -97,8 +110,8 @@ export const workspaceApi = {
 
   orderActivity: (workspace: 'buyer' | 'seller', months: number, signal?: AbortSignal) =>
     request<OrderActivity>(`/api/v1/sales/${workspace}-order-activity?months=${months}`, { signal }),
-  paymentAttention: (workspace: 'buyer' | 'seller', signal?: AbortSignal) =>
-    request<PaymentAttentionRow[]>(`/api/v1/sales/payment-attention?workspace=${workspace}`, { signal }),
+  workAttention: (workspace: 'buyer' | 'seller', signal?: AbortSignal) =>
+    request<WorkAttention>(`/api/v1/sales/work-attention?workspace=${workspace}`, { signal }),
   revenue: (from: Date, before: Date, signal?: AbortSignal) =>
     getJson<RevenueSnapshot>(
       `/api/v1/admin/marketplace/revenue?${new URLSearchParams({ from: from.toISOString(), before: before.toISOString() })}`,

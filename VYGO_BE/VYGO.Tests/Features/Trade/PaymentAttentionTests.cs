@@ -1,11 +1,45 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using VYGO.Api.Features.Trade.Contracts;
+using VYGO.Api.Features.Trade.Models;
 using VYGO.Api.Features.Trade.Services;
+using VYGO.Api.Shared.Persistence;
 using Xunit;
 
 namespace VYGO.Tests;
 
 public sealed partial class SalesWorkflowTests
 {
+    [Fact]
+    public async Task WorkAttention_ShowsSellerShipmentUntilAllGoodsAreDispatched()
+    {
+        var f = await Seed();
+        var order = await Order(f);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        var orders = db.Set<SalesDocument>().Where(x => x.Id == order.Id);
+        var today = PaymentScheduleCalculator.Date(DateTimeOffset.UtcNow, null);
+        await orders.ExecuteUpdateAsync(s => s.SetProperty(x => x.ShipByOn, today));
+
+        var work = await Call(s => s.WorkAttentionAsync(f.Seller, "seller", default));
+        var shipment = Assert.Single(work.Shipments);
+        Assert.Equal(order.Id, shipment.OrderId);
+        Assert.Equal(order.BuyerName, shipment.PartnerName);
+        Assert.Equal(today, shipment.DueOn);
+        Assert.Equal("Today", shipment.Status);
+        Assert.Empty((await Call(s => s.WorkAttentionAsync(f.Buyer, "buyer", default))).Shipments);
+        Assert.Empty((await Call(s => s.WorkAttentionAsync(f.Buyer, "seller", default))).Shipments);
+
+        await orders.ExecuteUpdateAsync(s => s.SetProperty(x => x.ShipByOn, today.AddDays(-1)));
+        work = await Call(s => s.WorkAttentionAsync(f.Seller, "seller", default));
+        shipment = Assert.Single(work.Shipments);
+        Assert.Equal("Overdue", shipment.Status);
+        Assert.Equal(1, shipment.OverdueDays);
+
+        await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery", order.Lines[0].Quantity)), "Confirm");
+        Assert.Empty((await Call(s => s.WorkAttentionAsync(f.Seller, "seller", default))).Shipments);
+    }
+
     [Fact]
     public async Task PaymentAttention_GroupsInstallments_SeparatesPending_AndRestrictsVisibility()
     {
