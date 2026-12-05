@@ -35,7 +35,7 @@ import MarketplaceSalesList from '../components/MarketplaceSalesList'
 import SalesAttachments from '../components/SalesAttachments'
 import type { PendingSalesFile } from '../components/SalesAttachments'
 import { actionTone } from '../model/actionTone'
-import { quotationPreview } from '../model/quotationPreview'
+import { lateShipmentDiscountPreview, quotationPreview } from '../model/quotationPreview'
 import QuotationRfqInput from '../components/QuotationRfqInput'
 import QuotationAssistantButton from '../components/QuotationAssistantButton'
 import type { QuotationDraft } from '../api/assistantApi'
@@ -1390,12 +1390,21 @@ export default function SalesPage() {
         !(currentKind === 'Payment' && a === 'Allocate') &&
         (!quotationDialog || !['Submit', 'Approve', 'Return', 'Unapprove', 'Publish'].includes(a)),
     ) ?? []
-  const lateShipmentDiscount = !editing && doc?.kind === 'Order' ? (doc.money?.lateShipmentDiscount ?? 0) : 0
-  const discountedPayable = lateShipmentDiscount > 0 ? doc?.money?.expected : undefined
+  const summaryCurrency = input?.currency ?? doc?.currency ?? 'VND'
+  const availableDiscountPercent = doc?.availableLateShipmentDiscountPercent ?? 0
+  const estimatedDiscount =
+    currentKind === 'Order' && quotationAmounts && availableDiscountPercent > 0
+      ? lateShipmentDiscountPreview(quotationAmounts.total, summaryCurrency, availableDiscountPercent)
+      : null
+  const appliedDiscount = !editing && doc?.kind === 'Order' ? (doc.money?.lateShipmentDiscount ?? 0) : 0
+  const lateShipmentDiscount = estimatedDiscount?.discount ?? appliedDiscount
+  const discountedPayable = lateShipmentDiscount > 0 ? (estimatedDiscount?.payable ?? doc?.money?.expected) : undefined
+  const discountPercent = estimatedDiscount ? availableDiscountPercent : 10
   const quotationSummary = (
     <div className="quotation-summary">
       <span className="quotation-summary-caption">
-        {editing ? (vi ? 'Tạm tính' : 'Estimate') : vi ? 'Tổng hợp' : 'Summary'} · {input?.currency ?? doc?.currency}
+        {editing || estimatedDiscount ? (vi ? 'Tạm tính' : 'Estimate') : vi ? 'Tổng hợp' : 'Summary'} ·{' '}
+        {summaryCurrency}
       </span>
       <dl>
         {[
@@ -1404,15 +1413,21 @@ export default function SalesPage() {
           [vi ? 'Tiền chiết khấu' : 'Discount', quotationAmounts?.discount],
           [vi ? 'Tiền thuế' : 'Tax', quotationAmounts?.tax],
           ...(lateShipmentDiscount > 0
-            ? [[vi ? 'Giảm 10% do giao trễ' : '10% late shipment discount', -lateShipmentDiscount]]
+            ? [
+                [
+                  vi ? `Giảm ${discountPercent}% do giao trễ` : `${discountPercent}% late shipment discount`,
+                  -lateShipmentDiscount,
+                  true,
+                ],
+              ]
             : []),
           discountedPayable === undefined
             ? [vi ? 'Tổng cộng' : 'Total', quotationAmounts?.total]
             : [vi ? 'Cần thanh toán' : 'Total payable', discountedPayable],
-        ].map(([label, value]) => (
-          <div key={String(label)}>
+        ].map(([label, value, highlighted]) => (
+          <div key={String(label)} className={highlighted ? 'quotation-summary-discount' : undefined}>
             <dt>{label}</dt>
-            <dd>{typeof value === 'number' ? money(value) : ''}</dd>
+            <dd>{typeof value === 'number' ? money(value, summaryCurrency) : ''}</dd>
           </div>
         ))}
       </dl>
@@ -1922,7 +1937,7 @@ export default function SalesPage() {
                     input={input}
                     editing={editing}
                     lockedPrice={lockedPrice}
-                    total={quotationAmounts?.total ?? doc?.total}
+                    total={(editing ? estimatedDiscount?.payable : undefined) ?? quotationAmounts?.total ?? doc?.total}
                     onDocChange={setDoc}
                     onScheduleChange={(value) =>
                       setInput((current) =>

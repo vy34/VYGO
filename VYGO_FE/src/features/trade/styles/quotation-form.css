@@ -489,6 +489,9 @@
   border-bottom: 1px solid var(--vygo-form-line);
   text-align: right;
 }
+.quotation-summary-discount {
+  color: var(--vygo-warning);
+}
 .quotation-summary dl > div:last-child {
   margin-top: 4px;
   color: var(--vygo-brand);

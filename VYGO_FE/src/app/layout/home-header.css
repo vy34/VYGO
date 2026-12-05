@@ -38,7 +38,7 @@
   outline-color: #f0d684;
 }
 .hero-header-shell .overview-page .overview-hero {
-  min-height: clamp(700px, 100svh, 960px);
+  min-height: max(700px, 100svh);
   padding-top: calc(var(--home-header-height, 96px) + 64px);
 }
 .hero-header-shell .app-main {

@@ -823,6 +823,11 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
         if (orderProgress != null && orderProgress.Values.All(line => line.Shipped + line.Closed >= line.Ordered))
             availableActions.Remove("EscalateShipmentCancellation");
         var confirmedAt = orderDocs != null ? OrderConfirmedAt(d) : null;
+        var canPreviewLateShipmentDiscount =
+            availableActions.Contains("Create:Order")
+            || d.Kind == "Order"
+                && confirmedAt == null
+                && d.State is "Draft" or "AwaitingSeller" or "PendingApproval" or "Approved" or "ChangesRequested";
         var deliveryDateHistory = OrderDeliveryDateHistory(d);
         var expectedDelivery =
             orderDocs != null
@@ -986,6 +991,12 @@ public sealed partial class SalesService(VygoDbContext db) : ISalesService
             BuyerPlacedOrder = d.BuyerPlacedOrder,
             SellerEditingProposal = d.SellerEditingProposal,
             Money = orderMoney,
+            AvailableLateShipmentDiscountPercent =
+                includeCompletion
+                && canPreviewLateShipmentDiscount
+                && await AvailableLateShipmentDiscountSource(d, ct) != null
+                    ? LateShipmentDiscountPercent
+                    : null,
             WorkflowStatus = workflowStatus,
             RfqRevision = d.RfqRevision,
             RfqChanged =

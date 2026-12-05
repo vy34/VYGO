@@ -1,16 +1,32 @@
 .overview-page .trust-section {
+  --trust-background-overlay: linear-gradient(
+    105deg,
+    rgb(11 34 24 / 68%),
+    rgb(11 34 24 / 58%) 45%,
+    rgb(11 34 24 / 76%) 75%
+  );
   position: relative;
   padding-block: clamp(40px, 5vw, 64px);
-  background: var(--overview-canvas);
+  background-color: #0b2218;
+  background-image: var(--trust-background-overlay), url('/images/solutions/scene-tomatoes-peppers.webp');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
   overflow: clip;
 }
-.trust-section::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.23;
-  background: url('/images/overview/field-lines.svg') right top / 380px auto no-repeat;
+.trust-anchor {
+  scroll-margin-top: var(--home-header-height, 80px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journey-trust-transition > .trust-section {
+    display: grid;
+    min-block-size: calc(100svh - var(--home-header-height, 80px));
+    align-content: center;
+  }
+  .journey-trust-transition > .trust-section:not(:has(:focus-visible)) {
+    position: sticky;
+    bottom: min(0px, calc(100svh - var(--home-header-height, 80px) - var(--trust-section-height, 0px)));
+  }
 }
 .trust-layout {
   position: relative;
@@ -25,12 +41,23 @@
   min-width: 0;
 }
 
+.overview-page .trust-introduction .overview-heading {
+  color: var(--overview-paper);
+}
+
+.overview-page .trust-introduction :is(.section-kicker, .overview-heading-accent) {
+  color: var(--vygo-gold-hover);
+}
+
+.overview-page .trust-section .trust-introduction :is(.trust-description, .trust-disclaimer p) {
+  color: var(--overview-soft);
+}
+
 .trust-description {
   margin: 18px 0 0;
   max-width: 440px;
   font-size: var(--vygo-text-md);
   line-height: 1.9;
-  color: var(--overview-muted);
 }
 .trust-disclaimer {
   display: flex;
@@ -39,18 +66,17 @@
   max-width: 445px;
   margin-top: 20px;
   padding-top: 19px;
-  border-top: 1px solid var(--overview-line);
+  border-top: 1px solid color-mix(in srgb, var(--overview-paper) 40%, transparent);
 }
 .trust-disclaimer > svg {
   flex-shrink: 0;
   margin-top: 3px;
-  color: var(--vygo-line-strong);
+  color: var(--vygo-gold-hover);
 }
 .trust-disclaimer p {
   margin: 0;
   font-size: var(--vygo-text-xs);
   line-height: 1.9;
-  color: var(--overview-muted);
 }
 .trust-explorer {
   grid-area: explorer;
@@ -62,7 +88,7 @@
 }
 .trust-caption {
   margin: 0;
-  color: var(--vygo-subtle);
+  color: var(--overview-paper);
   font-size: var(--vygo-text-xs);
   letter-spacing: 0.25px;
 }
@@ -134,6 +160,9 @@
 .trust-level-buttons button:hover {
   background: var(--overview-tint);
   transform: translateY(-3px);
+}
+.overview-page .trust-level-buttons button:focus-visible {
+  outline-color: var(--vygo-gold-hover);
 }
 .trust-level-buttons button[aria-pressed='true'] {
   transform: translateY(-5px) rotate(-3deg);
@@ -260,6 +289,14 @@
   }
 }
 @media (max-width: 850px) {
+  .overview-page .trust-section {
+    --trust-background-overlay: linear-gradient(
+      180deg,
+      rgb(11 34 24 / 76%),
+      rgb(11 34 24 / 66%) 55%,
+      rgb(11 34 24 / 58%)
+    );
+  }
   .trust-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'introduction' 'explorer';

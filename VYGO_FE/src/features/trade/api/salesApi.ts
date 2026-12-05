@@ -252,6 +252,7 @@ export type SalesDoc = {
   deliveryMethod?: string
   buyerPlacedOrder?: boolean
   sellerEditingProposal?: boolean
+  availableLateShipmentDiscountPercent?: number | null
   money?: {
     expected: number
     declaredPending: number

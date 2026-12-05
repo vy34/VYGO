@@ -16,6 +16,7 @@ public sealed partial class SalesWorkflowTests
         var terms = new PaymentScheduleTerms { Lines = [new() { Label = "On receipt", Trigger = "EachReceipt" }] };
         var quote = await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, schedule: terms)), "SendQuote");
         quote = await Act(f.Buyer, quote, "Accept");
+        Assert.Null(quote.AvailableLateShipmentDiscountPercent);
 
         async Task<SalesDocumentResponse> PrepareOrder(bool placedByBuyer)
         {
@@ -44,14 +45,23 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal(0m, next.Money!.LateShipmentDiscount);
         Assert.True((await Act(f.Seller, late, "Confirm", occurredOn: today)).Shipment!.IsLate);
 
+        var quoteWithDiscount = await Call(s => s.GetAsync(f.Buyer, quote.Id, default));
+        Assert.Equal(10, quoteWithDiscount.AvailableLateShipmentDiscountPercent);
+        var orderWithEstimate = await Call(s => s.GetAsync(f.Buyer, next.Id, default));
+        Assert.Equal(10, orderWithEstimate.AvailableLateShipmentDiscountPercent);
+        Assert.Equal(0m, orderWithEstimate.Money!.LateShipmentDiscount);
+        Assert.Equal(10000m, orderWithEstimate.Money.Expected);
+
         var key = Guid.NewGuid();
         var discounted = await ConfirmOrder(next, buyerPlaced, key);
+        Assert.Null(discounted.AvailableLateShipmentDiscountPercent);
         Assert.Equal(1000m, discounted.Money!.LateShipmentDiscount);
         Assert.Equal(9000m, discounted.Money.Expected);
         Assert.Equal(9000m, discounted.Money.Outstanding);
         Assert.Equal(9000m, Assert.Single(discounted.PaymentSchedule!.Installments).Amount);
         Assert.Equal(discounted.Money, (await ConfirmOrder(next, buyerPlaced, key)).Money);
         Assert.Equal(10000m, (await Call(s => s.GetAsync(f.Buyer, first.Id, default))).Money!.Expected);
+        Assert.Null((await Call(s => s.GetAsync(f.Buyer, quote.Id, default))).AvailableLateShipmentDiscountPercent);
 
         var partial = await Create(f.Seller, Input(f.Rfq, discounted, "Delivery", quantity: 4));
         partial = await Act(f.Seller, partial, "Confirm", occurredOn: today);

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { overviewMessages } from '../i18n/overviewMessages'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
@@ -9,9 +9,32 @@ export default function TrustShowcase() {
   const { trust: copy } = overviewMessages[locale]
   const [levelIndex, setLevelIndex] = useState(1)
   const selectedLevel = copy.levels[levelIndex]
+  const sectionRef = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const section = sectionRef.current
+    if (!section) return
+
+    const measureHeight = () => section.style.setProperty('--trust-section-height', `${section.offsetHeight}px`)
+    measureHeight()
+    const observer = new ResizeObserver(measureHeight)
+    observer.observe(section)
+
+    // The anchor stays in normal flow while the chapter moves behind the journey.
+    const frame =
+      window.location.hash === '#trust'
+        ? requestAnimationFrame(() =>
+            document.getElementById('trust')?.scrollIntoView({ block: 'start', behavior: 'instant' }),
+          )
+        : undefined
+    return () => {
+      observer.disconnect()
+      if (frame !== undefined) cancelAnimationFrame(frame)
+    }
+  }, [])
 
   return (
-    <section id="trust" className="trust-section" aria-labelledby="trust-title">
+    <section className="trust-section" ref={sectionRef} aria-labelledby="trust-title">
       <div className="overview-container trust-layout">
         <div className="trust-introduction" data-home-reveal>
           <p className="section-kicker">{copy.eyebrow}</p>

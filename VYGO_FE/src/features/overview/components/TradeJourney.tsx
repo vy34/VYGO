@@ -4,7 +4,6 @@ import { overviewMessages } from '../i18n/overviewMessages'
 import { showcaseMessages } from '../i18n/showcaseMessages'
 import type { TradeFlow } from '../i18n/overviewMessages'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import HomeHeading from './HomeHeading'
 import '../styles/TradeJourney.css'
 
 export default function TradeJourney() {
@@ -19,18 +18,13 @@ export default function TradeJourney() {
 
   return (
     <section className="trade-journey" id="how-it-works" aria-labelledby="process-title">
-      <div className="journey-landscape">
-        <div className="journey-landscape-image home-image-reveal" aria-hidden="true">
-          <img src="/images/connection/vietnam-terraces.jpg" alt="" width="1100" height="734" loading="lazy" />
-        </div>
-        <div className="overview-container journey-heading">
-          <p className="home-chapter-label">{copy.nav.process}</p>
-          <HomeHeading id="process-title" lead={ui.journeyLead} accent={ui.journeyAccent} />
-        </div>
-      </div>
       <div className="journey-body">
         <div className="overview-container">
-          <div className="journey-flow-bar" data-home-reveal>
+          <div className="journey-header" data-home-reveal>
+            <div className="journey-heading">
+              <h2 id="process-title">{copy.nav.process}</h2>
+              <p>{ui.flows[flow].summary}</p>
+            </div>
             <div className="journey-flow-switch" role="group" aria-label={copy.nav.process}>
               {(['domestic', 'international'] as const).map((value) => (
                 <button
@@ -42,18 +36,17 @@ export default function TradeJourney() {
                     setStep(0)
                   }}
                 >
-                  <OverviewIcon name={value === 'domestic' ? 'sprout' : 'globe'} size={18} />
+                  <OverviewIcon name={value === 'domestic' ? 'sprout' : 'globe'} size={16} />
                   {copy.process.flows[value].label}
                 </button>
               ))}
             </div>
-            <p>{ui.flows[flow].summary}</p>
           </div>
 
           <div className="journey-explorer">
-            <ol className="journey-steps" aria-label={selectedFlow.label}>
+            <ol className="journey-steps" aria-label={selectedFlow.label} data-home-reveal>
               {selectedFlow.steps.map((item, index) => (
-                <li key={index} data-home-reveal>
+                <li key={index}>
                   <button
                     type="button"
                     className="journey-step"
@@ -61,7 +54,9 @@ export default function TradeJourney() {
                     aria-controls="journey-detail"
                     onClick={() => setStep(index)}
                   >
-                    <span className="journey-step-number">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="journey-step-number" aria-hidden="true">
+                      {index + 1}
+                    </span>
                     <span className="journey-step-copy">
                       <strong>{item.title}</strong>
                       <span className="journey-step-actor">{actor(index)}</span>
@@ -72,55 +67,29 @@ export default function TradeJourney() {
             </ol>
 
             <div className="journey-detail" data-home-reveal>
+              <span className="journey-note-binding" aria-hidden="true" />
               <div id="journey-detail" className="journey-detail-content" aria-live="polite" aria-atomic="true">
-                <div className="journey-detail-introduction" key={`${flow}-${step}-introduction`}>
-                  <h3>{selectedFlow.steps[step].title}</h3>
-                  <p className="journey-detail-description">{selectedFlow.steps[step].description}</p>
-                  <span className="journey-detail-actor">
-                    <OverviewIcon name={step > 1 ? 'handshake' : 'briefcase'} size={16} />
-                    {actor(step)}
-                  </span>
-                </div>
-                <div className="journey-detail-requirements" key={`${flow}-${step}-requirements`}>
-                  <h4>{ui.requirements}</h4>
-                  <ul>
-                    {detail.items.map((item) => (
-                      <li key={item}>
-                        <span className="journey-check">
-                          <OverviewIcon name="check" size={14} />
-                        </span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="journey-result">
-                    <OverviewIcon name="arrow" size={18} />
-                    <p>
-                      <span>{ui.result}</span>
-                      <strong>{detail.result}</strong>
-                    </p>
+                <div className="journey-note-page" key={`${flow}-${step}`}>
+                  <div className="journey-note-heading">
+                    <h3>{selectedFlow.steps[step].title}</h3>
+                    <span className="journey-detail-actor">
+                      <OverviewIcon name={step > 1 ? 'handshake' : 'briefcase'} size={15} />
+                      {actor(step)}
+                    </span>
                   </div>
-                </div>
-              </div>
-              <div className="journey-controls">
-                <span className="journey-position">
-                  {ui.step} {step + 1} / {selectedFlow.steps.length}
-                </span>
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setStep((value) => Math.max(0, value - 1))}
-                    disabled={step === 0}
-                  >
-                    {ui.previous}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStep((value) => Math.min(selectedFlow.steps.length - 1, value + 1))}
-                    disabled={step === selectedFlow.steps.length - 1}
-                  >
-                    {ui.next}
-                  </button>
+                  <div className="journey-detail-requirements">
+                    <h4>{ui.requirements}</h4>
+                    <ul>
+                      {detail.items.map((item) => (
+                        <li key={item}>
+                          <span className="journey-check">
+                            <OverviewIcon name="check" size={14} />
+                          </span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
             </div>

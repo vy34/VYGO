@@ -1,5 +1,15 @@
 import type { SalesInput } from '../api/salesApi'
 
+const currencyDigits = (currency: string) => (currency === 'VND' ? 0 : 2)
+const round = (n: bigint, d: bigint) => (n + d / 2n) / d
+
+export function lateShipmentDiscountPreview(total: number, currency: string, percent: number) {
+  const scale = 10 ** currencyDigits(currency)
+  const totalMinor = BigInt(Math.round(total * scale))
+  const discountMinor = round(totalMinor * BigInt(percent), 100n)
+  return { discount: Number(discountMinor) / scale, payable: Number(totalMinor - discountMinor) / scale }
+}
+
 // Currency rounding and document-discount allocation follow SalesService.Calculate.
 // Keep decimal arithmetic in integers; the saved server response remains authoritative.
 export function quotationPreview(
@@ -13,9 +23,8 @@ export function quotationPreview(
   ]
   if (values.some((n) => !Number.isFinite(n) || n < 0 || n > 1e15)) return null
   const scale = 1_000_000n
-  const currencyScale = input.currency === 'VND' ? 1n : 100n
+  const currencyScale = 10n ** BigInt(currencyDigits(input.currency))
   const decimal = (n: number) => BigInt(n.toFixed(6).replace('.', ''))
-  const round = (n: bigint, d: bigint) => (n + d / 2n) / d
   const cash = (n: number) => round(decimal(n) * currencyScale, scale)
   const gross = input.lines.map((l) =>
     round(decimal(l.quantity ?? 0) * decimal(l.unitPrice ?? 0) * currencyScale, scale * scale),

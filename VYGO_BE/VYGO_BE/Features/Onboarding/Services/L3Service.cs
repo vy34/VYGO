@@ -379,24 +379,31 @@ public sealed partial class L3Service(
             return await Map(existing, actor, ct);
         }
         L3Application app;
+        var resumingDraft = false;
         if (action == "Create")
         {
             var profile = await Profile(actor, ct);
             Require(profile.Status != SellerProfileStatus.Suspended, "L3_SELLER_SUSPENDED", 409);
-            Require(
-                !await db.Set<L3Application>().AnyAsync(x => x.OwnerId == actor && Active.Contains(x.State), ct),
-                "L3_ACTIVE_APPLICATION_EXISTS",
-                409
-            );
-            app = new()
+            var active = await db.Set<L3Application>()
+                .SingleOrDefaultAsync(x => x.OwnerId == actor && Active.Contains(x.State), ct);
+            if (active is not null)
             {
-                OwnerId = actor,
-                SellerProfileId = profile.Id,
-                CreatedAt = Now,
-                UpdatedAt = Now,
-                SnapshotJson = Serialize(new L3Draft()),
-            };
-            db.Add(app);
+                Require(active.State == "Draft", "L3_ACTIVE_APPLICATION_EXISTS", 409);
+                app = active;
+                resumingDraft = true;
+            }
+            else
+            {
+                app = new()
+                {
+                    OwnerId = actor,
+                    SellerProfileId = profile.Id,
+                    CreatedAt = Now,
+                    UpdatedAt = Now,
+                    SnapshotJson = Serialize(new L3Draft()),
+                };
+                db.Add(app);
+            }
         }
         else
         {
@@ -753,8 +760,13 @@ public sealed partial class L3Service(
             else
                 throw new OnboardingException("L3_ACTION_INVALID");
         }
-        app.UpdatedAt = Now;
-        Event(app, actor, action, request.Reason.Trim());
+        if (resumingDraft)
+            Event(app, actor, "Read");
+        else
+        {
+            app.UpdatedAt = Now;
+            Event(app, actor, action, request.Reason.Trim());
+        }
         db.Add(
             new L3Command
             {

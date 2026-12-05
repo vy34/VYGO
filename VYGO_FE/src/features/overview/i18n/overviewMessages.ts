@@ -55,7 +55,6 @@ type OverviewCopy = {
     title: string
     titleLead: string
     titleAccent: string
-    description: string
     carousel: { label: string; slide: string; question: string; previous: string; next: string; choose: string }
     items: { question: string; answer: string }[]
   }
@@ -243,7 +242,6 @@ const vi: OverviewCopy = {
   faq: {
     eyebrow: 'TÌM HIỂU THÊM',
     title: 'Bạn hỏi, VYGO giải đáp.',
-    description: 'Một vài điều cần biết trước khi bắt đầu kết nối.',
     titleLead: 'Bạn hỏi,',
     titleAccent: 'VYGO giải đáp.',
     carousel: {
@@ -478,7 +476,6 @@ const en: OverviewCopy = {
     title: 'Your questions, answered.',
     titleLead: 'Your questions,',
     titleAccent: 'answered.',
-    description: 'A few things to know before making your first connection.',
     carousel: {
       label: 'FAQ carousel',
       slide: 'Slide',

@@ -16,24 +16,29 @@ const destinations = [
   { id: 'AF', x: 620, y: 300, vi: 'Châu Phi', en: 'Africa', path: 'M876 235Q730 195 620 300' },
   { id: 'AU', x: 962, y: 365, vi: 'Úc', en: 'Australia', path: 'M876 235Q958 240 962 365' },
 ] as const
+const routeVisibilityThreshold = 0.2
 
 export default function ConnectionExplorer() {
   const { locale } = useLocale()
   const copy = connectionMessages[locale]
   const sceneRef = useRef<HTMLElement>(null)
   useEffect(() => {
-    const scene = sceneRef.current
-    if (!scene) return
+    const section = sceneRef.current
+    const scene = section?.querySelector('.connection-scene')
+    if (!section || !scene) return
     const canObserve = 'IntersectionObserver' in window
     let visible = !canObserve
     const updateMotion = () => {
-      scene.dataset.motion = visible && !document.hidden ? 'running' : 'paused'
+      section.dataset.motion = visible && !document.hidden ? 'running' : 'paused'
     }
     const observer = canObserve
-      ? new IntersectionObserver(([entry]) => {
-          visible = entry.isIntersecting
-          updateMotion()
-        })
+      ? new IntersectionObserver(
+          ([entry]) => {
+            visible = entry.intersectionRatio >= routeVisibilityThreshold
+            updateMotion()
+          },
+          { threshold: routeVisibilityThreshold },
+        )
       : null
     observer?.observe(scene)
     updateMotion()
@@ -44,6 +49,8 @@ export default function ConnectionExplorer() {
     }
   }, [])
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const titleId = `connection-title-${id}`
+  const titleArcId = `connection-title-arc-${id}`
   const descriptionId = `connection-description-${id}`
 
   return (
@@ -52,10 +59,23 @@ export default function ConnectionExplorer() {
       id="connections"
       className="connection-explorer"
       data-motion="paused"
-      aria-label={copy.mapLabel}
+      aria-labelledby={titleId}
       aria-describedby={descriptionId}
       tabIndex={-1}
     >
+      <h2 id={titleId} className="connection-heading">
+        <span className="sr-only">{copy.mapLabel}</span>
+        <svg viewBox="0 0 1000 230" aria-hidden="true" className="connection-heading-arc">
+          <defs>
+            <path id={titleArcId} d="M24 214 Q500 -94 976 214" />
+          </defs>
+          <text textAnchor="middle">
+            <textPath href={`#${titleArcId}`} startOffset="50%">
+              {copy.mapLabel}
+            </textPath>
+          </text>
+        </svg>
+      </h2>
       <p id={descriptionId} className="sr-only">
         {copy.illustration}
       </p>
