@@ -624,6 +624,7 @@ public interface ISalesService
         string workspace,
         CancellationToken ct
     );
+    Task<WorkAttentionResponse> WorkAttentionAsync(Guid actor, string workspace, CancellationToken ct);
     Task<SalesDocumentResponse> OrderChangeAsync(Guid actor, Guid id, OrderChangeCommand request, CancellationToken ct);
     Task<SalesDocumentResponse> PaymentScheduleAsync(
         Guid actor,

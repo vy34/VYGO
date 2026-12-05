@@ -14,6 +14,9 @@ public sealed class MarketplaceNotice
     public Guid? RfqId { get; set; }
     public Guid? ConversationId { get; set; }
     public Guid? SourcingRequestId { get; set; }
+    public Guid? CalendarEventId { get; set; }
+    public DateOnly? CalendarOn { get; set; }
+    public DateTimeOffset? CalendarStartsAt { get; set; }
     public string Title { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReadAt { get; set; }

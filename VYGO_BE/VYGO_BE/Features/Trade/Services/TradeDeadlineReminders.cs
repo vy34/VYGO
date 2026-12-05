@@ -119,11 +119,11 @@ public sealed partial class SalesService
         var docs = await OrderDocuments(order, ct);
         var progress = Progress(order, docs);
         var deadlines = new List<TradeDeadline>();
-        if (shipmentDue && progress.Any(x => x.Shipped + x.Closed < x.Ordered))
+        if (shipmentDue)
         {
             var money = await OrderMoney(order, ct, documents: docs);
             var schedule = PaymentScheduleCalculator.Calculate(order, docs, progress, money, now);
-            if (schedule.Overdue == 0 && (schedule.BeforeDeliveryOutstanding == 0 || DeliveryPaymentOverridden(order)))
+            if (ShipmentAttentionStatus(order, progress, schedule) is "Today" or "Upcoming")
                 deadlines.Add(Deadline("Shipment", order.OrganizationId, order.ShipByOn!.Value, "bàn giao", "bàn giao hàng"));
         }
         if (receiptDue is { } receiveBy && WithinWindow(receiveBy, today) && progress.Any(x => x.Shipped > x.Received))
@@ -140,6 +140,6 @@ public sealed partial class SalesService
                 $"Hạn {action}: {due:dd/MM/yyyy} ({PaymentScheduleCalculator.Zone(terms).Id})."
             );
 
-        static bool WithinWindow(DateOnly? due, DateOnly today) => due >= today && due <= today.AddDays(3);
+        static bool WithinWindow(DateOnly? due, DateOnly today) => due >= today && due <= today.AddDays(ShipmentReminderDays);
     }
 }

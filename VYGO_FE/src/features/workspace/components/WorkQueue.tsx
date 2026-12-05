@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { workspaceApi } from '../api/workspaceApi'
-import type { PaymentAttentionRow, PaymentAttentionStatus } from '../api/workspaceApi'
+import type { PaymentAttentionRow, PaymentAttentionStatus, WorkAttention } from '../api/workspaceApi'
 import { salesApi } from '../../trade/api/salesApi'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
+import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import '../styles/work-queue.css'
 
@@ -17,7 +18,7 @@ type Item = {
   orderNumber: string
   partner: string
   detail?: string
-  amount: string
+  value: string
   href: string
 }
 type CommissionOrder = Awaited<ReturnType<typeof salesApi.list>>['items'][number]
@@ -32,7 +33,7 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
   const vi = locale === 'vi'
   const buyer = workspace === 'buyer'
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const [payments, setPayments] = useState<PaymentAttentionRow[] | null>(null)
+  const [attention, setAttention] = useState<WorkAttention | null>(null)
   const [commission, setCommission] = useState<CommissionOrder[] | null>(buyer ? [] : null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -40,18 +41,18 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
   // Shown on every visit to the overview; closing it only hides it for this view.
   const [popupDismissed, setPopupDismissed] = useState(false)
 
-  // Payment deadlines refresh every minute, on focus and after a bank payment.
+  // Order deadlines refresh every minute, on focus and after a bank payment.
   useEffect(() => {
     const controller = new AbortController()
     let fetching = false
-    setPayments(null)
+    setAttention(null)
     setFailed(false)
     async function refresh() {
       if (fetching || document.visibilityState === 'hidden') return
       fetching = true
       try {
-        const data = await workspaceApi.paymentAttention(workspace, controller.signal)
-        if (!controller.signal.aborted) setPayments(data)
+        const data = await workspaceApi.workAttention(workspace, controller.signal)
+        if (!controller.signal.aborted) setAttention(data)
       } catch {
         if (!controller.signal.aborted) setFailed(true)
       } finally {
@@ -115,15 +116,30 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
         Commission: 'commission to settle',
       }
 
+  const shipmentState = {
+    Overdue: vi ? 'Quá hạn bàn giao' : 'Shipment overdue',
+    Today: vi ? 'Bàn giao hôm nay' : 'Shipment due today',
+    Upcoming: vi ? 'Sắp đến hạn bàn giao' : 'Shipment due soon',
+  }
+  const shipments = attention?.shipments ?? []
   const items: Item[] = [
-    ...(payments ?? []).map((row) => ({
+    ...shipments.map((row) => ({
+      key: `shipment:${row.orderId}`,
+      tone: row.status,
+      state: shipmentState[row.status],
+      orderNumber: row.orderNumber,
+      partner: row.partnerName,
+      value: formatCalendarDate(row.dueOn, locale),
+      href: `/seller/sales/${row.orderId}?tab=delivery`,
+    })),
+    ...(attention?.payments ?? []).map((row) => ({
       key: `${row.orderId}:${row.installmentKey}:${row.status}`,
       tone: row.status as Tone,
       state: stateText[row.status](row),
       orderNumber: row.orderNumber,
       partner: row.partnerName,
       detail: row.label,
-      amount: money(row.amount, row.currency),
+      value: money(row.amount, row.currency),
       href: `/${workspace}/sales/${row.orderId}${buyer ? '' : '?tab=payment'}`,
     })),
     ...(commission ?? []).map((order) => ({
@@ -143,7 +159,7 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
               : 'Commission unpaid',
       orderNumber: order.number,
       partner: order.buyerName,
-      amount:
+      value:
         order.workflowStatus === 'AwaitingCommissionPolicy'
           ? '—'
           : money(order.commissionOutstanding ?? 0, order.currency),
@@ -151,7 +167,7 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
     })),
   ].sort((a, b) => toneOrder.indexOf(a.tone) - toneOrder.indexOf(b.tone))
 
-  const loading = payments === null || commission === null
+  const loading = attention === null || commission === null
   const counts = toneOrder
     .map((tone) => ({ tone, count: items.filter((item) => item.tone === tone).length }))
     .filter((group) => group.count > 0)
@@ -199,7 +215,7 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
       ) : items.length === 0 && !failed ? (
         <p className="work-queue-empty" role="status">
           <OverviewIcon name="check" size={16} />
-          {vi ? 'Không có việc cần xử lý. Mọi khoản đều đúng hạn.' : 'Nothing needs your attention.'}
+          {vi ? 'Không có việc cần xử lý.' : 'Nothing needs your attention.'}
         </p>
       ) : items.length > 0 ? (
         <>
@@ -207,7 +223,7 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
             <span>{vi ? 'Tình trạng' : 'Status'}</span>
             <span>{vi ? 'Đơn hàng' : 'Order'}</span>
             <span>{buyer ? (vi ? 'Người bán' : 'Seller') : vi ? 'Người mua' : 'Buyer'}</span>
-            <span>{vi ? 'Số tiền' : 'Amount'}</span>
+            <span>{shipments.length ? (vi ? 'Hạn / Số tiền' : 'Due date / Amount') : vi ? 'Số tiền' : 'Amount'}</span>
           </div>
           <ul className="work-queue-list">
             {shown.map((item) => (
@@ -219,7 +235,7 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
                     {item.partner}
                     {item.detail && <span> · {item.detail}</span>}
                   </span>
-                  <strong className="work-queue-amount">{item.amount}</strong>
+                  <strong className="work-queue-amount">{item.value}</strong>
                   <OverviewIcon name="arrow" size={15} />
                 </Link>
               </li>
@@ -236,7 +252,7 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
                   : `Show ${items.length - visibleRows} more`}
             </button>
           )}
-          {buyer && items.some((item) => item.tone !== 'Pending') && (
+          {buyer && attention?.payments.some((row) => row.status !== 'Pending') && (
             <p className="work-queue-note">
               {vi ? 'Mở đơn để lấy mã QR cho từng đợt thanh toán.' : 'Open an order for each installment’s QR code.'}
             </p>
@@ -255,7 +271,7 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
             {counts.map(({ tone, count }, index) => (
               <span key={tone} data-tone={tone} style={{ '--chip-index': index } as CSSProperties}>
                 {tone === 'Upcoming' && <OverviewIcon name="bell" size={13} />}
-                {`${count} ${vi ? 'khoản ' : ''}${chipText[tone]}`}
+                {`${count} ${vi ? 'việc ' : ''}${chipText[tone]}`}
               </span>
             ))}
           </span>

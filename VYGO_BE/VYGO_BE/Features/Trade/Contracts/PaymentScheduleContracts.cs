@@ -49,6 +49,20 @@ public sealed record PaymentAttentionResponse(
     decimal Amount
 );
 
+public sealed record ShipmentAttentionResponse(
+    Guid OrderId,
+    string OrderNumber,
+    string PartnerName,
+    DateOnly DueOn,
+    int OverdueDays,
+    string Status
+);
+
+public sealed record WorkAttentionResponse(
+    IReadOnlyList<PaymentAttentionResponse> Payments,
+    IReadOnlyList<ShipmentAttentionResponse> Shipments
+);
+
 public sealed record PaymentScheduleLine
 {
     public Guid Id { get; init; } = Guid.NewGuid();

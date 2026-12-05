@@ -17,6 +17,9 @@ public sealed record MarketplaceNoticeResponse(
     public Guid? ConversationId { get; init; }
     public Guid? RfqId { get; init; }
     public Guid? SourcingRequestId { get; init; }
+    public Guid? CalendarEventId { get; init; }
+    public DateOnly? CalendarOn { get; init; }
+    public DateTimeOffset? CalendarStartsAt { get; init; }
     public bool IsBuyer { get; init; }
 }
 

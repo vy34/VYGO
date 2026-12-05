@@ -23,33 +23,42 @@ export default function ConnectionExplorer() {
   const sceneRef = useRef<HTMLElement>(null)
   useEffect(() => {
     const scene = sceneRef.current
-    if (!scene || !('IntersectionObserver' in window)) return
-    let visible = false
+    if (!scene) return
+    const canObserve = 'IntersectionObserver' in window
+    let visible = !canObserve
     const updateMotion = () => {
       scene.dataset.motion = visible && !document.hidden ? 'running' : 'paused'
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
-      updateMotion()
-    })
-    observer.observe(scene)
+    const observer = canObserve
+      ? new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting
+          updateMotion()
+        })
+      : null
+    observer?.observe(scene)
     updateMotion()
     document.addEventListener('visibilitychange', updateMotion)
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
       document.removeEventListener('visibilitychange', updateMotion)
-      delete scene.dataset.motion
     }
   }, [])
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const titleId = `connection-title-${id}`
+  const descriptionId = `connection-description-${id}`
 
   return (
-    <section ref={sceneRef} className="connection-explorer" aria-labelledby={titleId}>
-      <h2 id={titleId} className="sr-only">
-        {copy.mapLabel}
-      </h2>
-
+    <section
+      ref={sceneRef}
+      id="connections"
+      className="connection-explorer"
+      data-motion="paused"
+      aria-label={copy.mapLabel}
+      aria-describedby={descriptionId}
+      tabIndex={-1}
+    >
+      <p id={descriptionId} className="sr-only">
+        {copy.illustration}
+      </p>
       <div className="connection-scene">
         <div className="connection-map-stage">
           <svg className="connection-world-map" viewBox="0 0 1100 460" fill="none" aria-hidden="true">
@@ -120,8 +129,6 @@ export default function ConnectionExplorer() {
           </div>
         </div>
       </div>
-
-      <p className="sr-only">{copy.illustration}</p>
     </section>
   )
 }

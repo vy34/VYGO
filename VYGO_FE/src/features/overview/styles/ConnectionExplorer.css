@@ -1,89 +1,23 @@
-.overview-hero {
-  position: relative;
-  isolation: isolate;
-  padding: 64px 0 48px;
-  text-align: center;
-  background: var(--overview-soft);
-}
-.overview-hero::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  opacity: 0.35;
-  background: url('/images/overview/field-lines.svg') left 110px / 350px auto no-repeat;
-  pointer-events: none;
-}
-.overview-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--vygo-muted);
-  background: var(--vygo-soft);
-  border: 1px solid var(--vygo-line);
-  border-radius: 30px;
-  padding: 8px 14px;
-  font-size: var(--vygo-text-xs);
-  font-weight: var(--vygo-weight-semibold);
-  letter-spacing: 1px;
-}
-.overview-eyebrow span {
-  text-transform: uppercase;
-}
-.overview-hero h1 {
-  font-size: var(--vygo-title-hero);
-  letter-spacing: var(--vygo-tracking-heading);
-  line-height: var(--vygo-leading-heading);
-  font-weight: var(--vygo-weight-bold);
-  margin: 25px auto 20px;
-  max-width: 1100px;
-}
-.overview-hero h1 span {
-  display: block;
-  margin-top: 8px;
-  font-family: var(--overview-serif);
-  font-style: italic;
-  font-size: var(--vygo-type-accent-scale);
-  font-weight: var(--vygo-weight-normal);
-  color: var(--overview-accent);
-  letter-spacing: -1.5px;
-}
-.overview-hero-description {
-  color: var(--vygo-subtle);
-  font-size: var(--vygo-text-base);
-  line-height: 1.85;
-  max-width: 740px;
-  margin: 0 auto;
-  text-wrap: pretty;
-}
-.overview-hero-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  justify-content: center;
-  margin: 27px 0 0;
-}
-.overview-hero-actions .overview-secondary {
-  background: transparent;
-  border-color: var(--vygo-line);
-}
 .connection-explorer {
   --connection-map-dot: #628567;
   --connection-route: #b47b08;
   --connection-route-highlight: #f4c64e;
+  --connection-route-cycle: 6s;
   position: relative;
   isolation: isolate;
-  display: block;
-  margin: 36px auto 0;
+  padding-block: clamp(24px, 4vw, 56px);
   overflow: hidden;
-  text-align: left;
+  background: var(--overview-canvas);
 }
 .overview-page .connection-explorer {
-  width: min(1400px, calc(100% - 64px));
+  scroll-margin-top: var(--home-header-height, 80px);
+}
+.overview-page .connection-explorer:focus-visible {
+  outline-offset: -4px;
 }
 .connection-scene {
-  min-width: 0;
+  width: min(1280px, calc(100% - 64px));
+  margin-inline: auto;
 }
 .connection-map-stage {
   position: relative;
@@ -97,6 +31,9 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
+}
+.connection-map-land {
+  animation: connection-land-in 800ms ease-out backwards;
 }
 .connection-route-underlay {
   stroke: var(--overview-canvas);
@@ -113,14 +50,14 @@
   stroke: var(--connection-route);
   stroke-width: 1.9;
   stroke-dasharray: 100;
-  animation: connection-spread 7s ease-in-out var(--route-delay) infinite both;
+  animation: connection-spread var(--connection-route-cycle) linear var(--route-delay) infinite both;
 }
 .connection-route-particle {
   stroke: var(--connection-route-highlight);
   stroke-width: 4.5;
   stroke-linecap: round;
-  stroke-dasharray: 1 99;
-  animation: connection-flow 7s ease-in-out var(--route-delay) infinite both;
+  stroke-dasharray: 1 100;
+  animation: connection-flow var(--connection-route-cycle) linear var(--route-delay) infinite both;
 }
 .connection-markets {
   display: contents;
@@ -158,7 +95,7 @@
   border: 1px solid var(--connection-route);
   border-radius: 50%;
   opacity: 0;
-  animation: connection-pin-pulse 7s ease-out var(--route-delay, 0s) infinite;
+  animation: connection-pin-pulse var(--connection-route-cycle) ease-out var(--route-delay) infinite;
 }
 .connection-market-label {
   padding: 3px 7px;
@@ -201,60 +138,73 @@
   color: var(--overview-brand);
   font-weight: var(--vygo-weight-bold);
 }
-.connection-explorer[data-motion='paused'] .connection-scene *,
-.connection-explorer[data-motion='paused'] .connection-scene *::before,
-.connection-explorer[data-motion='paused'] .connection-scene *::after {
-  animation-play-state: paused !important;
+.connection-explorer[data-motion='paused']
+  :is(.connection-map-land, .connection-route-active, .connection-route-particle),
+.connection-explorer[data-motion='paused'] .connection-market-pin::before,
+.connection-explorer[data-motion='paused'] .connection-market-pin::after {
+  animation-play-state: paused;
 }
-@keyframes connection-spread {
-  0% {
-    stroke-dashoffset: 100;
-    opacity: 0;
+@keyframes connection-land-in {
+  from {
+    opacity: 0.35;
   }
-  12% {
+  to {
     opacity: 1;
   }
-  48%,
-  78% {
-    stroke-dashoffset: 0;
-    opacity: 0.95;
+}
+/* The route and its leading light reach the destination together at 46%. */
+@keyframes connection-spread {
+  0%,
+  8% {
+    stroke-dashoffset: 100;
   }
+  0%,
+  8%,
+  86%,
+  100% {
+    opacity: 0;
+  }
+  13%,
+  67% {
+    opacity: 1;
+  }
+  46%,
   100% {
     stroke-dashoffset: 0;
-    opacity: 0;
   }
 }
 @keyframes connection-flow {
   0%,
-  12% {
-    stroke-dashoffset: 0;
-    opacity: 0;
+  8% {
+    stroke-dashoffset: 1;
   }
-  18% {
-    opacity: 1;
-  }
-  70% {
-    stroke-dashoffset: -100;
-    opacity: 1;
-  }
-  78%,
+  0%,
+  8%,
+  50%,
   100% {
-    stroke-dashoffset: -100;
     opacity: 0;
+  }
+  13%,
+  46% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    stroke-dashoffset: -99;
   }
 }
 @keyframes connection-pin-pulse {
   0%,
-  40% {
-    transform: scale(0.7);
+  46% {
+    transform: scale(0.75);
     opacity: 0;
   }
-  55% {
-    opacity: 0.45;
+  49% {
+    opacity: 0.65;
   }
-  90%,
+  69%,
   100% {
-    transform: scale(1.8);
+    transform: scale(1.9);
     opacity: 0;
   }
 }
@@ -295,35 +245,8 @@
 }
 
 @media (max-width: 720px) {
-  .overview-page .connection-explorer {
+  .connection-scene {
     width: calc(100% - 32px);
-  }
-  .overview-hero {
-    padding-top: 38px;
-    padding-bottom: 24px;
-  }
-  .overview-eyebrow {
-    font-size: var(--vygo-text-xs);
-    padding: 8px 10px;
-    letter-spacing: 0.5px;
-    gap: 6px;
-  }
-  .overview-hero h1 {
-    font-size: var(--vygo-title-hero);
-    letter-spacing: -1.3px;
-    line-height: 1.22;
-    margin-block: 22px 18px;
-  }
-  .overview-hero-description {
-    font-size: var(--vygo-text-sm);
-    line-height: 1.9;
-  }
-  .overview-hero-actions {
-    margin-top: 24px;
-    gap: 10px;
-  }
-  .overview-hero-actions > a {
-    min-width: min(100%, 240px);
   }
   .connection-market-label {
     font-size: 11px;
@@ -334,10 +257,8 @@
 @media (prefers-reduced-motion: reduce) {
   .connection-explorer *,
   .connection-explorer *::before,
-  .connection-explorer *::after,
-  .overview-hero-actions a {
-    animation: none !important;
-    transition: none !important;
+  .connection-explorer *::after {
+    animation: none;
   }
   .connection-route-active {
     stroke-dashoffset: 0;

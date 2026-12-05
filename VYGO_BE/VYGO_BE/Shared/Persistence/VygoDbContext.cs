@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using VYGO.Api.Features.Auth.Models;
+using VYGO.Api.Features.Calendar;
 using VYGO.Api.Features.Catalog.Persistence;
 using VYGO.Api.Features.Onboarding.Persistence;
 using VYGO.Api.Features.Suppliers.Models;
@@ -55,6 +56,7 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
         builder.ConfigureProductDigests();
         builder.ConfigureTrade();
         builder.ConfigureSales();
+        builder.ConfigureCalendar();
         VYGO.Api.Features.Banking.Persistence.BankingConfiguration.ConfigureBanking(builder);
         builder.ConfigureEInvoices();
         builder.ConfigureSupplierChat();

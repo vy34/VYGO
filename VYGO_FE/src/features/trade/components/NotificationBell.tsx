@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
+import { localWall } from '../../calendar/calendarDates'
 import { useSupplierChat } from '../providers/SupplierChatProvider'
 import { useChatRealtime } from './SupplierChatRealtime'
 import { notificationDetails, notificationText } from '../model/notificationText'
@@ -124,6 +125,18 @@ export default function NotificationBell() {
   }
   async function openNotice(n: MarketplaceNotice) {
     if (!n.readAt && !(await update(() => marketplaceApi.markNoticeRead(n.id)))) return
+    if (n.calendarEventId && n.calendarOn) {
+      const current = location.pathname.split('/')[1]
+      const role = user?.roles.find((value) => value.toLowerCase() === current) ?? user?.roles[0]
+      const workspace = role?.toLowerCase() ?? 'buyer'
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+      const date = n.calendarStartsAt ? localWall(n.calendarStartsAt, zone).slice(0, 10) : n.calendarOn
+      panel.current?.hidePopover()
+      void navigate(
+        `/${workspace}/calendar?${new URLSearchParams({ event: n.calendarEventId, on: n.calendarOn, date })}`,
+      )
+      return
+    }
     if (n.conversationId) {
       panel.current?.hidePopover()
       openChat({ conversationId: n.conversationId })
@@ -256,7 +269,9 @@ export default function NotificationBell() {
             </div>
           ) : null}
           {visible.map((n) => {
-            const { heading, description } = notificationDetails(n.title, vi)
+            const { heading, description } = n.calendarEventId
+              ? { heading: n.title, description: vi ? 'Nhắc lịch cá nhân.' : 'Personal calendar reminder.' }
+              : notificationDetails(n.title, vi)
             return (
               <article key={n.id} className={`notification-item${n.readAt ? '' : ' is-unread'}`}>
                 <span
@@ -287,7 +302,7 @@ export default function NotificationBell() {
                   type="button"
                   className="notification-icon"
                   disabled={busy}
-                  aria-label={`${vi ? 'Xóa thông báo' : 'Delete notification'}: ${notificationText(n.title, vi)}`}
+                  aria-label={`${vi ? 'Xóa thông báo' : 'Delete notification'}: ${n.calendarEventId ? n.title : notificationText(n.title, vi)}`}
                   onClick={() => void update(() => marketplaceApi.deleteNotice(n.id))}
                 >
                   <OverviewIcon name="trash" size={17} />

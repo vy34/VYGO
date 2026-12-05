@@ -9,6 +9,7 @@ import '../styles/seller-navigation.css'
 
 const sellerSections: { path: string; icon: OverviewIconName; vi: string; en: string }[] = [
   { path: '/seller', icon: 'grid', vi: 'Tổng quan', en: 'Overview' },
+  { path: '/seller/calendar', icon: 'calendar', vi: 'Lịch thông minh', en: 'Smart Calendar' },
   { path: '/seller/products', icon: 'box', vi: 'Sản phẩm', en: 'Products' },
   { path: '/seller/profile', icon: 'briefcase', vi: 'Gian hàng', en: 'Storefront' },
   { path: '/seller/verification', icon: 'shield', vi: 'Xác minh', en: 'Verification' },
@@ -22,6 +23,7 @@ const sellerSections: { path: string; icon: OverviewIconName; vi: string; en: st
 
 const buyerSections: typeof sellerSections = [
   { path: '/buyer', icon: 'grid', vi: 'Tổng quan', en: 'Overview' },
+  { path: '/buyer/calendar', icon: 'calendar', vi: 'Lịch thông minh', en: 'Smart Calendar' },
   { path: '/buyer/profile', icon: 'briefcase', vi: 'Công ty', en: 'Company' },
   { path: '/buyer/needs', icon: 'request', ...tradeWorkspaceLabels.buyerNeeds },
   { path: '/buyer/sourcing-requests', icon: 'request', ...tradeWorkspaceLabels.buyerSourcingPosts },
@@ -35,6 +37,7 @@ const buyerSections: typeof sellerSections = [
 
 const adminSections: typeof sellerSections = [
   { path: '/admin', icon: 'grid', vi: 'Tổng quan', en: 'Overview' },
+  { path: '/admin/calendar', icon: 'calendar', vi: 'Lịch thông minh', en: 'Smart Calendar' },
   { path: '/admin/businesses', icon: 'briefcase', vi: 'Doanh nghiệp', en: 'Businesses' },
   { path: '/admin/verification', icon: 'shield', vi: 'Thẩm định hồ sơ', en: 'Verification reviews' },
   { path: '/admin/verification-sources', icon: 'globe', vi: 'Nguồn xác minh', en: 'Verification sources' },

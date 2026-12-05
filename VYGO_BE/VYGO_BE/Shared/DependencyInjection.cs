@@ -24,6 +24,8 @@ public static class DependencyInjection
 
         services.AddDbContext<VygoDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<VYGO.Api.Features.Trade.Services.SalesService>();
+        services.AddScoped<VYGO.Api.Features.Calendar.CalendarService>();
+        services.AddHostedService<VYGO.Api.Features.Calendar.CalendarReminderWorker>();
         services.AddScoped<VYGO.Api.Features.Banking.Services.BankAccountService>();
         services.AddScoped<VYGO.Api.Features.Banking.Services.BankWebhookService>();
         services.AddScoped<VYGO.Api.Features.Banking.Services.BankReviewService>();

@@ -4,6 +4,9 @@ export type MarketplaceNotice = {
   rfqId?: string | null
   conversationId?: string | null
   sourcingRequestId?: string | null
+  calendarEventId?: string | null
+  calendarOn?: string | null
+  calendarStartsAt?: string | null
   title: string
   createdAt: string
   readAt: string | null

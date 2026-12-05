@@ -37,6 +37,7 @@ const MatchingPage = lazy(() => import('../features/trade/pages/MatchingPage'))
 const RfqsPage = lazy(() => import('../features/trade/pages/RfqsPage'))
 const NewRfqPage = lazy(() => import('../features/trade/pages/NewRfqPage'))
 const SalesPage = lazy(() => import('../features/trade/pages/SalesPage'))
+const CalendarPage = lazy(() => import('../features/calendar/CalendarPage'))
 const BuyerQuotationComparisonPage = lazy(() => import('../features/trade/pages/BuyerQuotationComparisonPage'))
 const BuyerSourcingRequestsPage = lazy(() => import('../features/trade/pages/BuyerSourcingRequestsPage'))
 const SellerSourcingOpportunitiesPage = lazy(() => import('../features/trade/pages/SellerSourcingOpportunitiesPage'))
@@ -212,6 +213,14 @@ export default function App() {
                     }
                   >
                     <Route
+                      path="calendar"
+                      element={
+                        <DeferredPage>
+                          <CalendarPage key="buyer" workspace="buyer" />
+                        </DeferredPage>
+                      }
+                    />
+                    <Route
                       path="messages"
                       element={
                         <DeferredPage>
@@ -370,6 +379,14 @@ export default function App() {
                     }
                   >
                     <Route
+                      path="calendar"
+                      element={
+                        <DeferredPage>
+                          <CalendarPage key="seller" workspace="seller" />
+                        </DeferredPage>
+                      }
+                    />
+                    <Route
                       path="messages"
                       element={
                         <DeferredPage>
@@ -493,6 +510,14 @@ export default function App() {
                       </DeferredPage>
                     }
                   >
+                    <Route
+                      path="calendar"
+                      element={
+                        <DeferredPage>
+                          <CalendarPage key="admin" workspace="admin" />
+                        </DeferredPage>
+                      }
+                    />
                     <Route path="banking" element={<Navigate to="/admin/commissions" replace />} />
                     <Route
                       index

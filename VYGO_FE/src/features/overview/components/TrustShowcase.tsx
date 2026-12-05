@@ -13,7 +13,7 @@ export default function TrustShowcase() {
   return (
     <section id="trust" className="trust-section" aria-labelledby="trust-title">
       <div className="overview-container trust-layout">
-        <div className="trust-introduction">
+        <div className="trust-introduction" data-home-reveal>
           <p className="section-kicker">{copy.eyebrow}</p>
           <h2 id="trust-title" className="overview-heading">
             {copy.titleLead}
@@ -27,10 +27,10 @@ export default function TrustShowcase() {
         </div>
 
         <div className="trust-explorer">
-          <div className="trust-explorer-heading">
+          <div className="trust-explorer-heading" data-home-reveal>
             <p className="trust-caption">{copy.caption}</p>
           </div>
-          <div className="trust-level-buttons" role="group" aria-label={copy.caption}>
+          <div className="trust-level-buttons" role="group" aria-label={copy.caption} data-home-reveal>
             {copy.levels.map((level, index) => (
               <button
                 type="button"
@@ -47,7 +47,13 @@ export default function TrustShowcase() {
               </button>
             ))}
           </div>
-          <div id="trust-detail" className="trust-detail overview-panel" aria-live="polite" aria-atomic="true">
+          <div
+            id="trust-detail"
+            className="trust-detail overview-panel"
+            aria-live="polite"
+            aria-atomic="true"
+            data-home-reveal
+          >
             <div className="trust-detail-content" key={selectedLevel.code}>
               <div className="trust-detail-top">
                 <span className="trust-detail-code">{selectedLevel.code}</span>

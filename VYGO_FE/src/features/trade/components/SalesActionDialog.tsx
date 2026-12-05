@@ -2,6 +2,7 @@ import { useLayoutEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
+import type { OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import '../styles/sales-action-dialog.css'
 
@@ -13,6 +14,7 @@ export default function SalesActionDialog({
   children,
   compact = false,
   className = '',
+  headingIcon = 'document',
 }: {
   modal: boolean
   label: string
@@ -21,6 +23,7 @@ export default function SalesActionDialog({
   children: ReactNode
   compact?: boolean
   className?: string
+  headingIcon?: OverviewIconName
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -51,7 +54,7 @@ export default function SalesActionDialog({
       }}
     >
       <header className="sales-action-heading">
-        <OverviewIcon name="document" size={23} />
+        <OverviewIcon name={headingIcon} size={23} />
         <h2 id={titleId}>{label}</h2>
         <button
           type="button"
