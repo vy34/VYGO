@@ -15,6 +15,7 @@ Yêu cầu giao diện: cùng loại dữ liệu phải có cùng chiều ngang 
 - Ô số lượng trong nhóm số lượng + đơn vị vẫn dùng chiều ngang `short`; phần chọn đơn vị nằm bên cạnh.
 - Không áp dụng chuẩn này cho checkbox, radio, thanh tìm kiếm, bộ lọc, button, khung tải ảnh hay bảng hiển thị.
 - Với cấp độ xác minh tối thiểu của người mua, giữ độ rộng phần chọn cấp độ; phần mô tả bên cạnh giãn đến mép phải nội dung form, thẳng hàng với nhóm chứng nhận phía dưới. Đây là phần giải thích, không phải một ô nhập.
-- Giữ label bên trái và viền dưới ô nhập ở onboarding trên desktop. Điện thoại xếp label phía trên khi cần, tránh tràn ngang. Giữ nền xanh nhạt và khoảng cách gọn.
+- Giữ label bên trái và viền dưới ô nhập ở onboarding trên desktop. Giữ nền xanh nhạt và khoảng cách gọn.
+- Điện thoại (≤ 600px): mọi form dùng chung một kiểu ô, giống đăng nhập/đăng ký: label phía trên, ô rộng hết hàng, có viền hộp, nền trắng, cao 46px, chữ 16px (để iOS không tự phóng to khi chạm vào ô). Chiều ngang chuẩn theo `data-field-size` chỉ áp dụng từ tablet trở lên. Quy tắc nằm trong `VYGO_FE/src/shared/styles/mobile.css` (nạp cuối cùng trong `main.tsx`); không viết lại kiểu ô riêng cho điện thoại trong CSS của từng tính năng.
 
 Đã áp dụng cho đăng nhập/đăng ký, onboarding hai vai trò, modal sản phẩm/chứng nhận và trình sửa hồ sơ người bán.

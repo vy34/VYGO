@@ -623,3 +623,236 @@
     padding-left: 0;
   }
 }
+
+/* Phones: every document dialog (RFQ, quotation, contract, order, cash…) fills the screen and scrolls
+   as one page. Inner scroll panes and tall pinned blocks left no room for the content itself. */
+@media (width <= 600px) {
+  /* [open] outranks the per-kind dialog sizes declared in later stylesheets. */
+  .sales-page.rfq-form-dialog[open] {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .rfq-form-dialog .rfq-tab-panel,
+  .rfq-form-dialog-content > .rfq-document-editor > form > .rfq-tab-panel {
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+  .rfq-form-dialog .sales-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+  }
+  .rfq-form-dialog .sales-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  /* Editing: a little air between one field's underline and the next label. */
+  #root .rfq-form-dialog :is(.is-editing, .rfq-document-editor:not(.is-readonly)) .sales-header-fields {
+    row-gap: 12px;
+  }
+  .rfq-form-dialog .sales-tabs button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .rfq-form-dialog .rfq-view-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: stretch;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .rfq-form-dialog .rfq-view-actions > button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+}
+
+/* Phones, read-only documents: header, items and term tabs read as details lists (name left,
+   value right) instead of columns of empty-looking underlined inputs; blank fields are left out. */
+@media (width <= 600px) {
+  #root .rfq-form-dialog :is(.is-readonly, .quotation-document:not(.is-editing)) .sales-header-fields {
+    gap: 0;
+    padding: 4px 16px 10px;
+  }
+  #root .rfq-form-dialog :is(.is-readonly, .quotation-document:not(.is-editing)) .rfq-terms-fields {
+    gap: 0;
+    padding: 4px 16px 10px;
+  }
+  #root
+    .rfq-form-dialog
+    :is(.is-readonly, .quotation-document:not(.is-editing))
+    :is(
+      .sales-header-fields > :is(label, div),
+      .rfq-terms-fields > label,
+      .rfq-item-card > label,
+      .sales-tab-content > label:not(.sales-check)
+    ) {
+    display: grid;
+    grid-template-columns: minmax(96px, 36%) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--vygo-form-line);
+  }
+  #root
+    .rfq-form-dialog
+    :is(.is-readonly, .quotation-document:not(.is-editing))
+    :is(.sales-header-fields > :is(label, div), .rfq-terms-fields > label, .rfq-item-card > label):last-child {
+    border-bottom: 0;
+  }
+  #root
+    .rfq-form-dialog
+    :is(.is-readonly, .quotation-document:not(.is-editing))
+    :is(
+      .sales-header-fields > :is(label, div),
+      .rfq-terms-fields > label,
+      .rfq-item-card > label,
+      .sales-tab-content > label:not(.sales-check)
+    )
+    > span:first-child {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--vygo-muted);
+    font-size: 13px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+  #root
+    .rfq-form-dialog
+    :is(.is-readonly, .quotation-document:not(.is-editing))
+    :is(.sales-header-fields, .rfq-terms-fields, .rfq-item-card, .sales-tab-content)
+    :is(
+      input:not([type='radio'], [type='checkbox'], .localized-date-picker, .localized-datetime-picker),
+      select,
+      textarea,
+      strong,
+      .localized-date-input,
+      .localized-datetime-input
+    ),
+  #root .rfq-form-dialog .quotation-document:not(.is-editing) .sales-grid td :is(input, select, textarea),
+  #root .rfq-form-dialog .quotation-document:not(.is-editing) .sales-grid td > :is(div, span, label) {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--vygo-ink);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    appearance: none;
+  }
+  #root .rfq-form-dialog :is(.is-readonly, .quotation-document:not(.is-editing)) textarea {
+    field-sizing: content;
+    resize: none;
+    overflow: hidden;
+  }
+  #root
+    .rfq-form-dialog
+    :is(.is-readonly, .quotation-document:not(.is-editing))
+    :is(.localized-date-input, .localized-datetime-input)
+    > :is(button, .localized-date-picker, .localized-datetime-picker) {
+    display: none;
+  }
+  /* Exchange rate and similar paired controls stay on one line. */
+  #root
+    .rfq-form-dialog
+    :is(.is-readonly, .quotation-document:not(.is-editing))
+    .sales-header-fields
+    > :is(label, div)
+    > :is(div, span):not(:first-child) {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+  }
+  /* Item cards: the row number becomes the card title. */
+  #root .rfq-form-dialog .is-readonly .rfq-item-card {
+    gap: 0;
+    padding: 10px 14px;
+  }
+  #root .rfq-form-dialog .is-readonly .rfq-item-card > :not(label):first-child {
+    color: var(--vygo-brand);
+    font-weight: 600;
+  }
+  #root
+    .rfq-form-dialog
+    :is(.is-readonly, .quotation-document:not(.is-editing))
+    :is(.sales-header-fields > label, .rfq-terms-fields > label, .rfq-item-card > label):has(
+      > :is(input, textarea)[value='']
+    ),
+  #root
+    .rfq-form-dialog
+    :is(.is-readonly, .quotation-document:not(.is-editing))
+    :is(.sales-header-fields, .rfq-terms-fields)
+    > :is(label, div):has(> div > input[type='text'][value='']),
+  #root
+    .rfq-form-dialog
+    :is(.is-readonly, .quotation-document:not(.is-editing))
+    :is(.rfq-terms-fields > label, .rfq-item-card > label):has(> textarea:empty) {
+    display: none;
+  }
+  /* Read-only line cards: no lookup buttons, numbers align as values. */
+  #root .rfq-form-dialog .quotation-document:not(.is-editing) .sales-grid td button {
+    display: none;
+  }
+  #root .rfq-form-dialog .quotation-document:not(.is-editing) .sales-grid td {
+    font-size: 15px;
+    font-weight: 500;
+  }
+}
+
+/* Phones and small tablets, viewing any document (RFQ, quotation, contract, order…): the header fields
+   scroll in a short band and the tab row stays pinned, so the lines are visible as soon as the dialog opens.
+   Editing keeps the full header (see the is-editing rules above). */
+@media (width <= 800px) {
+  #root
+    .rfq-form-dialog
+    :is(.rfq-document-editor.is-readonly, .sales-document:not(.is-editing, .rfq-document-editor))
+    .sales-header-fields {
+    position: static;
+    max-height: min(280px, 32dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: 1px solid var(--vygo-form-line);
+    background: var(--rfq-form-surface);
+  }
+  #root
+    .rfq-form-dialog
+    :is(.rfq-document-editor.is-readonly, .sales-document:not(.is-editing, .rfq-document-editor))
+    .sales-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    background: var(--rfq-form-heading);
+    box-shadow: 0 3px 8px #123b2b08;
+  }
+  #root
+    .rfq-form-dialog
+    :is(.rfq-document-editor.is-readonly, .sales-document:not(.is-editing, .rfq-document-editor))
+    .sales-tabs
+    > button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}

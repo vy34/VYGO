@@ -211,15 +211,17 @@ export default function CommissionLedgerPanel({
                 <th>
                   <span className="sr-only">{vi ? 'Chọn dòng' : 'Select row'}</span>
                 </th>
-                <th>{vi ? 'Ngày hoàn thành' : 'Trade completed'}</th>
+                <th data-card="hide">{vi ? 'Ngày hoàn thành' : 'Trade completed'}</th>
                 <th>{vi ? 'Số đơn' : 'Order number'}</th>
                 <th>{admin ? (vi ? 'Người bán' : 'Seller') : vi ? 'Người mua' : 'Buyer'}</th>
                 <th className="sales-number">{vi ? 'Hoa hồng' : 'Commission'}</th>
-                <th className="sales-number">{admin ? (vi ? 'Đã thu' : 'Received') : vi ? 'Đã trả' : 'Paid'}</th>
+                <th data-card="hide" className="sales-number">
+                  {admin ? (vi ? 'Đã thu' : 'Received') : vi ? 'Đã trả' : 'Paid'}
+                </th>
                 <th className="sales-number">
                   {admin ? (vi ? 'Còn phải thu' : 'Outstanding') : vi ? 'Còn phải trả' : 'Outstanding'}
                 </th>
-                <th>{vi ? 'Ngoại tệ' : 'Currency'}</th>
+                <th data-card="hide">{vi ? 'Ngoại tệ' : 'Currency'}</th>
                 <th>{vi ? 'Trạng thái' : 'Status'}</th>
               </tr>
               <tr className="list-column-filters">

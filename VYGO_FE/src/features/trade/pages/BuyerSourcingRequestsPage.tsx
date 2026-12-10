@@ -137,7 +137,9 @@ function RequestDetail({ id, onClosed, onDismiss }: { id: string; onClosed: () =
                     <thead>
                       <tr>
                         <th scope="col">{vi ? 'Nhà cung cấp' : 'Supplier'}</th>
-                        <th scope="col">{vi ? 'Ngày gửi' : 'Date sent'}</th>
+                        <th data-card="hide" scope="col">
+                          {vi ? 'Ngày gửi' : 'Date sent'}
+                        </th>
                         <th scope="col">{vi ? 'Nội dung đề xuất' : 'Proposal'}</th>
                         <th scope="col">{vi ? 'Báo giá' : 'RFQ'}</th>
                       </tr>
@@ -288,8 +290,12 @@ export default function BuyerSourcingRequestsPage() {
                 <th scope="col" className="sourcing-quantity-cell">
                   {vi ? 'Số lượng' : 'Quantity'}
                 </th>
-                <th scope="col">{vi ? 'Nơi giao' : 'Destination'}</th>
-                <th scope="col">{vi ? 'Ngày đăng' : 'Date posted'}</th>
+                <th data-card="hide" scope="col">
+                  {vi ? 'Nơi giao' : 'Destination'}
+                </th>
+                <th data-card="hide" scope="col">
+                  {vi ? 'Ngày đăng' : 'Date posted'}
+                </th>
               </tr>
             </thead>
             <tbody>

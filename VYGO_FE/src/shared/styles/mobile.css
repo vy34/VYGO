@@ -1,0 +1,325 @@
+/* Phone layer: one look for every record form and shared page chrome on small screens.
+   Imported last from main.tsx. The #root prefix outranks feature stylesheets that load later,
+   so phones get the same controls whichever page or dialog the form lives in.
+   Desktop keeps the underlined record-form style from form-layout.css (see DOC/design/form-guidelines.md). */
+
+/* Workspace footer: the overview shell has no side padding, so the footer keeps the page gutter itself. */
+#root .app-shell.workspace-shell > footer {
+  width: min(1200px, calc(100% - 64px));
+  margin-inline: auto;
+}
+
+@media screen and (width <= 720px) {
+  #root .app-shell.workspace-shell > footer {
+    width: calc(100% - 32px);
+    padding: 18px 0 88px; /* clear the floating assistant button */
+  }
+
+  /* Directory toolbars (suppliers, products): filter + view switch, then sort on its own row. */
+  #root .directory-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+  #root .directory-controls > .mobile-filter-button {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+  #root .directory-controls > .directory-view-switch {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+  #root .directory-controls > .directory-sort {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  #root .directory-controls > .directory-sort select {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+    padding-inline: 14px;
+    border-radius: 10px;
+    font-size: var(--vygo-text-input);
+  }
+}
+
+@media screen and (width <= 600px) {
+  :root {
+    --vygo-mobile-control-height: 46px;
+    --vygo-mobile-control-radius: 10px;
+  }
+
+  /* Record forms: label above, control full width, boxed, 16px text (no iOS zoom on focus).
+     Named data-field-size widths still apply on larger screens; a phone column is too narrow for them. */
+  #root
+    :is(
+      .buyer-field,
+      .seller-field,
+      .form-field,
+      .catalog-field,
+      .sc-form-field,
+      .certificate-source-field,
+      [data-field-size]
+    )
+    > :is(
+      input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
+      select,
+      textarea
+    ),
+  #root
+    :is(
+      .buyer-field,
+      .seller-field,
+      .form-field,
+      .catalog-field,
+      .sc-form-field,
+      .certificate-source-field,
+      [data-field-size]
+    )
+    > :is(
+      .password-input,
+      .localized-date-input,
+      .localized-datetime-input,
+      .buyer-country-lookup .buyer-country-control
+    )
+    > input:not([type='checkbox'], [type='radio'], [type='file'], .localized-date-picker),
+  #root .buyer-field > .buyer-country-lookup > .buyer-country-control > input,
+  #root .buyer-field > .buyer-quantity > :is(input, select),
+  #root .verification-review > fieldset > label > :is(input, select, textarea),
+  #root
+    :is(.commission-bank-settings label, .goods-receipt-form > label, .statement-create-form label)
+    > :is(input, select, textarea) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: var(--vygo-mobile-control-height);
+    padding: 10px 12px;
+    border: 1px solid var(--vygo-form-line);
+    border-radius: var(--vygo-mobile-control-radius);
+    background: var(--vygo-paper);
+    color: var(--vygo-ink);
+    font-size: var(--vygo-text-input);
+    line-height: 1.4;
+    justify-self: stretch;
+  }
+  #root :is(.buyer-field, .seller-field, .form-field, [data-field-size]) > textarea {
+    min-height: 96px;
+  }
+  /* Composite controls: the wrapper takes the full row, the inner input keeps its trailing buttons clear. */
+  #root
+    :is(
+      .buyer-field,
+      .seller-field,
+      .form-field,
+      .catalog-field,
+      .sc-form-field,
+      .certificate-source-field,
+      [data-field-size]
+    )
+    > :is(.password-input, .localized-date-input, .localized-datetime-input, .buyer-country-lookup, .buyer-quantity) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    justify-self: stretch;
+  }
+  #root :is(.buyer-field, .seller-field, .form-field, [data-field-size]) > .password-input > input {
+    padding-right: 52px;
+  }
+  #root .buyer-field > .buyer-country-lookup > .buyer-country-control > input {
+    padding-right: 44px;
+  }
+  #root :is(.localized-date-input, .localized-datetime-input) > input[type='text'] {
+    padding-right: 42px;
+  }
+  /* Label-beside-control rows (codes, certificate dialogs) stack: label on top. */
+  #root
+    :is(.buyer-field, .seller-field, .form-field):not(
+      :has(> input:is([type='checkbox'], [type='radio'])),
+      :has(> label > input:is([type='checkbox'], [type='radio']))
+    ) {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 6px;
+  }
+  #root :is(.buyer-field, .seller-field, .form-field) > label {
+    padding-block: 0;
+  }
+  /* Code lookups draw their box on the wrapper; the inner input and control stay borderless. */
+  #root :is(.buyer-field, [data-field-size]) .buyer-code-lookup {
+    width: 100%;
+    max-width: 100%;
+    min-height: var(--vygo-mobile-control-height);
+    border: 1px solid var(--vygo-form-line);
+    border-radius: var(--vygo-mobile-control-radius);
+    background: var(--vygo-paper);
+    justify-self: stretch;
+  }
+  #root .buyer-code-lookup .buyer-code-control {
+    border: 0;
+    min-height: calc(var(--vygo-mobile-control-height) - 2px);
+  }
+  #root .buyer-code-lookup .buyer-code-control > input {
+    min-height: calc(var(--vygo-mobile-control-height) - 2px);
+    padding: 0 44px 0 12px;
+    border: 0;
+    border-radius: var(--vygo-mobile-control-radius);
+    background: transparent;
+    font-size: var(--vygo-text-input);
+  }
+  /* A lookup with an explanation: the explanation reads under the control, not squeezed beside it. */
+  #root .buyer-code-lookup.has-description {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #root .buyer-code-lookup.has-description > .buyer-code-name {
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--vygo-form-line);
+    color: var(--vygo-muted);
+    font-size: var(--vygo-text-sm);
+    line-height: 1.5;
+  }
+  #root .buyer-field > .buyer-category-multi > .buyer-code-lookup {
+    width: 100%;
+  }
+  /* Shared focus and error states for the controls above. */
+  #root
+    :is(
+      .buyer-field,
+      .seller-field,
+      .form-field,
+      .catalog-field,
+      .sc-form-field,
+      .certificate-source-field,
+      [data-field-size]
+    )
+    :is(input, select, textarea):not([type='checkbox'], [type='radio']):focus {
+    border-color: var(--vygo-brand);
+    outline: 2px solid color-mix(in srgb, var(--vygo-brand) 35%, transparent);
+    outline-offset: 0;
+    background: var(--vygo-paper);
+  }
+  #root
+    :is(
+      .buyer-field,
+      .seller-field,
+      .form-field,
+      .catalog-field,
+      .sc-form-field,
+      .certificate-source-field,
+      [data-field-size]
+    )
+    :is(input, select, textarea)[aria-invalid='true'] {
+    border-color: var(--vygo-error);
+  }
+  #root :is(.buyer-code-lookup, .password-input, .localized-date-input) :is(input):focus {
+    outline: none;
+  }
+  #root .buyer-code-lookup:focus-within {
+    border-color: var(--vygo-brand);
+    outline: 2px solid color-mix(in srgb, var(--vygo-brand) 35%, transparent);
+    outline-offset: 0;
+  }
+
+  /* Any text control, dialogs included: 16px so iOS Safari does not zoom the page on focus.
+     !important on purpose: feature dialogs (rfq-form.css) set 15px with #root rules, and this is the one
+     declaration every phone control must share. */
+  body
+    :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']), select, textarea) {
+    font-size: max(var(--vygo-text-input), 1em) !important;
+  }
+
+  /* Swipeable tab rows: whole labels, snap to a tab, and a fade that hints at more tabs. */
+  #root :is(.sp-panel-navigation, .sd-section-nav) {
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  #root :is(.sp-panel-navigation, .sd-section-nav)::-webkit-scrollbar {
+    display: none;
+  }
+  #root :is(.sp-panel-navigation, .sd-section-nav) > :is(button, a) {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+  #root .sp-panel-navigation {
+    padding-right: 32px;
+  }
+
+  /* Sign-in / sign-up: desktop fits the viewport and scrolls inside the card; phones scroll the page,
+     so long forms and the on-screen keyboard never trap fields in a small inner scroller. */
+  #root .app-shell.auth-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  #root .auth-shell > .app-main {
+    overflow: visible;
+  }
+  #root .auth-shell .auth-layout-editorial {
+    grid-template-rows: auto;
+  }
+  #root .auth-shell .auth-layout-editorial .auth-panel {
+    max-height: none;
+    overflow: clip;
+  }
+
+  /* Form footers: primary action on the right, buttons tall enough to tap. */
+  #root
+    :is(
+      .buyer-onboarding .buyer-form-actions,
+      .seller-onboarding .seller-actions,
+      .auth-shell .auth-form-actions,
+      .seller-profile-editor .profile-form-actions
+    )
+    > :is(button, .button) {
+    min-height: 46px;
+  }
+
+  /* Register cards: the column name floats in a left gutter and the value flows normally on the right,
+     so text with a unit ("1.000 kg") stays on one line and several blocks (status badge, deadlines) stack
+     in the value column. A grid would turn every child into its own column. */
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td[data-label]:not([data-label='']) {
+    /* A fixed width: a percentage would resolve against the row in padding but the cell in width. */
+    --register-label-width: 108px;
+    display: flow-root;
+    padding-left: calc(var(--register-label-width) + 10px);
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td[data-label]:not([data-label=''])::before {
+    float: left;
+    width: var(--register-label-width);
+    margin-left: calc(-1 * (var(--register-label-width) + 10px));
+    overflow-wrap: normal;
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td[data-label]:not([data-label=''])
+    > * {
+    max-width: 100%;
+  }
+  /* Register cards show the essentials only; columns whose header has data-card="hide" stay in the desktop table.
+     Kept last: it must outrank the flow-root value cells above. */
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td[data-card='hide']:not([data-card='']) {
+    display: none;
+  }
+}

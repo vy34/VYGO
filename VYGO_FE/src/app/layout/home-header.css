@@ -1,4 +1,4 @@
-/* The homepage video starts behind the navigation, without a header-sized gap. */
+/* The homepage uses a dark navigation bar above the market section. */
 .overview-shell.hero-header-shell .app-header {
   position: fixed;
   inset: 0 0 auto;
@@ -37,17 +37,12 @@
 .hero-header-shell .app-header[data-overlay='true'] :is(a, button):focus-visible {
   outline-color: #f0d684;
 }
-.hero-header-shell .overview-page .overview-hero {
-  min-height: max(700px, 100svh);
-  padding-top: calc(var(--home-header-height, 96px) + 64px);
-}
 .hero-header-shell .app-main {
   scroll-margin-top: var(--home-header-height, 96px);
 }
-@media (max-width: 720px) {
-  .hero-header-shell .overview-page .overview-hero {
-    min-height: max(760px, 100svh);
-    padding-top: calc(var(--home-header-height, 128px) + 48px);
+@media (width > 1120px) {
+  .hero-header-shell .overview-navigation-extras {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -17,7 +17,9 @@ import './shared/styles/form-field-widths.css'
 import './features/onboarding/styles/business-document-check.css'
 import './shared/styles/list-pages.css'
 import './shared/styles/tables.css'
+import './shared/styles/register-cards.css'
 import './shared/styles/workspace-headings.css'
+import './shared/styles/mobile.css'
 
 guardAgainstBrowserTranslation()
 

@@ -273,7 +273,13 @@ export default function SellerProductsPage() {
                     <span className="seller-products-sr-only">{labels.select}</span>
                   </th>
                   {columnFilters.map((column) => (
-                    <th scope="col" key={column.key}>
+                    <th
+                      scope="col"
+                      key={column.key}
+                      data-card={
+                        ['category', 'monthlyCapacity', 'updatedDate'].includes(column.key) ? 'hide' : undefined
+                      }
+                    >
                       <span className="seller-products-column-heading">
                         {column.label}
                         {params.has(column.key) && <OverviewIcon name="filter" size={13} />}

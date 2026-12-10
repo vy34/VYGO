@@ -128,3 +128,33 @@
     font-size: 12px;
   }
 }
+/* Phones: the floating menu sat over the first lines of every page. Park it in the thumb zone
+   at the bottom-right, open the menu upwards and keep the page end clear of it. */
+@media (width <= 600px) {
+  .seller-navigation,
+  .seller-studio > .seller-navigation,
+  /* .app-main outranks the calendar's own placement, which loads after this file. */
+  .app-main .seller-studio:has(.smart-calendar) > .seller-navigation {
+    position: fixed;
+    inset: auto 16px calc(16px + env(safe-area-inset-bottom)) auto;
+    z-index: 15;
+  }
+  .ss-menu-sprout {
+    box-shadow: 0 6px 18px #204d3c33;
+  }
+  .ss-tabs {
+    top: auto;
+    bottom: 60px;
+    max-height: calc(100dvh - 160px);
+  }
+  .seller-studio:has(> .seller-navigation) {
+    padding-bottom: 72px;
+  }
+  /* The space reserved above the page for the old top-right placement is no longer needed. */
+  .app-main .ss-layout {
+    padding-top: 0;
+  }
+  .app-main .sc-heading {
+    padding-inline-end: 0;
+  }
+}

@@ -270,9 +270,11 @@ export default function FeeStatementsPanel({
                   <span className="sr-only">{vi ? 'Chọn dòng' : 'Select row'}</span>
                 </th>
                 <th>{vi ? 'Kỳ đối soát' : 'Statement period'}</th>
-                <th>{vi ? 'Ngoại tệ' : 'Currency'}</th>
+                <th data-card="hide">{vi ? 'Ngoại tệ' : 'Currency'}</th>
                 <th>{vi ? 'Hạn trả' : 'Due date'}</th>
-                <th className="sales-number">{vi ? 'Dư chốt kỳ' : 'Due at cutoff'}</th>
+                <th data-card="hide" className="sales-number">
+                  {vi ? 'Dư chốt kỳ' : 'Due at cutoff'}
+                </th>
                 <th className="sales-number">{vi ? 'Dư hiện tại' : 'Current balance'}</th>
                 <th>{vi ? 'Trạng thái' : 'Status'}</th>
               </tr>

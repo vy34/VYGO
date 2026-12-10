@@ -209,7 +209,7 @@ export default function MarketplaceOrdersPage() {
                   <th>{vi ? 'Người mua' : 'Buyer'}</th>
                   <th>{vi ? 'Giá trị đơn' : 'Order value'}</th>
                   <th>{vi ? 'Trạng thái' : 'Status'}</th>
-                  <th>{vi ? 'Ngày lập' : 'Created'}</th>
+                  <th data-card="hide">{vi ? 'Ngày lập' : 'Created'}</th>
                 </tr>
                 <tr className="list-column-filters">
                   <td>

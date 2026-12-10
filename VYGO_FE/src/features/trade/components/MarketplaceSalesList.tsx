@@ -412,7 +412,9 @@ export default function MarketplaceSalesList({
           <thead>
             <tr>
               <th scope="col" aria-label={vi ? 'Chọn giao dịch' : 'Select transaction'} />
-              <th scope="col">{vi ? 'Ngày' : 'Date'}</th>
+              <th data-card="hide" scope="col">
+                {vi ? 'Ngày' : 'Date'}
+              </th>
               <th scope="col">
                 {quote
                   ? vi
@@ -427,11 +429,17 @@ export default function MarketplaceSalesList({
                       : 'Order reference'}
               </th>
               <th scope="col">{seller ? (vi ? 'Người mua' : 'Buyer') : vi ? 'Nhà cung cấp' : 'Supplier'}</th>
-              <th scope="col">{vi ? 'Nơi giao hàng' : 'Delivery destination'}</th>
+              <th data-card="hide" scope="col">
+                {vi ? 'Nơi giao hàng' : 'Delivery destination'}
+              </th>
               <th scope="col" className="marketplace-table-number">
                 {vi ? 'Giá trị' : 'Amount'}
               </th>
-              {contract && <th scope="col">{vi ? 'Hiệu lực đến ngày' : 'Effective until'}</th>}
+              {contract && (
+                <th data-card="hide" scope="col">
+                  {vi ? 'Hiệu lực đến ngày' : 'Effective until'}
+                </th>
+              )}
               <th scope="col">{vi ? 'Trạng thái' : 'Status'}</th>
             </tr>
             <tr className="list-column-filters">

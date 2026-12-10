@@ -39,9 +39,7 @@ export default function RfqsPage({
   const navigate = useNavigate()
   const seller = workspace === true || (!workspace && !!user?.roles.includes('Seller'))
   const base = paths(seller, samples)
-  const quoteRequestsLabel = seller
-    ? tradeWorkspaceLabels.sellerQuoteRequests
-    : tradeWorkspaceLabels.buyerQuoteRequests
+  const quoteRequestsLabel = seller ? tradeWorkspaceLabels.sellerQuoteRequests : tradeWorkspaceLabels.buyerQuoteRequests
   const [page, setPage] = useState(1)
   const [attempt, setAttempt] = useState(0)
   const [columns, setColumns] = useState({ number: '', partner: '', subject: '', item: '', currency: '' })
@@ -344,11 +342,17 @@ export default function RfqsPage({
                 <thead>
                   <tr>
                     <th scope="col" aria-label={vi ? 'Chọn phiếu' : 'Select request'} />
-                    <th scope="col">{vi ? 'Ngày' : 'Date'}</th>
+                    <th data-card="hide" scope="col">
+                      {vi ? 'Ngày' : 'Date'}
+                    </th>
                     <th scope="col">{vi ? 'Số phiếu' : 'Number'}</th>
                     <th scope="col">{vi ? 'Đối tác' : 'Counterparty'}</th>
-                    <th scope="col">{vi ? 'Tiêu đề / Diễn giải' : 'Subject / Description'}</th>
-                    <th scope="col">{vi ? 'Ngoại tệ' : 'Currency'}</th>
+                    <th data-card="hide" scope="col">
+                      {vi ? 'Tiêu đề / Diễn giải' : 'Subject / Description'}
+                    </th>
+                    <th data-card="hide" scope="col">
+                      {vi ? 'Ngoại tệ' : 'Currency'}
+                    </th>
                     <th scope="col">{vi ? 'Trạng thái' : 'Status'}</th>
                     {!samples && <th scope="col">{vi ? 'Báo giá' : 'Quotation'}</th>}
                     <th scope="col">{vi ? 'Hạn phản hồi' : 'Response deadline'}</th>
