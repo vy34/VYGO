@@ -55,6 +55,25 @@
   width: min(1280px, calc(100% - 64px));
   margin-inline: auto;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .overview-page .connection-explorer {
+    --connection-curve-depth: clamp(144px, 50vw, min(920px, 92svh));
+    display: grid;
+    grid-template-rows: minmax(calc(var(--connection-curve-depth) * 0.62), auto) auto;
+    padding-block-start: 0;
+    border-radius: 50% 50% 0 0 / var(--connection-curve-depth) var(--connection-curve-depth) 0 0;
+    box-shadow: 0 -12px 40px color-mix(in srgb, var(--overview-brand) 18%, transparent);
+  }
+  .overview-page .connection-heading {
+    align-self: start;
+    margin-block-start: clamp(48px, calc(var(--connection-curve-depth) * 0.08), 72px);
+  }
+  .overview-page .connection-scene {
+    max-width: 92%;
+  }
+}
+
 .connection-map-stage {
   position: relative;
   width: 100%;

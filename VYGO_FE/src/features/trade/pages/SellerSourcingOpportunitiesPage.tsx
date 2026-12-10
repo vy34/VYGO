@@ -213,8 +213,12 @@ export default function SellerSourcingOpportunitiesPage() {
                 <th scope="col" className="sourcing-quantity-cell">
                   {vi ? 'Số lượng' : 'Quantity'}
                 </th>
-                <th scope="col">{vi ? 'Nơi giao' : 'Destination'}</th>
-                <th scope="col">{vi ? 'Ngày đăng' : 'Date posted'}</th>
+                <th data-card="hide" scope="col">
+                  {vi ? 'Nơi giao' : 'Destination'}
+                </th>
+                <th data-card="hide" scope="col">
+                  {vi ? 'Ngày đăng' : 'Date posted'}
+                </th>
               </tr>
             </thead>
             <tbody>

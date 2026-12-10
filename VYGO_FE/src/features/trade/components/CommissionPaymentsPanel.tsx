@@ -338,7 +338,7 @@ export default function CommissionPaymentsPanel({
                   <th>
                     <span className="sr-only">{vi ? 'Chọn dòng' : 'Select row'}</span>
                   </th>
-                  <th>{vi ? 'Ngày gửi' : 'Submitted'}</th>
+                  <th data-card="hide">{vi ? 'Ngày gửi' : 'Submitted'}</th>
                   <th>{vi ? 'Số đơn' : 'Order number'}</th>
                   <th>{vi ? 'Người bán' : 'Seller'}</th>
                   <th>{vi ? 'Số tiền' : 'Amount'}</th>

@@ -15,18 +15,10 @@ h3 {
   color: var(--vygo-ink);
   font-weight: var(--vygo-weight-bold);
 }
-.app-shell .overview-heading,
-.app-shell .overview-hero h1 {
+.app-shell .overview-heading {
   font-weight: var(--vygo-weight-bold);
 }
-.app-shell
-  :is(
-    .overview-heading-accent,
-    .overview-hero h1 > span,
-    .connection-explorer h2 > span,
-    .auth-story h2 > em,
-    .auth-panel h1 > em
-  ) {
+.app-shell :is(.overview-heading-accent, .connection-explorer h2 > span, .auth-story h2 > em, .auth-panel h1 > em) {
   color: var(--vygo-accent);
   font-weight: var(--vygo-weight-semibold);
 }
@@ -37,22 +29,12 @@ h3 {
 .app-shell :is(.overview-navigation a, .nav-link, .nav-button) {
   font-weight: var(--vygo-weight-semibold);
 }
-.app-shell
-  :is(
-    .button,
-    .overview-primary,
-    .overview-secondary,
-    .solution-action,
-    .connection-explore-link,
-    .form-submit,
-    .text-link
-  ) {
+.app-shell :is(.button, .solution-action, .connection-explore-link, .form-submit, .text-link) {
   font-weight: var(--vygo-weight-bold);
 }
 .app-main
   :is(
     .introduction,
-    .overview-hero-description,
     .solutions-intro,
     .trust-description,
     .faq-description,

@@ -7,6 +7,7 @@ import { workspacePath } from '../../features/auth/api/authApi'
 import { useLocale } from '../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../shared/components/icons/OverviewIcon'
 import LanguageFlag from '../../shared/components/icons/LanguageFlag'
+import { useRegisterCellLabels } from '../../shared/hooks/useRegisterCellLabels'
 import NotificationBell from '../../features/trade/components/NotificationBell'
 import OverviewFooter from './OverviewFooter'
 import PublicPageMotion from './PublicPageMotion'
@@ -42,6 +43,7 @@ export default function Layout() {
   const sharedNavigation = isPublicPage || isWorkspacePage
   const copy = overviewMessages[locale]
   const [menuOpen, setMenuOpen] = useState(false)
+  useRegisterCellLabels()
   const menuButton = useRef<HTMLButtonElement>(null)
   const headerRef = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -110,6 +112,23 @@ export default function Layout() {
       setSigningOut(false)
     }
   }
+  const languageSwitch = (
+    <div className="language-switch" role="group" aria-label={t.language}>
+      {(['vi', 'en'] as const).map((language) => (
+        <button
+          type="button"
+          key={language}
+          aria-label={language === 'vi' ? 'Tiếng Việt' : 'English'}
+          title={language === 'vi' ? 'Tiếng Việt' : 'English'}
+          aria-pressed={locale === language}
+          onClick={() => setLocale(language)}
+        >
+          <LanguageFlag locale={language} />
+          <span>{language.toUpperCase()}</span>
+        </button>
+      ))}
+    </div>
+  )
   return (
     <SupplierChatProvider>
       <div
@@ -119,7 +138,7 @@ export default function Layout() {
         <a className="skip-link" href="#main-content">
           {copy.skip}
         </a>
-        <header ref={headerRef} className="header app-header">
+        <header ref={headerRef} className={`header app-header${sharedNavigation ? ' has-menu' : ''}`}>
           <Link className="brand" to="/" aria-label="VYGO">
             <span className="brand-symbol" aria-hidden="true">
               V
@@ -179,25 +198,38 @@ export default function Layout() {
                 >
                   {guideLabels[locale]}
                 </Link>
+                {/* Phones keep the bar to one row; these header actions move into the menu. */}
+                <div className="overview-navigation-extras">
+                  {!loading &&
+                    (user ? (
+                      <div className="overview-navigation-account">
+                        <Link to={workspacePath(user)} className="nav-link" onClick={() => setMenuOpen(false)}>
+                          {t.account}
+                        </Link>
+                        <button
+                          type="button"
+                          className="nav-button"
+                          onClick={() => {
+                            setMenuOpen(false)
+                            void signOut()
+                          }}
+                          disabled={signingOut}
+                        >
+                          {signingOut ? t.signingOut : t.signOut}
+                        </button>
+                      </div>
+                    ) : (
+                      <Link to="/register" className="button button-small" onClick={() => setMenuOpen(false)}>
+                        {t.signUp}
+                      </Link>
+                    ))}
+                  {languageSwitch}
+                </div>
               </nav>
             </>
           )}
           <div className="header-actions app-header-actions">
-            <div className="language-switch" role="group" aria-label={t.language}>
-              {(['vi', 'en'] as const).map((language) => (
-                <button
-                  type="button"
-                  key={language}
-                  aria-label={language === 'vi' ? 'Tiếng Việt' : 'English'}
-                  title={language === 'vi' ? 'Tiếng Việt' : 'English'}
-                  aria-pressed={locale === language}
-                  onClick={() => setLocale(language)}
-                >
-                  <LanguageFlag locale={language} />
-                  <span>{language.toUpperCase()}</span>
-                </button>
-              ))}
-            </div>
+            {languageSwitch}
             <nav className="account-nav" aria-label={t.account}>
               {!loading &&
                 (user ? (

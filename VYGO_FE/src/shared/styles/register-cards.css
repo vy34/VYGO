@@ -1,0 +1,149 @@
+/* Phones: register tables (lists of documents, requests, businesses…) and the line grids of
+   document dialogs read as stacked cards.
+   Each cell shows its column name from data-label (set by useRegisterCellLabels). The column
+   filter row is hidden; the toolbar search covers filtering on small screens. */
+@media screen and (width <= 600px) {
+  #root :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid) {
+    overflow-x: visible;
+  }
+  #root :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid) > table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    table-layout: auto;
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > :is(colgroup, thead) {
+    display: none;
+  }
+  #root :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid) > table > tbody {
+    display: block;
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--sales-border, var(--vygo-line));
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(84px, 38%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td::before {
+    color: var(--vygo-muted);
+    font-size: var(--vygo-text-sm);
+    font-weight: var(--vygo-weight-normal);
+    content: attr(data-label);
+  }
+  /* Selection, action and empty-state cells carry no column name. */
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td:not([data-label]),
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td[data-label=''] {
+    display: block;
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td:not([data-label])::before {
+    content: none;
+  }
+  /* A leading radio/checkbox selects the whole card: pin it to the top-right corner. */
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td:first-child:has(> input:is([type='radio'], [type='checkbox'])),
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td:first-child:has(> label > input:is([type='radio'], [type='checkbox'])) {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    display: block;
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td:first-child:has(input:is([type='radio'], [type='checkbox']))::before {
+    content: none;
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr:has(> td:first-child input:is([type='radio'], [type='checkbox'])) {
+    padding-right: 48px;
+  }
+  #root
+    :is(.sales-register .sales-grid, .seller-products-table-wrap, .rfq-form-dialog .sales-grid)
+    > table
+    > tbody
+    > tr
+    > td
+    :is(input[type='radio'], input[type='checkbox']) {
+    width: 22px;
+    height: 22px;
+  }
+  /* Line editors: inputs take the value column instead of their desktop column widths. */
+  #root
+    .rfq-form-dialog
+    .sales-grid
+    > table
+    > tbody
+    > tr
+    > td
+    > :is(input, select, textarea, div, span):not([type='radio']):not([type='checkbox']) {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}

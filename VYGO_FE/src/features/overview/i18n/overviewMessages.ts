@@ -17,7 +17,6 @@ type OverviewCopy = {
   menuOpen: string
   menuClose: string
   skip: string
-  hero: { badge: string; title: string; accent: string; description: string; start: string }
   solutions: {
     eyebrow: string
     title: string
@@ -100,14 +99,6 @@ const vi: OverviewCopy = {
   menuOpen: 'Mở menu',
   menuClose: 'Đóng menu',
   skip: 'Đến nội dung chính',
-  hero: {
-    badge: 'Nông sản Việt · Kết nối toàn cầu',
-    title: 'Kết nối nông sản Việt.',
-    accent: 'Vươn xa từ niềm tin.',
-    description:
-      'Nền tảng kết nối người bán nông sản Việt Nam với người mua trong nước và quốc tế. Bắt đầu từ thông tin minh bạch, hướng đến những thỏa thuận rõ ràng.',
-    start: 'Bắt đầu cùng VYGO',
-  },
   solutions: {
     eyebrow: 'ĐÚNG NHU CẦU, ĐÚNG KẾT NỐI',
     title: 'Một nền tảng. Nhiều cơ hội giao thương.',
@@ -322,14 +313,6 @@ const en: OverviewCopy = {
   menuOpen: 'Open menu',
   menuClose: 'Close menu',
   skip: 'Skip to main content',
-  hero: {
-    badge: 'Vietnamese agriculture · Global connections',
-    title: 'Vietnamese agriculture.',
-    accent: 'Growing through trust.',
-    description:
-      'Connecting Vietnamese agricultural suppliers with domestic and international buyers. Starting with transparent information, working towards clear agreements.',
-    start: 'Get started with VYGO',
-  },
   solutions: {
     eyebrow: 'THE RIGHT NEEDS, THE RIGHT CONNECTIONS',
     title: 'One platform. More ways to connect.',

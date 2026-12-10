@@ -6,6 +6,22 @@
   --home-gold: var(--vygo-yellow-soft);
   --home-chapter-space: clamp(58px, 8vw, 120px);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .home-market-transition {
+    isolation: isolate;
+  }
+  .home-market-transition > .market-trends {
+    position: sticky;
+    /* The market scrolls normally until its bottom reaches the viewport edge. */
+    inset-block-start: min(0px, calc(100dvh - var(--home-market-height)));
+  }
+  .home-market-transition > .connection-explorer {
+    z-index: 1;
+  }
+  .home-market-transition > .market-trends:has(:focus-visible) {
+    z-index: 2;
+  }
+}
 .overview-page .home-heading {
   max-width: 20ch;
   margin: 0;

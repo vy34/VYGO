@@ -937,3 +937,42 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Phones: the stacked sticky header fields and totals left almost no room for the lines, schedule and fees,
+   so only the tabs and the action bar stay pinned (full screen and tab row: rfq-form.css). */
+@media (max-width: 600px) {
+  .quotation-form-dialog .sales-header-fields {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .quotation-form-dialog .sales-tabs {
+    top: 0;
+  }
+  .quotation-form-dialog .quotation-totals {
+    position: static;
+  }
+  .quotation-summary dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quotation-summary dl > div,
+  .quotation-summary dl > div:first-child {
+    grid-column: 1;
+    grid-row: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    padding: 6px 0;
+    margin: 0;
+    border-bottom: 1px solid var(--vygo-form-line);
+  }
+  .quotation-summary dd {
+    padding: 0;
+    border-bottom: 0;
+    white-space: nowrap;
+  }
+  .quotation-summary dl > div:last-child {
+    margin-top: 0;
+    border-bottom: 0;
+  }
+}

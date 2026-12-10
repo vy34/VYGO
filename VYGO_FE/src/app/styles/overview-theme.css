@@ -70,7 +70,7 @@
   background: var(--overview-paper);
   box-shadow: var(--overview-panel-shadow);
 }
-.overview-shell :is(.overview-primary, .overview-secondary, .connection-explore-link, .solution-action, .button-small) {
+.overview-shell :is(.connection-explore-link, .solution-action, .button-small) {
   min-height: 48px;
   border-radius: var(--overview-button-radius);
   font-size: var(--vygo-text-sm);
@@ -81,39 +81,20 @@
     transform 0.2s var(--overview-ease),
     box-shadow 0.2s;
 }
-.overview-shell :is(.overview-primary, .connection-explore-link, .solution-action, .button-small) {
+.overview-shell :is(.connection-explore-link, .solution-action, .button-small) {
   background: var(--overview-brand);
   border-color: var(--overview-brand);
   color: var(--overview-paper);
 }
-.overview-shell :is(.overview-primary, .connection-explore-link, .solution-action, .button-small):hover {
+.overview-shell :is(.connection-explore-link, .solution-action, .button-small):hover {
   background: var(--overview-brand-hover);
   border-color: var(--overview-brand-hover);
   transform: translateY(-2px);
   box-shadow: 0 7px 18px color-mix(in srgb, var(--vygo-brand) 8.24%, transparent);
 }
-.overview-shell .overview-secondary {
-  background: transparent;
-  border-color: var(--overview-line-strong);
-  color: var(--overview-brand);
-}
-.overview-shell .overview-secondary:hover {
-  background: var(--overview-tint);
-  border-color: var(--overview-accent);
-}
 .overview-shell :is(a, button, select, [tabindex]):focus-visible {
   outline: 2px solid var(--overview-accent);
   outline-offset: 4px;
-}
-/* Keep yellow to small decorative accents; actions and selected controls use green. */
-.overview-page .overview-hero h1 span::after {
-  content: '';
-  display: block;
-  width: 64px;
-  height: 3px;
-  margin: 17px auto 0;
-  border-radius: 2px;
-  background: var(--vygo-yellow);
 }
 @media (max-width: 800px) {
   .overview-shell {
@@ -145,17 +126,15 @@
     letter-spacing: 1.2px;
     margin-bottom: 19px;
   }
-  .overview-shell
-    :is(.overview-primary, .overview-secondary, .connection-explore-link, .solution-action, .button-small) {
+  .overview-shell :is(.connection-explore-link, .solution-action, .button-small) {
     font-size: var(--vygo-text-xs);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .overview-shell
-    :is(.overview-primary, .overview-secondary, .connection-explore-link, .solution-action, .button-small) {
+  .overview-shell :is(.connection-explore-link, .solution-action, .button-small) {
     transition: none;
   }
-  .overview-shell :is(.overview-primary, .connection-explore-link, .solution-action, .button-small):hover {
+  .overview-shell :is(.connection-explore-link, .solution-action, .button-small):hover {
     transform: none;
   }
 }

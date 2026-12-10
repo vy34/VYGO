@@ -1,28 +1,32 @@
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router'
-import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { useAuth } from '../../auth/providers/AuthProvider'
-import { workspacePath } from '../../auth/api/authApi'
-import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ConnectionExplorer from '../components/ConnectionExplorer'
 import SolutionsShowcase from '../components/SolutionsShowcase'
 import TradeJourney from '../components/TradeJourney'
 import HomeFaq from '../components/HomeFaq'
 import TrustShowcase from '../components/TrustShowcase'
-import HeroBackdrop from '../components/HeroBackdrop'
-import MarketTrendsSection, { HeroTrendBoard } from '../components/MarketTrends'
+import MarketTrendsSection from '../components/MarketTrends'
 import { useMarketTrends } from '../model/useMarketTrends'
-import { overviewMessages } from '../i18n/overviewMessages'
-import '../styles/HeroBackdrop.css'
 import '../styles/home-chapters.css'
 
 const repeatRevealThreshold = 0.24
 
 export default function HomePage() {
-  const { locale, t } = useLocale()
-  const { user } = useAuth()
   const pageRef = useRef<HTMLDivElement>(null)
   const trends = useMarketTrends()
+
+  useEffect(() => {
+    const market = pageRef.current?.querySelector<HTMLElement>('.home-market-transition > .market-trends')
+    if (!market || !('ResizeObserver' in window)) return
+
+    const updateHeight = () => market.style.setProperty('--home-market-height', `${market.offsetHeight}px`)
+    const observer = new ResizeObserver(updateHeight)
+    observer.observe(market, { box: 'border-box' })
+    updateHeight()
+    return () => {
+      observer.disconnect()
+      market.style.removeProperty('--home-market-height')
+    }
+  }, [])
 
   useEffect(() => {
     const shell = pageRef.current?.closest('.hero-header-shell')
@@ -73,42 +77,12 @@ export default function HomePage() {
       clearReveals()
     }
   }, [])
-  const copy = overviewMessages[locale]
-
   return (
-    <div className="overview-page" ref={pageRef}>
-      <div className="overview-opening">
-        <HeroBackdrop />
-        <section id="overview" className="overview-hero" aria-labelledby="overview-title">
-          <div className="overview-container overview-hero-layout">
-            <div className="overview-hero-copy">
-              <div className="overview-eyebrow">
-                <OverviewIcon name="sprout" size={16} />
-                <span>{copy.hero.badge}</span>
-              </div>
-              <h1 id="overview-title">
-                {copy.hero.title}
-                <span>{copy.hero.accent}</span>
-              </h1>
-              <p className="overview-hero-description">{copy.hero.description}</p>
-              <div className="overview-hero-actions">
-                <Link className="button overview-primary" to={user ? workspacePath(user) : '/register'}>
-                  {user ? t.account : copy.hero.start}
-                  <OverviewIcon name="arrow" size={19} />
-                </Link>
-                <Link className="overview-secondary" to="/suppliers">
-                  {copy.nav.suppliers}
-                  <OverviewIcon name="search" size={18} />
-                </Link>
-              </div>
-            </div>
-            <HeroTrendBoard state={trends} />
-          </div>
-        </section>
+    <div className="overview-page" id="overview" ref={pageRef}>
+      <div className="home-market-transition">
+        <MarketTrendsSection state={trends} />
         <ConnectionExplorer />
       </div>
-
-      <MarketTrendsSection state={trends} />
 
       <SolutionsShowcase>
         <div className="journey-trust-transition">
