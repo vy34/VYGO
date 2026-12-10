@@ -227,6 +227,7 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
             Require(int.TryParse(Text(company, "foundedYear"), out var year) && year >= 1800 && year <= Now.Year);
             Require(Email(Text(company, "contactEmail")) && Website(Text(company, "website")));
             Require(products.Length is >= 1 and <= 30, "PRODUCT_REQUIRED");
+            var categories = await db.SupplierCategories.Select(x => x.Code).ToListAsync(ct);
             foreach (var p in products)
             {
                 Require(
@@ -237,7 +238,7 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
                     "PRODUCT_INVALID"
                 );
                 Require(
-                    new[] { "coffee", "rice", "cashew", "pepper", "fruit", "other" }.Contains(Text(p, "category")),
+                    categories.Contains(Text(p, "category")),
                     "PRODUCT_INVALID"
                 );
                 if (Obj(p, "image").ValueKind == JsonValueKind.Object)
@@ -305,10 +306,7 @@ public sealed class OnboardingService(VygoDbContext db, IConfiguration configura
                 profile.SearchText = SupplierService.Normalize(
                     profile.DisplayName + " " + profile.Province + " " + profile.DescriptionVi
                 );
-                var categories = await db.SupplierCategories.Select(x => x.Code).ToListAsync(ct);
-                foreach (
-                    var category in products.Select(p => Text(p, "category")).Distinct().Where(categories.Contains)
-                )
+                foreach (var category in products.Select(p => Text(p, "category")).Distinct())
                     profile.Categories.Add(new SellerCategory { CategoryCode = category, Seller = profile });
                 db.SellerProfiles.Add(profile);
             }

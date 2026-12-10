@@ -1,0 +1,2243 @@
+{
+  "reviewedOn": "2026-12-08",
+  "notes": "Dữ liệu trình diễn/kiểm thử local. Tên pháp lý, mã số thuế, địa chỉ đối chiếu qua tra cứu mã số thuế công khai; sản phẩm, mô tả, giá niêm yết (priceBasis=listed), ảnh và logo lấy từ website chính thức của từng doanh nghiệp. priceBasis=estimated là giá ước tính theo mức bán lẻ phổ biến, không phải báo giá của doanh nghiệp. trustLevel là cấp demo gán ngẫu nhiên, không phải kết quả thẩm định. Không đại diện cho việc doanh nghiệp đăng ký hoặc được VYGO xác minh.",
+  "sellers": [
+    {
+      "taxId": "3600363970",
+      "name": "CÔNG TY CỔ PHẦN BIBICA",
+      "brand": "Bibica",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "1999",
+      "province": "TP. Hồ Chí Minh",
+      "address": "443 Lý Thường Kiệt, Phường Tân Hòa, TP Hồ Chí Minh",
+      "website": "https://www.bibica.com.vn/",
+      "logoSource": "https://bizweb.dktcdn.net/100/512/219/themes/947942/assets/logo.png",
+      "logoPath": "logos/3600363970.jpg",
+      "logoSha256": "d498133c4cf5a002f6df5c76e1134a25a32a6067f508ead6237c3d2694370e79",
+      "trustLevel": 1,
+      "description": "Bibica sản xuất bánh kẹo, bánh mì và quà tặng với các dòng Hura, Goody, Emily, Migita phân phối toàn quốc và xuất khẩu.",
+      "markets": [
+        "VN",
+        "CN",
+        "KR",
+        "JP"
+      ],
+      "sources": [
+        "https://www.bibica.com.vn/",
+        "https://api.vietqr.io/v2/business/3600363970"
+      ],
+      "products": [
+        {
+          "name": "Bánh Warmly Paris HT 180g",
+          "nameEn": "Warmly Paris cake 180g",
+          "category": "snacks",
+          "unit": "boxes",
+          "packaging": "Hộp 180g",
+          "description": "Thành phần: BÁNH BISCUITS KEM HƯƠNG DÂU : Bột mì, đường, chất béo thực vật (shortening), mạch nha, tinh bột bắp, muối, chất tạo xốp (503(ii), 500(ii), 170(i)), hương liệu (dâu, vani) tổng hợp, chất nhũ hóa (322(i), 481(i)), màu thực phẩm tổng hợp (allura red AC (129)). BÁNH BISCUITS KEM SÔ CÔ LA: Bột mì, đường, chất béo thực vật (shortening), 2.4% bột cacao, mạch nha, tinh bột bắp, muối, chất tạo xốp (503(ii), 500(ii), 170(i)), chất nhũ hóa (322(i), 481(i)), hương liệu (sô cô la, vani) tổng hợp, màu thực phẩm tổng hợp (allura red AC (129)). BÁNH CRACKER PHỦ PHÔ MAI: Bột mì, 20% compound phô ma",
+          "referencePrice": 32000,
+          "sourceUrl": "https://www.bibica.com.vn/banh-warmly-paris-ht-180g",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/219/products/8121f3b3-d1b2-487b-ad88-bf7132011f7c.jpg?v=1793602855923",
+          "imagePath": "media/3600363970-01.jpg",
+          "imageSha256": "16e39c320d18f8086728077a81d34987ff0830ce443189d8509bbe8cfe3dab21",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Socola thạch trân châu Goody Choco HT Oval 120g",
+          "nameEn": "Goody Choco pearl jelly chocolate 120g (oval)",
+          "category": "snacks",
+          "unit": "boxes",
+          "packaging": "Hộp 120g",
+          "description": "Kẹo Cứng Nhân Trái Cây - Socola Thạch Trân Châu Goody Choco Hộp Thiếc 120g 📌 Thông Tin Chi Tiết Sản Phẩm Thương hiệu Goody Choco (Công ty Cổ phần Bibica) Kiểu dáng hộp Hộp Oval Hộp Trái Tim Hộp Tròn Khối lượng tịnh 120g (Quy cách thùng: 24 hộp / thùng ~ 2.88kg) Hương vị Sự kết hợp độc đáo giữa lớp socola ngọt béo quyến rũ bên ngoài cùng nhân thạch trân châu dai giòn sần sật và hương trái cây nhiệt đới thanh mát, tạo cảm giác thích thú bùng nổ khi thưởng thức. Bảo quản Nơi mát rượi, khô ráo, tránh để sát rạt nơi có nhiệt độ cao hay ánh nắng trực tiếp (nhiệt độ bảo quản tốt nhất dưới 28°C để soc",
+          "referencePrice": 30000,
+          "sourceUrl": "https://www.bibica.com.vn/socola-thach-tran-chau-goody-choco-ht-oval-120g",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/219/products/a33f4a66-9153-44b7-95b8-5f7bc9493536.jpg?v=1793602749030",
+          "imagePath": "media/3600363970-02.jpg",
+          "imageSha256": "9f4fe5537e5cd3e9c945b017f67feeb14522b685b5a2854f6f3416800b9fa2c3",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Bánh hỗn hợp Emily bát giác Sen Xanh dương HG 150g",
+          "nameEn": "Emily assorted biscuits 150g (octagon tin)",
+          "category": "snacks",
+          "unit": "boxes",
+          "packaging": "Hộp 150g",
+          "description": "Bánh Hỗn Hợp Emily Bát Giác Sen Xanh Dương Hộp Giấy 150g - Quà Tết Thanh Nhã Bibica 📌 Thông Tin Chi Tiết Sản Phẩm Thương hiệu Emily (Công ty Cổ phần Bibica) Phân loại Sen Xanh Dương Hộp giấy bát giác 150g Khối lượng tịnh 150g (Quy cách thùng: 36 hộp / thùng ~ 5.4kg) Hương vị Bánh quy hỗn hợp bơ sữa xốp giòn rụm, độ ngọt thanh vừa vặn, thơm béo dịu nhẹ không gây ngán, rất phù hợp khi kết hợp cùng trà nóng đầu xuân. Bảo quản Nơi mát rượi, khô ráo, tránh để sát rạt nơi có nhiệt độ cao hay ánh nắng trực tiếp. Hạn sử dụng 12 tháng kể từ ngày sản xuất (in rõ trên bao bì). Thành phần Bột mì hảo hạng,",
+          "referencePrice": 38000,
+          "sourceUrl": "https://www.bibica.com.vn/banh-hon-hop-emily-bat-giac-sen-xanh-duong-hg-150g",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/219/products/2dca3c20-5256-4218-9e7d-40bef18d7b76.jpg?v=1793601813373",
+          "imagePath": "media/3600363970-03.jpg",
+          "imageSha256": "af6796c105673097efdced55c79ff534f1d9a90411485783f92a73df00301e25",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Bánh hỗn hợp Emily Đỏ HN 300g",
+          "nameEn": "Emily assorted biscuits red 300g",
+          "category": "snacks",
+          "unit": "boxes",
+          "packaging": "Hộp 300g",
+          "description": "Bánh Hỗn Hợp Emily Đỏ Hộp 300g - Khởi Sắc May Mắn Bibica 📌 Thông Tin Chi Tiết Sản Phẩm Thương hiệu Emily (Công ty Cổ phần Bibica) Phân loại Emily Sắc Đỏ Hộp 300g Khối lượng tịnh 300g (Quy cách thùng: 10 hộp / thùng ~ 3kg) Hương vị Bánh quy bơ hỗn hợp giòn xốp rụm chuẩn phong cách châu Âu, ngậy thơm bơ sữa tự nhiên, ngọt dịu thanh tao không béo ngấy. Bảo quản Nơi mát rượi, khô ráo, tránh để sát rạt nơi có nhiệt độ cao hay ánh nắng trực tiếp. Hạn sử dụng 12 tháng kể từ ngày sản xuất (in rõ trên bao bì). Thành phần Bột mì thượng hạng, đường tinh luyện, bơ thực vật nguyên chất , shortening, trứng",
+          "referencePrice": 65000,
+          "sourceUrl": "https://www.bibica.com.vn/banh-hon-hop-emily-do-hn-300g",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/219/products/5b2c2950-5349-401c-aaaa-8e75c5d93208.jpg?v=1793601765293",
+          "imagePath": "media/3600363970-04.jpg",
+          "imageSha256": "da98047709d6ad3146c6d593e694bd122a228137f127163b507cd61a023a0c3c",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Hộp quà cao cấp Phúc Song Lân 741g",
+          "nameEn": "Phuc Song Lan premium gift box 741g",
+          "category": "snacks",
+          "unit": "boxes",
+          "packaging": "Hộp 741g",
+          "description": "Hộp Quà Cao Cấp Phúc Song Lân 741g - May Mắn Nhân Đôi Bibica 📌 Thông Tin Chi Tiết Sản Phẩm Thương hiệu Bibica (Công ty Cổ phần Bibica) Bộ sưu tập Phúc Song Lân Hộp quà bề thế 741g Khối lượng tịnh 741g (Quy cách thùng: 6 hộp / thùng ~ 4.446kg) Thành phần set quà Tuyển tập thịnh soạn các loại bánh cookies thượng hạng, bánh quy bơ xốp giòn, bánh xốp dinh dưỡng và kẹo dẻo trái cây cao cấp, giữ trọn vị tươi mới đón xuân. Bảo quản Nơi mát rượi, khô ráo, tránh để sát rạt nơi có nhiệt độ cao hay ánh nắng trực tiếp. Hạn sử dụng 12 tháng kể từ ngày sản xuất (in rõ trên bao bì). Thành phần nguyên liệu Bộ",
+          "referencePrice": 245000,
+          "sourceUrl": "https://www.bibica.com.vn/hop-qua-cao-cap-phuc-song-lan-741g-1",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/219/products/914510d7-e944-4e12-89d5-3ff7c7205c79.jpg?v=1793602227467",
+          "imagePath": "media/3600363970-05.jpg",
+          "imageSha256": "a491c3830c227c765b265920d9e57db6d31658802c20fb80e813505ebc8ad879",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Kẹo dẻo nước ép trái cây Cheery vị Chanh dây HN 100g",
+          "nameEn": "Cheery passion fruit juice gummies 100g",
+          "category": "snacks",
+          "unit": "packs",
+          "packaging": "Gói 100g",
+          "description": "Kẹo dẻo nước ép trái cây Cheery vị Chanh dây HN 100g",
+          "referencePrice": 12000,
+          "sourceUrl": "https://www.bibica.com.vn/keo-deo-nuoc-ep-trai-cay-cheery-vi-chanh-day-hn-100g",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/219/products/e24f720a-df6d-41d9-8f89-cca48ebc0f8d.png?v=1793603559770",
+          "imagePath": "media/3600363970-06.jpg",
+          "imageSha256": "5447bbaa4fb17071b7274d610037eea9c30a96703bab417b55f0bf47fa128f7b",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "4200421073",
+      "name": "CÔNG TY CỔ PHẦN TẬP ĐOÀN CÀ PHÊ MÊ TRANG",
+      "brand": "Mê Trang",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "2007",
+      "province": "Khánh Hòa",
+      "address": "66 Đường 2/4, Phường Bắc Nha Trang, Khánh Hòa",
+      "website": "https://www.metrang.com.vn/",
+      "logoSource": "https://bizweb.dktcdn.net/100/512/697/themes/1134855/assets/logo.png",
+      "logoPath": "logos/4200421073.jpg",
+      "logoSha256": "c327fbf5d84137ddb2509ef4f2b03451118c738776ea7d37161ec782251701ac",
+      "trustLevel": 3,
+      "description": "Mê Trang rang xay và chế biến cà phê hạt, cà phê bột, cà phê hòa tan từ vùng nguyên liệu Tây Nguyên, trụ sở Nha Trang.",
+      "markets": [
+        "VN",
+        "US",
+        "EU",
+        "KR",
+        "JP"
+      ],
+      "sources": [
+        "https://www.metrang.com.vn/",
+        "https://api.vietqr.io/v2/business/4200421073"
+      ],
+      "products": [
+        {
+          "name": "Cà phê Arabica rang mộc Mê Trang – túi 500g hạt",
+          "nameEn": "Me Trang roasted Arabica beans 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g hạt rang",
+          "description": "Cà phê Arabica rang mộc Mê Trang – túi 500g hạt – sản phẩm của Mê Trang. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 204000.0,
+          "sourceUrl": "https://www.metrang.com.vn/ca-phe-arabica-a-cafe-rang-mo-c-nguyen-cha-t-me-trang-tu-i-500g-ha-t-rang-ca-phe",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/697/products/cd045feb49acea5f4c510260fd84a289-1751604080514.jpg?v=1751604084400",
+          "imagePath": "media/4200421073-01.jpg",
+          "imageSha256": "17a9c349cd5018db7ebbb4015909c750d8b864115e85f65b6409f07b3ff750b1",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê Robusta rang mộc Mê Trang – túi 500g hạt",
+          "nameEn": "Me Trang roasted Robusta beans 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g hạt rang",
+          "description": "Cà phê Robusta rang mộc Mê Trang – túi 500g hạt – sản phẩm của Mê Trang. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 158000.0,
+          "sourceUrl": "https://www.metrang.com.vn/ca-phe-rang-mo-c-robusta-r-cafe-ha-t-me-trang-tu-i-500g-ha-t-rang",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/697/products/f38e1ef0c71517232d037bf8e489d4d1-1751604068121.jpg?v=1751604072210",
+          "imagePath": "media/4200421073-02.jpg",
+          "imageSha256": "fc3b4b32769941b8dc787e8d88b9bd95c8db8a444ee3ed997429fecf5baf7aa3",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê Chồn Mê Trang - Túi hạt rang 500g",
+          "nameEn": "Me Trang weasel coffee roasted beans 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g hạt rang",
+          "description": "Cà phê Chồn Mê Trang - Túi hạt rang 500g – sản phẩm của Mê Trang. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 330000.0,
+          "sourceUrl": "https://www.metrang.com.vn/ca-phe-chon-me-trang-tui-hat-rang-500g",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/697/products/1-chon-hat-500gr-d4b22e44-7dad-488e-ad3a-9cdf27370809.jpg?v=1765274825050",
+          "imagePath": "media/4200421073-03.jpg",
+          "imageSha256": "223a376d36e94579bc3db04cbb12682b0d8d7b5d65001225db65a74476bb99b5",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê Mê Trang Ocean Blue (OB) - Túi bột 500g",
+          "nameEn": "Me Trang Ocean Blue ground coffee 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g bột",
+          "description": "Cà phê Mê Trang Ocean Blue (OB) - Túi bột 500g – sản phẩm của Mê Trang. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 140000.0,
+          "sourceUrl": "https://www.metrang.com.vn/ca-phe-me-trang-ocean-blue-ob-tui-bot-500g",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/697/products/ddc20dd1faec5f7287d8f4f93e74a82f-1751603919908.jpg?v=1793607758693",
+          "imagePath": "media/4200421073-04.jpg",
+          "imageSha256": "19eb9161305ecd6838fb45aa2cbbad4b862569e71b920d5542009c998f9d530e",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê sữa hòa tan 3in1 Mê Trang – túi 500g",
+          "nameEn": "Me Trang 3in1 white instant coffee 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g",
+          "description": "MÔ TẢ SẢN PHẨM 👍 👍 Cà phê hòa tan MCi được sản xuất từ những giống cà phê với chất lượng hạt tốt nhất tại vùng đất đỏ Bazan của Ban Mê Thuột – Việt Nam. Vị đậm đà nguyên thủy của cà phê pha phin được giữ lại trọn vẹn trong cà phê hòa tan MCi. ➡️ Sản phẩm MCi hòa tan được sản xuất trên dây chuyền hiện đại. Vì vậy, cà phê hòa tan MCi đảm bảo đem đến người tiêu dùng chất lượng tốt nhất. ☕☕ Cà phê hòa tan MCi 3in1 gây ấn tượng với người thưởng thức bằng việc cân bằng hài hòa giữa 3 vị: cà phê, đường và sữa. 👉 Thành phần: Cà phê hòa tan 20%, đường, bột kem 👉 Hạn sử dụng: 2 Năm 👉 Bảo quản nơi khô rá",
+          "referencePrice": 116000.0,
+          "sourceUrl": "https://www.metrang.com.vn/ca-phe-sua-hoa-tan-3in1-tui-500gram-white-instant-coffee-3in1",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/697/products/12-3in1-500gr-da-nen.jpg?v=1765274458487",
+          "imagePath": "media/4200421073-05.jpg",
+          "imageSha256": "d29f4d773d9ff9dcbb0884aa00cec369e650c2e2fc2a17d0674a16b5e36f2d66",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê đen hòa tan MCi 1in1 Mê Trang",
+          "nameEn": "Me Trang MCi 1in1 soluble black coffee",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Gói",
+          "description": "MÔ TẢ SẢN PHẨM Cà phê đen hòa tan MCi 1in1 (Soluble Black Instant Coffee 1in1) Thành phần: Cà phê 100% Hạn sử dụng: 2 Năm Bảo quản nơi khô ráo, tránh ánh nắng trực tiếp HƯỚNG DẪN PHA CÀ PHÊ HÒA TAN 1IN1: 1. Cho 45ml nước sôi vào ly 2. Cho 1 gói cà phê hòa tan MCi vào khuấy đều 3. Cho thêm đá và thưởng thức, nếu uống nóng cho lượng nước gấp đôi (Dùng 2 gói cho người thích uống đậm)",
+          "referencePrice": 42000.0,
+          "sourceUrl": "https://www.metrang.com.vn/ca-phe-den-hoa-tan-mci-1in1-soluble-black-instant-coffee-1in1",
+          "imageSource": "https://bizweb.dktcdn.net/100/512/697/products/1in1-1719825529008.jpg?v=1719830608307",
+          "imagePath": "media/4200421073-06.jpg",
+          "imageSha256": "b4a663c3557a37e72c3db0d04f895e06bdd8e053f0528b0ad24458dc81b1548a",
+          "priceBasis": "listed"
+        }
+      ]
+    },
+    {
+      "taxId": "1400112623",
+      "name": "CÔNG TY CỔ PHẦN VĨNH HOÀN",
+      "brand": "Vĩnh Hoàn",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "1997",
+      "province": "Đồng Tháp",
+      "address": "Quốc lộ 30, Phường Mỹ Ngãi, Đồng Tháp",
+      "website": "https://www.vinhhoan.com/",
+      "logoSource": "https://www.vinhhoan.com/wp-content/uploads/2021/07/logo-1.png",
+      "logoPath": "logos/1400112623.jpg",
+      "logoSha256": "9d595f5153bcd6b43cc1f9f8ae1e27d0aba99cb474c3501ea90517a17265d8d0",
+      "trustLevel": 3,
+      "description": "Vĩnh Hoàn nuôi trồng, chế biến và xuất khẩu cá tra, sản phẩm giá trị gia tăng từ cá và collagen – gelatin.",
+      "markets": [
+        "VN",
+        "US",
+        "EU",
+        "CN",
+        "JP",
+        "AU"
+      ],
+      "sources": [
+        "https://www.vinhhoan.com/",
+        "https://api.vietqr.io/v2/business/1400112623"
+      ],
+      "products": [
+        {
+          "name": "Cá tra Lotus Panga",
+          "nameEn": "Lotus Panga",
+          "category": "seafood",
+          "unit": "kg",
+          "packaging": "Thùng carton, cấp đông",
+          "description": "When you taste the Panga in Lotus-Pumpkin mousse, with potato slices covered, you experience the flavors and tastes that excite you from the outside in. It starts with a layer of potato scales and a layer of lotus-pumpkin mousse, in which the firm, flaky, juicy pangasius fillet seasoned with salt is wrapped. Served with crispy lotus root, and boiled lotus seeds on the side for extra flavor and nutrition. Cooking Instructions: Preheat the oven at 200°C place the fish on the oven’s plate and cook for 22-23 mins. Take out and place the lotus root and asparagus in the oven to cook for 4-5 mins. Me",
+          "referencePrice": 75000,
+          "sourceUrl": "https://www.vinhhoan.com/product/lotus-panga/",
+          "imageSource": "https://www.vinhhoan.com/wp-content/uploads/2024/07/vh-f-4096-scaled-e1719908629760.jpg",
+          "imagePath": "media/1400112623-01.jpg",
+          "imageSha256": "3ef6ab8665e708a183aa361668795cddb09aa32b2cbe5d422cf995820920776e",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Cá tra tẩm dừa Coconut Panga",
+          "nameEn": "Coconut Panga",
+          "category": "seafood",
+          "unit": "kg",
+          "packaging": "Thùng carton, cấp đông",
+          "description": "Panga in coconut sauce has an interesting typical tropical flavor with creamy taste of coconut milk, the aroma of willow leaves, the mild spicy chilli peppers, and a little acidity from lemon to balance the creaminess. The mouth-watering combination of pangasius with coconut sauce is perfect for the whole family of all ages to enjoy. Our pangasius fillets are rich in protein – making them the perfect option for a nutritious healthy mealtime. For more freshness and greenery, we include broccoli, corn and red bell pepper in the package. Cooking Instructions: Microwave: cut the bag about 2cm, the",
+          "referencePrice": 110000,
+          "sourceUrl": "https://www.vinhhoan.com/product/coconut-panga/",
+          "imageSource": "https://www.vinhhoan.com/wp-content/uploads/2024/07/vh-f-4112-scaled-e1719908199803.jpg",
+          "imagePath": "media/1400112623-02.jpg",
+          "imageSha256": "17c7cd2e2e34dd2ee8196caa7c7060253fb58a01387fc29b37f96556adfac5bd",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Cá tra tẩm bột bia Beer Battered",
+          "nameEn": "Beer Battered pangasius",
+          "category": "seafood",
+          "unit": "kg",
+          "packaging": "Thùng carton, cấp đông",
+          "description": "Beer-battered breaded pangasius is a delicious and savory dish featuring pangasius fish fillets coated in a light, crispy batter made with beer and bread crumbs. The beer in the batter adds a subtle depth of flavor and helps achieve a perfectly crunchy texture when fried. The pangasius, a mild and tender white fish, pairs wonderfully with the airy, golden-brown coating, making each bite a delightful blend of flavors and textures. This dish is often served with a side of tartar sauce, lemon wedges, and a sprinkle of fresh herbs for an added touch of brightness. Perfect for a casual meal or a sp",
+          "referencePrice": 105000,
+          "sourceUrl": "https://www.vinhhoan.com/product/beer-battered/",
+          "imageSource": "https://www.vinhhoan.com/wp-content/uploads/2024/07/BEER-BATTERED-PANGASIUS-STRIP-scaled-e1720421513959.jpg",
+          "imagePath": "media/1400112623-03.jpg",
+          "imageSha256": "a2f66d8a09f10b7491f833366baf44acf30c0f9eea5797b03ee22ab7cf711771",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Đậu hũ cá",
+          "nameEn": "Fish Tofu",
+          "category": "seafood",
+          "unit": "kg",
+          "packaging": "Thùng carton, cấp đông",
+          "description": "Fish tofu is a savory and versatile seafood product that combines the flavors and textures of fish and tofu. Made primarily from pangasius and tofu, it is crafted into firm blocks or cubes with a smooth, velvety texture.",
+          "referencePrice": 85000,
+          "sourceUrl": "https://www.vinhhoan.com/product/fish-tofu/",
+          "imageSource": "https://www.vinhhoan.com/wp-content/uploads/2024/07/Fish-Tofu.png",
+          "imagePath": "media/1400112623-04.jpg",
+          "imageSha256": "c48122e65d46d8a0d3ff1f3520df59a5dc43099c8f440bba5869f7eccd59407f",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Thanh cua (Crabstick)",
+          "nameEn": "Crabstick",
+          "category": "seafood",
+          "unit": "kg",
+          "packaging": "Thùng carton, cấp đông",
+          "description": "Pangasius surimi crabsticks are a delectable seafood product crafted from finely minced pangasius fish, processed to replicate the texture and taste of crab meat. These crabsticks are created by blending the fish paste with seasonings and natural flavors, then shaping and coloring it to resemble authentic crab leg meat. The result is a versatile, mildly sweet, and tender seafood delight that adds a touch of elegance to various dishes.",
+          "referencePrice": 70000,
+          "sourceUrl": "https://www.vinhhoan.com/product/crabstick/",
+          "imageSource": "https://www.vinhhoan.com/wp-content/uploads/2024/07/Crabstick.png",
+          "imagePath": "media/1400112623-05.jpg",
+          "imageSha256": "e72445f3fda495847369a41aa17bf1a4989c1d6de1ce7102cded00d0ecd192d9",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Gelatin thực phẩm và đồ uống",
+          "nameEn": "Food & Beverage Gelatin",
+          "category": "ingredients",
+          "unit": "kg",
+          "packaging": "Bao 25kg",
+          "description": "GELATIN 200 Gel Strength (Bloom) 200 ± 15 Viscosity (mPas,6.67% at 60oC) ≥ 2.0 Applications Confectionery, dairy, desserts GELATIN 250 Gel Strength (Bloom) 250 ± 15 Viscosity (mPas,6.67% at 60oC) ≥ 2.5 Applications Confectionery, dairy, desserts Click here to learn more.",
+          "referencePrice": 180000,
+          "sourceUrl": "https://www.vinhhoan.com/product/gelatin-food-grade/",
+          "imageSource": "https://www.vinhhoan.com/wp-content/uploads/2024/07/food-gelatin.png",
+          "imagePath": "media/1400112623-06.jpg",
+          "imageSha256": "8bcb6e5f9bf97cdfcd205e5df5f38f57e7f3e2e38d55e20380d3ed8af84a7673",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "0102109239",
+      "name": "CÔNG TY CỔ PHẦN THỰC PHẨM HỮU NGHỊ",
+      "brand": "Hữu Nghị",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "1997",
+      "province": "Hà Nội",
+      "address": "122 Định Công, Phường Phương Liệt, TP Hà Nội",
+      "website": "https://huunghi.com.vn/",
+      "logoSource": "https://huunghi.com.vn/wp-content/uploads/2025/03/logo-hnf-nen-trong-1.png",
+      "logoPath": "logos/0102109239.jpg",
+      "logoSha256": "e1da0f51a62e905fe4079ee13125e3cc659895d809bd34fa61ab1dc878e0fc8f",
+      "trustLevel": 2,
+      "description": "Hữu Nghị sản xuất bánh mì, bánh quy, bánh trung thu và hộp quà Tết; hệ thống nhà máy tại Hà Nội, Bình Dương, Bình Định.",
+      "markets": [
+        "VN",
+        "CN",
+        "KR"
+      ],
+      "sources": [
+        "https://huunghi.com.vn/",
+        "https://api.vietqr.io/v2/business/0102109239"
+      ],
+      "products": [
+        {
+          "name": "Kendo Bánh trứng cuộn vị Socola Dừa 90g",
+          "nameEn": "Kendo egg roll chocolate coconut 90g",
+          "category": "snacks",
+          "unit": "packs",
+          "packaging": "Gói 90g",
+          "description": "Thông tin sản phẩm: 🔹Mô tả: Kết cấu giòn xốp nhiều lớp, thơm mùi trứng và socola, cuộn giữa nhân cơm dừa khô thơm ngậy vị giác. 🔹Đóng gói: Túi ngoài chất liệu màng nhựa, mỗi bánh được bao gói riêng trong bao bì màng phức hợp, có khay chống sốc, hàn kín, có khả năng chống ẩm và giữ hương vị. 🔹Thành phần: Bột mì, đường, trứng (18,5%), dầu olein cọ tinh luyện, cơm dừa sấy (9%), bột cacao (2,64%), chất béo sữa dạng khan, chất nhũ hóa (471, 475, 1520), chất làm ẩm (420(ii), 422), bơ hạt phi cao, vừng đen, muối, hương liệu tổng hợp (dừa). 🔹 Khối lượng tịnh: 90 g 🔹 Hạn sử dụng: 10 tháng kể từ NSX 🔹 H",
+          "referencePrice": 15000,
+          "sourceUrl": "https://huunghi.com.vn/kendo-banh-trung-cuon-vi-socola-dua-90g/",
+          "imageSource": "https://huunghi.com.vn/wp-content/uploads/2026/05/kendo-nen-trang.png",
+          "imagePath": "media/0102109239-01.jpg",
+          "imageSha256": "20c682e7bff33341f8565c9fb82f656f7f06f17d9d05ae5ffb9f5cd283565507",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Staff bánh mì nhân khoai môn",
+          "nameEn": "Staff taro filled bread",
+          "category": "snacks",
+          "unit": "packs",
+          "packaging": "Gói",
+          "description": "🔹Mô tả: Staff Bánh mì khoai môn mang đến trải nghiệm vị giác thân thuộc nhưng đầy khác biệt với lớp bánh mềm mịn, tơi xốp hòa quyện cùng nhân khoai môn bùi bùi, ngọt dịu. Không quá ngấy như các vị phổ biến, sản phẩm chinh phục người dùng bằng sự cân bằng vừa miệng, dễ ăn mỗi ngày – từ trẻ nhỏ đến người lớn đều có thể yêu thích ngay từ lần thử đầu tiên. – Lớp bánh mềm mịn – Khoai môn bùi bùi, 🔹Thành phần: Bột mì, đường, dầu olein cọ tinh luyện, trứng gà, chất thay thế dầu bơ thực vật, men, mạch nha mantoza, muối, sữa bột, shortening, tinh bột ngô,…. 🔹 Khối lượng tịnh: 50g 🔹 Hạn sử dụng: 12 ngày",
+          "referencePrice": 7000,
+          "sourceUrl": "https://huunghi.com.vn/staff-banh-mi-nhan-khoai-mon/",
+          "imageSource": "https://huunghi.com.vn/wp-content/uploads/2026/04/z7649106266893_ac8f62b3b11a376c5dc387463518e199.jpg",
+          "imagePath": "media/0102109239-02.jpg",
+          "imageSha256": "10996b9f110f111a008f59fe3ffa08bda8b624d306abef54dff55925987cc8de",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Staff bánh mì kẹp phủ chocolate",
+          "nameEn": "Staff chocolate coated bread",
+          "category": "snacks",
+          "unit": "packs",
+          "packaging": "Gói",
+          "description": "🔹Mô tả: Bánh kết hợp 2 lớp chocolate đậm đà, lớp nhân mịn tan và lớp phủ ngoài thơm nức, hòa quyện trong cốt bánh mềm ẩm, tạo nên hương vị vừa tinh tế vừa khó cưỡng. Hương vị chocolate có sự đắng nhẹ, không tạo cảm giác ngọt gắt như các loại bánh mì chocolate khác trên thị trường – X2 Chocolate – Chocolate đậm đà, ngọt dịu. 🔹Thành phần: Bột mì, đường, hỗn hợp chất béo, sữa đặc, sô-cô-la đen (3,8%), trứng gà, men, kem sữa tươi đánh tiệt trùng, dịch xi-rô sô-cô-la (2%), sữa bột, đường trehalose, ca cao (1,4%), muối, bơ hạt phỉ ca cao (0,5%) 🔹 Khối lượng tịnh: 65g 🔹 Hạn sử dụng: 12 ngày kể từ NSX",
+          "referencePrice": 7000,
+          "sourceUrl": "https://huunghi.com.vn/staff-banh-mi-kep-phu-chocolate/",
+          "imageSource": "https://huunghi.com.vn/wp-content/uploads/2026/04/Kep-phu-SCL.jpg",
+          "imagePath": "media/0102109239-03.jpg",
+          "imageSha256": "0bd60de1cf85630429d1d42a48c61b1ee7d3964b5897fbd4381b991fde88ff23",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Staff bánh mì hạt nảy mầm chocolate",
+          "nameEn": "Staff sprouted grain chocolate bread",
+          "category": "snacks",
+          "unit": "packs",
+          "packaging": "Gói",
+          "description": "🔹Mô tả: Staff bánh mì hạt nảy mầm chocolate được phát triển theo tiêu chuẩn sản xuất công nghiệp hiện đại, kết hợp công nghệ Hạt nảy mầm tự nhiên để mang đến một cốt bánh đặc biệt giàu dưỡng chất. Hạt nảy mầm được trộn trực tiếp vào bột bánh, giúp tăng hàm lượng chất xơ, tạo độ ẩm tự nhiên và mang đến hương vị thuần khiết hơn so với bánh mì thông thường. Điểm nhấn của sản phẩm nằm ở phần nhân socola được bơm ngay giữa thân bánh: thơm đậm, mượt mà, tan chảy ngay khi cắn. Sự hòa quyện giữa vị ngũ cốc tự nhiên và socola béo ngọt tạo nên một trải nghiệm vừa dinh dưỡng vừa “gây nghiện”, phù hợp cho",
+          "referencePrice": 8000,
+          "sourceUrl": "https://huunghi.com.vn/staff-banh-mi-hat-nay-mam-chocolate/",
+          "imageSource": "https://huunghi.com.vn/wp-content/uploads/2026/04/Hat-nay-mam.jpg",
+          "imagePath": "media/0102109239-04.jpg",
+          "imageSha256": "27fc125013409e79f54d173746e580f1b8a97bee75c17df16bbaa775785c0f21",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Bánh Trung Thu Hữu Nghị hộp 2 chiếc",
+          "nameEn": "Huu Nghi mooncake box of 2",
+          "category": "snacks",
+          "unit": "boxes",
+          "packaging": "Hộp 2 chiếc",
+          "description": "Bánh Trung thu Truyền thống Hữu Nghị với hương vị đặc trưng của những sản vật tự nhiên đã trở thành món quà quen thuộc của nhiều thế hệ người Việt. Trung thu đâu nhất thiết phải xa hoa. Tuỳ theo khẩu vị từng người có thể lựa chọn các loại nhân bánh khác nhau. Miếng bánh nướng thoảng mùi hương thuốc bắc, miếng bánh dẻo thơm hương hoa bưởi, thêm chén trà xanh đắng chát, các vị hoà quyện vào nhau cho phút đoàn viên thêm ý nghĩa.",
+          "referencePrice": 120000,
+          "sourceUrl": "https://huunghi.com.vn/banh-trung-thu-huu-nghi-hop-2-chiec/",
+          "imageSource": "https://huunghi.com.vn/wp-content/uploads/2026/07/TT-2-banh-2-scaled.png",
+          "imagePath": "media/0102109239-05.jpg",
+          "imageSha256": "441e23065b6434b05f33932b1be2cf58219e2a54de009bca081332d4c6cc3ec9",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Hộp quà Lộc Xuân Như Ý 542g",
+          "nameEn": "Loc Xuan Nhu Y gift box 542g",
+          "category": "snacks",
+          "unit": "boxes",
+          "packaging": "Hộp 542g",
+          "description": "Hộp Quà Lộc Xuân Như Ý 542g: Trao Quà Xuân, Gửi Lời Như Ý Hộp quà Lộc Xuân Như Ý quy tụ nhiều dòng bánh, đáp ứng nhu cầu thưởng thức và chia sẻ trong gia đình. Đây cũng là gợi ý để bạn biếu tặng người thân, đồng nghiệp, đối tác, dâng lên bàn thờ gia tiên hoặc bày trang trí trong những ngày đầu năm. Hộp quà Lộc Xuân Như Ý gồm những loại bánh nào? STT Sản phẩm Khối lượng 1 Gold Daisy bánh kem xốp khoai môn 145g 2 Tipo bánh cracker rau củ chà bông 132g 3 Tipo bánh cuộn dâu 80g 4 Tipo bánh cookies cà phê hạt điều và yến mạch 75g 5 Tipo bánh trứng 60g 6 Tipo bánh mì nướng caramel 50g Tổng cộng 542g",
+          "referencePrice": 135000,
+          "sourceUrl": "https://huunghi.com.vn/hop-qua-loc-xuan-nhu-y-542g-qua-bieu-tet-sum-vay/",
+          "imageSource": "https://huunghi.com.vn/wp-content/uploads/2026/12/LOC-XUAN-04.png",
+          "imagePath": "media/0102109239-06.jpg",
+          "imageSha256": "dd07f864d06afce2759653b4d8c431fbe659be4e905fbe435e5f7e8743fc0d16",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "5800000696",
+      "name": "CÔNG TY CỔ PHẦN SỮA ĐÀ LẠT",
+      "brand": "Dalatmilk",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "2004",
+      "province": "Lâm Đồng",
+      "address": "Số 11A, Đường Cô Giang, Phường Lâm Viên - Đà Lạt, Lâm Đồng",
+      "website": "https://www.dalatmilk.vn/",
+      "logoSource": "https://www.dalatmilk.vn/wp-content/uploads/2025/12/logo-2-4.png",
+      "logoPath": "logos/5800000696.jpg",
+      "logoSha256": "1922192fefa966ba256b510fa7fe6b5519a929f0c78480d3b7d24f5f40ab0520",
+      "trustLevel": 2,
+      "description": "Sữa Đà Lạt (Dalatmilk) chế biến sữa tươi thanh trùng, tiệt trùng và sữa chua từ trang trại bò sữa cao nguyên Lâm Đồng.",
+      "markets": [
+        "VN"
+      ],
+      "sources": [
+        "https://www.dalatmilk.vn/",
+        "https://api.vietqr.io/v2/business/5800000696"
+      ],
+      "products": [
+        {
+          "name": "Sữa Tươi Thanh Trùng Nguyên Chất 950ml",
+          "nameEn": "Pasteurized whole fresh milk 950ml",
+          "category": "dairy",
+          "unit": "pieces",
+          "packaging": "Chai 950ml",
+          "description": "Sữa Tươi Thanh Trùng Dalatmilk Hoàn toàn từ sữa tươi cao nguyên! Sữa Tươi Thanh Trùng Dalatmilk chế biến từ 100% sữa bò tươi từ cao nguyên Lâm Đồng, nơi có điều kiện khí hậu trung bình từ 15 °C – 25 °C với độ cao trên 1000 m, phù hợp để cho ra nguồn sữa giàu dinh dưỡng, tinh khiết với chất lượng đồng nhất Công nghệ thanh trùng ở nhiệt độ thấp lưu giữ tối đa giá trị dinh dưỡng và hương vị thơm ngon tự nhiên của sữa tươi nguyên chất. Sữa Tươi Thanh Trùng Dalatmilk với đầy đủ các dưỡng chất tự nhiên từ sữa bò tươi, cần thiết đáp ứng cho nhu cầu phát triển hàng ngày của cơ thể. Bảo quản: Luô",
+          "referencePrice": 45000,
+          "sourceUrl": "https://www.dalatmilk.vn/product/sua-tuoi-thanh-trung-nguyen-chat-950ml/",
+          "imageSource": "https://www.dalatmilk.vn/wp-content/uploads/2020/04/STTT-950ml-1-min.png",
+          "imagePath": "media/5800000696-01.jpg",
+          "imageSha256": "50314a2185a99a4761fe6fc90b5e9369829ce775367cdb312d1ef877b3f186da",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Sữa Tươi Thanh Trùng Ít Đường 450 ml",
+          "nameEn": "Pasteurized low-sugar fresh milk 450ml",
+          "category": "dairy",
+          "unit": "pieces",
+          "packaging": "Chai 450ml",
+          "description": "Sữa Tươi Thanh Trùng Dalatmilk Hoàn toàn từ sữa tươi cao nguyên! Sữa Tươi Thanh Trùng Dalatmilk chế biến từ 100% sữa bò tươi từ cao nguyên Lâm Đồng, nơi có điều kiện khí hậu trung bình từ 15 °C – 25 °C với độ cao trên 1000 m, phù hợp để cho ra nguồn sữa dinh dưỡng với chất lượng đồng nhất. Công nghệ thanh trùng ở nhiệt độ thấp lưu giữ tối đa giá trị dinh dưỡng và hương vị thơm ngon …",
+          "referencePrice": 24000,
+          "sourceUrl": "https://www.dalatmilk.vn/product/sua-tuoi-thanh-trung-it-duong-dalatmilk-450-ml/",
+          "imageSource": "https://www.dalatmilk.vn/wp-content/uploads/2025/09/1.png",
+          "imagePath": "media/5800000696-02.jpg",
+          "imageSha256": "a2e8ba25fd7ca7c18aa5a8e131f7727e170dca63796e6c89302519f65b74f678",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Sữa Tươi Tiệt Trùng Có Đường 180ml",
+          "nameEn": "UHT sweetened fresh milk 180ml",
+          "category": "dairy",
+          "unit": "boxes",
+          "packaging": "Hộp 180ml",
+          "description": "Hoàn Toàn Tự Nhiên Bảo quản nơi khô ráo, thoáng mát. Hạn sử dụng: 6 tháng kể từ ngày sản xuất",
+          "referencePrice": 8500,
+          "sourceUrl": "https://www.dalatmilk.vn/product/sua-tuoi-tiet-trung-co-duong-180ml/",
+          "imageSource": "https://www.dalatmilk.vn/wp-content/uploads/2020/04/Dalatmilk_SL180-CD-1-min.png",
+          "imagePath": "media/5800000696-03.jpg",
+          "imageSha256": "d174ef2d9a8ad9ac3e04bfdc9331c6dbe1371730414038da758e73c50c6332f3",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Sữa Chua Uống Dâu Tây 200ml",
+          "nameEn": "Strawberry drinking yogurt 200ml",
+          "category": "dairy",
+          "unit": "pieces",
+          "packaging": "Chai 200ml",
+          "description": "Sản phẩm sữa thanh trùng Dalatmilk được chế biến từ sữa bò tươi nguyên chất từ cao nguyên Lâm Đồng – nơi có nguồn nguyên liệu sữa tươi chất lượng cao được vắt từ những giống bò sữa tốt trong điều kiện khí hậu trung bình từ 15 – 25oC và độ cao trên 1000m. Sữa chua uống Dalatmilk được lên men từ sữa tươi thanh trùng, dịch lên men không qua quá trình xử lý nhiệt, giữ lại chủng vi sinh vật có lợi L. Bulgaricus. Bảo quản: Luôn bảo quản lạnh ở nhiệt độ từ 2 oC – 6 oC Sử dụng ngay sau khi mở Hạn sử dụng: 31 ngày kể từ ngày sản xuất. Sữa chua uống Dalatmilk được lên men từ sữa tươi thanh t",
+          "referencePrice": 12000,
+          "sourceUrl": "https://www.dalatmilk.vn/product/sua-chua-uong-dau-tay-200ml/",
+          "imageSource": "https://www.dalatmilk.vn/wp-content/uploads/2020/04/SCU-DLM-200ml_Dau-2-min.png",
+          "imagePath": "media/5800000696-04.jpg",
+          "imageSha256": "a8045e8877f1d059e2b1a3405469f19934a10ee74c9fd74fda6962f0c97e6f9d",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Sữa Chua Dâu Tằm 100g",
+          "nameEn": "Mulberry yogurt 100g",
+          "category": "dairy",
+          "unit": "pieces",
+          "packaging": "Hũ 100g",
+          "description": "Hoàn toàn từ sữa tươi cao nguyên! Sữa chua ăn Dalatmilk được lên men từ sữa tươi thanh trùng có nguồn gốc 100% sữa bò tươi từ cao nguyên Lâm Đồng. Dịch lên men không qua quá trình xử lý nhiệt, giữ lại chủng vi sinh vật có lợi L. Bulgaricus tốt cho tiêu hóa. Bảo quản: Luôn bảo quản lạnh ở nhiệt độ từ 2 oC – 6 oC Hạn sử dụng: 31 ngày kể từ ngày sản xuất Hoàn toàn từ sữa tươi cao nguyên! Sữa chua ăn Dalatmilk được lên men từ sữa tươi thanh trùng có nguồn gốc 100% sữa bò tươi từ cao nguyên Lâm Đồng. Dịch lên men không qua quá trình xử lý nhiệt, giữ lại chủng vi sinh vật có lợi L. Bulga",
+          "referencePrice": 8000,
+          "sourceUrl": "https://www.dalatmilk.vn/product/sua-chua-dau-tam-100g/",
+          "imageSource": "https://www.dalatmilk.vn/wp-content/uploads/2020/04/Dau-Tam-1-min.png",
+          "imagePath": "media/5800000696-05.jpg",
+          "imageSha256": "97ae4d0e53320ee57debfdd542e99217f75fabe1bab40b9c3609ad16e068263d",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Thức uống sữa chua lên men đào 450ml",
+          "nameEn": "Fermented peach yogurt drink 450ml",
+          "category": "dairy",
+          "unit": "pieces",
+          "packaging": "Chai 450ml",
+          "description": "Thức uống Sữa chua lên men Dâu Dalatmilk Cool C là sự kết hợp độc đáo từ sữa bò tươi cao nguyên được lên men tự nhiên và nước trái cây tạo nên sản phẩm thơm ngon, thanh mát, cho trải nghiệm thú vị, đầy cuốn hút. Bảo quản: Luôn bảo quản lạnh ở nhiệt độ 2 ºC – 6 ºC Lắc đều trước khi sử dụng Hạn sử dụng: 46 ngày Sau khi mở, bảo quản lạnh ở nhiệt độ 2 ºC – 6 ºC và sử dụng hết trong vòng 24 giờ",
+          "referencePrice": 28000,
+          "sourceUrl": "https://www.dalatmilk.vn/product/thuc-uong-sua-chua-len-men-dao-dalatmilk-cool-c-450-ml/",
+          "imageSource": "https://www.dalatmilk.vn/wp-content/uploads/2026/06/Cool-C-Dào-1-1.png",
+          "imagePath": "media/5800000696-06.jpg",
+          "imageSha256": "fee00a616f1c0f7c299aea595cb4fa860260d6450627a491b37e198ad381d7bf",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "6000234538",
+      "name": "CÔNG TY TNHH MỘT THÀNH VIÊN TỔNG CÔNG TY SIMEXCO 2-9 ĐẮK LẮK",
+      "brand": "Simexco Daklak",
+      "legalForm": "Công ty trách nhiệm hữu hạn",
+      "businessType": "limited",
+      "foundedYear": "1993",
+      "province": "Đắk Lắk",
+      "address": "Số 23 đường Ngô Quyền, Phường Buôn Ma Thuột, Đắk Lắk",
+      "website": "https://simexcodl.com.vn/",
+      "logoSource": "https://simexcodl.com.vn/wp-content/uploads/2026/10/SIMEXCO-XANH-MOI-VIE-1.png",
+      "logoPath": "logos/6000234538.jpg",
+      "logoSha256": "09c65fc1d23ba626f31e70b0f0687145da59d25f9637fa6b3560e82e999cd3c4",
+      "trustLevel": 1,
+      "description": "Simexco Daklak thu mua, chế biến và xuất khẩu cà phê nhân, cà phê rang xay và hồ tiêu từ vùng nguyên liệu Đắk Lắk.",
+      "markets": [
+        "VN",
+        "EU",
+        "US",
+        "JP",
+        "KR"
+      ],
+      "sources": [
+        "https://simexcodl.com.vn/",
+        "https://api.vietqr.io/v2/business/6000234538"
+      ],
+      "products": [
+        {
+          "name": "Cà phê hạt Hồ Lắk – An Nhiên 500g",
+          "nameEn": "Ho Lak \"An Nhien\" coffee beans 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g hạt",
+          "description": "– Cà phê Simexco công thức Hồ Lắk + Thành phần: 30% robusta kết hợp 70% arabica + Phân loại: Hạt rang 500g + Phù hợp: pha máy espresso + Thời hạn sử dụng sau khi mở gói: sử dụng tốt nhất trong vòng 30 ngày sau khi mở gói + Dấu hiệu nhận biết sản phẩm không còn đạt chất lượng: cà phê mất mùi thơm, hạt bị xốp mềm do hút ẩm, vị khét hoặc chua gắt, mùi lạ xuất hiện. + Cà phê blend 70% Arabica và 30% Robusta phù hợp nhất với những người thích vị cân bằng, vừa có hương thơm hoa quả, vị chua nhẹ thanh tao của Arabica, vừa có độ đậm đà, vị đắng dịu và lớp bọt crema dày từ Robusta",
+          "referencePrice": 198000.0,
+          "sourceUrl": "https://simexcodl.com.vn/product/ca-phe-hat-ho-lak-an-nhien-500g/",
+          "imageSource": "https://simexcodl.com.vn/wp-content/uploads/2026/09/THUMBNAIL_CF-HAT_HO-LAK.jpg",
+          "imagePath": "media/6000234538-01.jpg",
+          "imageSha256": "bba5a26bc9bc5faee9757a24539fa7721c809c436536f157980f7b04b0c3d393",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê hạt Đraysap – Năng lượng 500g",
+          "nameEn": "Draysap \"Energy\" coffee beans 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g hạt",
+          "description": "– Cà phê Simexco công thức Draysap + Thành phần: 70% robusta grade 1 và 30% arabica + Phân loại: Hạt rang 500g + Phù hợp: Pha máy espresso + Thời hạn sử dụng sau khi mở gói: sử dụng tốt nhất trong vòng 30 ngày sau khi mở gói + Dấu hiệu nhận biết sản phẩm không còn đạt chất lượng: cà phê mất mùi thơm, hạt bị xốp mềm do hút ẩm, vị khét hoặc chua gắt, mùi lạ xuất hiện. + Phù hợp nhất với khách hàng thích vị đắng đậm đà, thể chất mạnh và lượng caffeine cao theo phong cách truyền thống nhưng thêm 1 ít hương thơm nhẹ, vị hậu ngọt và một chút chua thanh để giảm bớt gắt đắng của Robusta",
+          "referencePrice": 170000.0,
+          "sourceUrl": "https://simexcodl.com.vn/product/ca-phe-hat-draysap-nang-luong-500g/",
+          "imageSource": "https://simexcodl.com.vn/wp-content/uploads/2026/09/THUMBNAIL_CF-HAT_DRAYSAP.jpg",
+          "imagePath": "media/6000234538-02.jpg",
+          "imageSha256": "e4eda4e4359562a3f581b1c0a0d7a2803c0a6644a9b04a69af6ff6035fe8ea82",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê Hạt Chư Yang Sin – Minh triết 500g",
+          "nameEn": "Chu Yang Sin \"Wisdom\" coffee beans 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g hạt",
+          "description": "– Thương hiệu: Simexco – Xuất xứ: Eatan, Krong Nang, DakLak – Thông tin chi tiết về sản phẩm: Đơn vị tính: Gói Khối lượng: 500g Vị trí địa lý: Eatan, Krong Nang Độ cao: 800m Phương pháp sơ chế: Fully washed; 100% Arabica Dành cho phương pháp pha: Esspresso cao cấp Độ rang: Vừa",
+          "referencePrice": 217000.0,
+          "sourceUrl": "https://simexcodl.com.vn/product/ca-phe-hat-chu-yang-sin-minh-triet/",
+          "imageSource": "https://simexcodl.com.vn/wp-content/uploads/2025/12/THUMBNAIL_CF-HAT_CHU-YANG-SIN.jpg",
+          "imagePath": "media/6000234538-03.jpg",
+          "imageSha256": "ed7d8ae03f1a5e9edef3fe25a26b0e197a07668a831a8f3fb98e1fd6f8ec609f",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê hạt Sêrêpôk- Khát vọng 500g",
+          "nameEn": "Serepok \"Aspiration\" coffee beans 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g hạt",
+          "description": "– Brand: Simexco – Origin: Eatan, Krong Nang, DakLak – Detailed product information: Đơn vị đo lường: Gói Trọng lượng: 500g Vị trí địa lý: Eatan, Krong Nang Độ cao: 800m Phương pháp chế biến: 100% Robusta grade 1 Phương pháp pha chế: Espresso Mức độ rang: Vừa",
+          "referencePrice": 125000.0,
+          "sourceUrl": "https://simexcodl.com.vn/product/ca-phe-hat-serepok-khat-vong/",
+          "imageSource": "https://simexcodl.com.vn/wp-content/uploads/2025/12/THUMBNAIL_CF-HAT_SEREPOK.jpg",
+          "imagePath": "media/6000234538-04.jpg",
+          "imageSha256": "f58d528e20acb0aa9004c314618d5f636865706dc20c372c7d757371c609354b",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê túi lọc đặc sản Fine Robusta 75g",
+          "nameEn": "Fine Robusta specialty drip bag coffee 75g",
+          "category": "coffee",
+          "unit": "boxes",
+          "packaging": "Hộp 75g",
+          "description": "Cà phê túi lọc Simexco mang đến sự tiện dụng tối đa khi sử dụng Bạn sẽ có cho mình ly cà phê nguyên chất với hương vị quen thuộc. Cà phê có thể uống thuần hoặc kết hợp hài hòa với đường, sữa đặc, sữa tươi cho hương vị thêm phong phú. Sản phẩm được làm từ cà phê Robusta đặc sản trồng tại Đắk Lắk, nơi có độ cao và điều kiện khí hậu, thổ nhưỡng thích hợp để cho ra loại cà phê chất lượng cao và hương vị tốt nhất. • Hướng dẫn sử dụng: – Nhẹ nhàng xé miệng túi cà phê theo đường dấu hiệu đã được in sẵn. Tiếp đến, dùng 2 tay nhẹ nhàng cầm 2 tay cầm 2 bên kéo ra rồi đặt lên trên miệng ly và gài cố định",
+          "referencePrice": 88000.0,
+          "sourceUrl": "https://simexcodl.com.vn/product/ca-phe-tui-loc-dac-san-fine-robusta-75g/",
+          "imageSource": "https://simexcodl.com.vn/wp-content/uploads/2026/09/THUMBNAIL_CF-TUI-LOC_DAC-SAN_1.jpg",
+          "imagePath": "media/6000234538-05.jpg",
+          "imageSha256": "b108d05398b8866d93e3072c99f0cd32f67404192d64cf9dde0f4e9c51efb74a",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà phê túi lọc LangBiang 75g",
+          "nameEn": "LangBiang drip bag coffee 75g",
+          "category": "coffee",
+          "unit": "boxes",
+          "packaging": "Hộp 75g",
+          "description": "Cà phê túi lọc Simexco mang đến sự tiện dụng tối đa khi sử dụng Bạn sẽ có cho mình ly cà phê nguyên chất với hương vị quen thuộc. Cà phê có thể uống thuần hoặc kết hợp hài hòa với đường, sữa đặc, sữa tươi cho hương vị thêm phong phú. Sản phẩm được làm từ cà phê Arabica trồng tại Đà Lạt, nơi có độ cao và điều kiện khí hậu, thổ nhưỡng thích hợp để cho ra loại cà phê chất lượng cao và hương vị tốt nhất. • Hướng dẫn sử dụng: – Nhẹ nhàng xé miệng túi cà phê theo đường dấu hiệu đã được in sẵn. Tiếp đến, dùng 2 tay nhẹ nhàng cầm 2 tay cầm 2 bên kéo ra rồi đặt lên trên miệng ly và gài cố định lại. – T",
+          "referencePrice": 78000.0,
+          "sourceUrl": "https://simexcodl.com.vn/product/ca-phe-tui-loc-langbiang-75g/",
+          "imageSource": "https://simexcodl.com.vn/wp-content/uploads/2026/09/THUMBNAIL_CF-TUI-LOC_LANGBIANG_1.jpg",
+          "imagePath": "media/6000234538-06.jpg",
+          "imageSha256": "c8cf4c7e5ec90843b0c19280149d12e69dceaec7efdab6013608711ab2aaaf9a",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Tiêu đen 500g/l FAQ",
+          "nameEn": "Black pepper 500g/l FAQ",
+          "category": "pepper",
+          "unit": "tons",
+          "packaging": "Bao 50kg",
+          "description": "Dung trọng: 500 g/l min Độ ẩm: 13.5% max Tạp chất: 1% max",
+          "referencePrice": 140000000,
+          "sourceUrl": "https://simexcodl.com.vn/product/tieu-den-500g-l-faq/",
+          "imageSource": "https://simexcodl.com.vn/wp-content/uploads/2021/04/570CL-300x300-1.png",
+          "imagePath": "media/6000234538-07.jpg",
+          "imageSha256": "2091e58a9b366bee0f3d50ba9a6e7a325b04f1cfaa4e03ee270783a769996c1c",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Tiêu trắng sạch 630g/l",
+          "nameEn": "Cleaned white pepper 630g/l",
+          "category": "pepper",
+          "unit": "tons",
+          "packaging": "Bao 50kg",
+          "description": "Dung trọng: 630 g/l min Độ ẩm: 13.5% max Tạp chất: 0.3% max Hạt đen: 3% max",
+          "referencePrice": 195000000,
+          "sourceUrl": "https://simexcodl.com.vn/product/tieu-trang-sach-630g-l/",
+          "imageSource": "https://simexcodl.com.vn/wp-content/uploads/2021/04/white.webp",
+          "imagePath": "media/6000234538-08.jpg",
+          "imageSha256": "f4d6127aed3b56d78a2adb72583870a765f17c5c1083f4cf63dc495d5cdae47a",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "0300613198",
+      "name": "TỔNG CÔNG TY LƯƠNG THỰC MIỀN NAM - CÔNG TY CỔ PHẦN",
+      "brand": "Vinafood II",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "1976",
+      "province": "TP. Hồ Chí Minh",
+      "address": "333 Trần Hưng Đạo, Phường Cầu Ông Lãnh, TP Hồ Chí Minh",
+      "website": "https://vinafood2.com.vn/",
+      "logoSource": "https://vinafood2.com.vn/wp-content/uploads/Logo_Final_Vinafoood_II-2-ngang.png",
+      "logoPath": "logos/0300613198.jpg",
+      "logoSha256": "eabb2fb481836b670f01e903e49455a4ef256f9a33a5fec3ea15e14631e9b5ae",
+      "trustLevel": 1,
+      "description": "Vinafood II (Tổng công ty Lương thực miền Nam) thu mua, chế biến và xuất khẩu gạo, nếp và sản phẩm từ gạo.",
+      "markets": [
+        "VN",
+        "CN",
+        "EU",
+        "KR",
+        "JP"
+      ],
+      "sources": [
+        "https://vinafood2.com.vn/",
+        "https://api.vietqr.io/v2/business/0300613198"
+      ],
+      "products": [
+        {
+          "name": "Gạo thơm Việt Mỹ",
+          "nameEn": "Viet My fragrant rice",
+          "category": "rice",
+          "unit": "tons",
+          "packaging": "Bao 25kg / 50kg",
+          "description": "ĐẶC TÍNH Màu sắc Màu trắng đục Mùi Mùi tự nhiên, không có mùi lạ, mùi mốc Hình dáng Hạt to, dài có chiều dài trung bình 6,4mm Giá trị dinh dưỡng Chủ yếu chứa các chất Gluxit, Lipit, Protein, đường, vitamin và các khoáng chất Các đặc tính khác Khi nấu chín có màu trắng tự nhiên, cơm ngọt, rất dẻo, hạt cơm kết dính với nhau. QUY CÁCH ĐÓNG GÓI Bao PA/PE: 5KG; PP: 10/25/50 KG",
+          "referencePrice": 18000000,
+          "sourceUrl": "https://vinafood2.com.vn/product/gao-thom-viet-my/",
+          "imageSource": "https://vinafood2.com.vn/wp-content/uploads/gao-thom-viet-my.jpg",
+          "imagePath": "media/0300613198-01.jpg",
+          "imageSha256": "7aa0bc761ffba40324887296b334ad8c740ace4ebfbfab82eaa7ff06bf59879f",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Gạo thơm Nàng Hoa",
+          "nameEn": "Nang Hoa fragrant rice",
+          "category": "rice",
+          "unit": "tons",
+          "packaging": "Bao 25kg / 50kg",
+          "description": "ĐẶC TÍNH Màu sắc Màu trắng sáng Mùi Mùi thơm dứa Hình dáng Hạt thon, dài có chiều dài trung bình 6,8mm. Giá trị dinh dưỡng Chủ yếu chứa các chất Gluxit, Lipit, Protein, đường, vitamin và các khoáng chất. Các đặc tính khác Khi nấu chín cơm có mùi thơm đặc trưng, cơm ngọt, dẻo, hạt cơm không bời rời các hạt kết dính với nhau. Để nguội cơm vẫn mềm. QUY CÁCH ĐÓNG GÓI Bao PA/PE: 5KG; PP: 10/25/50 KG",
+          "referencePrice": 19000000,
+          "sourceUrl": "https://vinafood2.com.vn/product/gao-thom-nang-hoa/",
+          "imageSource": "https://vinafood2.com.vn/wp-content/uploads/lt-long-an-nang-hoa.jpg",
+          "imagePath": "media/0300613198-02.jpg",
+          "imageSha256": "52065199b22b6026025f7ac9fe9cd00e90c7571e11ceef0f6efceb50b804d7bf",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Gạo ST21",
+          "nameEn": "ST21 rice",
+          "category": "rice",
+          "unit": "tons",
+          "packaging": "Bao 25kg / 50kg",
+          "description": "ĐẶC TÍNH Màu sắc Màu trắng trong Mùi Thơm hoa Lài nhẹ Hình dáng Hạt rất thon dài và trong suốt, chiều dài trung bình hạt: 6,3mm. Giá trị dinh dưỡng Chủ yếu chứa các chất Gluxit, Lipit, Protein, đường, vitamin và các khoáng chất. Các đặc tính khác Khi nấu cơm ngọt, rất dẻo, các hạt cơm kết dính lại với nhau. Cơm vẫn mềm dẻo khi để nguội. QUY CÁCH ĐÓNG GÓI Bao PA/PE: 5KG; PP: 10/25/50 KG",
+          "referencePrice": 24000000,
+          "sourceUrl": "https://vinafood2.com.vn/product/gao-st21/",
+          "imageSource": "https://vinafood2.com.vn/wp-content/uploads/lt-long-an-gao-st21.jpg",
+          "imagePath": "media/0300613198-03.jpg",
+          "imageSha256": "09b11ed262a2924d76fcf19b322c4b1046303916e8c146390038f03c444ada65",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Gạo Japonica",
+          "nameEn": "Japonica rice",
+          "category": "rice",
+          "unit": "tons",
+          "packaging": "Bao 25kg / 50kg",
+          "description": "ĐẶC TÍNH Màu sắc Màu trắng trong Mùi Tự nhiên Hình dáng Hạt tròn, chiều dài trung binh hạt: 5,1mm. Giá trị dinh dưỡng Chủ yếu chứa các chất Gluxit, Lipit, Protein, đường, vitamin và các khoáng chất. Các đặc tính khác Khi nấu cơm ngọt, rất dẻo, các hạt cơm kết dính lại với nhau. Cơm vẫn mềm dẻo khi để nguội. QUY CÁCH ĐÓNG GÓI Bao PA/PE: 5KG; PP: 10/25/50 KG",
+          "referencePrice": 22000000,
+          "sourceUrl": "https://vinafood2.com.vn/product/gao-japonica/",
+          "imageSource": "https://vinafood2.com.vn/wp-content/uploads/lt-long-an-gao-japonica.jpg",
+          "imagePath": "media/0300613198-04.jpg",
+          "imageSha256": "e0272da7227fac567b1bb81abf8e3cda2401c43c2d54849894e2f43ae139bab8",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Gạo IR50404",
+          "nameEn": "IR50404 rice",
+          "category": "rice",
+          "unit": "tons",
+          "packaging": "Bao 50kg",
+          "description": "ĐẶC TÍNH Màu sắc Màu trắng tự nhiên Mùi Tự nhiên Hình dáng Hạt to, dài lở, ở giữa hạt có vết đục chiếm khoảng 2/3 thể tích hạt. Giá trị dinh dưỡng Chủ yếu chứa các chất Gluxit, Lipit, Protein, đường, vitamin và các khoáng chất. Các đặc tính khác Khi nấu chín cơm nở, xốp nhưng khi để nguội cơm rất cứng. QUY CÁCH ĐÓNG GÓI Bao PA/PE: 5KG; PP: 10/25/50 KG",
+          "referencePrice": 11500000,
+          "sourceUrl": "https://vinafood2.com.vn/product/gao-ir50404/",
+          "imageSource": "https://vinafood2.com.vn/wp-content/uploads/lt-long-an-gao-ir50404.jpg",
+          "imagePath": "media/0300613198-05.jpg",
+          "imageSha256": "385bd62c42a63054a1e492f6b81f2b133f271c1dabcc85d816932a07e4f81016",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Nếp sáp",
+          "nameEn": "Waxy glutinous rice",
+          "category": "rice",
+          "unit": "tons",
+          "packaging": "Bao 50kg",
+          "description": "ĐẶC TÍNH Màu sắc Màu trắng trong Mùi Mùi thơm dứa Hình dáng Hạt dài to chiều dài trung bình 6,8 mm. Giá trị dinh dưỡng Chủ yếu chứa các chất Gluxit, Lipit, Protein, đường, vitamin và các khoáng chất. Các đặc tính khác Khi nấu chín cơm có mùi thơm đặc trưng, cơm ngọt, dẻo, hạt cơm không bời rời các hạt kết dính với nhau. Để nguội cơm vẫn mềm. QUY CÁCH ĐÓNG GÓI Bao PA/PE: 5KG; PP: 10/25/50 KG",
+          "referencePrice": 15000000,
+          "sourceUrl": "https://vinafood2.com.vn/product/nep-sap/",
+          "imageSource": "https://vinafood2.com.vn/wp-content/uploads/lt-long-an-nep-sap.jpg",
+          "imagePath": "media/0300613198-06.jpg",
+          "imageSha256": "d4d57d1be9403d9eda522b0f8a374d64cc6989d87ce58b79d341453fb3c64f8d",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "0302017440",
+      "name": "CÔNG TY CỔ PHẦN HÀNG TIÊU DÙNG MASAN",
+      "brand": "Masan Consumer",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "2000",
+      "province": "TP. Hồ Chí Minh",
+      "address": "Số 23 Lê Duẩn, Phường Sài Gòn, TP Hồ Chí Minh",
+      "website": "https://masanconsumer.com/",
+      "logoSource": "https://masanconsumer.com/wp-content/uploads/2024/12/logo.svg",
+      "logoPath": "logos/0302017440.jpg",
+      "logoSha256": "9e121dd5b8e36dc4884eb85ca7e590ab87841e71b30b815d866447a7c6f65dfc",
+      "trustLevel": 2,
+      "description": "Masan Consumer sản xuất thực phẩm tiện lợi, gia vị và đồ uống với các thương hiệu CHIN-SU, Omachi, Nam Ngư, Kokomi.",
+      "markets": [
+        "VN",
+        "US",
+        "EU",
+        "KR",
+        "JP",
+        "AU"
+      ],
+      "sources": [
+        "https://masanconsumer.com/",
+        "https://api.vietqr.io/v2/business/0302017440"
+      ],
+      "products": [
+        {
+          "name": "CHIN-SU Hủ tiếu Story Hủ tiếu Mỹ Tho tô có thịt 150g",
+          "nameEn": "CHIN-SU My Tho rice noodle bowl with meat 150g",
+          "category": "instant-food",
+          "unit": "boxes",
+          "packaging": "Tô 150g",
+          "description": "Hủ tiếu Story là hành trình đi tìm hương vị hủ tiếu truyền thống được gìn giữ qua nhiều thế hệ, mở đầu bằng câu chuyện quán Hủ tiếu Thanh Xuân nổi tiếng với đặc sản hủ tiếu Mỹ Tho, mang hương vị đặc trưng được tạo nên từ công thức “bí truyền” từ năm 1946. Hương vị nguyên bản ấy được gói trọn trong phiên bản Hủ tiếu Story hải sản đặc biệt có đầy đủ mực, trứng cút, thịt bằm, cho bạn thưởng thức tô hủ tiếu thơm ngon và cảm nhận trọn vẹn mỹ vị truyền thống trong cuộc sống hiện đại.",
+          "referencePrice": 18000,
+          "sourceUrl": "https://masanconsumer.com/en/industry/thuc-pham-tien-loi-industry/mon-an-tu-soi-gao-thuc-pham-tien-loi-industry/chin-su-hu-tieu-story-hu-tieu-my-tho-to-co-thit-150g/",
+          "imageSource": "https://masanconsumer.com/wp-content/uploads/2024/12/Hu-tieu-Story-To-co-thit-1.png",
+          "imagePath": "media/0302017440-01.jpg",
+          "imageSha256": "1ce22ab85ca962f762a12171e0f8985112ea204a771c8fc11f2129741ab4ad95",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "CHIN-SU Phở Story Phở Thìn Bờ Hồ gói có thịt 131g",
+          "nameEn": "CHIN-SU Pho Thin Bo Ho with meat 131g",
+          "category": "instant-food",
+          "unit": "packs",
+          "packaging": "Gói 131g",
+          "description": "Phở Story là hành trình đi tìm hương vị phở truyền thống được gìn giữ qua nhiều thế hệ, khởi đầu bằng câu chuyện Phở Thìn Bờ Hồ, qua 3 đời cha truyền con nối vẫn giữ được hương vị phở nguyên bản từ năm 1995. Hương vị thanh tao ấy được gói trọn trong phiên bản Phở Story, với nước dùng trong, thơm mùi bò và gừng, hòa quyện cùng bánh phở mềm mại, cho bạn thưởng thức tô phở ngon và cảm nhận mỹ vị truyền thống trong cuộc sống hiện đại.",
+          "referencePrice": 16000,
+          "sourceUrl": "https://masanconsumer.com/en/industry/thuc-pham-tien-loi-industry/mon-an-tu-soi-gao-thuc-pham-tien-loi-industry/chin-su-pho-story-pho-thin-bo-ho-goi-co-thit-131g/",
+          "imageSource": "https://masanconsumer.com/wp-content/uploads/2024/12/Pho-Thin-Goi-co-thit-1.png",
+          "imagePath": "media/0302017440-02.jpg",
+          "imageSha256": "54162cdd0224f3a5e5e6e1d669fd9f00f6ccc3219c9f5d7a37555e49a0d3ba3f",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "CHIN-SU Phở Story Phở Pasteur gói 82g",
+          "nameEn": "CHIN-SU Pho Pasteur 82g",
+          "category": "instant-food",
+          "unit": "packs",
+          "packaging": "Gói 82g",
+          "description": "Trên hành trình đi tìm hương vị phở khắp Việt Nam, Phở Story mang đến sự thú vị cho người mê phở qua gu ăn phở được biến tấu theo vùng miền. Phở Story giới thiệu món Phở bò Pasteur – tên con đường lâu đời ở Sài Gòn, gói trọn hương vị phở phương Nam với nước dùng đậm đà từ xương, thơm mùi bò, ăn kèm với tương ớt, tương đen chuẩn vị. Cho bạn thưởng thức tô phở ngon và cảm nhận mỹ vị truyền thống trong cuộc sống hiện đại.",
+          "referencePrice": 9000,
+          "sourceUrl": "https://masanconsumer.com/en/industry/thuc-pham-tien-loi-industry/mon-an-tu-soi-gao-thuc-pham-tien-loi-industry/chin-su-pho-story-pho-pasteur-goi-82g/",
+          "imageSource": "https://masanconsumer.com/wp-content/uploads/2024/05/Pho-Bo-Pasteur-Goi.png",
+          "imagePath": "media/0302017440-03.jpg",
+          "imageSha256": "659f5e199edea414684534cdd1789201b8becdcd752728b345768c621e8c7e91",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Mì khoai tây Omachi xốt tôm phô mai trứng muối 105g",
+          "nameEn": "Omachi potato noodles shrimp cheese salted egg 105g",
+          "category": "instant-food",
+          "unit": "boxes",
+          "packaging": "Tô 105g",
+          "description": "Golden, chewy noodles blend harmoniously with Omachi's rich and fragrant shrimp, cheese, and salted egg yolk sauce creating a superlative noodle dish with a unique and harmonious flavor combination. Omachi Salted Egg Yolk Cheese Shrimp Noodle 105g box is convenient and delicious choice for everyone.",
+          "referencePrice": 15000,
+          "sourceUrl": "https://masanconsumer.com/en/industry/thuc-pham-tien-loi-industry/mi-tron-thuc-pham-tien-loi-industry/omachi-potato-noodles-with-shrimp-cheese-salted-egg-sauce-105gr-bowl/",
+          "imageSource": "https://masanconsumer.com/wp-content/uploads/2024/12/pho-mai-trung-muoi-min.png",
+          "imagePath": "media/0302017440-04.jpg",
+          "imageSha256": "d21c81cdae87e3b38412ecf8e5d4fdb86ff3b58d872aa9fe27226f041c28c629",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Mì trộn Omachi Spaghetti xốt bò 90g",
+          "nameEn": "Omachi Spaghetti beef sauce 90g",
+          "category": "instant-food",
+          "unit": "packs",
+          "packaging": "Gói 90g",
+          "description": "Silkier and chewier noodles for the perfect Spaghetti dish. Plus, a trendy \"cheese\" packet -Just hearing that makes you want to try!",
+          "referencePrice": 10500,
+          "sourceUrl": "https://masanconsumer.com/en/industry/thuc-pham-tien-loi-industry/mi-tron-thuc-pham-tien-loi-industry/omachi-potato-noodles-spaghetti-beef-sauce-90gr-pack/",
+          "imageSource": "https://masanconsumer.com/wp-content/uploads/2024/12/mi-tron-spaghetti-min.png",
+          "imagePath": "media/0302017440-05.jpg",
+          "imageSha256": "a5ef38e8a4f0938eb9d7ea9b9ab83719ee334435d293efc0a68c776d0044a160",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Phở gà CHIN-SU (có thịt thật)",
+          "nameEn": "CHIN-SU chicken pho with real meat",
+          "category": "instant-food",
+          "unit": "boxes",
+          "packaging": "Tô",
+          "description": "RICH NUTRITION WITH CHICKEN AND DRIED BAMBOO SHOOT that creates the exceptional, distinctive, and premium flavors. A DIVERSE COLLECTION for easy customization to suit the tastes of every family member. A FAST and CONVENIENT culinary solution, ready in just 3 minutes.",
+          "referencePrice": 18000,
+          "sourceUrl": "https://masanconsumer.com/en/industry/thuc-pham-tien-loi-industry/mon-an-tu-soi-gao-thuc-pham-tien-loi-industry/chin-su-chicken-vermicelli-with-real-meat/",
+          "imageSource": "https://masanconsumer.com/wp-content/uploads/2023/03/chin-su-mien-ga-to.webp",
+          "imagePath": "media/0302017440-06.jpg",
+          "imageSha256": "ced097006616ac93d199179a2dd1c6ea3a5d5e7b8cd0284bd35cc2d89c5b4521",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "1400371184",
+      "name": "CÔNG TY CP THỰC PHẨM BÍCH CHI",
+      "brand": "Bích Chi",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "2001",
+      "province": "Đồng Tháp",
+      "address": "45x1, Nguyễn Sinh Sắc, Phường Sa Đéc, Đồng Tháp",
+      "website": "https://bichchi.com.vn/",
+      "logoSource": "https://bichchi.com.vn/vnt_upload/weblink/logo.png",
+      "logoPath": "logos/1400371184.jpg",
+      "logoSha256": "08a03a5f61bcc4b45199227cd383e4e69dff3321ffe6bf024ae40008bf7768ad",
+      "trustLevel": 2,
+      "description": "Bích Chi chế biến thực phẩm từ gạo tại Sa Đéc: bánh tráng, bột, hủ tiếu, cháo, thanh ngũ cốc gạo lứt.",
+      "markets": [
+        "VN",
+        "US",
+        "EU",
+        "AU"
+      ],
+      "sources": [
+        "https://bichchi.com.vn/",
+        "https://api.vietqr.io/v2/business/1400371184"
+      ],
+      "products": [
+        {
+          "name": "Thanh gạo lứt ngũ cốc rong biển Trái cây",
+          "nameEn": "Brown rice cereal bar with seaweed and fruit",
+          "category": "snacks",
+          "unit": "boxes",
+          "packaging": "Hộp",
+          "description": "Gạo lứt huyết rồng, mạch nha, mứt việt quất, hạt điều, hạt bí xanh, mè, muối, chất điều vị.",
+          "referencePrice": 55000,
+          "sourceUrl": "https://bichchi.com.vn/vn/thanh-gao-lut-ngu-coc-rong-bien-trai-cay-1737689628.html",
+          "imageSource": "https://bichchi.com.vn/vnt_upload/product/01_2025/BK-THANH_TRAI_CAY_180G.png",
+          "imagePath": "media/1400371184-01.jpg",
+          "imageSha256": "2daa82376137c1803e0d259d155ffdf1d37ce61e29679bff89748e0d2b712685",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Thanh ngũ cốc gạo lứt rong biển",
+          "nameEn": "Brown rice cereal bar with seaweed",
+          "category": "snacks",
+          "unit": "boxes",
+          "packaging": "Hộp",
+          "description": "Gạo lứt huyết rồng, hạt điều, hạt bí xanh, yến mạch, mè, rong biển, mạch nha, muối, chất điều vị, hương vani tổng hợp.",
+          "referencePrice": 50000,
+          "sourceUrl": "https://bichchi.com.vn/vn/thanh-ngu-coc-gao-lut-rong-bien-1737687830.html",
+          "imageSource": "https://bichchi.com.vn/vnt_upload/product/01_2025/BK-THANH_NGU_COC_180G.png",
+          "imagePath": "media/1400371184-02.jpg",
+          "imageSha256": "63a7c909dde2daac752021dfafef68fee241fbc9b0ae6efde8a97636c54287ed",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Bánh tráng khoai tây nướng - vị phô mai trứng muối",
+          "nameEn": "Baked potato rice crackers – cheese salted egg",
+          "category": "snacks",
+          "unit": "packs",
+          "packaging": "Gói",
+          "description": "Bánh tráng khoai tây, dầu thực vật, hương liệu tổng hợp (hương phô mai trứng muối)",
+          "referencePrice": 18000,
+          "sourceUrl": "https://bichchi.com.vn/vn/banh-trang-khoai-tay-nuong-vi-pho-mai-trung-muoi.html",
+          "imageSource": "https://bichchi.com.vn/vnt_upload/product/01_2025/SNACK_BTKT_PMTM.png",
+          "imagePath": "media/1400371184-03.jpg",
+          "imageSha256": "3f083715e148b49457ff7b9449fa0de54ce8e912b5c292947eb2be7289e5cb5d",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Bánh tráng khoai tây nướng - vị rong biển",
+          "nameEn": "Baked potato rice crackers – seaweed",
+          "category": "snacks",
+          "unit": "packs",
+          "packaging": "Gói",
+          "description": "Bánh tráng khoai tây, dầu thực vật, gia vị rong biển",
+          "referencePrice": 18000,
+          "sourceUrl": "https://bichchi.com.vn/vn/banh-trang-khoai-tay-nuong-vi-rong-bien213.html",
+          "imageSource": "https://bichchi.com.vn/vnt_upload/product/05_2025/SN-SNACK_RB_25G.png",
+          "imagePath": "media/1400371184-04.jpg",
+          "imageSha256": "b36c31c85b31afe277f980c1449f9a54a063224e4f85e41c5327bb2e72bd70a0",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Bánh tráng khoai tây nướng - vị gà lá chanh",
+          "nameEn": "Baked potato rice crackers – lime leaf chicken",
+          "category": "snacks",
+          "unit": "packs",
+          "packaging": "Gói",
+          "description": "Bánh tráng khoai tây, dầu thực vật, gia vị gà nướng lá chanh",
+          "referencePrice": 18000,
+          "sourceUrl": "https://bichchi.com.vn/vn/banh-trang-khoai-tay-nuong-vi-ga-la-chanh.html",
+          "imageSource": "https://bichchi.com.vn/vnt_upload/product/01_2025/SNACK_BTKT_GA_LA_CHANH.png",
+          "imagePath": "media/1400371184-05.jpg",
+          "imageSha256": "8b41cde5b7571a083ef25b9362beb0d9cb9dc11afa788a4c13451c01029aa7cc",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Bánh tráng khoai tây nướng - vị bắp mật ong",
+          "nameEn": "Baked potato rice crackers – honey corn",
+          "category": "snacks",
+          "unit": "packs",
+          "packaging": "Gói",
+          "description": "Bánh tráng khoai tây, dầu thực vật, hương liệu tổng hợp (hương bắp mật ong)",
+          "referencePrice": 18000,
+          "sourceUrl": "https://bichchi.com.vn/vn/banh-trang-khoai-tay-nuong-vi-bap-mat-ong.html",
+          "imageSource": "https://bichchi.com.vn/vnt_upload/product/01_2025/SNACK_BTKT_BAP_MAT_ONG.png",
+          "imagePath": "media/1400371184-06.jpg",
+          "imageSha256": "37965e00991a895cc9a5b47849c982e6ac312a040392537a9d452b2dadd7b65e",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "0200344752",
+      "name": "CÔNG TY CỔ PHẦN ĐỒ HỘP HẠ LONG",
+      "brand": "Hạ Long Canfoco",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "1957",
+      "province": "Hải Phòng",
+      "address": "Số 71 Lê Lai, Phường Ngô Quyền, TP Hải Phòng",
+      "website": "https://halongcanfoco.com/",
+      "logoSource": "https://halongcanfoco.com/wp-content/uploads/2026/09/Logo.webp",
+      "logoPath": "logos/0200344752.jpg",
+      "logoSha256": "36d4ac9350ecbf9bc0790bc07f8cce8ae52b807573f35444259469d064d3c2ac",
+      "trustLevel": 1,
+      "description": "Đồ hộp Hạ Long sản xuất pate, thịt hộp, cá hộp và thực phẩm chế biến từ năm 1957.",
+      "markets": [
+        "VN",
+        "EU",
+        "JP"
+      ],
+      "sources": [
+        "https://halongcanfoco.com/",
+        "https://api.vietqr.io/v2/business/0200344752"
+      ],
+      "products": [
+        {
+          "name": "Pate thuần chay hạt sen 150g",
+          "nameEn": "Vegan lotus seed pate 150g",
+          "category": "processed",
+          "unit": "cans",
+          "packaging": "Hộp 150g",
+          "description": "Pate thuần chay hạt sen thu hút bởi vị bùi ngọt, thanh dịu tự nhiên của hạt sen chín tới. Kết cấu mềm mượt, dễ ăn và thanh mát, rất phù hợp cho bữa ăn dưỡng",
+          "referencePrice": 32000,
+          "sourceUrl": "https://halongcanfoco.com/san-pham/pate-thuan-chay-hat-sen-150g",
+          "imageSource": "https://halongcanfoco.com/wp-content/uploads/2026/10/Photoroom_20261014_151038.webp",
+          "imagePath": "media/0200344752-01.jpg",
+          "imageSha256": "e04dcb1944bbfa33241da20ad212f3cbbf6e049f0397097c351d06804645dae4",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Pate thuần chay hạt óc chó 150g",
+          "nameEn": "Vegan walnut pate 150g",
+          "category": "processed",
+          "unit": "cans",
+          "packaging": "Hộp 150g",
+          "description": "Pate thuần chay hạt óc chó mang hương vị bùi thơm, đậm đà tinh tế. Không chỉ ngon miệng, sản phẩm còn giàu Omega-3 và dưỡng chất tốt cho tim mạch, mang đến",
+          "referencePrice": 36000,
+          "sourceUrl": "https://halongcanfoco.com/san-pham/pate-thuan-chay-hat-oc-cho-150g",
+          "imageSource": "https://halongcanfoco.com/wp-content/uploads/2026/10/Photoroom_20261014_150255.webp",
+          "imagePath": "media/0200344752-02.jpg",
+          "imageSha256": "44380a4fcbe2cb2ef886d050a2380b2dab375d5d57f1999998f11dfd699cabac",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Pate thuần chay nấm tươi 150g",
+          "nameEn": "Vegan mushroom pate 150g",
+          "category": "processed",
+          "unit": "cans",
+          "packaging": "Hộp 150g",
+          "description": "Pate thuần chay nấm tươi mang hương vị đậm đà, ngọt thanh tự nhiên từ các loại nấm tươi. Kết cấu mềm mịn, thơm nhẹ gia vị thảo mộc, rất thích hợp ăn kèm bánh",
+          "referencePrice": 30000,
+          "sourceUrl": "https://halongcanfoco.com/san-pham/pate-thuan-chay-nam-tuoi-150g",
+          "imageSource": "https://halongcanfoco.com/wp-content/uploads/2026/10/20251028_073109490_iOS-1024x650.webp",
+          "imagePath": "media/0200344752-03.jpg",
+          "imageSha256": "369747455313e5eb31312d193d5aa4ff39b65eb46bfcc17d50233544e01bee68",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Pate thuần chay hạt điều 150g",
+          "nameEn": "Vegan cashew pate 150g",
+          "category": "processed",
+          "unit": "cans",
+          "packaging": "Hộp 150g",
+          "description": "Pate thuần chay hạt điều sở hữu vị bùi béo đặc trưng và kết cấu dẻo mịn từ hạt điều chọn lọc. Món ăn vừa thơm ngon, vừa giàu năng lượng cùng chất béo tốt, là",
+          "referencePrice": 34000,
+          "sourceUrl": "https://halongcanfoco.com/san-pham/pate-thuan-chay-hat-dieu-150g",
+          "imageSource": "https://halongcanfoco.com/wp-content/uploads/2026/10/20251028_073221530_iOS-1024x655.webp",
+          "imagePath": "media/0200344752-04.jpg",
+          "imageSha256": "9a2b4c15762aa43b1292ac951d37afaa71f390850abbee4c83970d78ec8d9135",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Sườn heo hầm đậu 175g",
+          "nameEn": "Braised pork ribs with beans 175g",
+          "category": "processed",
+          "unit": "cans",
+          "packaging": "Hộp 175g",
+          "description": "Sườn hầm đậu đậm đà, mềm thơm, hòa quyện cùng vị bùi béo của đậu – tiện lợi cho bữa ăn ngon tròn vị.",
+          "referencePrice": 32000,
+          "sourceUrl": "https://halongcanfoco.com/en/product/braised-pork-ribs-with-beans-175g",
+          "imageSource": "https://halongcanfoco.com/wp-content/uploads/2026/09/ThiE1BABFt20kE1BABF20chC6B0a20cC3B320tC3AAn-1.webp",
+          "imagePath": "media/0200344752-05.jpg",
+          "imageSha256": "7dcc62ab9ab3bf7a64ec763f9dd994df70591018aa99c2ee64df050aa6ac15f9",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "0101218588",
+      "name": "CÔNG TY CỔ PHẦN SỮA HÀ NỘI",
+      "brand": "Hanoimilk",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "2001",
+      "province": "Hà Nội",
+      "address": "Km 9, đường Bắc Thăng Long, Nội Bài, Khu công nghiệp Quang Minh, Xã Quang Minh, TP Hà Nội",
+      "website": "https://hanoimilk.com/",
+      "logoSource": "https://theme.hstatic.net/1000276446/1000734267/14/logo.png",
+      "logoPath": "logos/0101218588.jpg",
+      "logoSha256": "3d1c8bd77d11fbf41e02726a6cd58148342a6f0e931c7bcf33920f3240335901",
+      "trustLevel": 2,
+      "description": "Hanoimilk sản xuất sữa tiệt trùng, sữa chua và thức uống dinh dưỡng IZZI, Yotuti, Dinomilk tại KCN Quang Minh, Hà Nội.",
+      "markets": [
+        "VN"
+      ],
+      "sources": [
+        "https://hanoimilk.com/",
+        "https://api.vietqr.io/v2/business/0101218588"
+      ],
+      "products": [
+        {
+          "name": "Sữa chua hương xoài",
+          "nameEn": "Mango yogurt",
+          "category": "dairy",
+          "unit": "pieces",
+          "packaging": "Hũ",
+          "description": "Sản phẩm được lên men tự nhiên từ nguồn nguyên liệu cao cấpGiá trị dinh dưỡng và thành phần1. Giá trị dinh dưỡng trong 100 g Sữa chua có đườngNăng lượng/ Energy100.2 kcalCarbon hydrat/Carbon hydrate16 gĐạm/Protein3.2 gChất béo/Fat2.6 gChất xơ0.2 g2. Thành phần: Nước, sữa bò tươi, đường tinh luyện, bột sữa, chất béo sữa",
+          "referencePrice": 7000,
+          "sourceUrl": "https://hanoimilk.com/products/sua-chua-xoai",
+          "imageSource": "http://cdn.hstatic.net/products/1000276446/sua_chua_huong_xoai_l15_n_a7413379054441e7920b3073a8b738ad_grande.jpg",
+          "imagePath": "media/0101218588-01.jpg",
+          "imageSha256": "f88bfd30dd223d22b27b15a82af4eee4db14fb7aa8b8495b6159709c22cc3fbf",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Sữa chua có đường 100g",
+          "nameEn": "Sweetened yogurt 100g",
+          "category": "dairy",
+          "unit": "pieces",
+          "packaging": "Hũ 100g",
+          "description": "1. Giá trị dinh dưỡng trong 100 g Sữa chua có đườngNăng lượng/ Energy90.5 kcalCarbon hydrat/Carbon hydrate14 gĐạm/Protein3.0 gChất béo/Fat2.5 gChất xơ0.2 g2. Thành phần: Nước, sữa bò tươi, đường tinh luyện, bột sữa, chất béo sữa, dầu thực vật, chất xơ, chất ổn định (gelatin thực phẩm, E471, E1422) dùng cho thực phẩm",
+          "referencePrice": 6500,
+          "sourceUrl": "https://hanoimilk.com/products/sua-chua-an-co-duong-100g",
+          "imageSource": "http://cdn.hstatic.net/products/1000276446/sccd_new_e0c8fe3cf87a4feea0ef66cc36e725bd_grande.png",
+          "imagePath": "media/0101218588-02.jpg",
+          "imageSha256": "237f52f5f22a8898db0b8c571c9b4542412e003691806833fbd98c9c934c4dc3",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Thức uống cacao yến mạch IZZI Choco Oats 180ml",
+          "nameEn": "IZZI Choco Oats cocoa oat drink 180ml",
+          "category": "beverages",
+          "unit": "boxes",
+          "packaging": "Hộp 180ml",
+          "description": "Nạp năng lượng cho ngày dài sản khoáiMột ngày mới luôn chứa đựng những điều thú vị để khám phá, những thử thách để chinh phục, những niềm vui để tận hưởng và bạn đã đủ năng lượng đón nhận chưa? Hãy để bộ đôi thức uống dinh dưỡng Cacao Yến mạch và Tiramisu giúp bạn luôn tràn đầy năng lượng cho ngày dài sáng khoái!Đặc đi",
+          "referencePrice": 9000,
+          "sourceUrl": "https://hanoimilk.com/products/izzi-choco-oats-cacao-yen-mach-180ml",
+          "imageSource": "http://product.hstatic.net/1000276446/product/choco_oat_aac54d22b9e34ec6af5bd166015fc96e_grande.jpg",
+          "imagePath": "media/0101218588-03.jpg",
+          "imageSha256": "dca955927321ae46c4ea077450643c91a45b475b6cf78b3e939d73fca9b43a72",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Sữa tiệt trùng có đường IZZI S+ 180ml",
+          "nameEn": "IZZI S+ sweetened UHT milk 180ml",
+          "category": "dairy",
+          "unit": "boxes",
+          "packaging": "Hộp 180ml",
+          "description": "Giới thiệuChọn IZZI vì chất lượng: IZZI ngon, cao khỏe hơn, thông minh hơnVới công thức S+ được nghiên cứu phát triển bởi Viện dinh dưỡng quốc gia, IZZI đem đến nguồn dinh dưỡng tối ưu cho sự phát triển của trẻ em Việt NamCác giải thưởng đã đạt được: Giải thưởng công nghiệp thực phẩm toàn cầu; Top 10 - Thực phẩm tốt nh",
+          "referencePrice": 7500,
+          "sourceUrl": "https://hanoimilk.com/products/sua-tt-izzi-s-co-duong-180ml",
+          "imageSource": "http://product.hstatic.net/1000276446/product/z5428048438859_93b2fe134284e33f9bce1eff1b6f2001_47fbe92fac8d46b69606b6924a334b1e_grande.jpg",
+          "imagePath": "media/0101218588-04.jpg",
+          "imageSha256": "c5474410b8348ba24562e52e173ac3aa65f92548f862750a044481d17c2f699c",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Sữa chua uống IZZI Yotuti hương cam 180ml",
+          "nameEn": "IZZI Yotuti orange drinking yogurt 180ml",
+          "category": "dairy",
+          "unit": "boxes",
+          "packaging": "Hộp 180ml",
+          "description": "Giới thiệuLà thức uống dinh dưỡng từ sữa chua men tự nhiên, sữa chua uống cam Yotuti mang đến vị chua dịu mát cùng hương cam ngon lành, kích thích vị giác và tốt cho hệ tiêu hóa.Đặc điểm nổi bậtSữa chua được lên men tự nhiên với chủng sữa chua nhập khẩu từ Đan MạchSản phẩm được bổ sung bộ đôi vitamin A & C có chức năng",
+          "referencePrice": 7500,
+          "sourceUrl": "https://hanoimilk.com/products/sua-chua-yo-tuti-cam-180ml",
+          "imageSource": "http://product.hstatic.net/1000276446/product/z5428067686215_0b78a15497504867efd1e50b7b8ff8b5_cec7e21091064017b9f8961fb5da5977_grande.jpg",
+          "imagePath": "media/0101218588-05.jpg",
+          "imageSha256": "43343a2310b5b34da3260da050799072db663e399397e7cbeb8b2eceebd91b55",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Thức uống sữa + trái cây hương cam 110ml",
+          "nameEn": "Milk and fruit drink orange 110ml",
+          "category": "dairy",
+          "unit": "boxes",
+          "packaging": "Hộp 110ml",
+          "description": "Bổ sung 1 tỉ lợi khuẩn postbiotic từ Nhật bản giúp tăng cường sức đề kháng, kết hợp cùng với vitamin A, C kích thích hoạt động hệ thống miễn dịch giúp trẻ khỏe mạnh, tràn đầy năng lượng mỗi ngày để thỏa sức khám phá thế giới xung quanh.",
+          "referencePrice": 5000,
+          "sourceUrl": "https://hanoimilk.com/products/dinomilk-huong-cam",
+          "imageSource": "http://product.hstatic.net/1000276446/product/dino__cam_2da2f0d9c91d45808654fa16986f0965_grande.jpg",
+          "imagePath": "media/0101218588-06.jpg",
+          "imageSha256": "2693e4d06bdf65acab5b7c53c46e2d2f064cd86ace14f5eeaee8f10c0343d206",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "0101341616",
+      "name": "CÔNG TY CỔ PHẦN SẢN PHẨM SINH THÁI",
+      "brand": "Cozy",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "2003",
+      "province": "Hà Nội",
+      "address": "Số 309, phố Tây Sơn, Phường Kim Liên, TP Hà Nội",
+      "website": "https://cozy.vn/",
+      "logoSource": "https://cozy.vn/wp-content/uploads/2023/06/logo.png",
+      "logoPath": "logos/0101341616.jpg",
+      "logoSha256": "9addf17986e3838f1a11afd7e97dbc95e8899fc1c6264775752899900bba8d9b",
+      "trustLevel": 1,
+      "description": "Công ty Cổ phần Sản phẩm Sinh Thái sở hữu thương hiệu trà Cozy: trà túi lọc, trà hòa tan, matcha và đồ uống đóng chai.",
+      "markets": [
+        "VN",
+        "US",
+        "EU"
+      ],
+      "sources": [
+        "https://cozy.vn/",
+        "https://api.vietqr.io/v2/business/0101341616"
+      ],
+      "products": [
+        {
+          "name": "Trà Lài Cozy Premium",
+          "nameEn": "Cozy Premium jasmine tea",
+          "category": "tea",
+          "unit": "boxes",
+          "packaging": "Hộp túi lọc",
+          "description": "Trà Lài Cozy Premium – sản phẩm của Cozy. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 45000,
+          "sourceUrl": "https://cozy.vn/tra-lai-cozy-premium/",
+          "imageSource": "https://cozy.vn/wp-content/uploads/2026/03/lai-pre.webp",
+          "imagePath": "media/0101341616-01.jpg",
+          "imageSha256": "7167aa0af795cbdad0c54bdf686a25c4eac7e062c782167e60d961fcf4194b79",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Trà Ô Long Cozy Premium",
+          "nameEn": "Cozy Premium oolong tea",
+          "category": "tea",
+          "unit": "boxes",
+          "packaging": "Hộp túi lọc",
+          "description": "Trà Ô Long Cozy Premium – sản phẩm của Cozy. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 48000,
+          "sourceUrl": "https://cozy.vn/tra-o-long-cozy-premium/",
+          "imageSource": "https://cozy.vn/wp-content/uploads/2026/03/oolong-pre.webp",
+          "imagePath": "media/0101341616-02.jpg",
+          "imageSha256": "ac43c6022d4420f9d40b8cb583f6bec65ad691f48db3b4251c8446ee6d258eca",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Trà Đen Cozy Premium",
+          "nameEn": "Cozy Premium black tea",
+          "category": "tea",
+          "unit": "boxes",
+          "packaging": "Hộp túi lọc",
+          "description": "Trà Đen Cozy Premium – sản phẩm của Cozy. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 42000,
+          "sourceUrl": "https://cozy.vn/tra-den-cozy-premium/",
+          "imageSource": "https://cozy.vn/wp-content/uploads/2026/03/den-premium.webp",
+          "imagePath": "media/0101341616-03.jpg",
+          "imageSha256": "026884e33651eac679516fcc64f270c5c2196ca03473341a5cc1e345a2cdb9bb",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Trà hương sâm dứa Tam Mã (trà túi lọc)",
+          "nameEn": "Tam Ma pandan ginseng tea bags",
+          "category": "tea",
+          "unit": "boxes",
+          "packaging": "Hộp túi lọc",
+          "description": "Trà hương sâm dứa Tam Mã (trà túi lọc) – sản phẩm của Cozy. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 30000,
+          "sourceUrl": "https://cozy.vn/tra-sam-dua-tam-ma-tra-tui-loc/",
+          "imageSource": "https://cozy.vn/wp-content/uploads/2026/03/trasamdua_tamma_300.png",
+          "imagePath": "media/0101341616-04.jpg",
+          "imageSha256": "cb23dfc0fd1327140bdc067da753e52319c4b73bc8a9746c62c55e6cae48ada7",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Bột Matcha Cozy Premium",
+          "nameEn": "Cozy Premium matcha powder",
+          "category": "tea",
+          "unit": "packs",
+          "packaging": "Gói",
+          "description": "Định dạng: Stick Quy cách : 20g (2g x 10 gói)",
+          "referencePrice": 95000,
+          "sourceUrl": "https://cozy.vn/bot-matcha-cozy-premium/",
+          "imageSource": "https://cozy.vn/wp-content/uploads/2026/07/vn-11134207-81ztc-mlvy08o2tb7m5d.webp",
+          "imagePath": "media/0101341616-05.jpg",
+          "imageSha256": "b4fbeb24162d0e3dbb4175cb6f6157f2e675f1935ba330040f70fff4d629d2d8",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Trà Kombucha vị chanh gừng",
+          "nameEn": "Lemon ginger kombucha",
+          "category": "beverages",
+          "unit": "pieces",
+          "packaging": "Chai",
+          "description": "Định dạng: Túi Ivory Quy cách: 100g (10 gói x 10g)",
+          "referencePrice": 25000,
+          "sourceUrl": "https://cozy.vn/tra-kombucha-vi-chanh-gung/",
+          "imageSource": "https://cozy.vn/wp-content/uploads/2026/11/ANH-SP.png",
+          "imagePath": "media/0101341616-06.jpg",
+          "imageSha256": "5cc4a41af9c9538235c0873740463f84652a397154d222877bdac7aed946d005",
+          "priceBasis": "estimated"
+        }
+      ]
+    },
+    {
+      "taxId": "5800234888",
+      "name": "CÔNG TY TNHH TÂM CHÂU",
+      "brand": "Tâm Châu",
+      "legalForm": "Công ty trách nhiệm hữu hạn",
+      "businessType": "limited",
+      "foundedYear": "1999",
+      "province": "Lâm Đồng",
+      "address": "Số 11, đường Kim Đồng, Phường 2 Bảo Lộc, Lâm Đồng",
+      "website": "https://tamchau.com/",
+      "logoSource": "https://tamchau.com/wp-content/uploads/2022/10/logo-new.png",
+      "logoPath": "logos/5800234888.jpg",
+      "logoSha256": "a027c89903e0104e0acd628038352ba3be9ac10d6beb2a29cadc60e68b41cd4d",
+      "trustLevel": 2,
+      "description": "Tâm Châu trồng, chế biến trà và cà phê tại Bảo Lộc – Lâm Đồng: trà lài, trà ô long, matcha và cà phê rang xay.",
+      "markets": [
+        "VN",
+        "JP",
+        "EU"
+      ],
+      "sources": [
+        "https://tamchau.com/",
+        "https://api.vietqr.io/v2/business/5800234888"
+      ],
+      "products": [
+        {
+          "name": "Trà Lài Cấp Trung Túi 250gr",
+          "nameEn": "Jasmine tea mid grade 250g",
+          "category": "tea",
+          "unit": "packs",
+          "packaging": "Túi 250g",
+          "description": "Thưởng thức từng ngụm trà xanh thanh mát hòa quyện cùng hương lài tự nhiên tinh tế , nhẹ nhàng lan tỏa, mang đến cảm giác an yên và thư giãn ngay từ lần đầu thưởng thức. Một lựa chọn hoàn hảo để bắt đầu ngày mới hoặc thư giãn sau những phút giây bận rộn.",
+          "referencePrice": 28000.0,
+          "sourceUrl": "https://tamchau.com/san-pham/tra-lai-cap-trung-tui-250gr/",
+          "imageSource": "https://tamchau.com/wp-content/uploads/2025/11/gen-h-z7247641260872_9838cb182dd15227ff5291d1ec47b414.jpg",
+          "imagePath": "media/5800234888-01.jpg",
+          "imageSha256": "40771ed31cb6524e3d533d04c0df440a8af45718ead102099108c73d305c3aec",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Trà Sâm Dứa Tâm Châu Túi 250Gr",
+          "nameEn": "Tam Chau pandan ginseng tea 250g",
+          "category": "tea",
+          "unit": "packs",
+          "packaging": "Túi 250g",
+          "description": "Trà Sâm Dứa Tâm Châu được chế biến từ 100% trà xanh nguyên chất , kết hợp với hương sâm dứa tự nhiên mang đến hương thơm nhẹ nhàng, vị trà thanh mát và dễ chịu. Sản phẩm giúp người thưởng trà cảm nhận được sự thư thái, sảng khoái và cân bằng trong từng ngụm trà.",
+          "referencePrice": 30000.0,
+          "sourceUrl": "https://tamchau.com/san-pham/tra-sam-dua-tam-chau-tui-250gr/",
+          "imageSource": "https://tamchau.com/wp-content/uploads/2025/11/SAM-DUA-000.png",
+          "imagePath": "media/5800234888-02.jpg",
+          "imageSha256": "9fb594770007b4514ef2d6e9170e8672583464751a6a2acc368db8d18db37f7f",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Matcha Premium hũ 40 g",
+          "nameEn": "Matcha Premium jar 40g",
+          "category": "tea",
+          "unit": "pieces",
+          "packaging": "Hũ 40g",
+          "description": "Matcha Premium Grade B++: Thành phần: Trà búp thu hoạch thủ công vụ đông xuân Màu sắc và hương vị: Màu xanh tươi đậm, với hương vị matcha cân bằng giữa vị umami sâu lắng, đắng nhẹ thanh tao và ngọt dịu tự nhiên. Sử dụng: Thường được dùng để pha trà matcha truyền thống hoặc pha chế.",
+          "referencePrice": 169000.0,
+          "sourceUrl": "https://tamchau.com/san-pham/matcha-premium-hu-40-g/",
+          "imageSource": "https://tamchau.com/wp-content/uploads/2025/06/MATCHA-PREMIUM-40-G.png",
+          "imagePath": "media/5800234888-03.jpg",
+          "imageSha256": "36e4f6326319b3322720c3ec4325828724e078b41a4aa6eec9ed23ec882ea8e7",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Trà Atisô gừng túi lọc hộp 50g",
+          "nameEn": "Artichoke ginger tea bags 50g",
+          "category": "tea",
+          "unit": "boxes",
+          "packaging": "Hộp 50g",
+          "description": "– Tên sản phẩm:Trà túi lọc Atiso gừng hộp 50g – Túi lọc. Dạng hộp tiện dụng. – Khối lượng tịnh: 50Gr – Gồm 25 túi. 2Gr/túi. – Thành phần: Bông Atiso và gừng tươi – Xuất xứ: Bảo Lộc, Lâm Đồng, Việt Nam – HSD: 2 năm kể từ ngày SX in trên bao bì – Hướng dẫn bảo quản : Nơi khô ráo, thoáng mát. Tránh tiếp xúc ánh nắng mặt trời. *Đặc điểm: Xay từ bông Atiso và gừng tươi Hoàn toàn 100% từ thiên nhiên,vị ngọt tự nhiên từ cỏ ngọt, không chất phụ gia hay chất bảo quản. * Công dụng: Giúp hỗ trợ trao đổi chất của hệ tuần hoàn, tăng cường sức đề kháng, thư giãn cơ thể. Hỗ trợ giảm các Cholesterol có hại, p",
+          "referencePrice": 35000.0,
+          "sourceUrl": "https://tamchau.com/san-pham/tra-tui-loc-atiso-gung-hop-50g/",
+          "imageSource": "https://tamchau.com/wp-content/uploads/2025/05/002.png",
+          "imagePath": "media/5800234888-04.jpg",
+          "imageSha256": "1d527d65f7ca700f4d7627366636ef7a3c8161ff54bf768dec2fcf5cf543f6fa",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Trà Đen Túi Lọc Tâm Châu 50g",
+          "nameEn": "Tam Chau black tea bags 50g",
+          "category": "tea",
+          "unit": "boxes",
+          "packaging": "Hộp 50g",
+          "description": "THÔNG TIN SẢN PHẨM Khơi Dậy Năng Lượng, Sảng Khoái Mỗi Ngày Trà Đen Túi Lọc Tâm Châu với thiết kế nhỏ gọn, bạn dễ dàng thưởng thức tách trà đậm đà, thơm lừng mọi lúc. Đây sẽ là lựa chọn lý tưởng cho những ai yêu thích vị đậm đà, mạnh mẽ của trà. Hương vị: Vị đắng đậm, chát nhẹ nơi đầu lưỡi, rồi tan dần để lại dư vị ngọt hậu sâu lắng, tạo nên một trải nghiệm thưởng thức trà đầy tinh tế, rất riêng cho người Việt. Lợi ích sức khỏe: Giàu chất chống oxy hóa, hỗ trợ sức khỏe tim mạch, giúp duy trì sự tỉnh táo, hỗ trợ quá trình trao đổi chất và góp phần duy trì hệ tiêu hóa khỏe mạnh 🌿 🌿 HƯỚNG DẪN SỬ",
+          "referencePrice": 32000.0,
+          "sourceUrl": "https://tamchau.com/san-pham/tra-den-tui-loc-tam-chau-50g/",
+          "imageSource": "https://tamchau.com/wp-content/uploads/2024/11/Den-vang.jpg",
+          "imagePath": "media/5800234888-05.jpg",
+          "imageSha256": "6a6b5cded0e8d07fd3a827e6065231db075baabf949684f06daf067a8376085d",
+          "priceBasis": "listed"
+        },
+        {
+          "name": "Cà Phê Truyền Thống KYE NO.1 500gram",
+          "nameEn": "KYE NO.1 traditional coffee 500g",
+          "category": "coffee",
+          "unit": "packs",
+          "packaging": "Túi 500g",
+          "description": "CÀ PHÊ TRUYỀN THỐNG KYE NO.1 100% ARABICA Kye 01, 100% hạt Arabica đặc sản, rang light, giữ nguyên vị trái cây của trái cà phê chín mọng. Kye 01 mang đến cho khách hàng một hương thơm tươi mát đầy sức sống. Rẫy cà phê sáng sớm đầy sương và nắng, xung quang rẫy cà phê được bao bọc bởi các loại hoa thân mềm. Thanh mát, trong trẻo và nhẹ nhàng quyến rũ. – 100% Arabica Cầu Đất – Arabica trồng tại Cầu Đất, có các điều kiện trồng trọt cho ra chất lượng cà phê tốt. Là một trong những nguyên liệu nông sản được xuất khẩu cao đến các thị trường tiêu dùng cà phê. Hạt cà phê thu hoạch chín, chế biến ướt l",
+          "referencePrice": 279000.0,
+          "sourceUrl": "https://tamchau.com/san-pham/ca-phe-truyen-thong-kye-no-1-500gram/",
+          "imageSource": "https://tamchau.com/wp-content/uploads/2025/01/KYE-500-01.png",
+          "imagePath": "media/5800234888-06.jpg",
+          "imageSha256": "8d6014c76c670a6685d3083344b74eb011e5a2a7a756d317dc1b8a91db214fd8",
+          "priceBasis": "listed"
+        }
+      ]
+    },
+    {
+      "taxId": "0101449271",
+      "name": "CÔNG TY CỔ PHẦN TẬP ĐOÀN GIỐNG CÂY TRỒNG VIỆT NAM",
+      "brand": "Vinaseed",
+      "legalForm": "Công ty cổ phần",
+      "businessType": "joint-stock",
+      "foundedYear": "1968",
+      "province": "Hà Nội",
+      "address": "Số 1 phố Lương Định Của, Phường Kim Liên, TP Hà Nội",
+      "website": "https://vinaseed.com.vn/",
+      "logoSource": "https://storage.vinaseed.com.vn/Data/2020/01/31/logo-1-637160879513741750.png",
+      "logoPath": "logos/0101449271.jpg",
+      "logoSha256": "3905e25fedbb152e23c3ac6bb5db0bbc45c4e7f98fb1de680401fca48af553f5",
+      "trustLevel": 3,
+      "description": "Vinaseed nghiên cứu, sản xuất và cung ứng giống lúa thuần, lúa lai, ngô và rau cho vùng trồng toàn quốc.",
+      "markets": [
+        "VN"
+      ],
+      "sources": [
+        "https://vinaseed.com.vn/",
+        "https://api.vietqr.io/v2/business/0101449271"
+      ],
+      "products": [
+        {
+          "name": "Giống lúa thuần chất lượng Thiên ưu 8",
+          "nameEn": "Thien Uu 8 quality inbred rice seed",
+          "category": "seeds",
+          "unit": "kg",
+          "packaging": "Bao 1kg / 40kg",
+          "description": "Giống lúa thuần chất lượng Thiên ưu 8 – sản phẩm của Vinaseed. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 30000,
+          "sourceUrl": "https://vinaseed.com.vn/vi/product/m7/giong-lua-thuan-chat-luong-thien-uu-8-138.htm",
+          "imageSource": "https://storage.vinaseed.com.vn/Data/2020/03/10/1-lua-thien-uu-8-637194616392532344.jpg",
+          "imagePath": "media/0101449271-01.jpg",
+          "imageSha256": "43b1b677b8f412974a3af1269dc2865cd9529b0606530098f771ddc6f40c3afd",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Giống lúa thuần chất lượng cao Đài Thơm 8",
+          "nameEn": "Dai Thom 8 high-quality inbred rice seed",
+          "category": "seeds",
+          "unit": "kg",
+          "packaging": "Bao 1kg / 40kg",
+          "description": "Giống lúa thuần chất lượng cao Đài Thơm 8",
+          "referencePrice": 32000,
+          "sourceUrl": "https://vinaseed.com.vn/vi/product/m7/giong-lua-thuan-chat-luong-cao-dai-thom-8-88.htm",
+          "imageSource": "https://storage.vinaseed.com.vn/Data/2020/03/10/1-dai-thom-8-637194738113395341.jpg",
+          "imagePath": "media/0101449271-02.jpg",
+          "imageSha256": "ef58419528b5f74cfe0c3d562a41643ad6bd510179c5ddcb6138eaaeccdd433c",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Giống lúa thuần năng suất chất lượng VNR20",
+          "nameEn": "VNR20 inbred rice seed",
+          "category": "seeds",
+          "unit": "kg",
+          "packaging": "Bao 1kg / 40kg",
+          "description": "Giống lúa thuần năng suất chất lượng VNR20",
+          "referencePrice": 28000,
+          "sourceUrl": "https://vinaseed.com.vn/vi/product/m7/giong-lua-thuan-nang-suat-chat-luong-vnr20-97.htm",
+          "imageSource": "https://storage.vinaseed.com.vn/Data/2020/03/10/1-lua-thuan-vnr20-637194741287776589.jpg",
+          "imagePath": "media/0101449271-03.jpg",
+          "imageSha256": "5baf5ea3a9cd0fad9fa5bfb1d190782121d77ea0fb6aa810ce0157abaccd307f",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Giống lúa lai F1 LY006",
+          "nameEn": "LY006 F1 hybrid rice seed",
+          "category": "seeds",
+          "unit": "kg",
+          "packaging": "Bao 1kg",
+          "description": "Giống lúa lai F1 LY006 – sản phẩm của Vinaseed. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 110000,
+          "sourceUrl": "https://vinaseed.com.vn/vi/product/m7/giong-lua-lai-f1-ly006-99.htm",
+          "imageSource": "https://storage.vinaseed.com.vn/Data/2020/03/09/1-lua-lai-ly0006-637193696420802546.jpg",
+          "imagePath": "media/0101449271-04.jpg",
+          "imageSha256": "2745e158c336f18006bac99f2bb9ea6c7e9d73de0b686e54a18ebb303cf09a92",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Giống lúa Japonica chất lượng J01",
+          "nameEn": "J01 Japonica rice seed",
+          "category": "seeds",
+          "unit": "kg",
+          "packaging": "Bao 1kg",
+          "description": "Giống lúa Japonica chất lượng J01 – sản phẩm của Vinaseed. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 45000,
+          "sourceUrl": "https://vinaseed.com.vn/vi/product/m7/giong-lua-japonica-chat-luong-j01-139.htm",
+          "imageSource": "https://storage.vinaseed.com.vn/Data/2020/03/09/1-lua-nhat-j01-637193695010174684.jpg",
+          "imagePath": "media/0101449271-05.jpg",
+          "imageSha256": "104c79039dde7371e63e046398dc2a70d698c7c47672f054ca22ebf6ecc7e8c7",
+          "priceBasis": "estimated"
+        },
+        {
+          "name": "Giống lúa thuần Bắc Hương 9",
+          "nameEn": "Bac Huong 9 inbred rice seed",
+          "category": "seeds",
+          "unit": "kg",
+          "packaging": "Bao 1kg / 40kg",
+          "description": "Giống lúa thuần Bắc Hương 9 – sản phẩm của Vinaseed. Quy cách, giá và điều kiện giao hàng cần xác nhận khi yêu cầu báo giá.",
+          "referencePrice": 30000,
+          "sourceUrl": "https://vinaseed.com.vn/vi/product/m7/giong-lua-thuan-chat-luong-bac-huong-9-100.htm",
+          "imageSource": "https://storage.vinaseed.com.vn/Data/2020/03/09/1-lua-bac-huong-637193701406124757.jpg",
+          "imagePath": "media/0101449271-06.jpg",
+          "imageSha256": "2c14f357376cd0073123dd4c1e2e5de2c5251689cd361efab3feddfabc698158",
+          "priceBasis": "estimated"
+        }
+      ]
+    }
+  ],
+  "catalogSellers": [
+    {
+      "taxId": "0300588569",
+      "name": "CÔNG TY CỔ PHẦN SỮA VIỆT NAM",
+      "logoSource": "https://www.vinamilk.com.vn/ (SVG logo in the site header)",
+      "logoPath": "logos/0300588569.jpg",
+      "logoSha256": "66dacd3d9511ff1b3650db63948a24e34b4c560d425de100c6507158831522fe",
+      "trustLevel": 3
+    },
+    {
+      "taxId": "0300808687",
+      "name": "CÔNG TY CỔ PHẦN ACECOOK VIỆT NAM",
+      "logoSource": "https://acecookvietnam.vn/wp/wp-content/themes/wp-templ/assets/img/common/main_logo.svg",
+      "logoPath": "logos/0300808687.jpg",
+      "logoSha256": "86c82a481f120fd792e458c0a958049fc1eed2bf67687580c620d511412bc6fc",
+      "trustLevel": 3
+    },
+    {
+      "taxId": "0304324655",
+      "name": "CÔNG TY CỔ PHẦN TẬP ĐOÀN TRUNG NGUYÊN",
+      "logoSource": "https://trungnguyenlegend.com/wp-content/uploads/2018/03/new-logo.png",
+      "logoPath": "logos/0304324655.jpg",
+      "logoSha256": "714e4c0bc4686d7b9edac1b590de6490f47f4217ed8b678db35cfa78cc9b72ce",
+      "trustLevel": 3
+    },
+    {
+      "taxId": "0304475742",
+      "name": "CÔNG TY CỔ PHẦN THỰC PHẨM CHOLIMEX",
+      "logoSource": "https://cholimexfood.com.vn/wp-content/uploads/2025/01/logo-english.jpg",
+      "logoPath": "logos/0304475742.jpg",
+      "logoSha256": "7d306018ba6be26175eb93ea7d723befc59873f45dbb5d0d7991ed8307bbf6fe",
+      "trustLevel": 1
+    },
+    {
+      "taxId": "2901899178",
+      "name": "CÔNG TY CỔ PHẦN CHUỖI THỰC PHẨM TH",
+      "logoSource": "https://thmilk.vn/wp-content/themes/wp-th/assets/images/logo.png",
+      "logoPath": "logos/2901899178.jpg",
+      "logoSha256": "3eba623d3c3191541ab0f9faa4de7ccfe4a461bace0deeaaa8975d4f3f5cc809",
+      "trustLevel": 1
+    }
+  ],
+  "buyers": [
+    {
+      "taxId": "0301175691",
+      "name": "LIÊN HIỆP HỢP TÁC XÃ THƯƠNG MẠI TP. HỒ CHÍ MINH",
+      "brand": "Saigon Co.op",
+      "address": "199 - 205 Nguyễn Thái Học, Phường Bến Thành, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://www.co-opmart.com.vn/",
+      "businessType": "retailer",
+      "companySize": "500+",
+      "categories": [
+        "fruit",
+        "vegetables",
+        "rice",
+        "processed",
+        "seafood"
+      ],
+      "quantity": "200",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Nguồn hàng nông sản, gạo và thực phẩm chế biến cho hệ thống Co.opmart, Co.opXtra, Co.op Food.",
+      "sources": [
+        "https://www.co-opmart.com.vn/",
+        "https://api.vietqr.io/v2/business/0301175691"
+      ]
+    },
+    {
+      "taxId": "0310471746",
+      "name": "CÔNG TY CỔ PHẦN THƯƠNG MẠI BÁCH HÓA XANH",
+      "brand": "Bách Hóa Xanh",
+      "address": "128 Trần Quang Khải, Phường Tân Định, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://www.bachhoaxanh.com/",
+      "businessType": "retailer",
+      "companySize": "500+",
+      "categories": [
+        "fruit",
+        "vegetables",
+        "rice",
+        "processed",
+        "seafood"
+      ],
+      "quantity": "300",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Rau củ, trái cây, gạo và thực phẩm đóng gói cho chuỗi cửa hàng Bách Hóa Xanh.",
+      "sources": [
+        "https://www.bachhoaxanh.com/",
+        "https://api.vietqr.io/v2/business/0310471746"
+      ]
+    },
+    {
+      "taxId": "0306731335",
+      "name": "CÔNG TY CỔ PHẦN ĐẦU TƯ THẾ GIỚI DI ĐỘNG",
+      "brand": "Thế Giới Di Động",
+      "address": "Số 222 Yersin, Phường Thủ Dầu Một, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://mwg.vn/",
+      "businessType": "retailer",
+      "companySize": "500+",
+      "categories": [
+        "processed",
+        "fruit"
+      ],
+      "quantity": "50",
+      "unit": "tons",
+      "frequency": "quarterly",
+      "needs": "Hàng tiêu dùng nhanh và quà tặng cho hệ sinh thái bán lẻ MWG.",
+      "sources": [
+        "https://mwg.vn/",
+        "https://api.vietqr.io/v2/business/0306731335"
+      ]
+    },
+    {
+      "taxId": "0104918404",
+      "name": "CÔNG TY CỔ PHẦN DỊCH VỤ THƯƠNG MẠI TỔNG HỢP WINCOMMERCE",
+      "brand": "WinCommerce",
+      "address": "số 23 Lê Duẩn, Phường Sài Gòn, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://winmart.vn/",
+      "businessType": "retailer",
+      "companySize": "500+",
+      "categories": [
+        "fruit",
+        "vegetables",
+        "rice",
+        "processed",
+        "seafood"
+      ],
+      "quantity": "250",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Nông sản và thực phẩm cho chuỗi WinMart / WinMart+.",
+      "sources": [
+        "https://winmart.vn/",
+        "https://api.vietqr.io/v2/business/0104918404"
+      ]
+    },
+    {
+      "taxId": "0311241512",
+      "name": "CÔNG TY TNHH AEON VIỆT NAM",
+      "brand": "AEON Việt Nam",
+      "address": "Số 30, đường Tân Thắng, Phường Tân Sơn Nhì, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://aeon.com.vn/",
+      "businessType": "retailer",
+      "companySize": "500+",
+      "categories": [
+        "fruit",
+        "vegetables",
+        "processed",
+        "seafood",
+        "coffee"
+      ],
+      "quantity": "80",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Hàng thực phẩm và đặc sản vùng miền cho trung tâm thương mại AEON.",
+      "sources": [
+        "https://aeon.com.vn/",
+        "https://api.vietqr.io/v2/business/0311241512"
+      ]
+    },
+    {
+      "taxId": "0302249586",
+      "name": "CÔNG TY TNHH MM MEGA MARKET (VIỆT NAM)",
+      "brand": "MM Mega Market",
+      "address": "Khu B, Khu đô thị mới An Phú-An Khánh, Phường Bình Trưng, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://online.mmvietnam.com/",
+      "businessType": "distributor",
+      "companySize": "500+",
+      "categories": [
+        "seafood",
+        "vegetables",
+        "fruit",
+        "rice",
+        "processed"
+      ],
+      "quantity": "150",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Thực phẩm tươi sống và khô cho khách hàng HoReCa, nhà bán lẻ.",
+      "sources": [
+        "https://online.mmvietnam.com/",
+        "https://api.vietqr.io/v2/business/0302249586"
+      ]
+    },
+    {
+      "taxId": "0304741634",
+      "name": "CÔNG TY CỔ PHẦN TRUNG TÂM THƯƠNG MẠI LOTTE VIỆT NAM",
+      "brand": "Lotte Mart",
+      "address": "Số 469, Đường Nguyễn Hữu Thọ, Phường Tân Hưng, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://www.lottemart.vn/",
+      "businessType": "retailer",
+      "companySize": "500+",
+      "categories": [
+        "fruit",
+        "vegetables",
+        "processed",
+        "rice"
+      ],
+      "quantity": "60",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Nông sản, gạo và thực phẩm đóng gói cho đại siêu thị Lotte Mart.",
+      "sources": [
+        "https://www.lottemart.vn/",
+        "https://api.vietqr.io/v2/business/0304741634"
+      ]
+    },
+    {
+      "taxId": "0300100037",
+      "name": "TỔNG CÔNG TY THƯƠNG MẠI SÀI GÒN - TNHH MỘT THÀNH VIÊN",
+      "brand": "Satra",
+      "address": "Số 275B Phạm Ngũ Lão, Phường Bến Thành, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://satra.com.vn/",
+      "businessType": "distributor",
+      "companySize": "500+",
+      "categories": [
+        "rice",
+        "processed",
+        "seafood",
+        "fruit"
+      ],
+      "quantity": "100",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Phân phối thực phẩm và lương thực cho hệ thống Satrafoods và kênh sỉ.",
+      "sources": [
+        "https://satra.com.vn/",
+        "https://api.vietqr.io/v2/business/0300100037"
+      ]
+    },
+    {
+      "taxId": "0102721191",
+      "name": "CÔNG TY CỔ PHẦN TẬP ĐOÀN GOLDEN GATE",
+      "brand": "Golden Gate",
+      "address": "Số 60, phố Giang Văn Minh, Phường Ba Đình, TP Hà Nội",
+      "country": "VN",
+      "website": "https://ggg.com.vn/",
+      "businessType": "other",
+      "companySize": "500+",
+      "categories": [
+        "seafood",
+        "vegetables",
+        "processed",
+        "rice"
+      ],
+      "quantity": "40",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Nguyên liệu cho chuỗi nhà hàng Gogi, Kichi-Kichi, Manwah…",
+      "sources": [
+        "https://ggg.com.vn/",
+        "https://api.vietqr.io/v2/business/0102721191"
+      ]
+    },
+    {
+      "taxId": "0316871719",
+      "name": "CÔNG TY CỔ PHẦN PHÚC LONG HERITAGE",
+      "brand": "Phúc Long Heritage",
+      "address": "Phòng 702, Tầng 7, Tòa nhà Central Plaza, số 17 Lê Duẩn, Phường Sài Gòn, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://phuclong.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "coffee",
+        "processed",
+        "fruit"
+      ],
+      "quantity": "20",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Cà phê nhân, trà và nguyên liệu pha chế cho chuỗi Phúc Long.",
+      "sources": [
+        "https://phuclong.com.vn/",
+        "https://api.vietqr.io/v2/business/0316871719"
+      ]
+    },
+    {
+      "taxId": "0309965814",
+      "name": "CÔNG TY CỔ PHẦN DỊCH VỤ CÀ PHÊ CAO NGUYÊN",
+      "brand": "Highlands Coffee",
+      "address": "Tầng 72, Tòa nhà Landmark 81, số 720A Điện Biên Phủ, Phường Thạnh Mỹ Tây, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://www.highlandscoffee.com.vn/",
+      "businessType": "other",
+      "companySize": "500+",
+      "categories": [
+        "coffee",
+        "processed"
+      ],
+      "quantity": "30",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Cà phê nhân Robusta/Arabica và nguyên liệu bánh cho chuỗi Highlands Coffee.",
+      "sources": [
+        "https://www.highlandscoffee.com.vn/",
+        "https://api.vietqr.io/v2/business/0309965814"
+      ]
+    },
+    {
+      "taxId": "0302705302",
+      "name": "CÔNG TY CỔ PHẦN TẬP ĐOÀN KIDO",
+      "brand": "KIDO",
+      "address": "Lầu 3, Tháp V5, Sunrise City South, số 23 Nguyễn Hữu Thọ, Phường Tân Hưng, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://kido.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "processed",
+        "fruit"
+      ],
+      "quantity": "40",
+      "unit": "tons",
+      "frequency": "quarterly",
+      "needs": "Nguyên liệu thực phẩm cho ngành dầu ăn, kem và thực phẩm đông lạnh.",
+      "sources": [
+        "https://kido.vn/",
+        "https://api.vietqr.io/v2/business/0302705302"
+      ]
+    },
+    {
+      "taxId": "0300583659",
+      "name": "TỔNG CÔNG TY CỔ PHẦN BIA - RƯỢU - NƯỚC GIẢI KHÁT SÀI GÒN",
+      "brand": "Sabeco",
+      "address": "187 Nguyễn Chí Thanh, Phường Chợ Lớn, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://www.sabeco.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "rice"
+      ],
+      "quantity": "2000",
+      "unit": "tons",
+      "frequency": "quarterly",
+      "needs": "Gạo tấm nguyên liệu cho sản xuất bia.",
+      "sources": [
+        "https://www.sabeco.com.vn/",
+        "https://api.vietqr.io/v2/business/0300583659"
+      ]
+    },
+    {
+      "taxId": "2300105790",
+      "name": "CÔNG TY CỔ PHẦN TẬP ĐOÀN DABACO VIỆT NAM",
+      "brand": "Dabaco",
+      "address": "Số 35, đường Lý Thái Tổ, Phường Võ Cường, TP Bắc Ninh",
+      "country": "VN",
+      "website": "https://dabaco.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "rice",
+        "processed"
+      ],
+      "quantity": "500",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Nguyên liệu thức ăn chăn nuôi và thực phẩm chế biến.",
+      "sources": [
+        "https://dabaco.com.vn/",
+        "https://api.vietqr.io/v2/business/2300105790"
+      ]
+    },
+    {
+      "taxId": "3600224423",
+      "name": "CÔNG TY CỔ PHẦN CHĂN NUÔI C.P. VIỆT NAM",
+      "brand": "C.P. Việt Nam",
+      "address": "KCN Biên Hòa II, Phường Long Hưng, TP Đồng Nai",
+      "country": "VN",
+      "website": "https://www.cp.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "rice",
+        "seafood",
+        "processed"
+      ],
+      "quantity": "1000",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Nguyên liệu thức ăn chăn nuôi, thủy sản và thực phẩm chế biến.",
+      "sources": [
+        "https://www.cp.com.vn/",
+        "https://api.vietqr.io/v2/business/3600224423"
+      ]
+    },
+    {
+      "taxId": "3900244389",
+      "name": "CÔNG TY CỔ PHẦN THÀNH THÀNH CÔNG - BIÊN HÒA",
+      "brand": "TTC AgriS",
+      "address": "Ấp Tân Lợi, Xã Tân Phú, Tây Ninh",
+      "country": "VN",
+      "website": "https://ttcagris.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "fruit",
+        "processed"
+      ],
+      "quantity": "100",
+      "unit": "tons",
+      "frequency": "quarterly",
+      "needs": "Trái cây và nông sản cho chế biến và xuất khẩu.",
+      "sources": [
+        "https://ttcagris.com.vn/",
+        "https://api.vietqr.io/v2/business/3900244389"
+      ]
+    },
+    {
+      "taxId": "1600168736",
+      "name": "CÔNG TY CP NAM VIỆT",
+      "brand": "Nam Việt (Navico)",
+      "address": "Số 19D Trần Hưng Đạo, Phường Long Xuyên, An Giang",
+      "country": "VN",
+      "website": "https://www.navicorp.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "seafood"
+      ],
+      "quantity": "500",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Cá tra nguyên liệu và phụ phẩm thủy sản.",
+      "sources": [
+        "https://www.navicorp.com.vn/",
+        "https://api.vietqr.io/v2/business/1600168736"
+      ]
+    },
+    {
+      "taxId": "0300105356",
+      "name": "CÔNG TY CỔ PHẦN VIỆT NAM KỸ NGHỆ SÚC SẢN",
+      "brand": "Vissan",
+      "address": "420 Nơ Trang Long, Phường Bình Lợi Trung, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://www.vissan.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "processed",
+        "vegetables",
+        "pepper"
+      ],
+      "quantity": "60",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Gia vị, rau củ và nguyên liệu cho thực phẩm chế biến.",
+      "sources": [
+        "https://www.vissan.com.vn/",
+        "https://api.vietqr.io/v2/business/0300105356"
+      ]
+    },
+    {
+      "taxId": "3600261626",
+      "name": "CÔNG TY CỔ PHẦN VINACAFÉ BIÊN HÒA",
+      "brand": "Vinacafé Biên Hòa",
+      "address": "Lô đất số C.I.III - 3+5+7, Khu Công nghiệp Long Thành, Xã An Phước, TP Đồng Nai",
+      "country": "VN",
+      "website": "https://vinacafebienhoa.com/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "coffee"
+      ],
+      "quantity": "500",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Cà phê nhân Robusta cho sản xuất cà phê hòa tan.",
+      "sources": [
+        "https://vinacafebienhoa.com/",
+        "https://api.vietqr.io/v2/business/3600261626"
+      ]
+    },
+    {
+      "taxId": "2000393273",
+      "name": "CÔNG TY CP TẬP ĐOÀN THỦY SẢN MINH PHÚ",
+      "brand": "Minh Phú",
+      "address": "Khu công nghiệp phường 8, Phường Lý Văn Lâm, Cà Mau",
+      "country": "VN",
+      "website": "https://minhphu.com/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "seafood"
+      ],
+      "quantity": "800",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Tôm nguyên liệu cho chế biến xuất khẩu.",
+      "sources": [
+        "https://minhphu.com/",
+        "https://api.vietqr.io/v2/business/2000393273"
+      ]
+    },
+    {
+      "taxId": "0101444379",
+      "name": "CÔNG TY CỔ PHẦN BÁNH KẸO HẢI HÀ",
+      "brand": "Hải Hà",
+      "address": "25-27 đường Trương Định, Phường Tương Mai, TP Hà Nội",
+      "country": "VN",
+      "website": "https://haihaco.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "201-500",
+      "categories": [
+        "processed",
+        "fruit"
+      ],
+      "quantity": "30",
+      "unit": "tons",
+      "frequency": "quarterly",
+      "needs": "Nguyên liệu bánh kẹo: trái cây sấy, hạt, bột.",
+      "sources": [
+        "https://haihaco.com.vn/",
+        "https://api.vietqr.io/v2/business/0101444379"
+      ]
+    },
+    {
+      "taxId": "3700306630",
+      "name": "CÔNG TY TNHH UNI-PRESIDENT VIỆT NAM",
+      "brand": "Uni-President Việt Nam",
+      "address": "Số 16-18-20 đường ĐT 743, khu công nghiệp Sóng Thần 2, Phường Dĩ An, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://www.uni-president.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "processed",
+        "rice"
+      ],
+      "quantity": "300",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Nguyên liệu cho mì ăn liền, đồ uống và thức ăn chăn nuôi.",
+      "sources": [
+        "https://www.uni-president.com.vn/",
+        "https://api.vietqr.io/v2/business/3700306630"
+      ]
+    },
+    {
+      "taxId": "3600235305",
+      "name": "CÔNG TY TNHH NESTLÉ VIỆT NAM",
+      "brand": "Nestlé Việt Nam",
+      "address": "Số 7, Đường 17A, Khu Công nghiệp Biên Hòa II, Phường Trấn Biên, TP Đồng Nai",
+      "country": "VN",
+      "website": "https://www.nestle.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "coffee",
+        "processed"
+      ],
+      "quantity": "2000",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Cà phê nhân Robusta cho Nescafé và nguyên liệu thực phẩm.",
+      "sources": [
+        "https://www.nestle.com.vn/",
+        "https://api.vietqr.io/v2/business/3600235305"
+      ]
+    },
+    {
+      "taxId": "0300816663",
+      "name": "CÔNG TY TNHH NƯỚC GIẢI KHÁT SUNTORY PEPSICO VIỆT NAM",
+      "brand": "Suntory PepsiCo Việt Nam",
+      "address": "Cao ốc Sheraton, số 88 đường Đồng Khởi, Phường Sài Gòn, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://www.suntorypepsico.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "fruit",
+        "processed"
+      ],
+      "quantity": "200",
+      "unit": "tons",
+      "frequency": "quarterly",
+      "needs": "Nước cốt trái cây và nguyên liệu đồ uống.",
+      "sources": [
+        "https://www.suntorypepsico.vn/",
+        "https://api.vietqr.io/v2/business/0300816663"
+      ]
+    },
+    {
+      "taxId": "6000346337",
+      "name": "CÔNG TY TRÁCH NHIỆM HỮU HẠN OLAM VIỆT NAM",
+      "brand": "Olam Việt Nam",
+      "address": "15 Đường Lê Duẩn, Phường Nam Gia Nghĩa, Lâm Đồng",
+      "country": "VN",
+      "website": "https://www.olamagri.com/",
+      "businessType": "importer",
+      "companySize": "500+",
+      "categories": [
+        "coffee",
+        "cashew",
+        "pepper",
+        "rice"
+      ],
+      "quantity": "5",
+      "unit": "containers",
+      "frequency": "monthly",
+      "needs": "Thu mua cà phê, điều, tiêu, gạo cho xuất khẩu.",
+      "sources": [
+        "https://www.olamagri.com/",
+        "https://api.vietqr.io/v2/business/6000346337"
+      ]
+    },
+    {
+      "taxId": "0303883266",
+      "name": "CÔNG TY TNHH JOLLIBEE VIỆT NAM",
+      "brand": "Jollibee Việt Nam",
+      "address": "Tầng 26, Tòa nhà CII Tower, số 152 Điện Biên Phủ, Phường Thạnh Mỹ Tây, TP Hồ Chí Minh",
+      "country": "VN",
+      "website": "https://jollibee.com.vn/",
+      "businessType": "other",
+      "companySize": "500+",
+      "categories": [
+        "processed",
+        "vegetables",
+        "rice"
+      ],
+      "quantity": "40",
+      "unit": "tons",
+      "frequency": "monthly",
+      "needs": "Nguyên liệu thực phẩm cho chuỗi nhà hàng Jollibee.",
+      "sources": [
+        "https://jollibee.com.vn/",
+        "https://api.vietqr.io/v2/business/0303883266"
+      ]
+    },
+    {
+      "taxId": "3600244645",
+      "name": "CÔNG TY AJINOMOTO VIỆT NAM",
+      "brand": "Ajinomoto Việt Nam",
+      "address": "53A, Đường Lê Văn Duyệt, Phường Trấn Biên, TP Đồng Nai",
+      "country": "VN",
+      "website": "https://www.ajinomoto.com.vn/",
+      "businessType": "manufacturer",
+      "companySize": "500+",
+      "categories": [
+        "processed",
+        "rice"
+      ],
+      "quantity": "200",
+      "unit": "tons",
+      "frequency": "quarterly",
+      "needs": "Nguyên liệu nông sản cho gia vị và thực phẩm chế biến.",
+      "sources": [
+        "https://www.ajinomoto.com.vn/",
+        "https://api.vietqr.io/v2/business/3600244645"
+      ]
+    }
+  ]
+}

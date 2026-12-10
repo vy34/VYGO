@@ -4,7 +4,7 @@ namespace VYGO.Api.Features.Onboarding.Services;
 
 internal static class BuyerCategoryPolicy
 {
-    private static readonly string[] Allowed =
+    internal static readonly string[] Allowed =
     [
         "coffee",
         "rice",
@@ -14,6 +14,15 @@ internal static class BuyerCategoryPolicy
         "vegetables",
         "seafood",
         "processed",
+        "tea",
+        "beverages",
+        "dairy",
+        "snacks",
+        "instant-food",
+        "condiments",
+        "ingredients",
+        "seeds",
+        "grains",
     ];
 
     public static string[] Read(JsonElement profile)
@@ -24,7 +33,11 @@ internal static class BuyerCategoryPolicy
             if (categories.ValueKind != JsonValueKind.Array)
                 return [];
             var items = categories.EnumerateArray().ToArray();
-            if (items.Length is < 1 or > 8 || items.Any(item => item.ValueKind != JsonValueKind.String))
+            if (
+                items.Length == 0
+                || items.Length > Allowed.Length
+                || items.Any(item => item.ValueKind != JsonValueKind.String)
+            )
                 return [];
             values = items.Select(item => item.GetString()!.Trim()).ToArray();
         }

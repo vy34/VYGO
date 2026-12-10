@@ -77,6 +77,60 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Fact]
+    public async Task MarketplaceAdmin_FiltersByLifecycleAcrossCurrentAndOlderOrderStates()
+    {
+        var f = await Seed();
+        var admin = await Admin();
+        var order = await Order(f);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        var stored = await db.Set<SalesDocument>().SingleAsync(x => x.Id == order.Id);
+        stored.SellerName = $"Lifecycle test {f.Seller}";
+        await db.SaveChangesAsync();
+
+        Task<MarketplaceOrderPage> List(string state) =>
+            Market(s => s.OrdersAsync(admin, order.Number, state, 1, default, new(Seller: stored.SellerName)));
+
+        Assert.Equal(order.Id, Assert.Single((await List("InProgress")).Items).Id);
+        stored.State = "Closed";
+        await db.SaveChangesAsync();
+        Assert.Equal(order.Id, Assert.Single((await List("InProgress")).Items).Id);
+
+        var openCase = new SalesCase { OrderId = order.Id, OpenedBy = f.Buyer };
+        db.Add(openCase);
+        await db.SaveChangesAsync();
+        Assert.Equal(0, (await List("InProgress")).TotalCount);
+        Assert.Equal("OnHold", Assert.Single((await List("OnHold")).Items).WorkflowStatus);
+
+        openCase.State = "Resolved";
+        stored.CompletedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync();
+        Assert.Equal(0, (await List("InProgress")).TotalCount);
+        Assert.Equal(order.Id, Assert.Single((await List("TransactionCompleted")).Items).Id);
+
+        stored.CompletedAt = null;
+        stored.BuyerPlacedOrder = true;
+        stored.State = "Draft";
+        await db.SaveChangesAsync();
+        Assert.Equal(0, (await List("PendingConfirmation")).TotalCount);
+
+        db.Add(
+            new SalesEvent
+            {
+                DocumentId = order.Id,
+                ActorId = f.Buyer,
+                Action = "PlaceOrder",
+            }
+        );
+        foreach (var state in new[] { "Draft", "PendingApproval", "ChangesRequested", "Approved", "AwaitingSeller" })
+        {
+            stored.State = state;
+            await db.SaveChangesAsync();
+            Assert.Equal(state, Assert.Single((await List("PendingConfirmation")).Items).State);
+        }
+    }
+
+    [Fact]
     public async Task Commission_CountsDepositsOnceAfterCompletion_AndReconcilesRefundsAfterRecompletion()
     {
         var f = await Seed();

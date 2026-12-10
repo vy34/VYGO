@@ -175,6 +175,12 @@ public interface ICatalogService
 {
     Task<ProductPage> SearchAsync(ProductQuery query, CancellationToken ct);
     Task<ProductResponse?> GetAsync(Guid id, CancellationToken ct);
+
+    /// <summary>Visible products in the order of <paramref name="ids"/>; hidden or missing ones are skipped.</summary>
+    Task<IReadOnlyList<ProductResponse>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken ct);
+
+    /// <summary>Newest visible products, skipping <paramref name="exclude"/>.</summary>
+    Task<IReadOnlyList<ProductResponse>> NewestAsync(int count, IReadOnlyCollection<Guid> exclude, CancellationToken ct);
     Task<OwnProductPage> OwnAsync(
         Guid owner,
         int page,

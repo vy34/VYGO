@@ -32,7 +32,7 @@ public sealed partial class SupplierService(
     {
         await onboarding.ExpireAsync(cancellationToken);
         if (
-            query.Category.Length > 16
+            query.Category.Length > 32
             || query.Market.Length > 8
             || query.Level.Length > 4
             || query.Type.Length > 3

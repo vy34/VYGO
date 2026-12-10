@@ -19,6 +19,15 @@
   min-width: 17px;
   accent-color: var(--vygo-brand);
 }
+.marketplace-orders-page .sales-toolbar button[aria-pressed='true'] {
+  background: var(--vygo-brand);
+  color: white;
+}
+.marketplace-order-status small {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.4;
+}
 
 .order-status-badge {
   display: inline-flex;
@@ -44,12 +53,7 @@
   background: var(--vygo-error-soft);
   color: var(--vygo-error);
 }
-.order-status-badge.is-closed {
-  background: #efeaf5;
-  color: #695184;
-}
-.order-status-badge.is-success,
-.order-status-badge.is-done {
+.order-status-badge.is-success {
   background: #e4f2e5;
   color: #256132;
 }

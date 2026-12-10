@@ -30,6 +30,7 @@ export default function ProductsPage() {
   const [attempt, setAttempt] = useState(0)
   const { filters, error: filterError } = useSupplierFilters(attempt)
   const [filterOpen, setFilterOpen] = useState(false)
+  const [showAllCategories, setShowAllCategories] = useState(false)
   const [sellerContext, setSellerContext] = useState<{ id: string; supplier: Supplier | null } | null>(null)
   const sellerId = params.get('sellerId') ?? ''
   const seller = sellerContext?.id === sellerId ? sellerContext.supplier : null
@@ -43,21 +44,25 @@ export default function ProductsPage() {
   const copy =
     locale === 'vi'
       ? {
-          title: 'Tìm nông sản từ Việt Nam',
+          title: 'Tìm nông sản và thực phẩm Việt Nam',
           intro: 'Khám phá sản phẩm theo nhà cung cấp, địa phương, thị trường và cấp xác minh.',
           collection: 'Sản phẩm từ nhà cung cấp',
-          all: 'Tất cả nông sản',
+          all: 'Tất cả sản phẩm',
           categories: 'Khám phá theo nhóm',
+          moreCategories: 'Xem tất cả nhóm',
+          fewerCategories: 'Thu gọn',
           selected: 'Đang lọc',
           remove: 'Bỏ lọc',
           found: 'Tìm thấy',
         }
       : {
-          title: 'Find produce from Vietnam',
+          title: 'Find agricultural and food products from Vietnam',
           intro: 'Explore products by supplier, location, target market and verification level.',
           collection: 'Products from this supplier',
           all: 'All products',
           categories: 'Browse by category',
+          moreCategories: 'Show all categories',
+          fewerCategories: 'Show fewer categories',
           selected: 'Filtered by',
           remove: 'Remove filter',
           found: 'Found',
@@ -98,13 +103,16 @@ export default function ProductsPage() {
     return () => controller.abort()
   }, [requestQuery, attempt])
   function change(key: string, value: string, reset = true) {
-    setParams((previous) => {
-      const next = new URLSearchParams(previous)
-      if (value) next.set(key, value)
-      else next.delete(key)
-      if (reset) next.delete('page')
-      return next
-    })
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous)
+        if (value) next.set(key, value)
+        else next.delete(key)
+        if (reset) next.delete('page')
+        return next
+      },
+      key === 'page' ? { state: { scrollToTop: true } } : undefined,
+    )
   }
   function toggleCategory(value: string) {
     setParams((previous) => {
@@ -130,7 +138,11 @@ export default function ProductsPage() {
     { key: 'minimumLevel', label: params.get('minimumLevel') ? `L${params.get('minimumLevel')}+` : null },
   ].filter((item) => item.label)
   const hasFilters = activeFilters.length > 0
-  const categories = seller?.categories ?? filters?.categories.slice(0, 6) ?? []
+  const categories = seller?.categories ?? filters?.categories ?? []
+  const quickCategoryCodes = ['coffee', 'tea', 'rice', 'fruit', 'seafood', 'dairy', 'ingredients']
+  const quickCategories = seller
+    ? categories
+    : categories.filter(({ code }) => quickCategoryCodes.includes(code) || selectedCategories.includes(code))
   function clearFilters() {
     setParams((previous) => {
       const next = new URLSearchParams()
@@ -262,7 +274,7 @@ export default function ProductsPage() {
             </div>
           </div>
           <div className="directory-quick-filters catalog-category-tabs" role="group" aria-label={copy.categories}>
-            {categories.map((category) => (
+            {(showAllCategories ? categories : quickCategories).map((category) => (
               <button
                 key={category.code}
                 type="button"
@@ -272,6 +284,15 @@ export default function ProductsPage() {
                 {tagName(category, locale)}
               </button>
             ))}
+            {quickCategories.length < categories.length && (
+              <button
+                type="button"
+                aria-expanded={showAllCategories}
+                onClick={() => setShowAllCategories((value) => !value)}
+              >
+                {showAllCategories ? copy.fewerCategories : copy.moreCategories}
+              </button>
+            )}
           </div>
           {hasFilters && (
             <div className="catalog-active-filters">

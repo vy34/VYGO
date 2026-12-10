@@ -1,12 +1,19 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 
 /** Smooth public pages only; forms and workspaces keep their native scrolling. */
 export default function PublicPageMotion() {
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, key, state } = useLocation()
   const scroller = useRef<Lenis | null>(null)
+  const scrollToTop = state?.scrollToTop === true
+
+  useLayoutEffect(() => {
+    if (!scrollToTop) return
+    if (scroller.current) scroller.current.scrollTo(0, { immediate: true })
+    else window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [key, scrollToTop])
 
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')

@@ -10,7 +10,7 @@ export const catalogMessages = {
     searchAction: 'Tìm kiếm',
     filters: 'Bộ lọc sản phẩm',
     allCategories: 'Tất cả nhóm nông sản',
-    category: 'Nhóm nông sản',
+    category: 'Nhóm sản phẩm',
     market: 'Thị trường hướng đến',
     allMarkets: 'Tất cả thị trường',
     province: 'Địa phương',

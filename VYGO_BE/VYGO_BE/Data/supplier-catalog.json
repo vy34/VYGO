@@ -25,7 +25,7 @@
                          {
                              "name":  "Yến mạch Organic Vinamit 450g",
                              "nameEn":  "Vinamit organic oats 450g",
-                             "category":  "other",
+                             "category":  "grains",
                              "unit":  "lon",
                              "packaging":  "Lon 450g"
                          },
@@ -81,7 +81,7 @@
                          {
                              "name":  "Thanh hạt dinh dưỡng Vinamit 450g",
                              "nameEn":  "Vinamit nut bars 450g",
-                             "category":  "other",
+                             "category":  "snacks",
                              "unit":  "gói",
                              "packaging":  "450g"
                          }
@@ -116,7 +116,7 @@
                          {
                              "name":  "Nha đam đông lạnh IQF Nafoods",
                              "nameEn":  "Nafoods IQF aloe vera",
-                             "category":  "fruit",
+                             "category":  "ingredients",
                              "unit":  "kg",
                              "packaging":  ""
                          },
@@ -222,7 +222,7 @@
                          {
                              "name":  "Nước dứa nguyên chất DOVECO Tetra Prisma",
                              "nameEn":  "DOVECO pineapple juice in Tetra Prisma",
-                             "category":  "fruit",
+                             "category":  "beverages",
                              "unit":  "hộp",
                              "packaging":  "Bao bì Tetra Prisma"
                          },
@@ -264,14 +264,14 @@
                          {
                              "name":  "Nước lạc tiên cô đặc DOVECO",
                              "nameEn":  "DOVECO passion fruit concentrate",
-                             "category":  "fruit",
+                             "category":  "ingredients",
                              "unit":  "kg",
                              "packaging":  ""
                          },
                          {
                              "name":  "Nước dứa cô đặc DOVECO",
                              "nameEn":  "DOVECO pineapple concentrate",
-                             "category":  "fruit",
+                             "category":  "ingredients",
                              "unit":  "kg",
                              "packaging":  ""
                          },
@@ -319,35 +319,35 @@
             {
                 "name": "Sữa tươi nguyên chất tiệt trùng Vinamilk Green Farm A2",
                 "nameEn": "Vinamilk Green Farm A2 UHT whole milk",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": ""
             },
             {
                 "name": "Sữa tươi tiệt trùng Vinamilk Green Farm cao đạm ít béo",
                 "nameEn": "Vinamilk Green Farm high-protein low-fat UHT milk",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": ""
             },
             {
                 "name": "Sữa tươi nguyên chất tiệt trùng Vinamilk Green Farm Organic",
                 "nameEn": "Vinamilk Green Farm Organic UHT whole milk",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": ""
             },
             {
                 "name": "Sữa chua ít đường Vinamilk Green Farm",
                 "nameEn": "Vinamilk Green Farm low-sugar yogurt",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": "Hộp 100 g"
             },
             {
                 "name": "Sữa chua uống thanh trùng Vinamilk Green Farm ít đường 200 ml",
                 "nameEn": "Vinamilk Green Farm low-sugar pasteurized drinking yogurt 200 ml",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": "Hộp 200 ml"
             }
@@ -376,35 +376,35 @@
             {
                 "name": "Sữa tươi tiệt trùng nguyên chất TH true MILK 1 L",
                 "nameEn": "TH true MILK pure UHT milk 1 L",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": "Hộp 1 L"
             },
             {
                 "name": "Sữa tươi tiệt trùng có đường TH true MILK 180 ml",
                 "nameEn": "TH true MILK sweetened UHT milk 180 ml",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": "Hộp 180 ml"
             },
             {
                 "name": "Sữa tươi tiệt trùng ít đường TH true MILK 180 ml",
                 "nameEn": "TH true MILK low-sugar UHT milk 180 ml",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": "Hộp 180 ml"
             },
             {
                 "name": "Sữa tươi tiệt trùng hương dâu tự nhiên TH true MILK 180 ml",
                 "nameEn": "TH true MILK strawberry-flavored UHT milk 180 ml",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": "Hộp 180 ml"
             },
             {
                 "name": "Sữa tươi tiệt trùng sô cô la nguyên chất TH true MILK 180 ml",
                 "nameEn": "TH true MILK chocolate UHT milk 180 ml",
-                "category": "processed",
+                "category": "dairy",
                 "unit": "hộp",
                 "packaging": "Hộp 180 ml"
             }
@@ -435,35 +435,35 @@
             {
                 "name": "Mì Hảo Hảo tôm chua cay",
                 "nameEn": "Hao Hao hot and sour shrimp noodles",
-                "category": "processed",
+                "category": "instant-food",
                 "unit": "gói",
                 "packaging": ""
             },
             {
                 "name": "Hảo Hảo Premium hương vị mì tôm chua cay",
                 "nameEn": "Hao Hao Premium hot and sour shrimp noodles",
-                "category": "processed",
+                "category": "instant-food",
                 "unit": "gói",
                 "packaging": ""
             },
             {
                 "name": "Mì ly Modern lẩu Thái tôm",
                 "nameEn": "Modern Thai shrimp hotpot cup noodles",
-                "category": "processed",
+                "category": "instant-food",
                 "unit": "ly",
                 "packaging": ""
             },
             {
                 "name": "Phở Đệ Nhất hương vị phở bò",
                 "nameEn": "De Nhat instant beef-flavored pho",
-                "category": "processed",
+                "category": "instant-food",
                 "unit": "gói",
                 "packaging": ""
             },
             {
                 "name": "Miến Phú Hương hương vị sườn heo",
                 "nameEn": "Phu Huong pork rib-flavored glass noodles",
-                "category": "processed",
+                "category": "instant-food",
                 "unit": "gói",
                 "packaging": ""
             }
@@ -491,28 +491,28 @@
             {
                 "name": "Nước mắm Cholimex 35 độ đạm 150 ml",
                 "nameEn": "Cholimex 35-degree fish sauce 150 ml",
-                "category": "processed",
+                "category": "condiments",
                 "unit": "chai",
                 "packaging": "Chai thủy tinh 150 ml"
             },
             {
                 "name": "Tương ớt Cholimex 270 g",
                 "nameEn": "Cholimex chili sauce 270 g",
-                "category": "processed",
+                "category": "condiments",
                 "unit": "chai",
                 "packaging": "Chai 270 g"
             },
             {
                 "name": "Tương đen Phở Cholimex 520 g",
                 "nameEn": "Cholimex pho hoisin sauce 520 g",
-                "category": "processed",
+                "category": "condiments",
                 "unit": "chai",
                 "packaging": "Chai 520 g"
             },
             {
                 "name": "Ớt sa tế Cholimex 150 g",
                 "nameEn": "Cholimex chili satay 150 g",
-                "category": "processed",
+                "category": "condiments",
                 "unit": "hũ",
                 "packaging": "Hũ 150 g"
             },

@@ -149,6 +149,10 @@ public static class DependencyInjection
             VYGO.Api.Features.Catalog.Services.CatalogService
         >();
         services.AddScoped<
+            VYGO.Api.Features.Catalog.Contracts.IMarketTrendService,
+            VYGO.Api.Features.Catalog.Services.MarketTrendService
+        >();
+        services.AddScoped<
             VYGO.Api.Features.Catalog.Contracts.IProductExperienceService,
             VYGO.Api.Features.Catalog.Services.ProductExperienceService
         >();

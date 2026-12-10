@@ -10,6 +10,8 @@ import TradeJourney from '../components/TradeJourney'
 import HomeFaq from '../components/HomeFaq'
 import TrustShowcase from '../components/TrustShowcase'
 import HeroBackdrop from '../components/HeroBackdrop'
+import MarketTrendsSection, { HeroTrendBoard } from '../components/MarketTrends'
+import { useMarketTrends } from '../model/useMarketTrends'
 import { overviewMessages } from '../i18n/overviewMessages'
 import '../styles/HeroBackdrop.css'
 import '../styles/home-chapters.css'
@@ -20,6 +22,7 @@ export default function HomePage() {
   const { locale, t } = useLocale()
   const { user } = useAuth()
   const pageRef = useRef<HTMLDivElement>(null)
+  const trends = useMarketTrends()
 
   useEffect(() => {
     const shell = pageRef.current?.closest('.hero-header-shell')
@@ -77,30 +80,35 @@ export default function HomePage() {
       <div className="overview-opening">
         <HeroBackdrop />
         <section id="overview" className="overview-hero" aria-labelledby="overview-title">
-          <div className="overview-container">
-            <div className="overview-eyebrow">
-              <OverviewIcon name="sprout" size={16} />
-              <span>{copy.hero.badge}</span>
+          <div className="overview-container overview-hero-layout">
+            <div className="overview-hero-copy">
+              <div className="overview-eyebrow">
+                <OverviewIcon name="sprout" size={16} />
+                <span>{copy.hero.badge}</span>
+              </div>
+              <h1 id="overview-title">
+                {copy.hero.title}
+                <span>{copy.hero.accent}</span>
+              </h1>
+              <p className="overview-hero-description">{copy.hero.description}</p>
+              <div className="overview-hero-actions">
+                <Link className="button overview-primary" to={user ? workspacePath(user) : '/register'}>
+                  {user ? t.account : copy.hero.start}
+                  <OverviewIcon name="arrow" size={19} />
+                </Link>
+                <Link className="overview-secondary" to="/suppliers">
+                  {copy.nav.suppliers}
+                  <OverviewIcon name="search" size={18} />
+                </Link>
+              </div>
             </div>
-            <h1 id="overview-title">
-              {copy.hero.title}
-              <span>{copy.hero.accent}</span>
-            </h1>
-            <p className="overview-hero-description">{copy.hero.description}</p>
-            <div className="overview-hero-actions">
-              <Link className="button overview-primary" to={user ? workspacePath(user) : '/register'}>
-                {user ? t.account : copy.hero.start}
-                <OverviewIcon name="arrow" size={19} />
-              </Link>
-              <Link className="overview-secondary" to="/suppliers">
-                {copy.nav.suppliers}
-                <OverviewIcon name="search" size={18} />
-              </Link>
-            </div>
+            <HeroTrendBoard state={trends} />
           </div>
         </section>
         <ConnectionExplorer />
       </div>
+
+      <MarketTrendsSection state={trends} />
 
       <SolutionsShowcase>
         <div className="journey-trust-transition">

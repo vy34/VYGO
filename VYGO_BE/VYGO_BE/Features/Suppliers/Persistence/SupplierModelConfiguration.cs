@@ -105,8 +105,8 @@ internal static class SupplierModelConfiguration
                 new SupplierCategory
                 {
                     Code = "processed",
-                    NameVi = "Thực phẩm chế biến",
-                    NameEn = "Processed food",
+                    NameVi = "Thực phẩm chế biến khác",
+                    NameEn = "Other processed foods",
                     SortOrder = 8,
                 },
                 new SupplierCategory
@@ -114,7 +114,70 @@ internal static class SupplierModelConfiguration
                     Code = "other",
                     NameVi = "Nông sản khác",
                     NameEn = "Other agricultural products",
-                    SortOrder = 9,
+                    SortOrder = 99,
+                },
+                new SupplierCategory
+                {
+                    Code = "tea",
+                    NameVi = "Trà & trà thảo mộc",
+                    NameEn = "Tea & herbal infusions",
+                    SortOrder = 10,
+                },
+                new SupplierCategory
+                {
+                    Code = "beverages",
+                    NameVi = "Đồ uống pha sẵn",
+                    NameEn = "Ready-to-drink beverages",
+                    SortOrder = 11,
+                },
+                new SupplierCategory
+                {
+                    Code = "dairy",
+                    NameVi = "Sữa & sản phẩm từ sữa",
+                    NameEn = "Dairy products",
+                    SortOrder = 12,
+                },
+                new SupplierCategory
+                {
+                    Code = "snacks",
+                    NameVi = "Bánh kẹo & đồ ăn nhẹ",
+                    NameEn = "Bakery, confectionery & snacks",
+                    SortOrder = 13,
+                },
+                new SupplierCategory
+                {
+                    Code = "instant-food",
+                    NameVi = "Thực phẩm ăn liền",
+                    NameEn = "Instant foods",
+                    SortOrder = 14,
+                },
+                new SupplierCategory
+                {
+                    Code = "condiments",
+                    NameVi = "Gia vị & nước xốt",
+                    NameEn = "Seasonings & sauces",
+                    SortOrder = 15,
+                },
+                new SupplierCategory
+                {
+                    Code = "ingredients",
+                    NameVi = "Nguyên liệu thực phẩm",
+                    NameEn = "Food ingredients",
+                    SortOrder = 16,
+                },
+                new SupplierCategory
+                {
+                    Code = "seeds",
+                    NameVi = "Giống cây trồng",
+                    NameEn = "Crop seeds",
+                    SortOrder = 17,
+                },
+                new SupplierCategory
+                {
+                    Code = "grains",
+                    NameVi = "Ngũ cốc khác",
+                    NameEn = "Other grains",
+                    SortOrder = 18,
                 }
             );
         });

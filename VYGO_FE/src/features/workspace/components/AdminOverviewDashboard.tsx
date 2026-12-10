@@ -7,8 +7,7 @@ import type { VerificationCase } from '../../onboarding/api/onboardingApi'
 import { verificationApi } from '../../onboarding/api/verificationApi'
 import { marketplaceApi } from '../../trade/api/marketplaceApi'
 import type { MarketplaceOrder as Order } from '../../trade/api/marketplaceApi'
-import { orderStatusLabel } from '../../trade/model/orderStatus'
-import { stateLabel } from '../../trade/model/salesLabels'
+import { marketplaceOrderStatus, marketplaceOrderStatusLabel } from '../../trade/model/marketplaceOrderStatus'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import '../styles/admin-overview-dashboard.css'
@@ -33,9 +32,10 @@ async function loadOrders(signal: AbortSignal) {
 }
 
 function orderGroup(order: Order) {
-  if (order.completedAt || order.workflowStatus === 'Completed') return 0
-  if (order.onHold || order.workflowStatus === 'OnHold') return 2
-  if (['Closed', 'Cancelled', 'Declined'].includes(order.state)) return 3
+  const status = marketplaceOrderStatus(order)
+  if (status === 'TransactionCompleted') return 0
+  if (status === 'OnHold') return 2
+  if (status === 'Cancelled' || status === 'Declined') return 3
   return 1
 }
 
@@ -108,8 +108,8 @@ export default function AdminOverviewDashboard() {
   const pending = cases?.filter((item) => item.status === 'Submitted').length
   const groups = [0, 1, 2, 3].map((group) => orders?.filter((order) => orderGroup(order) === group).length ?? 0)
   const labels = vi
-    ? ['Giao dịch hoàn thành', 'Đang thực hiện', 'Đang tạm dừng', 'Đã đóng / hủy']
-    : ['Trade completed', 'In progress', 'On hold', 'Closed / cancelled']
+    ? ['Giao dịch hoàn thành', 'Đang xử lý', 'Đang tạm dừng', 'Đã hủy / từ chối']
+    : ['Trade completed', 'In process', 'On hold', 'Cancelled / declined']
   const colors = ['#2c805b', '#8eac4b', '#d6a328', '#aeafa0']
   const activityColors = ['#2c805b', '#d6a328']
   const stats: { label: string; count?: number; note: string; icon: OverviewIconName; to: string }[] = [
@@ -121,7 +121,7 @@ export default function AdminOverviewDashboard() {
       to: '/admin/orders',
     },
     {
-      label: vi ? 'Đang thực hiện' : 'In progress',
+      label: vi ? 'Đang xử lý' : 'In process',
       count: orders ? groups[1] : undefined,
       note: vi ? 'Đơn hàng đang được xử lý' : 'Orders being processed',
       icon: 'handshake',
@@ -180,9 +180,6 @@ export default function AdminOverviewDashboard() {
     },
   })
   const recent = [...(orders ?? [])].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 5)
-  const status = (order: Order) =>
-    orderStatusLabel({ ...order, kind: 'Order' }, vi) ??
-    (order.completedAt ? labels[0] : order.onHold ? labels[2] : stateLabel(order.state, vi))
   const unavailable = loading
     ? vi
       ? 'Đang tải dữ liệu…'
@@ -284,7 +281,7 @@ export default function AdminOverviewDashboard() {
           <strong>{number(pending)}</strong>
           <OverviewIcon name="arrow" size={15} />
         </Link>
-        <Link to="/admin/orders">
+        <Link to="/admin/orders?state=OnHold">
           <span>{vi ? 'Đơn đang tạm dừng' : 'Orders on hold'}</span>
           <strong>{orders ? number(groups[2]) : '—'}</strong>
           <OverviewIcon name="arrow" size={15} />
@@ -350,7 +347,7 @@ export default function AdminOverviewDashboard() {
                     </td>
                     <td>
                       <span className="ad-badge" data-group={orderGroup(order)}>
-                        {status(order)}
+                        {marketplaceOrderStatusLabel(order, vi)}
                       </span>
                     </td>
                   </tr>

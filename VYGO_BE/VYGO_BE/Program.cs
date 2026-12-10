@@ -13,8 +13,12 @@ using VYGO.Api.Shared;
 var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
 var importSuppliers = args.Contains("--import-suppliers", StringComparer.Ordinal);
 var grantL3 = args.Contains("--grant-l3-permission", StringComparer.Ordinal);
+var seedMarketplace = args.Contains("--seed-marketplace", StringComparer.Ordinal);
 var builder = WebApplication.CreateBuilder(
-    args.Where(argument => argument is not ("--bootstrap-admin" or "--import-suppliers" or "--grant-l3-permission"))
+    args.Where(argument =>
+            argument
+                is not ("--bootstrap-admin" or "--import-suppliers" or "--grant-l3-permission" or "--seed-marketplace")
+        )
         .ToArray()
 );
 
@@ -190,6 +194,67 @@ if (grantL3)
     app.Logger.LogInformation("L3 permission updated. No server started.");
     return;
 }
+if (seedMarketplace)
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Marketplace seed is available only in Development.");
+    if (bootstrapAdmin || importSuppliers)
+        throw new InvalidOperationException("Run provisioning commands separately.");
+    var seedPassword = app.Configuration["MarketplaceSeed:Password"];
+    if (string.IsNullOrWhiteSpace(seedPassword))
+        throw new InvalidOperationException(
+            "Set MarketplaceSeed:Password (e.g. env MarketplaceSeed__Password) for the seeded accounts."
+        );
+    var mediaRoot = Path.Combine(
+        Path.GetFullPath(
+            app.Configuration["Documents:StoragePath"]
+                ?? Path.Combine(Directory.GetCurrentDirectory(), "private-documents")
+        ),
+        "catalog-media"
+    );
+    var seedPath = Path.Combine(app.Environment.ContentRootPath, "Data", "marketplace-seed", "marketplace-seed.json");
+    var seeded = await VYGO.Api.Features.Suppliers.Services.MarketplaceSeeder.SeedAsync(
+        app.Services,
+        seedPath,
+        seedPassword,
+        mediaRoot
+    );
+    app.Logger.LogInformation(
+        "Marketplace seed: {Sellers} sellers, {Products} products, {Buyers} buyers added; {Skipped} existing accounts kept; {Logos} logos, {Prices} prices and {Levels} demo trust levels filled.",
+        seeded.Sellers,
+        seeded.Products,
+        seeded.Buyers,
+        seeded.Skipped.Count,
+        seeded.LogosAdded,
+        seeded.PricesAdded,
+        seeded.LevelsGranted
+    );
+    foreach (var conflict in seeded.Conflicts)
+        app.Logger.LogWarning("Skipped {Company}: name/tax ID conflict or profile not found.", conflict);
+    var trades = await VYGO.Api.Features.Suppliers.Services.MarketplaceTradeSeeder.SeedAsync(
+        app.Services,
+        await VYGO.Api.Features.Suppliers.Services.MarketplaceSeeder.LoadAsync(seedPath),
+        DateTimeOffset.UtcNow
+    );
+    if (trades.Skipped)
+        app.Logger.LogInformation(
+            "Purchase history skipped: seeded buyers already have RFQs or sales documents; {Fees} older commission fees recorded as received.",
+            trades.FeesSettled
+        );
+    else
+        app.Logger.LogInformation(
+            "Purchase history: {Orders} orders ({Completed} completed, {InProgress} in progress, {Cancelled} cancelled, {Declined} declined), {Documents} sales documents, {Policies} commission policies, completed value {Value:N0} VND. No server started.",
+            trades.Orders,
+            trades.Completed,
+            trades.InProgress,
+            trades.Cancelled,
+            trades.Declined,
+            trades.Documents,
+            trades.Policies,
+            trades.CompletedValue
+        );
+    return;
+}
 if (importSuppliers)
 {
     if (!app.Environment.IsDevelopment())
@@ -271,10 +336,7 @@ app.MapHealthChecks(
     }
 );
 
-app.MapFallbackToFile(
-    "{*path:nonfile:regex(^(?!(api|health)(/|$)).*$)}",
-    "index.html"
-);
+app.MapFallbackToFile("{*path:nonfile:regex(^(?!(api|health)(/|$)).*$)}", "index.html");
 app.Run();
 
 static Task WriteHealthResponse(HttpContext context, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report)

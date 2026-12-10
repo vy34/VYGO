@@ -5,18 +5,7 @@ namespace VYGO.Api.Features.Onboarding.Services;
 
 public static class L3ScopePolicy
 {
-    public static readonly string[] Categories =
-    [
-        "coffee",
-        "rice",
-        "pepper",
-        "cashew",
-        "fruit",
-        "vegetables",
-        "seafood",
-        "processed",
-        "other",
-    ];
+    public static readonly string[] Categories = [.. BuyerCategoryPolicy.Allowed, "other"];
     private static readonly string[] Eu =
         "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE".Split(' ');
 
