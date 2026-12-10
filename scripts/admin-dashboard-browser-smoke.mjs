@@ -69,9 +69,16 @@ try {
         if (sessionStorage.getItem('fail')) { status = 500; data = {} }
         else {
           const now = new Date().toISOString()
-          const items = Array.from({ length: 27 }, (_, i) => ({ id: String(i), number: `DH-${i + 1}`, buyerName: 'Công ty thu mua Việt Nam', sellerId: `supplier-${i % 3}`, sellerName: ['Nông sản xanh', 'Hợp tác xã An Giang', 'Nông sản Việt'][i % 3], currency: i === 0 ? 'USD' : 'VND', orderAmount: i === 0 ? 100 : (i + 1) * 1000000, state: i % 4 === 3 ? 'Closed' : 'Accepted', onHold: i % 4 === 2, createdAt: i === 26 ? '2020-01-01T00:00:00Z' : now, completedAt: i % 4 === 0 ? now : null }))
+          const orders = Array.from({ length: 27 }, (_, i) => ({ id: String(i), number: `DH-${i + 1}`, buyerName: 'Công ty thu mua Việt Nam', sellerId: `supplier-${i % 3}`, sellerName: ['Nông sản xanh', 'Hợp tác xã An Giang', 'Nông sản Việt'][i % 3], currency: i === 0 ? 'USD' : 'VND', orderAmount: i === 0 ? 100 : (i + 1) * 1000000, state: i % 4 === 3 ? 'Closed' : 'Accepted', onHold: i % 4 === 2, createdAt: i === 26 ? '2020-01-01T00:00:00Z' : now, completedAt: i % 4 === 0 ? now : null, workflowStatus: i === 0 ? 'AwaitingCommissionPayment' : i % 4 === 3 ? 'AwaitingCompletion' : undefined, shipmentCancellationNeedsSupport: i === 1 }))
+          const filter = url.searchParams.get('state')
+          const items = orders.filter(order => {
+            if (filter === 'InProgress') return !order.completedAt && !order.onHold
+            if (filter === 'ShipmentCancellationNeedsSupport') return order.shipmentCancellationNeedsSupport
+            if (filter === 'AwaitingCommissionPayment') return order.workflowStatus === filter
+            return true
+          })
           const page = Number(url.searchParams.get('page') || 1)
-          data = sessionStorage.getItem('empty') ? { items: [], totalPages: 0, totalCount: 0 } : { items: items.slice((page - 1) * 25, page * 25), totalPages: 2, totalCount: 27 }
+          data = sessionStorage.getItem('empty') ? { items: [], totalPages: 0, totalCount: 0 } : { items: items.slice((page - 1) * 25, page * 25), totalPages: Math.ceil(items.length / 25), totalCount: items.length }
         }
       }
       return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
@@ -100,9 +107,24 @@ try {
   assert.equal(await evaluate("document.querySelectorAll('.ad-stat').length"), 4)
   assert.equal(await evaluate("document.querySelectorAll('.ad-priorities a[href*=\"AwaitingCommissionConfirmation\"]').length"), 0)
   assert.equal(await evaluate("document.querySelectorAll('.commission-payment-queue').length"), 0)
-  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.ad-stat > strong'), el => el.textContent)"), ['27', '7', '0', '1'])
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.ad-stat > strong'), el => el.textContent)"), ['27', '13', '1', '1'])
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.ad-page-nav a'), el => el.textContent)"), ['Tổng quan', 'Dòng tiền', 'Đơn hàng gần đây', 'Phân tích giao dịch'])
-  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.ad-priorities strong'), el => el.textContent)"), ['1', '7', '0'])
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.ad-priorities strong'), el => el.textContent)"), ['1', '7', '1'])
+  await evaluate("document.querySelector('.ad-stat[href*=\"AwaitingCommissionPayment\"]').click()")
+  await wait("document.querySelector('.marketplace-orders-grid tbody .order-status-badge')?.textContent === 'Đã hoàn thành giao dịch'")
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.marketplace-orders-grid select option'), el => el.value)"), ['', 'PendingConfirmation', 'InProgress', 'OnHold', 'TransactionCompleted', 'Cancelled', 'Declined'])
+  assert.ok(await evaluate('!!document.querySelector(\'button[aria-label="Bỏ lọc: Chờ thanh toán hoa hồng"]\')'))
+  await evaluate("{ const select = document.querySelector('.marketplace-orders-grid select'); select.value = 'InProgress'; select.dispatchEvent(new Event('change', { bubbles: true })) }")
+  await wait("new URLSearchParams(location.search).get('state') === 'InProgress' && document.querySelectorAll('.marketplace-orders-grid tbody .order-status-badge').length === 13")
+  assert.ok(await evaluate("Array.from(document.querySelectorAll('.marketplace-orders-grid .marketplace-order-status small'), el => el.textContent).includes('Chờ hai bên xác nhận hoàn thành giao dịch')"))
+  await evaluate("document.querySelector('.marketplace-orders-page .sales-toolbar button[aria-pressed]').click()")
+  await wait("document.querySelector('.marketplace-orders-grid .marketplace-order-status small')?.textContent === 'Chờ VYGO hỗ trợ hủy' && document.querySelectorAll('.marketplace-orders-grid tbody .order-status-badge').length === 1")
+  await evaluate("document.querySelector('.marketplace-orders-page .sales-toolbar button[aria-pressed]').click()")
+  await wait("!new URLSearchParams(location.search).has('state') && document.querySelectorAll('.marketplace-orders-grid tbody .order-status-badge').length === 25")
+  assert.equal(errors.length, 0, JSON.stringify(errors))
+  console.log('PASS: order lifecycle filter, progress details, cancellation queue and existing commission link.')
+  await navigate()
+  await wait("document.querySelector('.ad-stat > strong')?.textContent === '27'")
   await evaluate("document.querySelector('.ad-page-nav a[href=\"#ad-cash-title\"]').click()")
   await wait("document.querySelector('.ad-page-nav a[aria-current=\"location\"]')?.getAttribute('href') === '#ad-cash-title'")
   await evaluate("window.scrollTo(0, 0)")

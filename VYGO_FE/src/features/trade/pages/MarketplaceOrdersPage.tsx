@@ -7,7 +7,12 @@ import { marketplaceApi } from '../api/marketplaceApi'
 import type { MarketplaceOrder, MarketplaceOrderDetail, MarketplaceOrderPage } from '../api/marketplaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { kindLabel, stateLabel, salesError } from '../model/salesLabels'
-import { orderStatusLabel } from '../model/orderStatus'
+import {
+  marketplaceOrderProgressLabel,
+  marketplaceOrderStatus,
+  marketplaceOrderStatusLabel,
+  marketplaceOrderStatuses,
+} from '../model/marketplaceOrderStatus'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ListCount from '../../../shared/components/tables/ListCount'
 import '../styles/sales.css'
@@ -16,26 +21,31 @@ import '../styles/marketplace-orders.css'
 import CommissionPanel from '../components/CommissionPanel'
 import ShipmentCancellationSupportPanel from '../components/ShipmentCancellationSupportPanel'
 
+const supportQueue = 'ShipmentCancellationNeedsSupport'
+const commissionFilters = new Map([
+  ['AwaitingCommissionPayment', ['Chờ thanh toán hoa hồng', 'Awaiting commission payment']],
+  ['AwaitingCommissionConfirmation', ['Chờ VYGO xác nhận hoa hồng', 'Awaiting VYGO commission confirmation']],
+  ['AwaitingCommissionPolicy', ['Chờ chính sách hoa hồng', 'Awaiting commission policy']],
+  ['Completed', ['Đã tất toán hoa hồng', 'Commission settled']],
+])
+
 export default function MarketplaceOrdersPage() {
   const { id } = useParams()
   const { locale } = useLocale()
   const vi = locale === 'vi'
   const navigate = useNavigate()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [selected, setSelected] = useState('')
   const [columns, setColumns] = useState({ number: '', seller: '', buyer: '' })
   const requestedColumns = useRef(columns)
-  const [state, setState] = useState(() =>
-    [
-      'AwaitingCommissionPayment',
-      'AwaitingCommissionConfirmation',
-      'AwaitingCommissionPolicy',
-      'ShipmentCancellationNeedsSupport',
-    ].includes(params.get('state') ?? '')
-      ? params.get('state')!
-      : '',
-  )
-  const [page, setPage] = useState(1)
+  const filter = params.get('state') ?? ''
+  const statusFilter = Object.hasOwn(marketplaceOrderStatuses, filter) ? filter : ''
+  const commissionFilter = commissionFilters.get(filter)?.[vi ? 0 : 1]
+  const needsSupport = filter === supportQueue
+  const state = commissionFilter || needsSupport ? filter : statusFilter
+  const filterQuery = state ? `?${new URLSearchParams({ state })}` : ''
+  const [pagination, setPagination] = useState({ state, page: 1 })
+  const page = pagination.state === state ? pagination.page : 1
   const [retry, setRetry] = useState(0)
   const requestKey = JSON.stringify(id ? ['detail', id, retry] : ['list', columns, state, page, retry])
   const [result, setResult] = useState<{
@@ -76,32 +86,38 @@ export default function MarketplaceOrdersPage() {
   const chosen = !loading && !error && data?.items.find((order) => order.id === selected)
   const money = (n: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(n)
-  const status = (o: MarketplaceOrder) =>
-    o.shipmentCancellationNeedsSupport
-      ? vi
-        ? 'Chờ VYGO hỗ trợ hủy'
-        : 'Awaiting VYGO cancellation support'
-      : (orderStatusLabel({ ...o, kind: 'Order' }, vi) ??
-        (o.completedAt
-          ? vi
-            ? 'Đã hoàn thành giao dịch'
-            : 'Trade completed'
-          : o.onHold
-            ? vi
-              ? 'Đang treo / Có vụ việc'
-              : 'On hold'
-            : stateLabel(o.state, vi)))
-  const statusTone = (o: MarketplaceOrder) => {
-    if (o.shipmentCancellationNeedsSupport) return 'info'
-    const ws = o.workflowStatus ?? ''
-    if (ws === 'Completed') return 'done'
-    if (o.state === 'Cancelled' || o.state === 'Rejected') return 'danger'
-    if (o.state === 'Closed') return 'closed'
-    if (o.onHold || ws === 'OnHold' || /Overdue|Overpayment/.test(ws)) return 'danger'
-    if (ws === 'Completed') return 'done'
-    if (o.completedAt || ws === 'TransactionCompleted' || ws === 'Paid' || ws === 'Received') return 'success'
-    if (/Commission/.test(ws)) return 'info'
-    return 'pending'
+  function statusBadge(order: MarketplaceOrder) {
+    const status = marketplaceOrderStatus(order)
+    const progress = marketplaceOrderProgressLabel(order, vi)
+    const tone =
+      status === 'TransactionCompleted'
+        ? 'success'
+        : status === 'OnHold' ||
+            status === 'Cancelled' ||
+            status === 'Declined' ||
+            /Overdue|Overpayment/.test(order.workflowStatus ?? '')
+          ? 'danger'
+          : order.shipmentCancellationNeedsSupport
+            ? 'info'
+            : 'pending'
+    return (
+      <span className="marketplace-order-status">
+        <span className={`order-status-badge is-${tone}`}>{marketplaceOrderStatusLabel(order, vi)}</span>
+        {progress && <small>{progress}</small>}
+      </span>
+    )
+  }
+  function setPage(page: number) {
+    setPagination({ state, page })
+    setSelected('')
+  }
+  function setFilter(next: string) {
+    const updated = new URLSearchParams(params)
+    if (next) updated.set('state', next)
+    else updated.delete('state')
+    setParams(updated)
+    setPagination({ state: next, page: 1 })
+    setSelected('')
   }
   function columnInput(key: keyof typeof columns, label: string) {
     return (
@@ -113,7 +129,6 @@ export default function MarketplaceOrdersPage() {
         onChange={(event) => {
           setColumns((current) => ({ ...current, [key]: event.target.value }))
           setPage(1)
-          setSelected('')
         }}
       />
     )
@@ -131,7 +146,7 @@ export default function MarketplaceOrdersPage() {
       {error && <ToastNotice variant="error">{error}</ToastNotice>}
       {id ? (
         <div className="sales-toolbar">
-          <Link to="/admin/orders">{vi ? 'Danh sách đơn' : 'Order register'}</Link>
+          <Link to={`/admin/orders${filterQuery}`}>{vi ? 'Danh sách đơn' : 'Order register'}</Link>
           <button type="button" disabled={loading} onClick={() => setRetry((x) => x + 1)}>
             <OverviewIcon name="refresh" size={16} />
             {vi ? 'Tải lại' : 'Reload'}
@@ -144,7 +159,7 @@ export default function MarketplaceOrdersPage() {
               type="button"
               disabled={!chosen}
               onClick={() => {
-                if (chosen) void navigate(`/admin/orders/${chosen.id}`)
+                if (chosen) void navigate(`/admin/orders/${chosen.id}${filterQuery}`)
               }}
             >
               <OverviewIcon name="eye" size={16} />
@@ -155,6 +170,23 @@ export default function MarketplaceOrdersPage() {
               <OverviewIcon name="refresh" size={16} />
               {vi ? 'Tải lại' : 'Reload'}
             </button>
+            <button
+              type="button"
+              aria-pressed={needsSupport}
+              onClick={() => setFilter(needsSupport ? '' : supportQueue)}
+            >
+              {vi ? 'Yêu cầu hủy cần hỗ trợ' : 'Cancellation requests needing support'}
+            </button>
+            {commissionFilter && (
+              <button
+                type="button"
+                onClick={() => setFilter('')}
+                aria-label={`${vi ? 'Bỏ lọc' : 'Remove filter'}: ${commissionFilter}`}
+              >
+                {commissionFilter}
+                <OverviewIcon name="close" size={15} />
+              </button>
+            )}
           </div>
           <div className="sales-grid marketplace-orders-grid" aria-busy={loading}>
             <table>
@@ -188,9 +220,7 @@ export default function MarketplaceOrdersPage() {
                       disabled={!state && !Object.values(columns).some(Boolean)}
                       onClick={() => {
                         setColumns({ number: '', seller: '', buyer: '' })
-                        setState('')
-                        setPage(1)
-                        setSelected('')
+                        setFilter('')
                       }}
                     >
                       <OverviewIcon name="close" size={15} />
@@ -203,39 +233,15 @@ export default function MarketplaceOrdersPage() {
                   <td>
                     <select
                       aria-label={vi ? 'Trạng thái đơn' : 'Order status'}
-                      value={state}
-                      onChange={(e) => {
-                        setState(e.target.value)
-                        setPage(1)
-                        setSelected('')
-                      }}
+                      value={statusFilter}
+                      onChange={(e) => setFilter(e.target.value)}
                     >
-                      <option value="">{vi ? 'Tất cả đơn đã chốt' : 'All committed orders'}</option>
-                      <option value="AwaitingSeller">{vi ? 'Chờ người bán xác nhận' : 'Awaiting seller'}</option>
-                      <option value="Approved">
-                        {vi ? 'Chờ người mua chấp nhận lại' : 'Awaiting buyer acceptance'}
-                      </option>
-                      <option value="Cancelled">
-                        {vi ? 'Đã hủy trước xác nhận' : 'Cancelled before confirmation'}
-                      </option>
-                      <option value="Declined">{vi ? 'Đã từ chối' : 'Declined'}</option>
-                      <option value="Accepted">{vi ? 'Đang thực hiện' : 'In progress'}</option>
-                      <option value="Closed">{vi ? 'Đã đóng, chưa hoàn tất' : 'Closed, not completed'}</option>
-                      <option value="TransactionCompleted">{vi ? 'Đã hoàn thành giao dịch' : 'Trade completed'}</option>
-                      <option value="AwaitingCommissionPayment">
-                        {vi ? 'Chờ thanh toán hoa hồng' : 'Awaiting commission payment'}
-                      </option>
-                      <option value="AwaitingCommissionConfirmation">
-                        {vi ? 'Chờ VYGO xác nhận' : 'Awaiting VYGO confirmation'}
-                      </option>
-                      <option value="AwaitingCommissionPolicy">
-                        {vi ? 'Chờ chính sách hoa hồng' : 'Awaiting commission policy'}
-                      </option>
-                      <option value="Completed">{vi ? 'Đã tất toán đơn hàng' : 'Order settled'}</option>
-                      <option value="OnHold">{vi ? 'Đang treo' : 'On hold'}</option>
-                      <option value="ShipmentCancellationNeedsSupport">
-                        {vi ? 'Yêu cầu hủy cần hỗ trợ' : 'Cancellation requests needing support'}
-                      </option>
+                      <option value="">{vi ? 'Tất cả trạng thái' : 'All statuses'}</option>
+                      {Object.entries(marketplaceOrderStatuses).map(([value, labels]) => (
+                        <option key={value} value={value}>
+                          {labels[vi ? 0 : 1]}
+                        </option>
+                      ))}
                     </select>
                   </td>
                   <td />
@@ -254,7 +260,7 @@ export default function MarketplaceOrdersPage() {
                       key={order.id}
                       className={order.id === selected ? 'is-selected' : undefined}
                       onDoubleClick={() => {
-                        void navigate(`/admin/orders/${order.id}`)
+                        void navigate(`/admin/orders/${order.id}${filterQuery}`)
                       }}
                     >
                       <td>
@@ -267,14 +273,12 @@ export default function MarketplaceOrdersPage() {
                         />
                       </td>
                       <td>
-                        <Link to={`/admin/orders/${order.id}`}>{order.number}</Link>
+                        <Link to={`/admin/orders/${order.id}${filterQuery}`}>{order.number}</Link>
                       </td>
                       <td>{order.sellerName}</td>
                       <td>{order.buyerName}</td>
                       <td className="sales-number">{money(order.orderAmount, order.currency)}</td>
-                      <td>
-                        <span className={`order-status-badge is-${statusTone(order)}`}>{status(order)}</span>
-                      </td>
+                      <td>{statusBadge(order)}</td>
                       <td>
                         <time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleDateString(locale)}</time>
                       </td>
@@ -294,23 +298,13 @@ export default function MarketplaceOrdersPage() {
               {data?.totalCount ?? 0} {vi ? 'đơn hàng' : 'orders'} · {data?.page ?? page} /{' '}
               {Math.max(1, data?.totalPages ?? 1)}
             </span>
-            <button
-              type="button"
-              disabled={loading || page <= 1}
-              onClick={() => {
-                setPage((x) => x - 1)
-                setSelected('')
-              }}
-            >
+            <button type="button" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>
               {vi ? 'Trước' : 'Previous'}
             </button>
             <button
               type="button"
               disabled={loading || !data || page >= data.totalPages}
-              onClick={() => {
-                setPage((x) => x + 1)
-                setSelected('')
-              }}
+              onClick={() => setPage(page + 1)}
             >
               {vi ? 'Sau' : 'Next'}
             </button>
@@ -322,12 +316,7 @@ export default function MarketplaceOrdersPage() {
         <article className="sales-document">
           <header className="marketplace-order-summary-heading">
             <h2>{detail.order.number}</h2>
-            <span
-              className="sales-state"
-              data-state={detail.order.workflowStatus ?? (detail.order.onHold ? 'OnHold' : detail.order.state)}
-            >
-              {status(detail.order)}
-            </span>
+            {statusBadge(detail.order)}
           </header>
           <div className="sales-header-fields">
             <div>

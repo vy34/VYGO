@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / '.local' / 'catalog-price-media'
 MAX_BYTES = 10 * 1024 * 1024
 PAGE_HOSTS = {'www.vinamit.com.vn', 'www.nafoods.com', 'www.doveco.com.vn'}
-IMAGE_HOSTS = PAGE_HOSTS | {'vinamit.com.vn', 'product.hstatic.net', 'file.hstatic.net', 'cdn.hstatic.net'}
+IMAGE_HOSTS = PAGE_HOSTS | {'vinamit.com.vn', 'product.hstatic.net', 'file.hstatic.net', 'cdn.hstatic.net',
+                            'd8um25gjecm9v.cloudfront.net', 'acecookvietnam.vn', 'cafe.net.vn',
+                            'cholimexfood.com.vn'}
 
 
 def download(url, allowed):
@@ -109,13 +111,17 @@ if __name__ == '__main__':
         listed = item['priceBasis'] == 'listed'
         vi = 'Giá bán lẻ niêm yết trên website doanh nghiệp; cần xác nhận báo giá B2B.' if listed else 'Giá ước tính theo sản phẩm tương đương trên thị trường; không phải báo giá chính thức của seller.'
         en = 'Listed retail reference; confirm a B2B quotation with the seller.' if listed else 'Estimated from comparable market products; this is not an official seller quotation.'
+        reviewed = item.get('reviewedOn', data['reviewedOn'])
         item['priceSpecifications'] = [
             {'NameVi': 'Cơ sở giá tham khảo', 'NameEn': 'Reference price basis',
-             'ValueVi': vi + ' Cập nhật ' + data['reviewedOn'] + '.',
-             'ValueEn': en + ' Reviewed ' + data['reviewedOn'] + '.'},
-            {'NameVi': 'Nguồn tham khảo giá', 'NameEn': 'Price reference sources',
-             'ValueVi': ' | '.join(item['priceSources']), 'ValueEn': ' | '.join(item['priceSources'])}
+             'ValueVi': vi + ' Cập nhật ' + reviewed + '.',
+             'ValueEn': en + ' Reviewed ' + reviewed + '.'}
         ]
+        # Estimates without a published comparable price carry no source list.
+        if item['priceSources']:
+            item['priceSpecifications'].append(
+                {'NameVi': 'Nguồn tham khảo giá', 'NameEn': 'Price reference sources',
+                 'ValueVi': ' | '.join(item['priceSources']), 'ValueEn': ' | '.join(item['priceSources'])})
     output = CACHE / 'manifest.json'
     output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('Prepared manifest: ' + str(output))

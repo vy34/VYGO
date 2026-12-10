@@ -139,6 +139,34 @@ public sealed class CatalogService(
         return product is null ? null : (await Translated([product], ct))[0];
     }
 
+    public async Task<IReadOnlyList<ProductResponse>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0)
+            return [];
+        var products = await Details(Visible.Where(p => ids.Contains(p.Id))).ToListAsync(ct);
+        var order = ids.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
+        return await Translated(products.OrderBy(p => order[p.Id]).ToList(), ct);
+    }
+
+    public async Task<IReadOnlyList<ProductResponse>> NewestAsync(
+        int count,
+        IReadOnlyCollection<Guid> exclude,
+        CancellationToken ct
+    )
+    {
+        if (count <= 0)
+            return [];
+        var products = await Details(
+                Visible
+                    .Where(p => !exclude.Contains(p.Id))
+                    .OrderByDescending(p => p.FirstPublishedAt ?? p.CreatedAt)
+                    .ThenBy(p => p.Id)
+                    .Take(count)
+            )
+            .ToListAsync(ct);
+        return await Translated(products, ct);
+    }
+
     public async Task<OwnProductPage> OwnAsync(
         Guid owner,
         int page,

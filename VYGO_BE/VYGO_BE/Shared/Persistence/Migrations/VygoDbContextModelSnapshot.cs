@@ -2158,8 +2158,8 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                         new
                         {
                             Code = "processed",
-                            NameEn = "Processed food",
-                            NameVi = "Thực phẩm chế biến",
+                            NameEn = "Other processed foods",
+                            NameVi = "Thực phẩm chế biến khác",
                             SortOrder = 8
                         },
                         new
@@ -2167,7 +2167,70 @@ namespace VYGO.Api.Shared.Persistence.Migrations
                             Code = "other",
                             NameEn = "Other agricultural products",
                             NameVi = "Nông sản khác",
-                            SortOrder = 9
+                            SortOrder = 99
+                        },
+                        new
+                        {
+                            Code = "tea",
+                            NameEn = "Tea & herbal infusions",
+                            NameVi = "Trà & trà thảo mộc",
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Code = "beverages",
+                            NameEn = "Ready-to-drink beverages",
+                            NameVi = "Đồ uống pha sẵn",
+                            SortOrder = 11
+                        },
+                        new
+                        {
+                            Code = "dairy",
+                            NameEn = "Dairy products",
+                            NameVi = "Sữa & sản phẩm từ sữa",
+                            SortOrder = 12
+                        },
+                        new
+                        {
+                            Code = "snacks",
+                            NameEn = "Bakery, confectionery & snacks",
+                            NameVi = "Bánh kẹo & đồ ăn nhẹ",
+                            SortOrder = 13
+                        },
+                        new
+                        {
+                            Code = "instant-food",
+                            NameEn = "Instant foods",
+                            NameVi = "Thực phẩm ăn liền",
+                            SortOrder = 14
+                        },
+                        new
+                        {
+                            Code = "condiments",
+                            NameEn = "Seasonings & sauces",
+                            NameVi = "Gia vị & nước xốt",
+                            SortOrder = 15
+                        },
+                        new
+                        {
+                            Code = "ingredients",
+                            NameEn = "Food ingredients",
+                            NameVi = "Nguyên liệu thực phẩm",
+                            SortOrder = 16
+                        },
+                        new
+                        {
+                            Code = "seeds",
+                            NameEn = "Crop seeds",
+                            NameVi = "Giống cây trồng",
+                            SortOrder = 17
+                        },
+                        new
+                        {
+                            Code = "grains",
+                            NameEn = "Other grains",
+                            NameVi = "Ngũ cốc khác",
+                            SortOrder = 18
                         });
                 });
 

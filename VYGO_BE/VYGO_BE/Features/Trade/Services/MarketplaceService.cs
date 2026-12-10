@@ -71,6 +71,8 @@ public sealed partial class SalesService : IMarketplaceService
                 && (search?.Length ?? 0) <= 200
                 && state
                     is null
+                        or "PendingConfirmation"
+                        or "InProgress"
                         or "Accepted"
                         or "Closed"
                         or "Completed"
@@ -96,6 +98,8 @@ public sealed partial class SalesService : IMarketplaceService
             );
         }
         var supportQueue = ShipmentCancellationSupportQueue();
+        var activeOrders = query.Where(x => x.CompletedAt == null && (x.State == "Accepted" || x.State == "Closed"));
+        var openCases = db.Set<SalesCase>().Where(c => c.State != "Resolved");
         if (
             state
             is "Completed"
@@ -105,8 +109,21 @@ public sealed partial class SalesService : IMarketplaceService
                 or "AwaitingCommissionConfirmation"
         )
             query = FilterCompletedOrders(query, state);
+        else if (state == "PendingConfirmation")
+            query = query.Where(x =>
+                x.CompletedAt == null
+                && (
+                    x.State == "AwaitingSeller"
+                    || x.State == "Approved"
+                    || x.State == "Draft"
+                    || x.State == "PendingApproval"
+                    || x.State == "ChangesRequested"
+                )
+            );
+        else if (state == "InProgress")
+            query = activeOrders.Where(x => !x.Holds.Any(h => h.Active) && !openCases.Any(c => c.OrderId == x.Id));
         else if (state == "OnHold")
-            query = query.Where(x => x.Holds.Any(h => h.Active));
+            query = activeOrders.Where(x => x.Holds.Any(h => h.Active) || openCases.Any(c => c.OrderId == x.Id));
         else if (state == "ShipmentCancellationNeedsSupport")
             query = query.Where(x => supportQueue.Contains(x.Id));
         else if (state != null)
@@ -159,9 +176,7 @@ public sealed partial class SalesService : IMarketplaceService
                     order.CompletedAt
                 ),
                 Active = active,
-                OpenCase = active
-                    && order.CompletedAt == null
-                    && db.Set<SalesCase>().Any(c => c.OrderId == order.Id && c.State != "Resolved"),
+                OpenCase = active && order.CompletedAt == null && openCases.Any(c => c.OrderId == order.Id),
                 NeedsShipmentSupport = supportQueue.Contains(order.Id),
                 CancelledForOverdue = order.State == "Cancelled"
                     && order.Events.Any(e => e.Action == "PaymentOverdueCancelled"),

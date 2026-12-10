@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param([switch]$Apply)
 
 $ErrorActionPreference = 'Stop'
@@ -17,7 +17,7 @@ $mediaRoot = [IO.Path]::GetFullPath((Join-Path $storagePath 'catalog-media'))
 if (-not $mediaRoot.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Expected catalogue media storage inside the workspace.'
 }
-if ($manifest.products.Count -ne 32) { throw 'Expected a complete 32-product manifest.' }
+if ($manifest.products.Count -ne 57) { throw 'Expected a complete 57-product manifest.' }
 
 function Query([string]$sql, [hashtable]$parameters = @{}) {
     $command = $connection.CreateCommand()
@@ -55,11 +55,14 @@ try {
         if ($item.referencePrice -le 0 -or $item.currency -ne 'VND' -or $item.priceBasis -notin @('listed','estimated')) {
             throw 'Invalid reference price or provenance.'
         }
+        # replaceText = [from, to] corrects a name/packaging detail; the corrected name also matches on re-runs.
+        $replace = @($item.replaceText)
+        $fixedName = if ($replace.Count -eq 2) { $item.name.Replace($replace[0], $replace[1]) } else { $item.name }
         $rows = Query @'
-SELECT p.Id,p.Unit,p.ReferencePrice,p.Currency,p.ImageId,p.ContentJson,s.OwnerUserId,s.StorefrontJson
+SELECT p.Id,p.NameVi,p.NameEn,p.DescriptionVi,p.DescriptionEn,p.Packaging,p.SearchText,p.Unit,p.ReferencePrice,p.Currency,p.ImageId,p.ContentJson,s.OwnerUserId,s.StorefrontJson
 FROM Products p WITH (UPDLOCK) JOIN SellerProfiles s ON s.Id=p.SellerProfileId
-WHERE s.DisplayName=@seller AND p.NameVi=@name
-'@ @{ seller=$item.sellerName; name=$item.name }
+WHERE s.DisplayName=@seller AND (p.NameVi=@name OR p.NameVi=@fixed)
+'@ @{ seller=$item.sellerName; name=$item.name; fixed=$fixedName }
         if ($rows.Rows.Count -ne 1) { throw "Product identity mismatch: $($item.name)" }
         $product = $rows.Rows[0]
         $storefront = $product.StorefrontJson | ConvertFrom-Json
@@ -97,8 +100,17 @@ WHERE s.DisplayName=@seller AND p.NameVi=@name
         if (-not $needsImage -and -not [IO.File]::Exists((Join-Path $mediaRoot ($imageId.ToString('N')+'.jpg')))) {
             throw "Existing photo file is missing: $($item.name)"
         }
-        if ($needsImage -or $product.ReferencePrice -ne $item.referencePrice -or $product.Unit -ne $item.unit -or $product.Currency -ne $item.currency -or $json -cne $beforeContent) {
-            $backups.Add([pscustomobject]@{ id=$product.Id; name=$item.name; unit=$product.Unit; referencePrice=$product.ReferencePrice; currency=$product.Currency; imageId=$product.ImageId; contentJson=$product.ContentJson })
+        $text = [ordered]@{ NameVi=$product.NameVi; NameEn=$product.NameEn; DescriptionVi=$product.DescriptionVi; DescriptionEn=$product.DescriptionEn; Packaging=$product.Packaging; SearchText=$product.SearchText }
+        foreach ($key in @($text.Keys)) { if ($text[$key] -is [DBNull]) { $text[$key] = $null } }
+        if ($item.packaging) { $text.Packaging = $item.packaging }
+        if ($replace.Count -eq 2) {
+            foreach ($key in @($text.Keys)) {
+                if ($text[$key]) { $text[$key] = $text[$key].Replace($replace[0], $replace[1]).Replace($replace[0].ToUpperInvariant(), $replace[1].ToUpperInvariant()) }
+            }
+        }
+        $textChanged = ($text.NameVi -cne $product.NameVi) -or ($text.NameEn -cne $product.NameEn) -or ($text.DescriptionVi -cne $product.DescriptionVi) -or ($text.DescriptionEn -cne $product.DescriptionEn) -or ($text.Packaging -cne $product.Packaging) -or ($text.SearchText -cne $product.SearchText)
+        if ($needsImage -or $textChanged -or $product.ReferencePrice -ne $item.referencePrice -or $product.Unit -ne $item.unit -or $product.Currency -ne $item.currency -or $json -cne $beforeContent) {
+            $backups.Add([pscustomobject]@{ id=$product.Id; name=$product.NameVi; nameEn=$product.NameEn; descriptionVi=$product.DescriptionVi; descriptionEn=$product.DescriptionEn; packaging=$product.Packaging; searchText=$product.SearchText; unit=$product.Unit; referencePrice=$product.ReferencePrice; currency=$product.Currency; imageId=$product.ImageId; contentJson=$product.ContentJson })
             if ($needsImage) {
                 $imageId = [Guid]::NewGuid()
                 if ($Apply) {
@@ -111,7 +123,9 @@ WHERE s.DisplayName=@seller AND p.NameVi=@name
                 $images++
             }
             if ($Apply) {
-                Execute 'UPDATE Products SET ReferencePrice=@price,Currency=@currency,Unit=@unit,ImageId=@image,ContentJson=@json,UpdatedAt=SYSDATETIMEOFFSET() WHERE Id=@id' @{ id=$product.Id; price=[decimal]$item.referencePrice; currency=$item.currency; unit=$item.unit; image=$imageId; json=$json }
+                $values = @{ id=$product.Id; price=[decimal]$item.referencePrice; currency=$item.currency; unit=$item.unit; image=$imageId; json=$json }
+                foreach ($key in $text.Keys) { $values[$key] = if ($null -eq $text[$key]) { [DBNull]::Value } else { $text[$key] } }
+                Execute 'UPDATE Products SET ReferencePrice=@price,Currency=@currency,Unit=@unit,ImageId=@image,ContentJson=@json,NameVi=@NameVi,NameEn=@NameEn,DescriptionVi=@DescriptionVi,DescriptionEn=@DescriptionEn,Packaging=@Packaging,SearchText=@SearchText,UpdatedAt=SYSDATETIMEOFFSET() WHERE Id=@id' $values
             }
             $updates++
         }

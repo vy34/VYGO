@@ -1,15 +1,23 @@
 import type { AuthUser } from '../../auth/api/authApi'
 import { safeReturnPath } from '../../auth/model/authNavigation'
 import { request } from '../../../shared/api/client'
+import { onboardingMessages } from '../../../shared/i18n/onboardingMessages'
 
-export const sellerCategories = [
-  ['coffee', 'Cà phê & sản phẩm từ cà phê', 'Coffee & coffee products', 'coffee'],
-  ['cashew', 'Hạt điều & sản phẩm từ điều', 'Cashews & cashew products', 'cashew'],
-  ['rice', 'Gạo & ngũ cốc xuất khẩu', 'Rice & grains', 'rice'],
-  ['pepper', 'Hồ tiêu & gia vị', 'Pepper & spices', 'vietnam-terraces'],
-  ['fruit', 'Trái cây & rau củ', 'Fruit & vegetables', 'fruit'],
+const categoryImages: Record<string, string> = { coffee: 'coffee', cashew: 'cashew', rice: 'rice', fruit: 'fruit' }
+export const sellerCategories: ReadonlyArray<readonly [string, string, string, string]> = [
+  ...onboardingMessages.vi.choices.category
+    .filter(([code]) => code)
+    .map(
+      ([code, vi]) =>
+        [
+          code,
+          vi,
+          onboardingMessages.en.choices.category.find(([value]) => value === code)?.[1] ?? vi,
+          categoryImages[code] ?? 'vietnam-terraces',
+        ] as const,
+    ),
   ['other', 'Nông sản khác', 'Other agricultural products', 'vietnam-terraces'],
-] as const
+]
 export const sellerMarkets = [
   ['EU', 'EU', 'EU'],
   ['US', 'Hoa Kỳ', 'United States'],

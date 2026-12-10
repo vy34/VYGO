@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../../../shared/api/client'
+import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import {
   memberToolsApi,
@@ -14,6 +15,8 @@ import { unitLabel } from '../model/salesDraft'
 import { paymentScheduleDescription } from '../model/paymentSchedule'
 import { quotationDeliveryDescription, shipmentResponseDeadlineLabel } from '../model/shipmentDeadline'
 import MemberToolsAccess from '../components/MemberToolsAccess'
+import SourcingPagination from '../components/SourcingPagination'
+import '../styles/sales.css'
 import '../styles/member-tools.css'
 
 const maximumQuotes = 4
@@ -22,11 +25,22 @@ function money(amount: number, currency: string, vi: boolean) {
   return `${new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { maximumFractionDigits: 4 }).format(amount)} ${currency}`.trim()
 }
 
+function QuotationStatus({ state, vi }: { state: string; vi: boolean }) {
+  return (
+    <span className="sales-state" data-state={state}>
+      {stateLabel(state, vi)}
+    </span>
+  )
+}
+
 function QuotationComparison({ data, vi }: { data: MemberQuotationComparison[]; vi: boolean }) {
   const empty = vi ? 'Chưa có thông tin' : 'No information provided'
   const rows: { label: string; render: (entry: MemberQuotationComparison) => ReactNode }[] = [
-    { label: vi ? 'Trạng thái' : 'Status', render: ({ quotation: q }) => stateLabel(q.state, vi) },
-    { label: vi ? 'Tổng báo giá' : 'Quote total', render: ({ quotation: q }) => money(q.total, q.currency, vi) },
+    {
+      label: vi ? 'Tổng báo giá' : 'Quote total',
+      render: ({ quotation: q }) => <strong>{money(q.total, q.currency, vi)}</strong>,
+    },
+    { label: vi ? 'Trạng thái' : 'Status', render: ({ quotation: q }) => <QuotationStatus state={q.state} vi={vi} /> },
     {
       label: vi ? 'Mặt hàng và đơn giá' : 'Items and unit prices',
       render: ({ quotation: q }) =>
@@ -88,12 +102,16 @@ function QuotationComparison({ data, vi }: { data: MemberQuotationComparison[]; 
 
   return (
     <div
-      className="member-tools-table-scroll"
+      className="sales-grid quote-comparison-grid"
       tabIndex={0}
       role="region"
       aria-label={vi ? 'Bảng so sánh báo giá' : 'Quotation comparison table'}
     >
-      <table className="member-tools-table member-comparison-table">
+      <table className="quote-comparison-table" style={{ '--quote-comparison-count': data.length } as CSSProperties}>
+        <colgroup>
+          <col className="quote-comparison-criteria" />
+          <col span={data.length} />
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">{vi ? 'Tiêu chí' : 'Criteria'}</th>
@@ -162,7 +180,10 @@ export default function BuyerQuotationComparisonPage() {
 
   useEffect(() => () => comparisonRequest.current?.abort(), [])
   useEffect(() => {
-    if (result.length) resultHeading.current?.focus()
+    const heading = resultHeading.current
+    if (!result.length || !heading) return
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView({ block: 'start' })
   }, [result])
 
   function toggle(quote: MemberQuotationCandidate) {
@@ -209,26 +230,60 @@ export default function BuyerQuotationComparisonPage() {
   const label = (quote: MemberQuotationCandidate) => [quote.number, quote.sellerName].filter(Boolean).join(' · ')
 
   return (
-    <div className="member-tools-page">
-      <header className="member-tools-heading">
-        <h1>{vi ? 'So sánh báo giá' : 'Compare quotations'}</h1>
+    <div className="sales-page list-page sales-register-page quote-comparison-page">
+      <header className="sales-heading">
+        <h1>
+          <OverviewIcon name="document" size={22} />
+          {vi ? 'So sánh báo giá' : 'Compare quotations'}
+        </h1>
+        {!locked && (
+          <p id="quote-comparison-guide">
+            {vi
+              ? 'Chọn từ 2 đến 4 báo giá cho cùng nhu cầu mua hàng.'
+              : 'Choose 2 to 4 quotations for the same purchasing need.'}
+          </p>
+        )}
       </header>
       {locked ? (
         <MemberToolsAccess seller={false} vi={vi} />
       ) : (
         <>
-          <section className="member-tools-panel">
-            <header className="member-tools-panel-heading">
-              <div>
-                <h2>{vi ? 'Báo giá đã nhận' : 'Received quotations'}</h2>
-                <p>
-                  {vi
-                    ? 'Chọn từ 2 đến 4 báo giá cho cùng nhu cầu mua hàng.'
-                    : 'Choose 2 to 4 quotations for the same purchasing need.'}
-                </p>
-              </div>
+          <section className="sales-register" aria-label={vi ? 'Báo giá đã nhận' : 'Received quotations'}>
+            <div className="sales-toolbar quote-register-toolbar">
+              <button
+                type="button"
+                data-tone="primary"
+                aria-describedby="quote-comparison-guide"
+                disabled={selected.length < 2 || comparing}
+                onClick={() => void compare()}
+              >
+                <OverviewIcon name="list" size={16} />
+                {comparing ? (vi ? 'Đang so sánh…' : 'Comparing…') : vi ? 'So sánh' : 'Compare'}
+              </button>
+              <span className="list-record-count" aria-live="polite">
+                {vi ? 'Đã chọn' : 'Selected'} {selected.length}/{maximumQuotes}
+              </span>
+              {!!selected.length && (
+                <ul className="quote-selection" aria-label={vi ? 'Báo giá đã chọn' : 'Selected quotations'}>
+                  {selected.map((quote) => (
+                    <li key={quote.id}>
+                      <button
+                        type="button"
+                        disabled={comparing}
+                        onClick={() => toggle(quote)}
+                        aria-label={`${vi ? 'Bỏ chọn' : 'Remove'} ${label(quote)}`}
+                      >
+                        {quote.number || quote.sellerName}
+                        <OverviewIcon name="close" size={13} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <form
-                className="member-tools-search"
+                className="quote-register-search"
+                role="search"
+                aria-label={vi ? 'Tìm báo giá đã nhận' : 'Search received quotations'}
                 onSubmit={(event) => {
                   event.preventDefault()
                   setQuery((current) => ({ search: draft.trim(), page: 1, attempt: current.attempt + 1 }))
@@ -240,15 +295,72 @@ export default function BuyerQuotationComparisonPage() {
                   aria-label={
                     vi ? 'Tìm theo báo giá, nhà cung cấp hoặc tên yêu cầu' : 'Search by quotation, supplier or request'
                   }
-                  placeholder={vi ? 'Báo giá, nhà cung cấp, yêu cầu' : 'Quotation, supplier, request'}
+                  placeholder={vi ? 'Mã báo giá, nhà cung cấp…' : 'Quotation no., supplier…'}
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                 />
-                <button type="submit">{vi ? 'Tìm' : 'Search'}</button>
+                <button type="submit">
+                  <OverviewIcon name="search" size={16} />
+                  {vi ? 'Tìm' : 'Search'}
+                </button>
               </form>
-            </header>
+            </div>
+            {comparisonError && <p role="alert">{comparisonError}</p>}
+            <div className="sales-grid quote-picker-grid" aria-busy={loading}>
+              <table className="member-quote-picker">
+                <thead>
+                  <tr>
+                    <th scope="col">{vi ? 'Chọn' : 'Select'}</th>
+                    <th scope="col">{vi ? 'Báo giá' : 'Quotation'}</th>
+                    <th scope="col" className="member-quote-wide">
+                      {vi ? 'Nhà cung cấp' : 'Supplier'}
+                    </th>
+                    <th scope="col" className="member-quote-wide">
+                      {vi ? 'Trạng thái' : 'Status'}
+                    </th>
+                    <th scope="col" className="sales-number">
+                      {vi ? 'Giá trị' : 'Amount'}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {quotes?.items.map((quote) => {
+                    const checked = selected.some((item) => item.id === quote.id)
+                    return (
+                      <tr key={quote.id} className={checked ? 'is-selected' : undefined}>
+                        <td>
+                          <input
+                            type="checkbox"
+                            aria-label={label(quote)}
+                            checked={checked}
+                            disabled={comparing || (!checked && selected.length >= maximumQuotes)}
+                            onChange={() => toggle(quote)}
+                          />
+                        </td>
+                        <td>
+                          <Link to={`/buyer/sales/${quote.id}`}>
+                            {quote.number || (vi ? 'Mở báo giá' : 'Open quotation')}
+                          </Link>
+                          {quote.requestSubject && <small>{quote.requestSubject}</small>}
+                          <div className="member-quote-mobile">
+                            <span>{quote.sellerName}</span>
+                            <QuotationStatus state={quote.state} vi={vi} />
+                          </div>
+                        </td>
+                        <td className="member-quote-wide">{quote.sellerName}</td>
+                        <td className="member-quote-wide">
+                          <QuotationStatus state={quote.state} vi={vi} />
+                        </td>
+                        <td className="sales-number">{money(quote.total, quote.currency, vi)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {loading && <p role="status">{vi ? 'Đang tải báo giá…' : 'Loading quotations…'}</p>}
             {listError && (
-              <div className="member-tools-state">
+              <div className="member-tools-state quote-list-error">
                 <p role="alert">{listError}</p>
                 <button
                   type="button"
@@ -258,133 +370,36 @@ export default function BuyerQuotationComparisonPage() {
                 </button>
               </div>
             )}
-            {loading ? (
-              <p role="status">{vi ? 'Đang tải báo giá…' : 'Loading quotations…'}</p>
-            ) : (
-              !listError &&
-              quotes &&
-              (quotes.items.length ? (
-                <>
-                  <div className="member-tools-table-scroll">
-                    <table className="member-tools-table member-quote-picker">
-                      <thead>
-                        <tr>
-                          <th scope="col">{vi ? 'Chọn' : 'Select'}</th>
-                          <th scope="col">{vi ? 'Báo giá' : 'Quotation'}</th>
-                          <th scope="col">{vi ? 'Nhà cung cấp' : 'Supplier'}</th>
-                          <th scope="col">{vi ? 'Trạng thái' : 'Status'}</th>
-                          <th scope="col">{vi ? 'Tổng báo giá' : 'Total'}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {quotes.items.map((quote) => {
-                          const checked = selected.some((item) => item.id === quote.id)
-                          return (
-                            <tr key={quote.id}>
-                              <td>
-                                <input
-                                  type="checkbox"
-                                  aria-label={label(quote)}
-                                  checked={checked}
-                                  disabled={comparing || (!checked && selected.length >= maximumQuotes)}
-                                  onChange={() => toggle(quote)}
-                                />
-                              </td>
-                              <td>
-                                <Link to={`/buyer/sales/${quote.id}`}>
-                                  {quote.number || (vi ? 'Mở báo giá' : 'Open quotation')}
-                                </Link>
-                                {quote.requestSubject && <p>{quote.requestSubject}</p>}
-                              </td>
-                              <td>{quote.sellerName}</td>
-                              <td>{stateLabel(quote.state, vi)}</td>
-                              <td>{money(quote.total, quote.currency, vi)}</td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                  {quotes.totalPages > 1 && (
-                    <nav
-                      className="member-tools-pagination"
-                      aria-label={vi ? 'Phân trang báo giá' : 'Quotation pagination'}
-                    >
-                      <button
-                        type="button"
-                        disabled={query.page <= 1}
-                        onClick={() => setQuery((current) => ({ ...current, page: current.page - 1 }))}
-                      >
-                        {vi ? 'Trước' : 'Previous'}
-                      </button>
-                      <span>
-                        {query.page} / {quotes.totalPages}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={query.page >= quotes.totalPages}
-                        onClick={() => setQuery((current) => ({ ...current, page: current.page + 1 }))}
-                      >
-                        {vi ? 'Sau' : 'Next'}
-                      </button>
-                    </nav>
-                  )}
-                </>
-              ) : (
-                <p className="member-tools-empty">
-                  {query.search
-                    ? vi
-                      ? 'Không tìm thấy báo giá phù hợp.'
-                      : 'No quotations match your search.'
-                    : vi
-                      ? 'Chưa có báo giá để so sánh.'
-                      : 'There are no quotations to compare yet.'}
-                </p>
-              ))
+            {quotes?.items.length === 0 && (
+              <p>
+                {query.search
+                  ? vi
+                    ? 'Không tìm thấy báo giá phù hợp.'
+                    : 'No quotations match your search.'
+                  : vi
+                    ? 'Chưa có báo giá để so sánh.'
+                    : 'There are no quotations to compare yet.'}
+              </p>
             )}
-            {!!selected.length && (
-              <div className="member-tools-selection">
-                <ul>
-                  {selected.map((quote) => (
-                    <li key={quote.id}>
-                      <button
-                        type="button"
-                        disabled={comparing}
-                        onClick={() => toggle(quote)}
-                        aria-label={`${vi ? 'Bỏ chọn' : 'Remove'} ${label(quote)}`}
-                      >
-                        {label(quote)} <span aria-hidden="true">×</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  type="button"
-                  className="member-tools-primary"
-                  disabled={selected.length < 2 || comparing}
-                  onClick={() => void compare()}
-                >
-                  {comparing
-                    ? vi
-                      ? 'Đang so sánh…'
-                      : 'Comparing…'
-                    : `${vi ? 'So sánh' : 'Compare'} (${selected.length})`}
-                </button>
-              </div>
+            {quotes && quotes.totalPages > 1 && (
+              <SourcingPagination
+                page={query.page}
+                total={quotes.totalPages}
+                onPage={(page) => setQuery((current) => ({ ...current, page }))}
+              />
             )}
-            {comparisonError && <p role="alert">{comparisonError}</p>}
           </section>
           {!!result.length && (
-            <section className="member-tools-panel">
-              <h2 tabIndex={-1} ref={resultHeading}>
+            <section className="sales-register quote-comparison-result" aria-labelledby="quote-comparison-result">
+              <h2 id="quote-comparison-result" tabIndex={-1} ref={resultHeading}>
                 {vi ? 'Kết quả so sánh' : 'Comparison results'}
               </h2>
-              <p>
+              <QuotationComparison data={result} vi={vi} />
+              <p className="quote-comparison-note">
                 {vi
                   ? 'Đối chiếu số lượng, đơn vị và tiền tệ trước khi so giá.'
                   : 'Check quantities, units and currencies before comparing prices.'}
               </p>
-              <QuotationComparison data={result} vi={vi} />
             </section>
           )}
         </>

@@ -59,7 +59,7 @@ export default function SuppliersPage() {
     if (value) next.set(key, value)
     else next.delete(key)
     if (resetPage) next.delete('page')
-    setParams(next)
+    setParams(next, key === 'page' ? { state: { scrollToTop: true } } : undefined)
   }
   function toggle(key: string, value: string) {
     toggleMany(key, [value])
