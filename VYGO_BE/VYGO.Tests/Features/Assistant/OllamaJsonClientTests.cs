@@ -22,7 +22,10 @@ public sealed class OllamaJsonClientTests
             RequestBody = await request.Content!.ReadAsStringAsync(ct);
             RequestUri = request.RequestUri;
             Authorization = request.Headers.Authorization?.ToString();
-            return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            return new HttpResponseMessage(status)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            };
         }
     }
 
@@ -38,11 +41,17 @@ public sealed class OllamaJsonClientTests
     }
 
     private static readonly IReadOnlyDictionary<string, JsonElement> Schema = JsonDocument
-        .Parse("""{"type":"object","additionalProperties":false,"required":["a"],"properties":{"a":{"type":"string"}}}""")
+        .Parse(
+            """{"type":"object","additionalProperties":false,"required":["a"],"properties":{"a":{"type":"string"}}}"""
+        )
         .RootElement.EnumerateObject()
         .ToDictionary(p => p.Name, p => p.Value.Clone());
 
-    private static OllamaJsonClient Create(HttpMessageHandler handler, string? url = "http://127.0.0.1:11434/", string? apiKey = null) =>
+    private static OllamaJsonClient Create(
+        HttpMessageHandler handler,
+        string? url = "http://127.0.0.1:11434/",
+        string? apiKey = null
+    ) =>
         new(
             new Factory(handler),
             new ConfigurationBuilder()
@@ -105,7 +114,8 @@ public sealed class OllamaJsonClientTests
     public async Task Maps_http_errors(HttpStatusCode status, string code)
     {
         var error = await Assert.ThrowsAsync<AssistantException>(() =>
-            Create(new FakeHandler(status, """{"error":"x"}""")).CompleteAsync("s", "u", Schema, AssistantEffort.Low, 100, default)
+            Create(new FakeHandler(status, """{"error":"x"}"""))
+                .CompleteAsync("s", "u", Schema, AssistantEffort.Low, 100, default)
         );
         Assert.Equal(code, error.Code);
     }
@@ -116,7 +126,8 @@ public sealed class OllamaJsonClientTests
         foreach (var body in new[] { Chat("""{"a":"cut""", "length"), Chat("not json"), Chat("[1]"), "{}" })
         {
             var error = await Assert.ThrowsAsync<AssistantException>(() =>
-                Create(new FakeHandler(HttpStatusCode.OK, body)).CompleteAsync("s", "u", Schema, AssistantEffort.Low, 100, default)
+                Create(new FakeHandler(HttpStatusCode.OK, body))
+                    .CompleteAsync("s", "u", Schema, AssistantEffort.Low, 100, default)
             );
             Assert.Equal("ASSISTANT_UNAVAILABLE", error.Code);
         }

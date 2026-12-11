@@ -1,4 +1,4 @@
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 
 export function contractExpired(
   doc: Pick<SalesDoc, 'state'> & Partial<Pick<SalesDoc, 'kind' | 'effectiveUntil'>>,

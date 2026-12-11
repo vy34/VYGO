@@ -9,40 +9,22 @@ import { suppliersApi } from '../../suppliers/api/suppliersApi'
 import type { Supplier } from '../../suppliers/api/suppliersApi'
 import { catalogApi, productName } from '../../catalog/api/catalogApi'
 import type { Product } from '../../catalog/api/catalogApi'
-import CodeLookup from '../../../shared/components/forms/CodeLookup'
+import RfqLinesTab from './RfqLinesTab'
 import { tradeApi, tradeError, rfqStatus } from '../api/tradeApi'
 import { validateRfq, rfqErrorTab } from '../model/rfqValidation'
-import type { Rfq, RfqDraft, RfqItem, RfqTerms } from '../api/tradeApi'
+import type { Rfq, RfqTerms } from '../api/tradeApi'
 import { readBuyerOnboarding } from '../../onboarding/model/buyerOnboarding'
-import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ConfirmDialog from '../../../shared/components/dialogs/ConfirmDialog'
 import NoticeDialog from '../../../shared/components/dialogs/NoticeDialog'
-import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
-import LocalizedDateTimeInput from '../../../shared/components/forms/LocalizedDateTimeInput'
-import IncotermInput from './inputs/IncotermInput'
-import DapPlaceChoice from './inputs/DapPlaceChoice'
+import RfqHeaderFields from './RfqHeaderFields'
+import { RfqDeliveryTab, RfqTermsTab } from './RfqTermsTabs'
+import RfqAttachmentsTab from './RfqAttachmentsTab'
 import { changeIncotermLocation, hasSeparateDapPlace, initializeIncotermLocation } from '../model/incotermLocation'
-import PaymentTermsInput from './inputs/PaymentTermsInput'
-import DeliveryMethodInput from './inputs/DeliveryMethodInput'
-import RfqField from './RfqField'
+import { rfqRow } from '../model/rfqForm'
+import type { RfqFormState, RfqRow } from '../model/rfqForm'
+import { MAX_ATTACHMENTS, isInvalidAttachment } from '../model/attachmentRules'
 import { useCommandKey } from '../hooks/useCommandKey'
-
-type Row = RfqItem & { lineKey: string }
-type FormState = Omit<RfqDraft, 'requestKey' | 'expectedVersion' | 'items'> & { items: Row[] }
-const row = (item?: RfqItem): Row => ({
-  name: '',
-  quantity: 1,
-  unit: 'kg',
-  specifications: '',
-  ...item,
-  lineKey: randomUuid(),
-})
-const localInput = (value?: string | null) => {
-  if (!value) return ''
-  const date = new Date(value)
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
-
+import { useRfqLeaveGuard } from '../hooks/useRfqLeaveGuard'
 export default function RfqEditor({
   initial,
   copy = false,
@@ -71,13 +53,10 @@ export default function RfqEditor({
   const vi = locale === 'vi'
   const initialVi = useRef(vi)
   const root = useRef<HTMLElement>(null)
-  const attachmentInput = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
-  const allowUnload = useRef(false)
-  const [leaveRequest, setLeaveRequest] = useState<{ proceed: () => void } | null>(null)
   const [saved, setSaved] = useState<Rfq | undefined>(copy ? undefined : initial)
   const [draftCreatedAt] = useState(() => new Date().toISOString())
-  const [form, setForm] = useState<FormState>(() => {
+  const [form, setForm] = useState<RfqFormState>(() => {
     const p = !readOnly && user ? readBuyerOnboarding(user).profile : null
     const terms: RfqTerms = {
       market: readOnly ? '' : p?.country && p.country !== 'VN' ? 'International' : 'Domestic',
@@ -102,7 +81,7 @@ export default function RfqEditor({
       subject: initial?.subject || '',
       message: initial?.message || '',
       terms: initializeIncotermLocation(terms),
-      items: initial && (readOnly || initial.items.length) ? initial.items.map(row) : [row()],
+      items: initial && (readOnly || initial.items.length) ? initial.items.map(rfqRow) : [rfqRow()],
       publishRevision: amend,
     }
   })
@@ -143,44 +122,7 @@ export default function RfqEditor({
       setFocusTarget(null)
     }
   }, [focusTarget, tab])
-  useEffect(() => {
-    if (readOnly) return
-    const guard = (e: BeforeUnloadEvent) => {
-      if (!allowUnload.current) e.preventDefault()
-    }
-    window.addEventListener('beforeunload', guard)
-    const linkGuard = (e: MouseEvent) => {
-      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(e.target instanceof Element)) return
-      const link = e.target.closest<HTMLAnchorElement>('a[href]')
-      if (!link || link.download || (link.target && link.target !== '_self')) return
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      if (busy) return
-      const destination = new URL(link.href)
-      setLeaveRequest({
-        proceed: () => {
-          if (destination.origin === window.location.origin)
-            navigate(destination.pathname + destination.search + destination.hash)
-          else {
-            allowUnload.current = true
-            window.location.assign(destination.href)
-          }
-        },
-      })
-    }
-    const dialog = root.current?.closest('dialog')
-    const closeGuard = (event: Event) => {
-      event.preventDefault()
-      if (!busy) setLeaveRequest({ proceed: onCancel })
-    }
-    dialog?.addEventListener('rfq-request-close', closeGuard)
-    document.addEventListener('click', linkGuard, true)
-    return () => {
-      window.removeEventListener('beforeunload', guard)
-      document.removeEventListener('click', linkGuard, true)
-      dialog?.removeEventListener('rfq-request-close', closeGuard)
-    }
-  }, [readOnly, busy, navigate, onCancel])
+  const { leaveRequest, setLeaveRequest } = useRfqLeaveGuard(root, readOnly, busy, navigate, onCancel)
   useEffect(() => {
     if (readOnly || saved) return
     const c = new AbortController()
@@ -227,7 +169,7 @@ export default function RfqEditor({
                 200,
               ),
             items: [
-              row({
+              rfqRow({
                 productId: product.id,
                 name: productName(product, initialVi.current ? 'vi' : 'en'),
                 quantity: current.kind === 'Sample' ? 1 : product.minQuantity,
@@ -254,7 +196,7 @@ export default function RfqEditor({
     void load()
     return () => c.abort()
   }, [form.sellerId, sellerId, productId, initial, loadAttempt, readOnly])
-  const change = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+  const change = <K extends keyof RfqFormState>(key: K, value: RfqFormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
     setConfirmed(false)
   }
@@ -268,7 +210,7 @@ export default function RfqEditor({
     if (!separate) setForm((f) => ({ ...f, terms: { ...f.terms, incotermPlace: f.terms.destination } }))
     setConfirmed(false)
   }
-  const item = (index: number, values: Partial<Row>) =>
+  const item = (index: number, values: Partial<RfqRow>) =>
     change(
       'items',
       form.items.map((l, i) => (i === index ? { ...l, ...values } : l)),
@@ -373,19 +315,11 @@ export default function RfqEditor({
   }
   function selectFiles(files: File[]) {
     if (busy || readOnly || amend) return
-    if ((saved?.files?.length || 0) + pendingFiles.length + files.length > 10) {
+    if ((saved?.files?.length || 0) + pendingFiles.length + files.length > MAX_ATTACHMENTS) {
       setError(vi ? 'Tối đa 10 tệp đính kèm.' : 'A maximum of 10 attachments is allowed.')
       return
     }
-    if (
-      files.some(
-        (file) =>
-          !['application/pdf', 'image/png', 'image/jpeg'].includes(file.type) ||
-          file.size <= 4 ||
-          file.size > 5_000_000 ||
-          file.name.length > 200,
-      )
-    ) {
+    if (files.some(isInvalidAttachment)) {
       setError(
         vi
           ? 'Chọn tệp PDF, PNG hoặc JPEG hợp lệ, tối đa 5 MB/tệp và tên không quá 200 ký tự.'
@@ -424,129 +358,44 @@ export default function RfqEditor({
         }}
       >
         <fieldset disabled={busy || readOnly} className="sales-fieldset">
-          <div className="sales-header-fields">
-            <RfqField title={vi ? 'Bên mua' : 'Buyer'} size="text">
-              <input
-                value={
-                  (!readOnly && user ? readBuyerOnboarding(user).profile.companyName.trim() : '') ||
-                  initial?.buyerName ||
-                  user?.companyName ||
-                  user?.displayName ||
-                  ''
-                }
-                readOnly
-              />
-            </RfqField>
-            <RfqField title={vi ? 'Ngày lập' : 'Document date'} size="short">
-              <input value={new Date(saved?.createdAt || draftCreatedAt).toLocaleDateString(locale)} readOnly />
-            </RfqField>
-            <RfqField
-              title={vi ? 'Nhà cung cấp' : 'Supplier'}
-              size="text"
-              required={!readOnly && !saved}
-              errorKey="seller"
-            >
-              {readOnly || saved ? (
-                <input value={supplierName} readOnly />
-              ) : (
-                <CodeLookup
-                  id="rfq-supplier"
-                  name="supplier"
-                  value={form.sellerId || supplierName}
-                  labelOnly
-                  floatingPopup
-                  required
-                  invalid={!!errors.seller}
-                  label={vi ? 'Nhà cung cấp' : 'Supplier'}
-                  placeholder={vi ? 'Chọn nhà cung cấp' : 'Select a supplier'}
-                  emptyLabel={vi ? 'Chưa chọn nhà cung cấp' : 'No supplier selected'}
-                  lookupLabel={vi ? 'Tra cứu nhà cung cấp' : 'Look up supplier'}
-                  noResults={vi ? 'Không tìm thấy nhà cung cấp.' : 'No suppliers found.'}
-                  maxLength={200}
-                  onSearchChange={setSupplierQuery}
-                  choices={[
-                    ...(form.sellerId ? [{ value: form.sellerId, code: form.sellerId, label: supplierName }] : []),
-                    ...suppliers
-                      .filter((s) => s.id !== form.sellerId)
-                      .map((s) => ({ value: s.id, code: s.id, label: s.displayName })),
-                  ]}
-                  onChange={(value) => {
-                    const supplier = suppliers.find((s) => s.id === value)
-                    if (value === form.sellerId) return
-                    change('sellerId', supplier?.id || '')
-                    setSupplierName(supplier?.displayName || value)
-                    if (supplier || form.sellerId) {
-                      change('items', [row()])
-                      setProducts([])
-                      setSelected(0)
-                      setLoading(false)
-                      setLoadError('')
-                    }
-                  }}
-                />
-              )}
-            </RfqField>
-            <RfqField title={vi ? 'Trạng thái' : 'Status'}>
-              <input
-                value={amend ? (vi ? 'Đang lập điều chỉnh' : 'Amendment') : rfqStatus(saved?.status || 'Draft', vi)}
-                readOnly
-              />
-            </RfqField>
-            <RfqField title={vi ? 'Người liên hệ' : 'Contact'} size="text">
-              <input
-                value={form.terms.contactName || ''}
-                maxLength={200}
-                onChange={(e) => term('contactName', e.target.value)}
-              />
-            </RfqField>
-            <RfqField title={vi ? 'Loại giao dịch' : 'Market'}>
-              <select value={form.terms.market} onChange={(e) => term('market', e.target.value)}>
-                {!form.terms.market && <option value="" />}
-                <option value="Domestic">{vi ? 'Nội địa' : 'Domestic'}</option>
-                <option value="International">{vi ? 'Quốc tế' : 'International'}</option>
-              </select>
-            </RfqField>
-            <RfqField title="Email" errorKey="email">
-              <input
-                type="email"
-                aria-invalid={!!errors.email}
-                value={form.terms.contactEmail || ''}
-                maxLength={200}
-                onChange={(e) => term('contactEmail', e.target.value)}
-              />
-            </RfqField>
-            <RfqField title={vi ? 'Tiền tệ đề nghị' : 'Requested currency'} size="short">
-              <select value={form.terms.currency} onChange={(e) => term('currency', e.target.value)}>
-                <option value="">{vi ? 'Theo đề xuất NCC' : 'Supplier proposal'}</option>
-                {['VND', 'USD', 'EUR'].map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </RfqField>
-            <RfqField
-              title={vi ? 'Tiêu đề / Diễn giải' : 'Subject'}
-              size="text"
-              required={!readOnly}
-              errorKey="subject"
-            >
-              <input
-                required={!readOnly}
-                aria-invalid={!!errors.subject}
-                value={form.subject}
-                minLength={3}
-                maxLength={200}
-                onChange={(e) => change('subject', e.target.value)}
-              />
-            </RfqField>
-            <RfqField title={vi ? 'Hạn nhận báo giá' : 'Response deadline'} errorKey="deadline">
-              <LocalizedDateTimeInput
-                invalid={deadlineInvalid || !!errors.deadline}
-                value={localInput(form.terms.responseDeadline)}
-                onInvalidChange={setDeadlineInvalid}
-                onChange={(value) => term('responseDeadline', value ? new Date(value).toISOString() : null)}
-              />
-            </RfqField>
-          </div>
+          <RfqHeaderFields
+            vi={vi}
+            readOnly={readOnly}
+            supplierLocked={readOnly || !!saved}
+            buyerName={
+              (!readOnly && user ? readBuyerOnboarding(user).profile.companyName.trim() : '') ||
+              initial?.buyerName ||
+              user?.companyName ||
+              user?.displayName ||
+              ''
+            }
+            documentDate={new Date(saved?.createdAt || draftCreatedAt).toLocaleDateString(locale)}
+            statusLabel={amend ? (vi ? 'Đang lập điều chỉnh' : 'Amendment') : rfqStatus(saved?.status || 'Draft', vi)}
+            sellerId={form.sellerId}
+            supplierName={supplierName}
+            suppliers={suppliers}
+            subject={form.subject}
+            terms={form.terms}
+            errors={errors}
+            deadlineInvalid={deadlineInvalid}
+            onDeadlineInvalidChange={setDeadlineInvalid}
+            onSupplierSearch={setSupplierQuery}
+            onSupplierChange={(value) => {
+              const supplier = suppliers.find((s) => s.id === value)
+              if (value === form.sellerId) return
+              change('sellerId', supplier?.id || '')
+              setSupplierName(supplier?.displayName || value)
+              if (supplier || form.sellerId) {
+                change('items', [rfqRow()])
+                setProducts([])
+                setSelected(0)
+                setLoading(false)
+                setLoadError('')
+              }
+            }}
+            onSubjectChange={(value) => change('subject', value)}
+            onTerm={term}
+          />
         </fieldset>
         <div className="sales-tabs" role="tablist">
           {tabs.map(([key, title]) => (
@@ -558,397 +407,74 @@ export default function RfqEditor({
         <div key={tab} className="rfq-tab-panel" role="tabpanel" aria-label={tabs.find(([key]) => key === tab)?.[1]}>
           <fieldset disabled={busy || readOnly} className="sales-fieldset">
             {tab === 'lines' && (
-              <>
-                {!readOnly && (
-                  <div className="sales-line-tools">
-                    <button
-                      type="button"
-                      disabled={form.items.length >= 20 || form.kind === 'Sample'}
-                      onClick={() => {
-                        change('items', [...form.items, row()])
-                        setSelected(form.items.length)
-                      }}
-                    >
-                      <OverviewIcon name="plus" size={15} />
-                      {vi ? 'Thêm' : 'Add'}
-                    </button>
-                    <button type="button" disabled={selected <= 0} onClick={() => move(-1)}>
-                      <OverviewIcon name="up" size={15} />
-                      {vi ? 'Chuyển lên' : 'Move up'}
-                    </button>
-                    <button type="button" disabled={selected >= form.items.length - 1} onClick={() => move(1)}>
-                      <OverviewIcon name="down" size={15} />
-                      {vi ? 'Chuyển xuống' : 'Move down'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={form.items.length >= 20 || form.kind === 'Sample'}
-                      onClick={() =>
-                        change('items', [...form.items, { ...form.items[selected], lineKey: randomUuid() }])
-                      }
-                    >
-                      <OverviewIcon name="copy" size={15} />
-                      {vi ? 'Nhân dòng' : 'Duplicate line'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={form.items.length <= 1}
-                      onClick={() => {
-                        change(
-                          'items',
-                          form.items.filter((_, i) => i !== selected),
-                        )
-                        setSelected(0)
-                      }}
-                    >
-                      <OverviewIcon name="trash" size={15} />
-                      {vi ? 'Xóa dòng' : 'Remove line'}
-                    </button>
-                    {loading && <span role="status">{vi ? 'Đang tải danh mục…' : 'Loading catalog…'}</span>}
-                  </div>
-                )}
-                <div className="rfq-item-fields">
-                  <div className="rfq-item-columns" aria-hidden="true">
-                    <span>STT</span>
-                    <span>{vi ? 'Tên mặt hàng' : 'Item name'}</span>
-                    <span>{vi ? 'Số lượng' : 'Quantity'}</span>
-                    <span>{vi ? 'ĐVT' : 'Unit'}</span>
-                    <span>{vi ? 'Quy cách / Chất lượng' : 'Specifications / Quality'}</span>
-                  </div>
-                  {form.items.map((l, i) => (
-                    <section
-                      key={l.lineKey}
-                      className={`rfq-item-card${selected === i ? ' is-selected' : ''}`}
-                      aria-label={`${vi ? 'Mặt hàng' : 'Item'} ${i + 1}`}
-                    >
-                      <h3>
-                        {!readOnly && (
-                          <input
-                            type="radio"
-                            name="rfq-line"
-                            checked={selected === i}
-                            onChange={() => setSelected(i)}
-                            aria-label={`${vi ? 'Chọn dòng' : 'Select line'} ${i + 1}`}
-                          />
-                        )}
-                        <span>{i + 1}</span>
-                      </h3>
-                      <RfqField
-                        title={vi ? 'Tên mặt hàng' : 'Item name'}
-                        size="text"
-                        required={!readOnly}
-                        errorKey={`item-name-${i}`}
-                      >
-                        {readOnly ? (
-                          <input value={l.name} readOnly />
-                        ) : (
-                          <CodeLookup
-                            id={`rfq-product-${i}`}
-                            name={`product-${i}`}
-                            value={l.productId || l.name}
-                            onChange={(v) => choose(i, v)}
-                            labelOnly
-                            floatingPopup
-                            required
-                            invalid={!!errors[`item-name-${i}`]}
-                            minLength={2}
-                            maxLength={200}
-                            label={vi ? 'Hàng hóa' : 'Item'}
-                            placeholder={vi ? 'Chọn hoặc nhập tên hàng' : 'Select or enter an item'}
-                            emptyLabel={vi ? 'Chưa chọn mặt hàng' : 'No item selected'}
-                            lookupLabel={vi ? 'Tra cứu mặt hàng' : 'Look up item'}
-                            noResults={
-                              vi
-                                ? 'Không có gợi ý. Có thể nhập tên hàng riêng.'
-                                : 'No suggestions. Enter a custom item name.'
-                            }
-                            choices={currentProducts.map((p) => ({
-                              value: p.id,
-                              code: p.id,
-                              label: productName(p, locale),
-                            }))}
-                          />
-                        )}
-                      </RfqField>
-                      <RfqField
-                        title={vi ? 'Số lượng' : 'Quantity'}
-                        size="short"
-                        required={!readOnly}
-                        errorKey={`item-quantity-${i}`}
-                      >
-                        <input
-                          required={!readOnly}
-                          aria-invalid={!!errors[`item-quantity-${i}`]}
-                          aria-label={`${vi ? 'Số lượng' : 'Quantity'} ${i + 1}`}
-                          type="number"
-                          min="0"
-                          step="0.001"
-                          value={l.quantity}
-                          onChange={(e) => item(i, { quantity: Number(e.target.value) })}
-                        />
-                      </RfqField>
-                      <RfqField title={vi ? 'Đơn vị tính' : 'Unit'}>
-                        <select value={l.unit} onChange={(e) => item(i, { unit: e.target.value })}>
-                          {!l.unit && <option value="" />}
-                          {['kg', 'tons', 'containers', 'pieces', 'boxes'].map((u) => (
-                            <option key={u} value={u}>
-                              {vi ? { tons: 'Tấn', containers: 'Container', pieces: 'Cái', boxes: 'Thùng' }[u] || u : u}
-                            </option>
-                          ))}
-                        </select>
-                      </RfqField>
-                      <RfqField title={vi ? 'Quy cách / Chất lượng' : 'Specifications / Quality'} size="text">
-                        <textarea
-                          value={l.specifications}
-                          maxLength={1000}
-                          onChange={(e) => item(i, { specifications: e.target.value })}
-                        />
-                      </RfqField>
-                    </section>
-                  ))}
-                </div>
-              </>
+              <RfqLinesTab
+                items={form.items}
+                sample={form.kind === 'Sample'}
+                readOnly={readOnly}
+                loading={loading}
+                selected={selected}
+                onSelect={setSelected}
+                errors={errors}
+                products={currentProducts}
+                vi={vi}
+                locale={locale}
+                onAdd={() => {
+                  change('items', [...form.items, rfqRow()])
+                  setSelected(form.items.length)
+                }}
+                onMove={move}
+                onDuplicate={() => change('items', [...form.items, { ...form.items[selected], lineKey: randomUuid() }])}
+                onRemove={() => {
+                  change(
+                    'items',
+                    form.items.filter((_, i) => i !== selected),
+                  )
+                  setSelected(0)
+                }}
+                onChooseProduct={choose}
+                onItemChange={item}
+              />
             )}
             {tab === 'delivery' && (
-              <div className="sales-tab-content rfq-terms-fields">
-                <RfqField
-                  title={
-                    form.terms.incoterm === 'DAP' && !separateDapPlace
-                      ? vi
-                        ? 'Nơi nhận hàng / Địa điểm DAP'
-                        : 'Destination / DAP place'
-                      : vi
-                        ? 'Nơi nhận hàng / Cảng'
-                        : 'Delivery destination'
-                  }
-                  size="text"
-                  required={!readOnly}
-                  errorKey="destination"
-                >
-                  <input
-                    required={!readOnly}
-                    aria-invalid={!!errors.destination}
-                    value={form.terms.destination}
-                    maxLength={500}
-                    onChange={(e) => term('destination', e.target.value)}
-                  />
-                </RfqField>
-                <RfqField title={vi ? 'Hình thức giao hàng đề nghị' : 'Requested delivery method'}>
-                  <DeliveryMethodInput
-                    value={form.terms.deliveryMethod || ''}
-                    onChange={(value) => term('deliveryMethod', value)}
-                    readOnly={readOnly}
-                  />
-                </RfqField>
-                <RfqField title={vi ? 'Ngày cần hàng' : 'Required delivery date'} size="short">
-                  <LocalizedDateInput
-                    id="rfq-needed-on"
-                    dayFirst
-                    value={form.terms.neededOn || ''}
-                    onChange={(value) => term('neededOn', value || null)}
-                  />
-                </RfqField>
-                <RfqField title={vi ? 'Đóng gói' : 'Packaging'} size="text">
-                  <textarea
-                    value={form.terms.packaging}
-                    maxLength={1000}
-                    onChange={(e) => term('packaging', e.target.value)}
-                  />
-                </RfqField>
-                {form.terms.market === 'International' && (
-                  <>
-                    <RfqField title="Incoterms® 2020">
-                      <IncotermInput
-                        value={form.terms.incoterm || ''}
-                        onChange={(value) => term('incoterm', value)}
-                        readOnly={readOnly}
-                        supplierProposal
-                      />
-                    </RfqField>
-                    {form.terms.incoterm === 'DAP' && !readOnly && (
-                      <DapPlaceChoice separate={separateDapPlace} onChange={chooseDapPlace} />
-                    )}
-                    {(form.terms.incoterm !== 'DAP' || separateDapPlace) && (
-                      <RfqField
-                        title={vi ? 'Địa điểm Incoterm' : 'Incoterm named place'}
-                        size="text"
-                        required={!readOnly && !!form.terms.incoterm}
-                        errorKey="incotermPlace"
-                      >
-                        <input
-                          required={!readOnly && !!form.terms.incoterm}
-                          aria-invalid={!!errors.incotermPlace}
-                          value={form.terms.incotermPlace || ''}
-                          maxLength={300}
-                          onChange={(e) => term('incotermPlace', e.target.value)}
-                        />
-                      </RfqField>
-                    )}
-                  </>
-                )}
-              </div>
+              <RfqDeliveryTab
+                terms={form.terms}
+                readOnly={readOnly}
+                errors={errors}
+                separateDapPlace={separateDapPlace}
+                vi={vi}
+                onTerm={term}
+                onChooseDapPlace={chooseDapPlace}
+              />
             )}
             {tab === 'terms' && (
-              <div className="sales-tab-content rfq-terms-fields">
-                <RfqField title={vi ? 'Điều kiện thanh toán đề nghị' : 'Requested payment terms'} size="text">
-                  <PaymentTermsInput
-                    value={form.terms.paymentTerms}
-                    onChange={(value) => term('paymentTerms', value)}
-                    readOnly={readOnly}
-                  />
-                </RfqField>
-                <RfqField
-                  title={vi ? 'Nội dung nhu cầu / Ghi chú' : 'Request / Notes'}
-                  size="text"
-                  required={!readOnly}
-                  errorKey="message"
-                >
-                  <textarea
-                    required={!readOnly}
-                    aria-invalid={!!errors.message}
-                    value={form.message}
-                    minLength={10}
-                    maxLength={3000}
-                    onChange={(e) => change('message', e.target.value)}
-                  />
-                </RfqField>
-                <RfqField
-                  title={vi ? 'Yêu cầu chất lượng / Kiểm nghiệm' : 'Quality / Testing requirements'}
-                  size="text"
-                >
-                  <textarea
-                    value={form.terms.sampleRequirements}
-                    maxLength={1000}
-                    onChange={(e) => term('sampleRequirements', e.target.value)}
-                  />
-                </RfqField>
-              </div>
+              <RfqTermsTab
+                terms={form.terms}
+                message={form.message}
+                readOnly={readOnly}
+                errors={errors}
+                vi={vi}
+                onTerm={term}
+                onMessageChange={(value) => change('message', value)}
+              />
             )}
           </fieldset>
           {tab === 'files' && (
-            <div className="sales-tab-content rfq-attachments">
-              <div className="rfq-attachment-toolbar">
-                <span>
-                  {vi ? 'PDF, PNG, JPEG · Tối đa 5 MB/tệp · 10 tệp' : 'PDF, PNG, JPEG · Up to 5 MB/file · 10 files'}
-                </span>
-                {!readOnly && !amend && (!saved || saved.status === 'Draft') && (
-                  <>
-                    <input
-                      ref={attachmentInput}
-                      hidden
-                      aria-label={vi ? 'Chọn tệp đính kèm' : 'Choose attachments'}
-                      type="file"
-                      multiple
-                      accept="application/pdf,image/png,image/jpeg"
-                      disabled={busy || (saved?.files?.length || 0) + pendingFiles.length >= 10}
-                      onChange={(event) => {
-                        selectFiles(Array.from(event.target.files || []))
-                        event.target.value = ''
-                      }}
-                    />
-                    <button
-                      type="button"
-                      disabled={busy || (saved?.files?.length || 0) + pendingFiles.length >= 10}
-                      onClick={() => attachmentInput.current?.click()}
-                    >
-                      <OverviewIcon name="plus" size={15} />
-                      {vi ? 'Thêm tệp' : 'Add files'}
-                    </button>
-                  </>
-                )}
-              </div>
-              <div className="rfq-attachment-list">
-                <table>
-                  <caption className="rfq-visually-hidden">{vi ? 'Tệp đính kèm' : 'Attachments'}</caption>
-                  <colgroup>
-                    <col />
-                    <col className="rfq-attachment-size-column" />
-                    <col className="rfq-attachment-action-column" />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th scope="col">{vi ? 'Tên tệp' : 'File name'}</th>
-                      <th scope="col">{vi ? 'Dung lượng' : 'Size'}</th>
-                      <th scope="col">
-                        <span className="rfq-visually-hidden">{vi ? 'Thao tác' : 'Actions'}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {saved?.files?.map((file) => (
-                      <tr key={file.id}>
-                        <td>
-                          <div className="rfq-attachment-name">
-                            <OverviewIcon name="document" size={16} />
-                            <button
-                              type="button"
-                              title={file.name}
-                              onClick={() => {
-                                void download(file)
-                              }}
-                            >
-                              {file.name}
-                            </button>
-                          </div>
-                        </td>
-                        <td>—</td>
-                        <td />
-                      </tr>
-                    ))}
-                    {pendingFiles.map((attachment) => (
-                      <tr key={attachment.key}>
-                        <td>
-                          <div className="rfq-attachment-name">
-                            <OverviewIcon name="document" size={16} />
-                            <span title={attachment.file.name}>{attachment.file.name}</span>
-                          </div>
-                        </td>
-                        <td>{(attachment.file.size / 1_000_000).toFixed(2)} MB</td>
-                        <td>
-                          <button
-                            className="rfq-attachment-remove"
-                            type="button"
-                            disabled={busy}
-                            aria-label={`${vi ? 'Bỏ tệp' : 'Remove file'} ${attachment.file.name}`}
-                            onClick={() => {
-                              setPendingFiles((files) => files.filter((file) => file.key !== attachment.key))
-                              setConfirmed(false)
-                            }}
-                          >
-                            <OverviewIcon name="trash" size={15} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {!saved?.files?.length && !pendingFiles.length && (
-                      <tr>
-                        <td className="rfq-attachment-empty" colSpan={3}>
-                          {vi ? 'Chưa có tệp đính kèm' : 'No attachments yet'}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              {pendingFiles.length > 0 && (
-                <p className="rfq-attachment-note" role="status">
-                  {busy
-                    ? vi
-                      ? 'Đang tải tệp…'
-                      : 'Uploading files…'
-                    : vi
-                      ? 'Tệp sẽ được tải lên và gửi cùng yêu cầu.'
-                      : 'Files will upload and be shared with the supplier when you send the request.'}
-                </p>
-              )}
-              {!readOnly && amend && (
-                <p>
-                  {vi
-                    ? 'Tệp đã gửi được giữ nguyên trong bản điều chỉnh.'
-                    : 'Published attachments are retained in the amendment.'}
-                </p>
-              )}
-            </div>
+            <RfqAttachmentsTab
+              saved={saved}
+              pendingFiles={pendingFiles}
+              busy={busy}
+              readOnly={readOnly}
+              amend={amend}
+              vi={vi}
+              onSelect={selectFiles}
+              onDownload={(file) => {
+                void download(file)
+              }}
+              onRemovePending={(key) => {
+                setPendingFiles((files) => files.filter((file) => file.key !== key))
+                setConfirmed(false)
+              }}
+            />
           )}
         </div>
         {!readOnly && (

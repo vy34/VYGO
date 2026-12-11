@@ -1,5 +1,4 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import { validateSellerDocuments } from '../model/validateSellerDocuments'
 import SellerDocumentsFields from '../components/SellerDocumentsFields'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -12,15 +11,20 @@ import {
   readSellerOnboarding,
   removeSellerFile,
   saveSellerOnboarding,
-  sellerBusinessTypes,
-  sellerCategories,
-  sellerMarkets,
   sellerReturnPath,
-  validSellerProduct,
 } from '../model/sellerOnboarding'
 import type { SellerAttachment, SellerCompany, SellerOnboarding, SellerProduct } from '../model/sellerOnboarding'
 import SellerProductDialog from '../components/SellerProductDialog'
-import { useSellerFileUrl } from '../hooks/useSellerFileUrl'
+import SellerCompanyStep from '../components/SellerCompanyStep'
+import SellerProductsStep from '../components/SellerProductsStep'
+import SellerReviewStep from '../components/SellerReviewStep'
+import SellerProgressNav from '../components/SellerProgressNav'
+import {
+  MAX_SELLER_PRODUCTS,
+  validateSellerStep,
+  withSavedProduct,
+  withoutProduct,
+} from '../model/sellerOnboardingForm'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import LanguageFlag from '../../../shared/components/icons/LanguageFlag'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
@@ -32,29 +36,6 @@ import OnboardingHeader from '../components/OnboardingHeader'
 import { sellerVerificationLevel } from '../model/sellerOnboarding'
 import { usePendingUploads } from '../model/uploadActivity'
 import { completeOnboarding, onboardingError, saveRemoteDraft, useOnboardingSave } from '../api/onboardingApi'
-
-const companyFields = [
-  'companyName',
-  'businessType',
-  'taxId',
-  'foundedYear',
-  'province',
-  'address',
-  'website',
-  'contactEmail',
-] as const
-
-function ProductPhoto({ userId, product }: { userId: string; product: SellerProduct }) {
-  const { url } = useSellerFileUrl(userId, product.image)
-  const category = sellerCategories.find((c) => c[0] === product.category)
-  return (
-    <img
-      className="seller-product-photo"
-      src={url || `/images/connection/${category?.[3] ?? 'rice'}.jpg`}
-      alt={product.name}
-    />
-  )
-}
 
 export default function SellerOnboardingPage() {
   const { user } = useAuth()
@@ -85,7 +66,6 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
     { ...draft, completed: false },
     !busy && (!draft.completed || editing),
   )
-  const farmer = draft.company.businessType === 'farmer'
   const heading = useRef<HTMLHeadingElement>(null)
   const topbar = useRef<HTMLDivElement>(null)
   const next = sellerReturnPath(new URLSearchParams(location.search).get('next')) ?? '/seller'
@@ -132,58 +112,23 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
     change({ step: index })
   }
   function addProduct() {
-    if (draft.products.length >= 30) return
+    if (draft.products.length >= MAX_SELLER_PRODUCTS) return
     setProductViewing(false)
     setModal(emptySellerProduct())
   }
   function saveProduct(product: SellerProduct) {
-    const exists = draft.products.some((p) => p.id === product.id)
-    let products = exists
-      ? draft.products.map((p) => (p.id === product.id ? product : product.primary ? { ...p, primary: false } : p))
-      : [...draft.products.map((p) => (product.primary ? { ...p, primary: false } : p)), product]
-    if (!products.some((p) => p.primary) && products[0])
-      products = products.map((p, index) => ({ ...p, primary: index === 0 }))
+    const products = withSavedProduct(draft.products, product)
     const old = draft.products.find((p) => p.id === product.id)?.image
     if (old && old.id !== product.image?.id) void removeSellerFile(user.id, old)
     change({ products })
     setModal(null)
   }
   function deleteProduct(product: SellerProduct) {
-    const products = draft.products.filter((p) => p.id !== product.id)
-    if (products.length && !products.some((p) => p.primary)) products[0] = { ...products[0], primary: true }
+    const products = withoutProduct(draft.products, product)
     change({ products })
     if (product.image) void removeSellerFile(user.id, product.image)
   }
-  function validate(index: number): Record<string, string> {
-    const invalid: Record<string, string> = {}
-    if (index === 0) {
-      const company = draft.company
-      for (const field of companyFields)
-        if (field !== 'website' && !(field === 'taxId' && farmer) && !company[field].trim()) invalid[field] = 'required'
-      if (company.companyName.trim().length < 2) invalid.companyName = 'required'
-      if (!farmer && !/^(?:\d{10}|\d{13}|\d{10}-\d{3})$/.test(company.taxId.trim())) invalid.taxId = 'invalidTax'
-      if (!sellerBusinessTypes.some((type) => type[0] === company.businessType)) invalid.businessType = 'required'
-      if (
-        !/^\d{4}$/.test(company.foundedYear) ||
-        Number(company.foundedYear) < 1800 ||
-        Number(company.foundedYear) > currentYear
-      )
-        invalid.foundedYear = 'invalidYear'
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(company.contactEmail.trim())) invalid.contactEmail = 'invalidEmail'
-      if (company.website.trim()) {
-        try {
-          const url = new URL(company.website.trim())
-          if (!['https:', 'http:'].includes(url.protocol) || !url.hostname.includes('.')) invalid.website = 'invalidUrl'
-        } catch {
-          invalid.website = 'invalidUrl'
-        }
-      }
-    }
-    if (index === 1 && (!draft.products.length || draft.products.some((p) => !validSellerProduct(p))))
-      invalid.products = 'productRequired'
-    if (index === 2) Object.assign(invalid, validateSellerDocuments(draft))
-    return invalid
-  }
+  const validate = (index: number) => validateSellerStep(draft, index, currentYear)
   function showErrors(invalid: Record<string, string>) {
     setErrors(invalid)
     requestAnimationFrame(() => document.getElementById(`seller-${Object.keys(invalid)[0]}`)?.focus())
@@ -237,88 +182,6 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
     }
   }
 
-  const error = (key: string) =>
-    errors[key] && (
-      <span className="seller-error" id={`seller-${key}-error`} role="alert">
-        {copy[errors[key] as 'required']}
-      </span>
-    )
-  function companyInput(key: keyof SellerCompany, full = false) {
-    return (
-      <div
-        className={`seller-field${full ? ' seller-full' : ''}`}
-        data-field-size={
-          key === 'taxId'
-            ? 'code'
-            : key === 'foundedYear'
-              ? 'short'
-              : key === 'companyName' || key === 'address' || key === 'website'
-                ? 'text'
-                : 'standard'
-        }
-      >
-        <label htmlFor={`seller-${key}`}>
-          {copy[key]}
-          {key !== 'website' && !(key === 'taxId' && farmer) && (
-            <span className="form-required" aria-hidden="true">
-              *
-            </span>
-          )}
-        </label>
-        {key === 'businessType' ? (
-          <select
-            id={`seller-${key}`}
-            required
-            value={draft.company[key]}
-            aria-invalid={Boolean(errors[key])}
-            aria-describedby={errors[key] ? `seller-${key}-error` : undefined}
-            onChange={(e) => changeCompany(key, e.target.value)}
-          >
-            <option value="">{copy.choose}</option>
-            {sellerBusinessTypes.map((type) => (
-              <option key={type[0]} value={type[0]}>
-                {type[locale === 'vi' ? 1 : 2]}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <input
-            id={`seller-${key}`}
-            name={key}
-            type={
-              key === 'contactEmail' ? 'email' : key === 'website' ? 'url' : key === 'foundedYear' ? 'number' : 'text'
-            }
-            value={draft.company[key]}
-            required={key !== 'website' && !(key === 'taxId' && farmer)}
-            maxLength={key === 'address' || key === 'website' ? 500 : key === 'contactEmail' ? 254 : 200}
-            min={key === 'foundedYear' ? 1800 : undefined}
-            max={key === 'foundedYear' ? currentYear : undefined}
-            autoComplete={
-              key === 'companyName'
-                ? 'organization'
-                : key === 'contactEmail'
-                  ? 'email'
-                  : key === 'website'
-                    ? 'url'
-                    : key === 'address'
-                      ? 'street-address'
-                      : undefined
-            }
-            aria-invalid={Boolean(errors[key])}
-            aria-describedby={errors[key] ? `seller-${key}-error` : undefined}
-            onChange={(e) => changeCompany(key, e.target.value)}
-          />
-        )}
-        {error(key)}
-      </div>
-    )
-  }
-  function companyValue(key: keyof SellerCompany) {
-    return key === 'businessType'
-      ? (sellerBusinessTypes.find((type) => type[0] === draft.company[key])?.[locale === 'vi' ? 1 : 2] ?? copy.empty)
-      : draft.company[key] || copy.empty
-  }
-
   return (
     <div className="seller-onboarding">
       <a className="skip-link" href="#seller-main">
@@ -330,31 +193,7 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
           disabled={busy || pendingUploads > 0}
           beforeLogout={() => saveRemoteDraft(user.id, 'Seller', draft)}
         />
-        <nav className="seller-progress" aria-label="Company onboarding">
-          <ol>
-            {copy.steps.map((title, index) => (
-              <li
-                key={title}
-                aria-current={step === index ? 'step' : undefined}
-                className={step === index ? 'is-current' : index < step ? 'is-complete' : ''}
-              >
-                <button
-                  type="button"
-                  aria-label={title}
-                  disabled={index > step || busy || pendingUploads > 0}
-                  onClick={() => go(index)}
-                >
-                  <span className="seller-step-number">
-                    {index < step ? <OverviewIcon name="check" size={18} /> : index + 1}
-                  </span>
-                  <span className="seller-step-label">{title}</span>
-                  <span className="seller-step-label-short">{copy.shortSteps[index]}</span>
-                </button>
-                {index < 3 && <OverviewIcon name="arrow" size={17} />}
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <SellerProgressNav copy={copy} step={step} disabled={busy || pendingUploads > 0} onSelect={go} />
       </div>
       <main id="seller-main" className="seller-main">
         <OnboardingGuide role="Seller" step={step} />
@@ -383,111 +222,30 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
           >
             <fieldset disabled={busy} className="onboarding-form-fields">
               {step === 0 && (
-                <div className="seller-form-grid seller-company-grid">
-                  {companyInput('companyName', true)}
-                  {companyInput('businessType')}
-                  {companyInput('taxId')}
-                  {companyInput('foundedYear')}
-                  {companyInput('province')}
-                  {companyInput('address', true)}
-                  {companyInput('website')}
-                  {companyInput('contactEmail')}
-                </div>
+                <SellerCompanyStep
+                  company={draft.company}
+                  errors={errors}
+                  copy={copy}
+                  locale={locale}
+                  currentYear={currentYear}
+                  changeCompany={changeCompany}
+                />
               )}
               {step === 1 && (
-                <div className="seller-products">
-                  <div className="seller-products-heading">
-                    <h2>{copy.productTitle}</h2>
-                    <button
-                      type="button"
-                      className="seller-add-product"
-                      id="seller-products"
-                      onClick={addProduct}
-                      disabled={draft.products.length >= 30}
-                    >
-                      <OverviewIcon name="plus" size={18} />
-                      {copy.addProduct}
-                    </button>
-                    {error('products')}
-                  </div>
-                  {!draft.products.length && (
-                    <div className="seller-empty">
-                      <OverviewIcon name="box" size={40} />
-                      <h3>{copy.noProducts}</h3>
-                      <p>{copy.noProductsHint}</p>
-                    </div>
-                  )}
-                  {draft.products.map((product) => (
-                    <article className="seller-product-card" key={product.id}>
-                      <ProductPhoto userId={user.id} product={product} />
-                      <div className="seller-product-detail">
-                        <div className="seller-product-title">
-                          <div className="seller-product-identity">
-                            <div className="seller-product-name">
-                              <h3>{product.name}</h3>
-                              {product.primary && <span className="seller-tag">{copy.primary}</span>}
-                            </div>
-                            <p className="seller-product-category">
-                              {sellerCategories.find((c) => c[0] === product.category)?.[locale === 'vi' ? 1 : 2]}
-                            </p>
-                          </div>
-                          <div className="seller-product-tools">
-                            <button
-                              type="button"
-                              className="seller-icon-button"
-                              aria-label={`${copy.viewProduct}: ${product.name}`}
-                              title={copy.viewProduct}
-                              onClick={() => {
-                                setProductViewing(true)
-                                setModal(product)
-                              }}
-                            >
-                              <OverviewIcon name="eye" size={18} />
-                            </button>
-                            <button
-                              type="button"
-                              className="seller-icon-button"
-                              aria-label={`${copy.remove}: ${product.name}`}
-                              title={copy.remove}
-                              onClick={() => deleteProduct(product)}
-                            >
-                              <OverviewIcon name="close" size={18} />
-                            </button>
-                          </div>
-                        </div>
-                        <dl className="seller-product-meta">
-                          {product.markets.length > 0 && (
-                            <div>
-                              <dt>{copy.markets}</dt>
-                              <dd className="seller-tags">
-                                {product.markets.map((code) => (
-                                  <span className="seller-tag" key={code}>
-                                    {sellerMarkets.find((m) => m[0] === code)?.[locale === 'vi' ? 1 : 2]}
-                                  </span>
-                                ))}
-                              </dd>
-                            </div>
-                          )}
-                          {product.packaging.trim() && (
-                            <div>
-                              <dt>{copy.packaging}</dt>
-                              <dd>{product.packaging}</dd>
-                            </div>
-                          )}
-                        </dl>
-                        {!product.primary && (
-                          <button
-                            className="seller-text-button"
-                            type="button"
-                            onClick={() => saveProduct({ ...product, primary: true })}
-                          >
-                            {copy.makePrimary}
-                          </button>
-                        )}
-                      </div>
-                    </article>
-                  ))}
-                </div>
+                <SellerProductsStep
+                  userId={user.id}
+                  products={draft.products}
+                  errors={errors}
+                  copy={copy}
+                  locale={locale}
+                  onAdd={addProduct}
+                  onView={(product) => {
+                    setProductViewing(true)
+                    setModal(product)
+                  }}
+                  onSave={saveProduct}
+                  onDelete={deleteProduct}
+                />
               )}
               {step === 2 && (
                 <SellerDocumentsFields
@@ -500,114 +258,19 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
                 />
               )}
               {step === 3 && (
-                <div className="seller-review">
-                  <div className="seller-review-intro">
-                    <span>
-                      <OverviewIcon name="check" size={26} />
-                    </span>
-                    <div>
-                      <h2>{copy.reviewTitle}</h2>
-                      <p>{copy.reviewHint}</p>
-                    </div>
-                  </div>
-                  <section className="seller-review-section">
-                    <div className="seller-section-heading">
-                      <h2>{copy.steps[0]}</h2>
-                      <button type="button" className="seller-text-button" onClick={() => go(0)}>
-                        {copy.edit}
-                      </button>
-                    </div>
-                    <dl>
-                      {companyFields.map((key) => (
-                        <div key={key}>
-                          <dt>{copy[key]}</dt>
-                          <dd>{companyValue(key)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
-                  <section className="seller-review-section">
-                    <div className="seller-section-heading">
-                      <h2>{copy.steps[1]}</h2>
-                      <button type="button" className="seller-text-button" onClick={() => go(1)}>
-                        {copy.edit}
-                      </button>
-                    </div>
-                    {draft.products.map((p) => (
-                      <div className="seller-review-product" key={p.id}>
-                        <ProductPhoto userId={user.id} product={p} />
-                        <div>
-                          <strong>{p.name}</strong>
-                          {p.primary && <span className="seller-tag">{copy.primary}</span>}
-                          <p>
-                            {copy.moq}: {p.moq} · {copy.capacity}: {p.capacity}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </section>
-                  <section className="seller-review-section">
-                    <div className="seller-section-heading">
-                      <h2>{copy.steps[2]}</h2>
-                      <button type="button" className="seller-text-button" onClick={() => go(2)}>
-                        {copy.edit}
-                      </button>
-                    </div>
-                    <dl>
-                      <div>
-                        <dt>{copy.licenseTitle}</dt>
-                        <dd>{draft.license?.name}</dd>
-                      </div>
-                      <div>
-                        <dt>{copy.certificatesTitle}</dt>
-                        <dd>
-                          {draft.certificates
-                            .map(
-                              (c) =>
-                                `${c.name} (${c.noExpiry ? (locale === 'vi' ? 'Kh?ng ghi ng?y h?t h?n' : 'No expiry date') : c.expiry})`,
-                            )
-                            .join(', ') || copy.empty}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{copy.puc}</dt>
-                        <dd>{draft.puc || copy.empty}</dd>
-                      </div>
-                      <div>
-                        <dt>{copy.phc}</dt>
-                        <dd>{draft.phc || copy.empty}</dd>
-                      </div>
-                    </dl>
-                    <p className="seller-tag">
-                      {draft.requestedLevel === '0'
-                        ? locale === 'vi'
-                          ? 'L0 · Chưa xác minh'
-                          : 'L0 · Unverified'
-                        : draft.requestedLevel === '1'
-                          ? locale === 'vi'
-                            ? 'L1 chờ Admin đối chiếu và duyệt'
-                            : 'L1 awaits Admin review and approval'
-                          : locale === 'vi'
-                            ? 'L1 và L2 chờ Admin duyệt'
-                            : 'L1 and L2 require Admin approval'}
-                    </p>
-                  </section>
-                  <label className="seller-check seller-declaration">
-                    <input
-                      id="seller-confirm"
-                      type="checkbox"
-                      checked={confirmed}
-                      aria-invalid={Boolean(errors.confirm)}
-                      aria-describedby={errors.confirm ? 'seller-confirm-error' : undefined}
-                      onChange={(e) => {
-                        setConfirmed(e.target.checked)
-                        setErrors({})
-                      }}
-                    />
-                    <span>{copy.confirm}</span>
-                  </label>
-                  {error('confirm')}
-                </div>
+                <SellerReviewStep
+                  userId={user.id}
+                  draft={draft}
+                  errors={errors}
+                  copy={copy}
+                  locale={locale}
+                  confirmed={confirmed}
+                  onConfirmChange={(checked) => {
+                    setConfirmed(checked)
+                    setErrors({})
+                  }}
+                  onEdit={go}
+                />
               )}
               <div className="seller-actions">
                 {step > 0 && (
@@ -656,7 +319,9 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
             setProductViewing(false)
           }}
           onEdit={() => setProductViewing(false)}
-          onCreate={draft.products.length < 30 && !busy && pendingUploads === 0 ? addProduct : undefined}
+          onCreate={
+            draft.products.length < MAX_SELLER_PRODUCTS && !busy && pendingUploads === 0 ? addProduct : undefined
+          }
           onSave={saveProduct}
           onStorageError={() => setFileStorageError(true)}
         />

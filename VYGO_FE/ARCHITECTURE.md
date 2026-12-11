@@ -7,6 +7,7 @@ src/
   main.tsx                    # Khởi tạo React, nạp CSS theo thứ tự hiện tại
   app/
     App.tsx                   # Khai báo route và provider toàn ứng dụng
+    lazyPages.ts              # Các trang tải lười (React.lazy) mà App.tsx dùng
     layout/                   # Khung trang, header, footer, hiệu ứng trang công khai
     styles/                   # CSS nền và giao diện chung của ứng dụng
   features/
@@ -40,44 +41,54 @@ src/
 
 Chỉ tạo thư mục khi có file tương ứng; không cần tạo đủ bộ cho chức năng nhỏ.
 
-| Thư mục | Chứa gì |
-| --- | --- |
-| `pages/` | Màn hình gắn với route; ghép các component thành trang |
-| `components/` | Component thuộc chức năng; có thể dùng lại ở nhiều trang |
-| `api/` | Hàm gọi API cùng kiểu request/response |
-| `hooks/` | React hook, tên bắt đầu bằng `use` |
-| `providers/` | Context/provider quản lý trạng thái của chức năng |
-| `model/` | Kiểu dữ liệu, quy tắc, validation, chuyển đổi, nhãn hiển thị và hàm xử lý nghiệp vụ |
-| `i18n/` | Nội dung và từ điển Việt/Anh chỉ chức năng này dùng |
-| `styles/` | CSS của chức năng |
-| `data/` | Dữ liệu tĩnh hoặc dữ liệu sinh tự động của chức năng |
-| `printing/` | Riêng trade: in RFQ, báo giá, chứng từ và giao diện bản in |
+| Thư mục       | Chứa gì                                                                             |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `pages/`      | Màn hình gắn với route; ghép các component thành trang                              |
+| `components/` | Component thuộc chức năng; có thể dùng lại ở nhiều trang                            |
+| `api/`        | Hàm gọi API cùng kiểu request/response                                              |
+| `hooks/`      | React hook, tên bắt đầu bằng `use`                                                  |
+| `providers/`  | Context/provider quản lý trạng thái của chức năng                                   |
+| `model/`      | Kiểu dữ liệu, quy tắc, validation, chuyển đổi, nhãn hiển thị và hàm xử lý nghiệp vụ |
+| `i18n/`       | Nội dung và từ điển Việt/Anh chỉ chức năng này dùng                                 |
+| `styles/`     | CSS của chức năng                                                                   |
+| `data/`       | Dữ liệu tĩnh hoặc dữ liệu sinh tự động của chức năng                                |
+| `printing/`   | Riêng trade: in RFQ, báo giá, chứng từ và giao diện bản in                          |
 
 ## Tìm nhanh các phần thường sửa
 
-| Muốn sửa | File/thư mục |
-| --- | --- |
-| Thêm hoặc đổi URL | `src/app/App.tsx` |
-| Header, điều hướng công khai | `src/app/layout/Layout.tsx`, `home-header.css` |
-| Footer | `src/app/layout/OverviewFooter.tsx`, `OverviewFooter.css` |
-| Trang gói dịch vụ | `src/features/plans/pages/PlansPage.tsx`, `styles/plans.css` |
-| Kiểm tra giấy tờ doanh nghiệp | `src/features/onboarding/components/BusinessDocumentCheck.tsx` |
-| Giao diện kiểm tra giấy tờ | `src/features/onboarding/styles/business-document-check.css` |
-| Biểu mẫu hồ sơ Buyer/Seller | `src/features/onboarding/pages/` và `components/` |
-| Dashboard Admin | `src/features/workspace/components/AdminOverviewDashboard.tsx` |
-| Các màn hình giao dịch | `src/features/trade/pages/` |
-| Quy tắc/validation giao dịch | `src/features/trade/model/` |
-| Incoterm, điều kiện thanh toán, thuế | `src/features/trade/components/inputs/` |
-| Kết nối chat và trạng thái chat | `src/features/trade/components/SupplierChatRealtime.tsx`, `providers/SupplierChatProvider.tsx` |
-| Font, màu sắc, cỡ chữ chung | `src/shared/styles/theme.css` |
-| Độ rộng trường nhập | `src/shared/styles/form-field-widths.css` |
-| Nội dung Việt/Anh của một chức năng | `src/features/<chức-năng>/i18n/` |
-| Từ điển lõi, LocaleProvider | `src/shared/i18n/` |
-| Một endpoint API được gọi ở đâu | Tìm URL trong `src/features/*/api/` |
-| Nhãn trạng thái, loại chứng từ, lỗi giao dịch | `src/features/trade/model/salesLabels.ts` |
-| Form và các tab của chứng từ bán hàng | `src/features/trade/pages/SalesPage.tsx` và `components/Sales*Tab.tsx`, `*HeaderFields.tsx` |
-| Dịch tin nhắn chat | `src/features/trade/components/ChatMessageTranslation.tsx`, `api/assistantApi.ts` |
-| Thanh toán đợt đơn hàng qua ngân hàng | `src/features/trade/components/OrderBankPaymentDialog.tsx` |
+| Muốn sửa                                      | File/thư mục                                                                                                                                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Thêm hoặc đổi URL                             | `src/app/App.tsx`, trang mới khai báo trong `lazyPages.ts`                                                                                                                                      |
+| Header, điều hướng công khai                  | `src/app/layout/Layout.tsx`, `home-header.css`                                                                                                                                                  |
+| Footer                                        | `src/app/layout/OverviewFooter.tsx`, `OverviewFooter.css`                                                                                                                                       |
+| Trang gói dịch vụ                             | `src/features/plans/pages/PlansPage.tsx`, `styles/plans.css`                                                                                                                                    |
+| Kiểm tra giấy tờ doanh nghiệp                 | `src/features/onboarding/components/BusinessDocumentCheck.tsx`                                                                                                                                  |
+| Giao diện kiểm tra giấy tờ                    | `src/features/onboarding/styles/business-document-check.css`                                                                                                                                    |
+| Biểu mẫu hồ sơ Buyer/Seller                   | `src/features/onboarding/pages/` và `components/`                                                                                                                                               |
+| Dashboard Admin                               | `src/features/workspace/components/AdminOverviewDashboard.tsx`, `Admin*Chart.tsx`, `AdminRecentOrders.tsx`, `model/adminOverview.ts`                                                            |
+| Các màn hình giao dịch                        | `src/features/trade/pages/`                                                                                                                                                                     |
+| Quy tắc/validation giao dịch                  | `src/features/trade/model/`                                                                                                                                                                     |
+| Incoterm, điều kiện thanh toán, thuế          | `src/features/trade/components/inputs/`                                                                                                                                                         |
+| Kết nối chat và trạng thái chat               | `src/features/trade/components/SupplierChatRealtime.tsx`, `providers/SupplierChatProvider.tsx`                                                                                                  |
+| Font, màu sắc, cỡ chữ chung                   | `src/shared/styles/theme.css`                                                                                                                                                                   |
+| Độ rộng trường nhập                           | `src/shared/styles/form-field-widths.css`                                                                                                                                                       |
+| Nội dung Việt/Anh của một chức năng           | `src/features/<chức-năng>/i18n/`                                                                                                                                                                |
+| Từ điển lõi, LocaleProvider                   | `src/shared/i18n/`                                                                                                                                                                              |
+| Một endpoint API được gọi ở đâu               | Tìm URL trong `src/features/*/api/`                                                                                                                                                             |
+| Nhãn trạng thái, loại chứng từ, lỗi giao dịch | `src/features/trade/model/salesLabels.ts`                                                                                                                                                       |
+| Form và các tab của chứng từ bán hàng         | `src/features/trade/pages/SalesPage.tsx` và `components/Sales*Tab.tsx`, `*HeaderFields.tsx`                                                                                                     |
+| Thao tác, dialog và thanh công cụ chứng từ    | `src/features/trade/components/SalesDocumentToolbar.tsx`, `SalesConfirmDialog.tsx`, `SalesReasonDialog.tsx`; quy tắc trong `model/salesActions.ts`, `salesPrefill.ts`, `salesSaveValidation.ts` |
+| Form RFQ                                      | `src/features/trade/components/RfqEditor.tsx`, `RfqLinesTab.tsx`, `RfqTermsTabs.tsx`, `RfqAttachmentsTab.tsx`; `model/rfqForm.ts`                                                               |
+| Kiểu dữ liệu và hàm gọi API chứng từ bán hàng | `src/features/trade/api/salesApi.ts` (hàm gọi), `salesTypes.ts` (kiểu chứng từ), `salesOrderTypes.ts` (kiểu đơn hàng)                                                                           |
+| Trường đầu chứng từ, nạp nháp từ RFQ/nguồn    | `src/features/trade/components/salesFieldKit.tsx`; `model/salesDraftLoaders.ts`                                                                                                                 |
+| Hộp thư và khung chat nhà cung cấp            | `src/features/trade/pages/SupplierMessagesPage.tsx`, `components/SupplierChat*.tsx`, `hooks/useChatReadReceipts.ts`, `model/supplierChatView.ts`                                                |
+| Xu hướng thị trường (trang chủ)               | `src/features/overview/components/MarketTrends.tsx`, `Trend*.tsx`, `model/marketTrendView.ts`                                                                                                   |
+| Bước hồ sơ Buyer/Seller                       | `src/features/onboarding/components/Buyer*Step.tsx`, `Seller*Step.tsx`; validation trong `model/buyerOnboardingForm.ts`, `sellerOnboardingForm.ts`                                              |
+| Xác minh L3 và hàng chờ xác minh Admin        | `src/features/onboarding/components/L3Workspace.tsx`, `L3*.tsx`, `hooks/useL3Orders.ts`, `model/l3Actions.ts`; `VerificationWorkspace.tsx`, `Verification*.tsx`                                 |
+| Hồ sơ L3                                      | `src/features/onboarding/components/L3Workspace.tsx`, `L3*.tsx`; `model/l3Workspace.ts`                                                                                                         |
+| Hồ sơ gian hàng của Seller                    | `src/features/suppliers/pages/SellerProfilePage.tsx`, `components/SellerProfile*.tsx`; validation trong `model/sellerProfileForm.ts`                                                            |
+| Dịch tin nhắn chat                            | `src/features/trade/components/ChatMessageTranslation.tsx`, `api/assistantApi.ts`                                                                                                               |
+| Thanh toán đợt đơn hàng qua ngân hàng         | `src/features/trade/components/OrderBankPaymentDialog.tsx`                                                                                                                                      |
 
 ## Quy tắc đặt file mới
 

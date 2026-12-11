@@ -1,5 +1,5 @@
 import FilterableTable from '../../../shared/components/tables/FilterableTable'
-import type { SalesLine } from '../api/salesApi'
+import type { SalesLine } from '../api/salesTypes'
 
 export default function OrderLinesTable({
   lines,

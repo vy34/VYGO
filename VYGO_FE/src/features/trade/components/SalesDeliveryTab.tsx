@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
-import type { DeliveryMode, SalesDoc, SalesInput } from '../api/salesApi'
+import type { SalesDoc, SalesInput } from '../api/salesTypes'
+import type { DeliveryMode } from '../api/salesOrderTypes'
 import {
   deliveryAfterDays,
   quotationDeliveryDescription,

@@ -14,7 +14,11 @@ export default function AccountEmailStatus() {
       <dt>{vi ? 'Trạng thái email' : 'Email status'}</dt>
       <dd>
         {user.emailConfirmed ? (
-          vi ? 'Đã xác minh' : 'Verified'
+          vi ? (
+            'Đã xác minh'
+          ) : (
+            'Verified'
+          )
         ) : (
           <Link to="/verify-email">{vi ? 'Xác minh email' : 'Verify email'}</Link>
         )}

@@ -1,30 +1,25 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { supplierChatApi, supplierChatError } from '../api/supplierChatApi'
-import type {
-  SupplierConversation,
-  SupplierConversationPage,
-  SupplierChatMessage,
-  SupplierChatTarget,
-} from '../api/supplierChatApi'
+import type { SupplierConversation, SupplierConversationPage, SupplierChatTarget } from '../api/supplierChatApi'
 import { useAuth } from '../../auth/providers/AuthProvider'
-import SupplierChatProduct, { readProductMessage, writeProductMessage } from '../components/SupplierChatProduct'
+import { readProductMessage, writeProductMessage } from '../components/SupplierChatProduct'
 import { useChatRealtime } from '../components/SupplierChatRealtime'
-import ChatMessageTranslation from '../components/ChatMessageTranslation'
+import SupplierChatInbox from '../components/SupplierChatInbox'
+import SupplierThreadHeader from '../components/SupplierThreadHeader'
+import SupplierChatMessageItem from '../components/SupplierChatMessageItem'
+import SupplierChatComposer from '../components/SupplierChatComposer'
+import { useChatReadReceipts } from '../hooks/useChatReadReceipts'
+import { CHAT_POLL_MS, MAX_CHAT_MESSAGE, mergeConversation, mergeMessages } from '../model/supplierChatView'
 import '../styles/supplier-messages.css'
 
-const initials = (name: string) => {
-  const words = name.trim().split(/\s+/)
-  return ((words[0]?.[0] ?? '') + (words.length > 1 ? (words.at(-1)?.[0] ?? '') : '')).toLocaleUpperCase()
-}
-const avatarTone = (name: string) => [...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 5
-const mergeMessages = (previous: SupplierChatMessage[], incoming: SupplierChatMessage[]) =>
-  [...new Map([...previous, ...incoming].map((message) => [message.id, message])).values()].sort((a, b) => a.id - b.id)
+/** Typing indicator is cleared after this long without input. */
+const TYPING_IDLE_MS = 3000
 export type SupplierChatSession = {
   drafts: Record<string, string>
   setDrafts: Dispatch<SetStateAction<Record<string, string>>>
@@ -87,7 +82,6 @@ export default function SupplierMessagesPage({
   const log = useRef<HTMLDivElement>(null)
   const nearBottom = useRef(true)
   const typingStop = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const reading = useRef(new Set<string>())
   const active = useRef(id)
   active.current = id
   const draft = id ? (drafts[id] ?? '') : ''
@@ -118,7 +112,7 @@ export default function SupplierMessagesPage({
       ? undefined
       : window.setInterval(() => {
           if (!document.hidden) void load()
-        }, 8000)
+        }, CHAT_POLL_MS)
     return () => {
       controller.abort()
       window.clearInterval(timer)
@@ -174,32 +168,7 @@ export default function SupplierMessagesPage({
       try {
         const value = await supplierChatApi.get(id, controller.signal)
         if (!controller.signal.aborted)
-          setThread((previous) =>
-            previous?.id === value.id
-              ? {
-                  ...value,
-                  hasMore: previous.hasMore,
-                  messages: mergeMessages(previous.messages, value.messages),
-                  ownReceipt: {
-                    deliveredThrough: Math.max(
-                      previous.ownReceipt?.deliveredThrough ?? 0,
-                      value.ownReceipt?.deliveredThrough ?? 0,
-                    ),
-                    readThrough: Math.max(previous.ownReceipt?.readThrough ?? 0, value.ownReceipt?.readThrough ?? 0),
-                  },
-                  partnerReceipt: {
-                    deliveredThrough: Math.max(
-                      previous.partnerReceipt?.deliveredThrough ?? 0,
-                      value.partnerReceipt?.deliveredThrough ?? 0,
-                    ),
-                    readThrough: Math.max(
-                      previous.partnerReceipt?.readThrough ?? 0,
-                      value.partnerReceipt?.readThrough ?? 0,
-                    ),
-                  },
-                }
-              : value,
-          )
+          setThread((previous) => (previous?.id === value.id ? mergeConversation(previous, value) : value))
       } catch (reason) {
         if (!controller.signal.aborted) setError(supplierChatError(reason, vi))
       } finally {
@@ -211,7 +180,7 @@ export default function SupplierMessagesPage({
       ? undefined
       : window.setInterval(() => {
           if (!document.hidden) void load()
-        }, 8000)
+        }, CHAT_POLL_MS)
     return () => {
       controller.abort()
       window.clearInterval(timer)
@@ -232,60 +201,7 @@ export default function SupplierMessagesPage({
   useEffect(() => {
     if (log.current && nearBottom.current) log.current.scrollTop = log.current.scrollHeight
   }, [id, newest])
-  useEffect(() => {
-    if (!thread || !activeView) return
-    const incoming = thread.messages
-      .filter((message) => !message.isAutomatic && message.isBuyer !== thread.isBuyer)
-      .at(-1)
-    const acknowledge = async () => {
-      if (
-        !incoming ||
-        document.hidden ||
-        !document.hasFocus() ||
-        !nearBottom.current ||
-        reading.current.has(thread.id) ||
-        incoming.id <= (thread.ownReceipt?.readThrough ?? 0)
-      )
-        return
-      reading.current.add(thread.id)
-      try {
-        const receipt = await supplierChatApi.acknowledge(thread.id, incoming.id, true)
-        setThread((previous) =>
-          previous?.id === thread.id
-            ? {
-                ...previous,
-                ownReceipt: {
-                  deliveredThrough: Math.max(previous.ownReceipt?.deliveredThrough ?? 0, receipt.deliveredThrough),
-                  readThrough: Math.max(previous.ownReceipt?.readThrough ?? 0, receipt.readThrough),
-                },
-              }
-            : previous,
-        )
-      } catch {
-        /* Do not claim a read until SQL confirms it. */
-      } finally {
-        reading.current.delete(thread.id)
-      }
-    }
-    const onScroll = () => {
-      const element = log.current
-      nearBottom.current = !!element && element.scrollHeight - element.scrollTop - element.clientHeight < 32
-      void acknowledge()
-    }
-    const frame = requestAnimationFrame(() => {
-      void acknowledge()
-    })
-    const element = log.current
-    element?.addEventListener('scroll', onScroll)
-    window.addEventListener('focus', onScroll)
-    document.addEventListener('visibilitychange', onScroll)
-    return () => {
-      cancelAnimationFrame(frame)
-      element?.removeEventListener('scroll', onScroll)
-      window.removeEventListener('focus', onScroll)
-      document.removeEventListener('visibilitychange', onScroll)
-    }
-  }, [thread, activeView])
+  useChatReadReceipts(thread, activeView, log, nearBottom, setThread)
   const partnerTyping =
     !!id && connected && Object.entries(realtime.typing).some(([key, value]) => key.startsWith(`${id}:`) && value)
   async function older() {
@@ -313,7 +229,7 @@ export default function SupplierMessagesPage({
   }
   async function send() {
     const text = outgoingText
-    if (!thread || !thread.canSend || !text || text.length > 3000 || sending) return
+    if (!thread || !thread.canSend || !text || text.length > MAX_CHAT_MESSAGE || sending) return
     const threadId = thread.id
     const sentTarget = targetKey
     setSending(true)
@@ -357,130 +273,39 @@ export default function SupplierMessagesPage({
       </header>
       <div className="supplier-messages-layout">
         {(!embedded || (!id && !seller && !rfq)) && (
-          <aside className="supplier-message-inbox" aria-label={vi ? 'Cuộc trao đổi' : 'Conversations'}>
-            <header className="supplier-inbox-heading">
-              <h2>{vi ? 'Tin nhắn' : 'Messages'}</h2>
-              <span>{inbox?.totalCount ?? 0}</span>
-            </header>
-            <label className="supplier-inbox-search">
-              <OverviewIcon name="search" size={18} />
-              <input
-                type="search"
-                aria-label={vi ? 'Tìm hội thoại' : 'Search conversations'}
-                placeholder={vi ? 'Tìm hội thoại' : 'Search conversations'}
-                maxLength={200}
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value)
-                  setPage(1)
-                }}
-              />
-            </label>
-            {inboxError && <ToastNotice variant="error">{inboxError}</ToastNotice>}
-            {!inbox && !inboxError && <p role="status">{vi ? 'Đang tải…' : 'Loading…'}</p>}
-            {inbox?.items.map((item) => (
-              <Link
-                to={`${base}/${item.id}`}
-                onClick={(event) => {
-                  if (embedded) {
-                    event.preventDefault()
-                    setOpened({ key: targetKey, id: item.id })
-                  }
-                }}
-                key={item.id}
-                aria-current={id === item.id ? 'page' : undefined}
-              >
-                <span className="supplier-chat-avatar" data-tone={avatarTone(item.partnerName)} aria-hidden="true">
-                  {initials(item.partnerName)}
-                </span>
-                <div className="supplier-inbox-copy">
-                  <strong>{item.partnerName}</strong>
-                  <span>
-                    {readProductMessage(item.lastMessage)?.product.name ||
-                      item.lastMessage ||
-                      (vi ? 'Chưa có tin nhắn' : 'No messages yet')}
-                  </span>
-                </div>
-                <time dateTime={item.updatedAt}>
-                  {new Date(item.updatedAt).toLocaleDateString(vi ? 'vi-VN' : 'en-GB', {
-                    day: '2-digit',
-                    month: '2-digit',
-                  })}
-                </time>
-              </Link>
-            ))}
-            {inbox && !inbox.items.length && (
-              <p>
-                {debouncedSearch
-                  ? vi
-                    ? 'Không tìm thấy hội thoại phù hợp.'
-                    : 'No matching conversations.'
-                  : vi
-                    ? 'Chưa có cuộc trao đổi. Bạn có thể bắt đầu từ trang nhà cung cấp.'
-                    : 'No conversations yet. Start from a supplier profile.'}
-              </p>
-            )}
-            {inbox && inbox.totalCount > 20 && (
-              <footer>
-                <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
-                  {vi ? 'Trước' : 'Previous'}
-                </button>
-                <span>{page}</span>
-                <button
-                  type="button"
-                  disabled={page * 20 >= inbox.totalCount}
-                  onClick={() => setPage((current) => current + 1)}
-                >
-                  {vi ? 'Sau' : 'Next'}
-                </button>
-              </footer>
-            )}
-          </aside>
+          <SupplierChatInbox
+            inbox={inbox}
+            inboxError={inboxError}
+            search={search}
+            debouncedSearch={debouncedSearch}
+            page={page}
+            setPage={setPage}
+            base={base}
+            activeId={id}
+            embedded={embedded}
+            vi={vi}
+            onSearch={(value) => {
+              setSearch(value)
+              setPage(1)
+            }}
+            onOpen={(itemId) => setOpened({ key: targetKey, id: itemId })}
+          />
         )}
         {(!embedded || id || seller || rfq) && (
           <section className="supplier-message-thread" aria-label={vi ? 'Nội dung trao đổi' : 'Conversation'}>
             {thread ? (
               <>
-                <header>
-                  <button
-                    type="button"
-                    className="supplier-thread-back"
-                    aria-label={vi ? 'Quay lại hội thoại' : 'Back to conversations'}
-                    onClick={() => {
-                      if (embedded) setOpened(null)
-                      else void navigate(base)
-                    }}
-                  >
-                    <OverviewIcon name="arrow" size={20} />
-                  </button>
-                  <span className="supplier-chat-avatar" data-tone={avatarTone(partnerName)} aria-hidden="true">
-                    {initials(partnerName)}
-                  </span>
-                  <div className="supplier-thread-identity">
-                    <strong>{partnerName}</strong>
-                    <span>{thread.isBuyer ? (vi ? 'Nhà cung cấp' : 'Supplier') : vi ? 'Khách hàng' : 'Customer'}</span>
-                    <span
-                      className="supplier-thread-presence"
-                      data-online={connected && realtime.presence[thread.id] === true}
-                    >
-                      {!connected || realtime.presence[thread.id] === undefined
-                        ? vi
-                          ? 'Đang kết nối…'
-                          : 'Connecting…'
-                        : realtime.presence[thread.id]
-                          ? vi
-                            ? 'Đang hoạt động'
-                            : 'Online'
-                          : vi
-                            ? 'Ngoại tuyến'
-                            : 'Offline'}
-                    </span>
-                  </div>
-                  <Link className="supplier-thread-profile" to={`/suppliers/${thread.sellerId}`}>
-                    <OverviewIcon name="briefcase" size={19} />
-                    <span>{vi ? 'Gian hàng' : 'Storefront'}</span>
-                  </Link>
-                </header>
+                <SupplierThreadHeader
+                  thread={thread}
+                  partnerName={partnerName}
+                  connected={connected}
+                  presence={realtime.presence}
+                  vi={vi}
+                  onBack={() => {
+                    if (embedded) setOpened(null)
+                    else void navigate(base)
+                  }}
+                />
                 <div
                   ref={log}
                   className="supplier-message-log"
@@ -500,73 +325,15 @@ export default function SupplierMessagesPage({
                       {vi ? 'Tải tin nhắn trước' : 'Load earlier messages'}
                     </button>
                   )}
-                  {thread.messages.map((message, index) => {
-                    const own = message.isBuyer === thread.isBuyer
-                    const date = new Date(message.createdAt)
-                    const showDay =
-                      index === 0 ||
-                      new Date(thread.messages[index - 1].createdAt).toDateString() !== date.toDateString()
-                    const previous = thread.messages[index - 1]
-                    const sameSender =
-                      !showDay &&
-                      previous?.senderId === message.senderId &&
-                      previous.isAutomatic === message.isAutomatic
-                    const grouped =
-                      sameSender && date.getTime() - new Date(previous.createdAt).getTime() < 5 * 60 * 1000
-                    const enquiry = readProductMessage(message.text)
-                    const receipt = own
-                      ? message.id <= (thread.partnerReceipt?.readThrough ?? 0)
-                        ? vi
-                          ? 'Đã đọc'
-                          : 'Read'
-                        : message.id <= (thread.partnerReceipt?.deliveredThrough ?? 0)
-                          ? vi
-                            ? 'Đã nhận'
-                            : 'Delivered'
-                          : vi
-                            ? 'Đã gửi'
-                            : 'Sent'
-                      : ''
-                    return (
-                      <Fragment key={message.id}>
-                        {showDay && (
-                          <div className="supplier-message-day">
-                            <time dateTime={message.createdAt}>{date.toLocaleDateString(vi ? 'vi-VN' : 'en-GB')}</time>
-                          </div>
-                        )}
-                        <article className={`${own ? 'is-own' : ''}${grouped ? ' is-grouped' : ''}`}>
-                          {!own && !sameSender && (
-                            <strong className="supplier-message-author">{message.senderName}</strong>
-                          )}
-                          {message.isAutomatic && (
-                            <span className="supplier-message-automatic">
-                              {vi ? 'Tin nhắn tự động' : 'Automatic message'}
-                            </span>
-                          )}
-                          {enquiry ? (
-                            <>
-                              <SupplierChatProduct product={enquiry.product} vi={vi} />
-                              {enquiry.caption && <p>{enquiry.caption}</p>}
-                            </>
-                          ) : (
-                            <p>{message.text}</p>
-                          )}
-                          {!own && !message.isAutomatic && (enquiry ? enquiry.caption.trim() : message.text.trim()) && (
-                            <ChatMessageTranslation
-                              source={{ kind: 'chat', conversationId: thread.id, messageId: message.id }}
-                              vi={vi}
-                            />
-                          )}
-                          <time className="supplier-message-time" dateTime={message.createdAt}>
-                            {date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                            {own && !message.isAutomatic && (
-                              <span className="supplier-message-receipt"> · {receipt}</span>
-                            )}
-                          </time>
-                        </article>
-                      </Fragment>
-                    )
-                  })}
+                  {thread.messages.map((message, index) => (
+                    <SupplierChatMessageItem
+                      key={message.id}
+                      message={message}
+                      previous={thread.messages[index - 1]}
+                      thread={thread}
+                      vi={vi}
+                    />
+                  ))}
                   {partnerTyping && (
                     <div className="supplier-message-typing" role="status">
                       <i />
@@ -598,76 +365,29 @@ export default function SupplierMessagesPage({
                   </p>
                 )}
                 {error && <ToastNotice variant="error">{error}</ToastNotice>}
-                <form
-                  className="supplier-message-compose"
-                  onSubmit={(event) => {
-                    event.preventDefault()
+                <SupplierChatComposer
+                  thread={thread}
+                  draft={draft}
+                  pendingProduct={pendingProduct}
+                  outgoingText={outgoingText}
+                  sending={sending}
+                  embedded={embedded}
+                  vi={vi}
+                  onDraftChange={(value) => {
+                    setDrafts((current) => ({ ...current, [thread.id]: value }))
+                    type(thread.id, !!value.trim())
+                    clearTimeout(typingStop.current)
+                    typingStop.current = setTimeout(() => type(thread.id, false), TYPING_IDLE_MS)
+                  }}
+                  onStopTyping={() => {
+                    clearTimeout(typingStop.current)
+                    type(thread.id, false)
+                  }}
+                  onSend={() => {
                     void send()
                   }}
-                >
-                  {pendingProduct && (
-                    <section
-                      className="supplier-product-pending"
-                      aria-label={vi ? 'Sản phẩm đính kèm' : 'Attached product'}
-                    >
-                      <SupplierChatProduct product={pendingProduct} vi={vi} />
-                      <button
-                        type="button"
-                        disabled={sending}
-                        aria-label={vi ? 'Bỏ sản phẩm đính kèm' : 'Remove product attachment'}
-                        onClick={() => setDismissedProduct(targetKey)}
-                      >
-                        <OverviewIcon name="close" size={16} />
-                      </button>
-                    </section>
-                  )}
-                  <label htmlFor={embedded ? 'supplier-widget-message-input' : 'supplier-message-input'}>
-                    {vi ? 'Tin nhắn' : 'Message'}
-                  </label>
-                  <textarea
-                    id={embedded ? 'supplier-widget-message-input' : 'supplier-message-input'}
-                    value={draft}
-                    disabled={!thread.canSend || sending}
-                    maxLength={
-                      pendingProduct ? Math.max(0, 3000 - writeProductMessage(pendingProduct, '', vi).length - 2) : 3000
-                    }
-                    placeholder={vi ? 'Nhập nội dung trao đổi…' : 'Write a message…'}
-                    onChange={(event) => {
-                      const value = event.target.value
-                      setDrafts((current) => ({ ...current, [thread.id]: value }))
-                      type(thread.id, !!value.trim())
-                      clearTimeout(typingStop.current)
-                      typingStop.current = setTimeout(() => type(thread.id, false), 3000)
-                    }}
-                    onBlur={() => {
-                      clearTimeout(typingStop.current)
-                      type(thread.id, false)
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                        event.preventDefault()
-                        void send()
-                      }
-                    }}
-                  />
-                  <div>
-                    <span>
-                      {draft.length
-                        ? `${draft.length}/${pendingProduct ? Math.max(0, 3000 - writeProductMessage(pendingProduct, '', vi).length - 2) : 3000}`
-                        : vi
-                          ? 'Ctrl + Enter để gửi'
-                          : 'Ctrl + Enter to send'}
-                    </span>
-                    <button
-                      type="submit"
-                      data-tone="primary"
-                      disabled={!thread.canSend || sending || !outgoingText || outgoingText.length > 3000}
-                    >
-                      {sending ? (vi ? 'Đang gửi…' : 'Sending…') : vi ? 'Gửi' : 'Send'}
-                      <OverviewIcon name="send" size={18} />
-                    </button>
-                  </div>
-                </form>
+                  onDismissProduct={() => setDismissedProduct(targetKey)}
+                />
               </>
             ) : (
               <div className="supplier-message-empty supplier-message-welcome">

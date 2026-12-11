@@ -152,9 +152,14 @@ public sealed partial class SalesService
             return null;
         if (due < schedule.Today)
             return ShipmentDeadlineStatus(order, lines, schedule) == "ShipmentOverdue" ? "Overdue" : null;
-        if (order.State != "Accepted" || order.CompletedAt != null || order.Holds.Any(h => h.Active)
+        if (
+            order.State != "Accepted"
+            || order.CompletedAt != null
+            || order.Holds.Any(h => h.Active)
             || !lines.Any(l => l.Shipped + l.Closed < l.Ordered)
-            || schedule.Overdue > 0 || schedule.BeforeDeliveryOutstanding > 0 && !DeliveryPaymentOverridden(order))
+            || schedule.Overdue > 0
+            || schedule.BeforeDeliveryOutstanding > 0 && !DeliveryPaymentOverridden(order)
+        )
             return null;
         return due == schedule.Today ? "Today" : "Upcoming";
     }

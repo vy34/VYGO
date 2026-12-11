@@ -5,7 +5,7 @@ import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { salesApi } from '../api/salesApi'
 import { salesError } from '../model/salesLabels'
 import { ApiError } from '../../../shared/api/client'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { orderSourceEffective } from '../model/orderSourceValidity'
 import '../styles/order-source-dialog.css'
 

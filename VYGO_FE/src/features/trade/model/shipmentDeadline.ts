@@ -1,4 +1,5 @@
-import type { DeliveryMode, PaymentScheduleTerms, SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
+import type { DeliveryMode, PaymentScheduleTerms } from '../api/salesOrderTypes'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate.ts'
 
 export function shipmentDateLabel(date: string, vi: boolean) {

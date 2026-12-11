@@ -23,18 +23,25 @@ public sealed class TradeDeadlineReminders(VygoDbContext db, SalesService sales)
     private sealed record RfqDeadlineSource(Guid Id, Guid Seller, int Revision, string Number, string TermsJson);
 
     private IQueryable<RfqDeadlineSource> WaitingForQuotation(Guid? id = null) =>
-        db.Rfqs.AsNoTracking()
+        db
+            .Rfqs.AsNoTracking()
             .Where(r =>
                 r.Kind == "Quotation"
                 && (id == null || r.Id == id)
                 && (r.Status == "Open" || r.Status == "Submitted" || r.Status == "Responded")
                 && r.TermsJson != ""
-                && !db.Set<SalesDocument>().Any(q =>
-                    q.RfqId == r.Id
-                    && q.RfqRevision == r.Revision
-                    && q.Kind == "Quotation"
-                    && (q.PublicationJson != "" || q.State == "Published" || q.State == "Accepted" || q.State == "Declined")
-                )
+                && !db.Set<SalesDocument>()
+                    .Any(q =>
+                        q.RfqId == r.Id
+                        && q.RfqRevision == r.Revision
+                        && q.Kind == "Quotation"
+                        && (
+                            q.PublicationJson != ""
+                            || q.State == "Published"
+                            || q.State == "Accepted"
+                            || q.State == "Declined"
+                        )
+                    )
             )
             .Select(r => new RfqDeadlineSource(r.Id, r.Seller.OwnerUserId, r.Revision, r.Number, r.TermsJson));
 
@@ -103,12 +110,18 @@ public sealed class TradeDeadlineReminders(VygoDbContext db, SalesService sales)
 public sealed partial class SalesService
 {
     internal async Task<IReadOnlyList<TradeDeadline>> OrderDeadlineRemindersAsync(
-        Guid id, DateTimeOffset now, CancellationToken ct
+        Guid id,
+        DateTimeOffset now,
+        CancellationToken ct
     )
     {
         var order = await Full.SingleOrDefaultAsync(x => x.Id == id && x.Kind == "Order", ct);
-        if (order == null || order.State is not ("Accepted" or "Closed") || order.CompletedAt != null ||
-            order.Holds.Any(x => x.Active))
+        if (
+            order == null
+            || order.State is not ("Accepted" or "Closed")
+            || order.CompletedAt != null
+            || order.Holds.Any(x => x.Active)
+        )
             return [];
         var terms = ScheduleTerms(order);
         var today = PaymentScheduleCalculator.Date(now, terms);
@@ -124,7 +137,9 @@ public sealed partial class SalesService
             var money = await OrderMoney(order, ct, documents: docs);
             var schedule = PaymentScheduleCalculator.Calculate(order, docs, progress, money, now);
             if (ShipmentAttentionStatus(order, progress, schedule) is "Today" or "Upcoming")
-                deadlines.Add(Deadline("Shipment", order.OrganizationId, order.ShipByOn!.Value, "bàn giao", "bàn giao hàng"));
+                deadlines.Add(
+                    Deadline("Shipment", order.OrganizationId, order.ShipByOn!.Value, "bàn giao", "bàn giao hàng")
+                );
         }
         if (receiptDue is { } receiveBy && WithinWindow(receiveBy, today) && progress.Any(x => x.Shipped > x.Received))
             deadlines.Add(Deadline("Receipt", order.BuyerId, receiveBy, "nhận hàng", "xác nhận nhận hàng"));
@@ -140,6 +155,7 @@ public sealed partial class SalesService
                 $"Hạn {action}: {due:dd/MM/yyyy} ({PaymentScheduleCalculator.Zone(terms).Id})."
             );
 
-        static bool WithinWindow(DateOnly? due, DateOnly today) => due >= today && due <= today.AddDays(ShipmentReminderDays);
+        static bool WithinWindow(DateOnly? due, DateOnly today) =>
+            due >= today && due <= today.AddDays(ShipmentReminderDays);
     }
 }

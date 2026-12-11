@@ -1,7 +1,7 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import { useId } from 'react'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
-import type { PaymentScheduleLine, PaymentScheduleTerms } from '../api/salesApi'
+import type { PaymentScheduleLine, PaymentScheduleTerms } from '../api/salesOrderTypes'
 import { paymentTriggerLabel, paymentScheduleTemplate, paymentScheduleChoices } from '../model/paymentSchedule'
 import '../styles/payment-schedule.css'
 

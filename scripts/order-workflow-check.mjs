@@ -13,7 +13,7 @@ assert.match(orderTaskLabel({ code: 'PAYMENT_CONFIRMATION', amount: 4000 }, 'VND
 assert.match(orderTaskLabel({ code: 'OPEN_CASE', detail: 'Replace packaging' }, 'VND', false), /Replace packaging/)
 assert.equal(responsibleLabel('Seller', false), 'Seller')
 assert.equal(responsibleLabel('VYGO', true), 'VYGO')
-assert.equal(guidanceStageLabel('Completed', false), 'Completed')
+assert.equal(guidanceStageLabel('Completed', false), 'Order settled')
 assert.equal(guidanceStageLabel('Stopped', false), 'Stopped')
 assert.match(orderTaskLabel({ code: 'UNKNOWN' }, 'VND', false), /Review/)
 assert.notEqual(orderTaskLabel(shipping, 'VND', true), orderTaskLabel(shipping, 'VND', false))

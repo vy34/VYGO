@@ -13,13 +13,21 @@ public sealed class CalendarController(CalendarService service) : ControllerBase
     private Guid Owner => Guid.Parse(User.FindFirst("sub")!.Value);
 
     [HttpGet]
-    public Task<IActionResult> List([FromQuery] DateOnly from, [FromQuery] DateOnly to,
-        [FromQuery] string timeZone, [FromQuery] string workspace, CancellationToken ct) =>
+    public Task<IActionResult> List(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        [FromQuery] string timeZone,
+        [FromQuery] string workspace,
+        CancellationToken ct
+    ) =>
         RunAsync(async () =>
         {
             var role = workspace switch
             {
-                "buyer" => UserRoles.Buyer, "seller" => UserRoles.Seller, "admin" => UserRoles.Admin, _ => null
+                "buyer" => UserRoles.Buyer,
+                "seller" => UserRoles.Seller,
+                "admin" => UserRoles.Admin,
+                _ => null,
             };
             if (role == null)
                 return BadRequest(new { errorCode = "FILTER_INVALID" });
@@ -54,7 +62,13 @@ public sealed class CalendarController(CalendarService service) : ControllerBase
 
     private async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action)
     {
-        try { return await action(); }
-        catch (CalendarException error) { return StatusCode(error.Status, new { errorCode = error.Code }); }
+        try
+        {
+            return await action();
+        }
+        catch (CalendarException error)
+        {
+            return StatusCode(error.Status, new { errorCode = error.Code });
+        }
     }
 }

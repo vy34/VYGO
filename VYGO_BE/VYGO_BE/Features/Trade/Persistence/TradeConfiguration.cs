@@ -33,7 +33,12 @@ internal static class TradeConfiguration
             e.Property(x => x.Details).HasMaxLength(1000);
             e.HasIndex(x => x.BuyerId).IsUnique().HasFilter("[ClosedAt] IS NULL");
             e.HasIndex(x => new { x.BuyerId, x.CreatedAt });
-            e.HasIndex(x => new { x.ClosedAt, x.CategoryCode, x.CreatedAt });
+            e.HasIndex(x => new
+            {
+                x.ClosedAt,
+                x.CategoryCode,
+                x.CreatedAt,
+            });
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.BuyerId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<SourcingProposal>(e =>

@@ -10,15 +10,17 @@ public sealed record MemberQuotationCandidate(
     string? RequestSubject
 );
 
-public sealed record MemberQuotationPage(
-    IReadOnlyList<MemberQuotationCandidate> Items,
-    int TotalPages
-);
+public sealed record MemberQuotationPage(IReadOnlyList<MemberQuotationCandidate> Items, int TotalPages);
 
 public sealed record MemberQuotationSelection(Guid[] Ids);
 
 public sealed record MemberQuotationLine(
-    Guid Id, string Name, string Unit, string Specifications, decimal Quantity, decimal UnitPrice
+    Guid Id,
+    string Name,
+    string Unit,
+    string Specifications,
+    decimal Quantity,
+    decimal UnitPrice
 );
 
 public sealed record MemberQuotationTerms(
@@ -42,13 +44,7 @@ public sealed record MemberQuotationTerms(
 
 public sealed record MemberQuotationComparison(MemberQuotationTerms Quotation, Guid? PublicSupplierId);
 
-public sealed record MemberFollowUp(
-    Guid Id,
-    string Number,
-    string BuyerName,
-    string Subject,
-    DateTimeOffset? DueAt
-);
+public sealed record MemberFollowUp(Guid Id, string Number, string BuyerName, string Subject, DateTimeOffset? DueAt);
 
 public sealed record MemberSellerFollowUps(
     IReadOnlyList<MemberFollowUp> Requests,

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { actionLabel } from '../model/salesLabels'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { actionTone } from '../model/actionTone'
 import { orderTaskLabel, responsibleLabel } from '../model/orderGuidance'
 import SalesDocumentActions from './SalesDocumentActions'

@@ -1,4 +1,4 @@
-import type { SalesInput } from '../api/salesApi'
+import type { SalesInput } from '../api/salesTypes'
 import { incotermLocationError } from './incotermLocation.ts'
 
 export function validateQuotation(input: SalesInput, vi: boolean, deadlineInvalid = false, now = Date.now()) {

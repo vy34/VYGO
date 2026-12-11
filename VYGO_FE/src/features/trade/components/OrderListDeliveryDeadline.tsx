@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import type { OrderDeliveryTiming } from '../api/salesApi'
+import type { OrderDeliveryTiming } from '../api/salesOrderTypes'
 import { orderProgressLabel } from '../model/orderStatus'
 import { shipmentDateLabel, shipmentResponseDeadlineLabel } from '../model/shipmentDeadline'
 

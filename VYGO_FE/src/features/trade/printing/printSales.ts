@@ -1,6 +1,6 @@
 import { quotationPrintHtml } from './printQuotation'
 import { salesDocumentPrintHtml } from './printSalesDocument'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 
 export function openSalesPrintWindow() {
   const win = window.open('', '_blank', 'noopener=false,width=1100,height=800')

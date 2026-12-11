@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { useCallback, useState } from 'react'
 import OrderBankPaymentDialog from './OrderBankPaymentDialog'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { paymentTriggerLabel } from '../model/paymentSchedule'
 import '../styles/payment-schedule.css'
 

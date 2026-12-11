@@ -1,5 +1,5 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
-import type { PaymentScheduleLine, PaymentScheduleTerms } from '../api/salesApi'
+import type { PaymentScheduleLine, PaymentScheduleTerms } from '../api/salesOrderTypes'
 
 export const paymentScheduleChoices = (vi: boolean) => [
   { value: 'advance', label: vi ? 'Trả trước 100%' : '100% advance' },

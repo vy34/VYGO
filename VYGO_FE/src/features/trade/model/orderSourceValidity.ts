@@ -1,4 +1,4 @@
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 
 export function orderSourceEffective(
   doc: Pick<SalesDoc, 'kind' | 'validUntil' | 'effectiveFrom' | 'effectiveUntil'>,

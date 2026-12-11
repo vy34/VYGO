@@ -79,7 +79,10 @@ internal static class MarketplaceConfiguration
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
             e.HasOne<SalesDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Rfq>().WithMany().HasForeignKey(x => x.RfqId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne<SourcingRequest>().WithMany().HasForeignKey(x => x.SourcingRequestId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<SourcingRequest>()
+                .WithMany()
+                .HasForeignKey(x => x.SourcingRequestId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<MarketplaceFeeStatement>(e =>
         {

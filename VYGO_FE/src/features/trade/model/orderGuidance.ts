@@ -1,4 +1,4 @@
-import type { OrderTask } from '../api/salesApi'
+import type { OrderTask } from '../api/salesOrderTypes'
 
 const messages: Record<string, [string, string]> = {
   ORDER_CHANGE_PENDING: ['Xem và phản hồi đề xuất điều chỉnh đơn', 'Review the proposed order amendment'],

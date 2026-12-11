@@ -22,7 +22,10 @@ public sealed class GrokJsonClientTests
             RequestBody = await request.Content!.ReadAsStringAsync(ct);
             RequestUri = request.RequestUri;
             Authorization = request.Headers.Authorization?.ToString();
-            return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            return new HttpResponseMessage(status)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
+            };
         }
     }
 
@@ -32,7 +35,9 @@ public sealed class GrokJsonClientTests
     }
 
     private static readonly IReadOnlyDictionary<string, JsonElement> Schema = JsonDocument
-        .Parse("""{"type":"object","additionalProperties":false,"required":["a"],"properties":{"a":{"type":"string"}}}""")
+        .Parse(
+            """{"type":"object","additionalProperties":false,"required":["a"],"properties":{"a":{"type":"string"}}}"""
+        )
         .RootElement.EnumerateObject()
         .ToDictionary(p => p.Name, p => p.Value.Clone());
 
@@ -47,7 +52,22 @@ public sealed class GrokJsonClientTests
 
     private static string Completion(string? content, string finish = "stop", string? refusal = null) =>
         JsonSerializer.Serialize(
-            new { choices = new[] { new { finish_reason = finish, message = new { role = "assistant", content, refusal } } } }
+            new
+            {
+                choices = new[]
+                {
+                    new
+                    {
+                        finish_reason = finish,
+                        message = new
+                        {
+                            role = "assistant",
+                            content,
+                            refusal,
+                        },
+                    },
+                },
+            }
         );
 
     [Fact]
@@ -72,9 +92,12 @@ public sealed class GrokJsonClientTests
     public async Task Maps_rate_limit_refusal_truncation_and_errors()
     {
         async Task<string> Code(HttpStatusCode status, string body) =>
-            (await Assert.ThrowsAsync<AssistantException>(() =>
-                Create(new FakeHandler(status, body)).CompleteAsync("s", "u", Schema, AssistantEffort.Low, 100, default)
-            )).Code;
+            (
+                await Assert.ThrowsAsync<AssistantException>(() =>
+                    Create(new FakeHandler(status, body))
+                        .CompleteAsync("s", "u", Schema, AssistantEffort.Low, 100, default)
+                )
+            ).Code;
 
         Assert.Equal("ASSISTANT_BUSY", await Code(HttpStatusCode.TooManyRequests, "{}"));
         Assert.Equal("ASSISTANT_UNAVAILABLE", await Code(HttpStatusCode.Unauthorized, """{"error":"bad key"}"""));

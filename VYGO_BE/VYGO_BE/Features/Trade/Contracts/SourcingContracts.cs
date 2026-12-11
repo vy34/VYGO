@@ -72,11 +72,7 @@ public sealed record BuyerSourcingRequestDetail(
     IReadOnlyList<BuyerSourcingProposal> Proposals
 );
 
-public sealed record SellerSourcingOpportunity(
-    SourcingRequestSummary Request,
-    bool QuantityFits,
-    bool ProposalSent
-);
+public sealed record SellerSourcingOpportunity(SourcingRequestSummary Request, bool QuantityFits, bool ProposalSent);
 
 public sealed record SellerSourcingOpportunityPage(
     bool HasPublishedProfile,

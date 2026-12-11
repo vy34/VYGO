@@ -55,7 +55,8 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
         CancellationToken ct
     )
     {
-        var requests = await db.Rfqs.AsNoTracking()
+        var requests = await db
+            .Rfqs.AsNoTracking()
             .Where(x =>
                 buyers.Contains(x.BuyerId)
                 && x.Status != "Draft"
@@ -85,7 +86,8 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
             return;
 
         var productIds = requestedProducts.Select(x => x.ProductId).Distinct().ToArray();
-        var categories = await db.Products.AsNoTracking()
+        var categories = await db
+            .Products.AsNoTracking()
             .Where(x => productIds.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.CategoryCode, ct);
         foreach (var (buyer, product) in requestedProducts)

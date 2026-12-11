@@ -1,4 +1,4 @@
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { paymentStatusLabel } from '../model/paymentStatus'
 import { commercialPrintStyles } from './commercialPrintStyles'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate'

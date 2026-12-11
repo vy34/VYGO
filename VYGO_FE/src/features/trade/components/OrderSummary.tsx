@@ -1,4 +1,4 @@
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { Link } from 'react-router'
 import { orderProgressLabel } from '../model/orderStatus'
 import { shipmentDateLabel } from '../model/shipmentDeadline'
@@ -79,13 +79,7 @@ export default function OrderSummary({ doc, base, vi }: { doc: SalesDoc; base: s
       {(agreedOn || deadlineStatus) && (
         <div data-field-size="standard">
           <span>
-            {doc.deliveryMode
-              ? vi
-                ? 'Ngày hẹn bàn giao'
-                : 'Agreed delivery date'
-              : vi
-                ? 'Hạn bàn giao'
-                : 'Ship by'}
+            {doc.deliveryMode ? (vi ? 'Ngày hẹn bàn giao' : 'Agreed delivery date') : vi ? 'Hạn bàn giao' : 'Ship by'}
           </span>
           <strong>
             {agreedOn && shipmentDateLabel(agreedOn, vi)}

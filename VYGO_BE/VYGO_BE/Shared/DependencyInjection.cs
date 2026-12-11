@@ -58,16 +58,20 @@ public static class DependencyInjection
         services.AddHostedService<VYGO.Api.Features.Assistant.Services.ContentTranslationWorker>();
         // Assistant:Provider chooses the language model: Ollama (default, local Qwen2.5), Grok or Anthropic.
         services.AddSingleton<VYGO.Api.Features.Assistant.Services.ClaudeJsonClient>();
-        services.AddHttpClient(VYGO.Api.Features.Assistant.Services.OllamaJsonClient.HttpClientName, client =>
-            client.Timeout = TimeSpan.FromSeconds(
-                Math.Clamp(configuration.GetValue("Assistant:Ollama:TimeoutSeconds", 180), 10, 600)
-            )
+        services.AddHttpClient(
+            VYGO.Api.Features.Assistant.Services.OllamaJsonClient.HttpClientName,
+            client =>
+                client.Timeout = TimeSpan.FromSeconds(
+                    Math.Clamp(configuration.GetValue("Assistant:Ollama:TimeoutSeconds", 180), 10, 600)
+                )
         );
         services.AddSingleton<VYGO.Api.Features.Assistant.Services.OllamaJsonClient>();
-        services.AddHttpClient(VYGO.Api.Features.Assistant.Services.GrokJsonClient.HttpClientName, client =>
-            client.Timeout = TimeSpan.FromSeconds(
-                Math.Clamp(configuration.GetValue("Assistant:Grok:TimeoutSeconds", 90), 10, 600)
-            )
+        services.AddHttpClient(
+            VYGO.Api.Features.Assistant.Services.GrokJsonClient.HttpClientName,
+            client =>
+                client.Timeout = TimeSpan.FromSeconds(
+                    Math.Clamp(configuration.GetValue("Assistant:Grok:TimeoutSeconds", 90), 10, 600)
+                )
         );
         services.AddSingleton<VYGO.Api.Features.Assistant.Services.GrokJsonClient>();
         services.AddSingleton<VYGO.Api.Features.Assistant.Contracts.ILanguageModelClient>(

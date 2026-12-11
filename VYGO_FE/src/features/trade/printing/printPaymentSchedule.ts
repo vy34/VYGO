@@ -1,4 +1,4 @@
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { paymentTriggerLabel } from '../model/paymentSchedule'
 
 export function paymentSchedulePrintHtml(doc: SalesDoc, vi: boolean) {

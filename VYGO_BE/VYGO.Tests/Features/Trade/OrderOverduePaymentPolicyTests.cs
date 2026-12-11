@@ -291,7 +291,10 @@ public sealed partial class SalesWorkflowTests
         Assert.False(heldDebt.Escalated);
 
         await RunPaymentPolicy();
-        var refund = Assert.Single(await Ops(s => s.CustomerDebtsAsync(admin, default)), r => r.OrderId == unshipped.Id);
+        var refund = Assert.Single(
+            await Ops(s => s.CustomerDebtsAsync(admin, default)),
+            r => r.OrderId == unshipped.Id
+        );
         Assert.True(refund.CancellationSettlementPending);
         Assert.Equal(3000, refund.OverdueAmount);
     }

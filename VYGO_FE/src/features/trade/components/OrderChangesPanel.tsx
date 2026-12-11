@@ -1,6 +1,6 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import { useRef, useState } from 'react'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { salesApi } from '../api/salesApi'
 import { salesError } from '../model/salesLabels'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'

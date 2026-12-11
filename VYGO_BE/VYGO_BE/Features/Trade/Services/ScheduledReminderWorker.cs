@@ -28,13 +28,16 @@ public sealed class ScheduledReminderWorker(
             {
                 nextScan = now.AddMinutes(5);
                 await RunAsync(
-                    (services, ct) => services.GetRequiredService<ScheduledReminderService>().QueueTradeDeadlinesAsync(now, ct),
+                    (services, ct) =>
+                        services.GetRequiredService<ScheduledReminderService>().QueueTradeDeadlinesAsync(now, ct),
                     stoppingToken
                 );
             }
             await RunAsync(
-                (services, ct) => services.GetRequiredService<ScheduledReminderService>()
-                    .DeliverDueAsync(services.GetRequiredService<IScheduledReminderSender>(), ct),
+                (services, ct) =>
+                    services
+                        .GetRequiredService<ScheduledReminderService>()
+                        .DeliverDueAsync(services.GetRequiredService<IScheduledReminderSender>(), ct),
                 stoppingToken
             );
         } while (await timer.WaitForNextTickAsync(stoppingToken));

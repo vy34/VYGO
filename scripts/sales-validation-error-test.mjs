@@ -4,9 +4,9 @@ import { salesValidationError } from '../VYGO_FE/src/features/trade/model/salesV
 assert.equal(salesValidationError({ 'Lines[1].UnitPrice': ['Out of range.'] }, true),
   'Dữ liệu chưa hợp lệ. Dòng 2 · Giá báo: Out of range.')
 assert.equal(salesValidationError({ '$.lines[0].quantity': ['Invalid number.'] }, false),
-  'Some information is invalid. Line 1 · quantity: Invalid number.')
+  'Some information is invalid. Line 1 · Quantity: Invalid number.')
 const multiple = salesValidationError({ ValidUntil: ['Invalid date.'], PaymentTerms: ['Required.'] }, true)
-assert.ok(multiple.includes('Hiệu lực đến: Invalid date.'))
+assert.ok(multiple.includes('Hạn xác nhận điều kiện: Invalid date.'))
 assert.ok(multiple.includes('Điều kiện thanh toán: Required.'))
 assert.ok(salesValidationError({ UnknownField: ['Invalid.'] }, true).includes('UnknownField: Invalid.'))
 assert.ok(salesValidationError({ '': ['Request is required.'] }, false).includes('Request is required.'))

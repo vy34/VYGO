@@ -25,9 +25,23 @@ internal static class CalendarRecurrence
         if (endsAt <= startsAt)
             endsAt = startsAt + (item.EndLocal - item.StartLocal);
         return new(
-            item.Id, item.Version, DateOnly.FromDateTime(start), start, end,
-            startsAt, endsAt, item.StartLocal, item.EndLocal, item.TimeZoneId, item.AllDay,
-            item.Title, item.Description, item.Location, item.Color, item.Repeat, item.ReminderMinutes
+            item.Id,
+            item.Version,
+            DateOnly.FromDateTime(start),
+            start,
+            end,
+            startsAt,
+            endsAt,
+            item.StartLocal,
+            item.EndLocal,
+            item.TimeZoneId,
+            item.AllDay,
+            item.Title,
+            item.Description,
+            item.Location,
+            item.Color,
+            item.Repeat,
+            item.ReminderMinutes
         );
     }
 
@@ -86,15 +100,19 @@ internal static class CalendarRecurrence
             "Weekly" => days / 7,
             "Monthly" => (on.Year - first.Year) * 12 + on.Month - first.Month,
             "Yearly" => on.Year - first.Year,
-            _ => throw new InvalidOperationException("Invalid calendar recurrence.")
+            _ => throw new InvalidOperationException("Invalid calendar recurrence."),
         };
     }
 
     internal static IEnumerable<CalendarPersonalOccurrence> InRange(PersonalCalendarEvent item, CalendarRange range)
     {
         var zone = Zone(item.TimeZoneId);
-        var localFrom = item.AllDay ? range.From : DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(range.StartsAt, zone).DateTime);
-        var localTo = item.AllDay ? range.To : DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(range.EndsAt, zone).DateTime);
+        var localFrom = item.AllDay
+            ? range.From
+            : DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(range.StartsAt, zone).DateTime);
+        var localTo = item.AllDay
+            ? range.To
+            : DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(range.EndsAt, zone).DateTime);
         var durationDays = (int)Math.Ceiling((item.EndLocal - item.StartLocal).TotalDays);
         var lookback = DateOnly.FromDayNumber(Math.Max(0, localFrom.DayNumber - durationDays - 1));
         foreach (var start in Starts(item, lookback))
@@ -103,9 +121,11 @@ internal static class CalendarRecurrence
             if (on > localTo)
                 yield break;
             var occurrence = Occurrence(item, start, zone);
-            if (item.AllDay
-                ? on < range.To && DateOnly.FromDateTime(occurrence.EndLocal) > range.From
-                : occurrence.StartsAt < range.EndsAt && occurrence.EndsAt > range.StartsAt)
+            if (
+                item.AllDay
+                    ? on < range.To && DateOnly.FromDateTime(occurrence.EndLocal) > range.From
+                    : occurrence.StartsAt < range.EndsAt && occurrence.EndsAt > range.StartsAt
+            )
                 yield return occurrence;
         }
     }

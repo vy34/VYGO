@@ -1,4 +1,4 @@
-import type { SalesInput } from '../api/salesApi'
+import type { SalesInput } from '../api/salesTypes'
 
 const currencyDigits = (currency: string) => (currency === 'VND' ? 0 : 2)
 const round = (n: bigint, d: bigint) => (n + d / 2n) / d

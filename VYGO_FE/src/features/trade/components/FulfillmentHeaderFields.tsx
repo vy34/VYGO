@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
-import { isCash } from '../api/salesApi'
-import type { SalesDoc, SalesInput, SalesKind } from '../api/salesApi'
+import { isCash } from '../api/salesTypes'
+import type { SalesDoc, SalesInput, SalesKind } from '../api/salesTypes'
 
 type Props = {
   vi: boolean

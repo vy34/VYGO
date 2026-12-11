@@ -1,4 +1,4 @@
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 
 const labels: Record<string, [string, string]> = {
   CancelledAwaitingSettlement: ['Đã hủy · Chờ xử lý tiền đã thu', 'Cancelled · Funds awaiting settlement'],

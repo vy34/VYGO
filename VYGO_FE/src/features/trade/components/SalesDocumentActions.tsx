@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { actionLabel } from '../model/salesLabels'
-import type { SalesKind } from '../api/salesApi'
+import type { SalesKind } from '../api/salesTypes'
 import { actionTone } from '../model/actionTone'
 import '../styles/sales-document-actions.css'
 

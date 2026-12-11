@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 
 export default function OrderPaymentPolicyBanner({ doc, base, vi }: { doc: SalesDoc; base: string; vi: boolean }) {
   const policy = doc.paymentPolicy

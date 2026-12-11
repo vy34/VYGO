@@ -43,8 +43,11 @@ public sealed partial class SalesService
             var money = await OrderMoney(order, ct, documents: docs);
             var progress = Progress(order, docs);
             var schedule = PaymentScheduleCalculator.Calculate(order, docs, progress, money, now);
-            if (includeShipments && order.ShipByOn is { } due
-                && ShipmentAttentionStatus(order, progress, schedule) is { } status)
+            if (
+                includeShipments
+                && order.ShipByOn is { } due
+                && ShipmentAttentionStatus(order, progress, schedule) is { } status
+            )
             {
                 var overdueDays = Math.Max(0, schedule.Today.DayNumber - due.DayNumber);
                 shipments.Add(new(id, order.Number, order.BuyerName, due, overdueDays, status));
