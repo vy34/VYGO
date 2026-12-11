@@ -3,9 +3,10 @@ import OrderFulfillment from './OrderFulfillment'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { salesApi, isCash } from '../api/salesApi'
+import { salesApi } from '../api/salesApi'
+import { isCash } from '../api/salesTypes'
 import { salesError, kindLabel, stateLabel } from '../model/salesLabels'
-import type { SalesDoc, SalesFlow } from '../api/salesApi'
+import type { SalesDoc, SalesFlow } from '../api/salesTypes'
 
 export function SalesFlowPanel({
   doc,

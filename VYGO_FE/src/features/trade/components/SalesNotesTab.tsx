@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { SalesDoc, SalesInput } from '../api/salesApi'
+import type { SalesDoc, SalesInput } from '../api/salesTypes'
 
 type Props = {
   vi: boolean

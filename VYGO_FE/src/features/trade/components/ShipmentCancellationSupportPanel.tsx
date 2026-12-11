@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { marketplaceApi } from '../api/marketplaceApi'
-import type { ShipmentCancellationSupport } from '../api/salesApi'
+import type { ShipmentCancellationSupport } from '../api/salesOrderTypes'
 import { salesError } from '../model/salesLabels'
 
 export default function ShipmentCancellationSupportPanel({

@@ -1,6 +1,6 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
-import { isCash } from '../api/salesApi'
-import type { SalesDoc, SalesInput, SalesKind, SalesLine } from '../api/salesApi'
+import { isCash } from '../api/salesTypes'
+import type { SalesDoc, SalesInput, SalesKind, SalesLine } from '../api/salesTypes'
 import { shipmentToday } from './shipmentDeadline'
 
 export const salesUnits = ['kg', 'tons', 'containers', 'pieces', 'boxes']

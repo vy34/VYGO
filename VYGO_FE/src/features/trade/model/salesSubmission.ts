@@ -1,4 +1,4 @@
-import type { SalesDoc, SalesKind } from '../api/salesApi'
+import type { SalesDoc, SalesKind } from '../api/salesTypes'
 
 export function salesSubmission(kind: SalesKind, buyer: boolean, sellerEditingProposal = false) {
   if (kind === 'Quotation') return { action: 'SendQuote', vi: 'Gửi báo giá', en: 'Send quotation' }

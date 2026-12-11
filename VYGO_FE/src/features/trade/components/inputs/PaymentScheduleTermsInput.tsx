@@ -1,4 +1,4 @@
-import type { PaymentScheduleTerms } from '../../api/salesApi'
+import type { PaymentScheduleTerms } from '../../api/salesOrderTypes'
 import {
   paymentScheduleDescription,
   paymentScheduleTemplate,

@@ -557,7 +557,6 @@ body:has(.workspace-studio--overview) {
     flex-basis: 100%;
     justify-content: space-between;
   }
-
 }
 
 /* Two columns on narrower screens; each new row gets its own rule. */

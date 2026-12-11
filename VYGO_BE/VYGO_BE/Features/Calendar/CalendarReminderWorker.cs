@@ -5,7 +5,9 @@ using VYGO.Api.Shared.Persistence;
 namespace VYGO.Api.Features.Calendar;
 
 public sealed class CalendarReminderWorker(
-    IServiceScopeFactory scopes, TimeProvider clock, ILogger<CalendarReminderWorker> logger
+    IServiceScopeFactory scopes,
+    TimeProvider clock,
+    ILogger<CalendarReminderWorker> logger
 ) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -16,10 +18,20 @@ public sealed class CalendarReminderWorker(
             try
             {
                 using var scope = scopes.CreateScope();
-                await DeliverDueAsync(scope.ServiceProvider.GetRequiredService<VygoDbContext>(), clock.GetUtcNow(), stoppingToken);
+                await DeliverDueAsync(
+                    scope.ServiceProvider.GetRequiredService<VygoDbContext>(),
+                    clock.GetUtcNow(),
+                    stoppingToken
+                );
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
-            catch (Exception error) { logger.LogError(error, "Could not deliver calendar reminders."); }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception error)
+            {
+                logger.LogError(error, "Could not deliver calendar reminders.");
+            }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
@@ -27,23 +39,35 @@ public sealed class CalendarReminderWorker(
     {
         var due = await db.Set<PersonalCalendarEvent>()
             .Where(x => x.NextReminderAt <= now && x.NextReminderOn != null)
-            .OrderBy(x => x.NextReminderAt).ThenBy(x => x.Id)
-            .Take(200).ToArrayAsync(ct);
+            .OrderBy(x => x.NextReminderAt)
+            .ThenBy(x => x.Id)
+            .Take(200)
+            .ToArrayAsync(ct);
         foreach (var item in due)
         {
             var on = item.NextReminderOn!.Value;
             // Save the notification and advance the recurrence together. The row version arbitrates concurrent workers.
             var notice = new MarketplaceNotice
             {
-                UserId = item.OwnerId, CalendarEventId = item.Id, CalendarOn = on,
-                CalendarStartsAt = item.AllDay ? null : CalendarRecurrence.Instant(
-                    on.ToDateTime(TimeOnly.FromDateTime(item.StartLocal)), CalendarRecurrence.Zone(item.TimeZoneId)),
-                Title = item.Title, CreatedAt = now
+                UserId = item.OwnerId,
+                CalendarEventId = item.Id,
+                CalendarOn = on,
+                CalendarStartsAt = item.AllDay
+                    ? null
+                    : CalendarRecurrence.Instant(
+                        on.ToDateTime(TimeOnly.FromDateTime(item.StartLocal)),
+                        CalendarRecurrence.Zone(item.TimeZoneId)
+                    ),
+                Title = item.Title,
+                CreatedAt = now,
             };
             db.Add(notice);
             item.LastReminderOn = on;
             CalendarRecurrence.SetNextReminder(item, now.AddTicks(1));
-            try { await db.SaveChangesAsync(ct); }
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
             catch (DbUpdateConcurrencyException)
             {
                 db.Entry(notice).State = EntityState.Detached;

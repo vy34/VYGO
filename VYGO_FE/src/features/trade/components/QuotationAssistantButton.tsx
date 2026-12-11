@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { assistantApi, quotationAssistantError } from '../api/assistantApi'
 import type { QuotationDraft } from '../api/assistantApi'
-import type { SalesInput } from '../api/salesApi'
+import type { SalesInput } from '../api/salesTypes'
 import '../styles/assistant.css'
 
 export default function QuotationAssistantButton({

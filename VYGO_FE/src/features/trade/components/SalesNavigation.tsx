@@ -1,4 +1,4 @@
-import type { SalesKind } from '../api/salesApi'
+import type { SalesKind } from '../api/salesTypes'
 import '../styles/sales-navigation.css'
 
 export default function SalesNavigation({

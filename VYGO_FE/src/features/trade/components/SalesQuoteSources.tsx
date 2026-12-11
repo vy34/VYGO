@@ -2,7 +2,7 @@ import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useState } from 'react'
 import { salesApi } from '../api/salesApi'
 import { salesError } from '../model/salesLabels'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 
 export function SalesQuoteSources({
   primaryId,

@@ -1,6 +1,6 @@
 // Localized labels and error messages for sales documents, actions and states.
 import { ApiError } from '../../../shared/api/client'
-import type { SalesKind } from '../api/salesApi'
+import type { SalesKind } from '../api/salesTypes'
 import { salesValidationError } from './salesValidationError'
 
 const viKinds: Record<string, string> = {

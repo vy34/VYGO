@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { salesApi } from '../api/salesApi'
 import BankPaymentModal from '../../banking/components/BankPaymentModal'
 import OrderBankPaymentPanel from './OrderBankPaymentPanel'

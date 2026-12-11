@@ -2,29 +2,29 @@ import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { salesSubmission, pendingSalesSubmission } from '../model/salesSubmission'
 import { useSupplierChat } from '../providers/SupplierChatProvider'
-import SalesActionDialog from '../components/SalesActionDialog'
-import SalesDocumentActions from '../components/SalesDocumentActions'
-import OrderDocumentActions from '../components/OrderDocumentActions'
+import SalesConfirmDialog from '../components/SalesConfirmDialog'
+import SalesReasonDialog from '../components/SalesReasonDialog'
+import SalesDocumentToolbar from '../components/SalesDocumentToolbar'
 import OrderSummary from '../components/OrderSummary'
 import SalesPaymentTab from '../components/SalesPaymentTab'
 import OrderPaymentPolicyBanner from '../components/OrderPaymentPolicyBanner'
 import GoodsReceiptDialog from '../components/GoodsReceiptDialog'
 import { paymentScheduleDescription } from '../model/paymentSchedule'
-import { orderConfirmationDeliveryDate, shipmentDateLabel, shipmentToday } from '../model/shipmentDeadline'
+import { orderConfirmationDeliveryDate, shipmentToday } from '../model/shipmentDeadline'
 import PaymentSummary from '../components/PaymentSummary'
 import SalesHistory from '../components/SalesHistory'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { ApiError } from '../../../shared/api/client'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { tradeWorkspaceLabels } from '../../workspace/i18n/workspaceMessages'
 import { tradeApi } from '../api/tradeApi'
-import { salesApi, salesKinds, isCash } from '../api/salesApi'
-import { kindLabel, actionLabel, salesError } from '../model/salesLabels'
-import type { SalesDoc, SalesInput, SalesKind, SalesLine, SalesTeam, SalesAllocation } from '../api/salesApi'
-import { printSales } from '../printing/printSales'
+import { salesApi } from '../api/salesApi'
+import { salesKinds, isCash } from '../api/salesTypes'
+import { kindLabel, salesError } from '../model/salesLabels'
+import type { SalesDoc, SalesInput, SalesKind, SalesLine, SalesTeam, SalesAllocation } from '../api/salesTypes'
 import { SalesFlowPanel } from '../components/SalesFlowPanel'
 import OrderChangesPanel from '../components/OrderChangesPanel'
 import OrderProcessPanel from '../components/OrderProcessPanel'
@@ -34,15 +34,14 @@ import SalesNavigation from '../components/SalesNavigation'
 import MarketplaceSalesList from '../components/MarketplaceSalesList'
 import SalesAttachments from '../components/SalesAttachments'
 import type { PendingSalesFile } from '../components/SalesAttachments'
-import { actionTone } from '../model/actionTone'
 import { lateShipmentDiscountPreview, quotationPreview } from '../model/quotationPreview'
 import QuotationRfqInput from '../components/QuotationRfqInput'
 import QuotationAssistantButton from '../components/QuotationAssistantButton'
 import type { QuotationDraft } from '../api/assistantApi'
 import { quotationErrorTab, validateQuotation } from '../model/quotationValidation'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
-import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
+import { salesFieldKit } from '../components/salesFieldKit'
+import { documentAmounts, quotationDraftFromRfq, sourceDraft } from '../model/salesDraftLoaders'
 import { changeIncotermLocation, hasSeparateDapPlace, initializeIncotermLocation } from '../model/incotermLocation'
 import type { TaxChoice } from '../model/taxCatalogue'
 import SalesDocumentFrame from '../components/SalesDocumentFrame'
@@ -54,7 +53,21 @@ import SalesCostsTab from '../components/SalesCostsTab'
 import SalesNotesTab from '../components/SalesNotesTab'
 import FulfillmentHeaderFields from '../components/FulfillmentHeaderFields'
 import SalesDocumentDetails from '../components/SalesDocumentDetails'
-import { defaultValidityDates, draft, dayTime, emptyLine, registerKind } from '../model/salesDraft'
+import SalesDocumentNotices from '../components/SalesDocumentNotices'
+import SalesDocumentFooter from '../components/SalesDocumentFooter'
+import SalesDocumentLoading from '../components/SalesDocumentLoading'
+import ContractSourceReference from '../components/ContractSourceReference'
+import QuotationSummary from '../components/QuotationSummary'
+import { SalesCashEditingNotice, SalesCashSummary } from '../components/SalesCashDetails'
+import { defaultValidityDates, draft, dayTime, registerKind } from '../model/salesDraft'
+import { mergeQuotationDraft } from '../model/salesPrefill'
+import { initialOrderTab, salesDocumentTabs } from '../model/salesDocumentTabs'
+import { defaultActionMessage, isDeliveryPaymentBlocked, visibleDocumentActions } from '../model/salesActions'
+import { attachmentSelectionError } from '../model/attachmentRules'
+import { salesDateIssue } from '../model/salesSaveValidation'
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
+import { useSalesDocumentRefresh } from '../hooks/useSalesDocumentRefresh'
+import { useQuotationFieldAria, useStickyDocumentHeader } from '../hooks/useSalesFormLayout'
 import NoticeDialog from '../../../shared/components/dialogs/NoticeDialog'
 import ConfirmDialog from '../../../shared/components/dialogs/ConfirmDialog'
 import '../styles/sales.css'
@@ -72,14 +85,10 @@ export default function SalesPage() {
   const vi = locale === 'vi'
   const seller = routeLocation.pathname.startsWith('/seller/')
   const base = seller ? '/seller/sales' : '/buyer/sales'
-  const transactionsLabel = seller
-    ? tradeWorkspaceLabels.sellerTransactions
-    : tradeWorkspaceLabels.buyerTransactions
+  const transactionsLabel = seller ? tradeWorkspaceLabels.sellerTransactions : tradeWorkspaceLabels.buyerTransactions
   const navigate = useNavigate()
   const [columns, setColumns] = useState({ number: '', partner: '', destination: '' })
-  const [work, setWork] = useState(() =>
-    seller && params.get('work') === 'Commission' ? 'Commission' : '',
-  )
+  const [work, setWork] = useState(() => (seller && params.get('work') === 'Commission' ? 'Commission' : ''))
   const [kind, setKind] = useState('Order')
   const [state, setState] = useState('')
   const [query, setQuery] = useState('')
@@ -130,8 +139,6 @@ export default function SalesPage() {
   const [quotationDrafting, setQuotationDrafting] = useState(false)
   const [quotationErrors, setQuotationErrors] = useState<Record<string, string>>({})
   const [validationNotice, setValidationNotice] = useState<{ key: string; message: string } | null>(null)
-  const [leaveRequest, setLeaveRequest] = useState<{ proceed: () => void } | null>(null)
-  const allowUnload = useRef(false)
   const documentForm = useRef<HTMLFormElement>(null)
   const [evidenceFocus, setEvidenceFocus] = useState(0)
   useLayoutEffect(() => {
@@ -247,20 +254,7 @@ export default function SalesPage() {
           beginInput(draft(value))
           setEditing(true)
         } else if (value.kind === 'Order') {
-          setTab(
-            requestedTab === 'payment'
-              ? 'payment'
-              : !value.isBuyer &&
-                  (requestedTab === 'commission' || value.workflowStatus?.startsWith('AwaitingCommission'))
-                ? 'commission'
-                : requestedTab === 'flow' || requestedTab === 'delivery'
-                  ? 'delivery'
-                  : requestedTab === 'process'
-                    ? 'process'
-                    : value.allowedActions.includes('ConfirmOrder')
-                      ? 'delivery'
-                      : 'lines',
-          )
+          setTab(initialOrderTab(value, requestedTab))
           const requestedAction: unknown = routeLocation.state?.salesAction
           if (typeof requestedAction === 'string') {
             if (value.allowedActions.includes(requestedAction) && value.state !== 'Cancelled') {
@@ -287,62 +281,18 @@ export default function SalesPage() {
           void navigate(`${base}/${sourceId}`, { replace: true })
           return
         }
-        const source = await salesApi.get(sourceId, c.signal)
-        if (newKind === 'Payment' && !source.allowedActions.includes('Create:Payment')) {
+        const { source, value, reservedNumber } = await sourceDraft(
+          sourceId,
+          newKind,
+          numberKeys.current,
+          { key: params.get('installmentKey'), amount: Number(params.get('amount')) },
+          c.signal,
+        )
+        if (!value) {
           if (!c.signal.aborted) void navigate(`${base}/${source.id}`, { replace: true })
           return
         }
-        const value = draft(source, newKind)
-        if (isCash(newKind)) {
-          value.paymentDate = source.paymentSchedule?.today ?? dayTime(new Date().toISOString()).slice(0, 10)
-          const installment = source.paymentSchedule?.installments.find(
-            (row) => row.key === params.get('installmentKey'),
-          )
-          if (installment && ['Payment', 'Advance'].includes(newKind)) {
-            const requestedAmount = Number(params.get('amount'))
-            value.paidAmount =
-              requestedAmount > 0
-                ? Math.min(requestedAmount, installment.outstanding)
-                : Math.max(0, installment.outstanding - installment.pending)
-            value.paymentApplications = [{ installmentKey: installment.key, amount: value.paidAmount }]
-          } else if (newKind === 'Payment' && source.paymentSchedule) {
-            const due = source.paymentSchedule.installments.find(
-              (row) =>
-                row.outstanding > row.pending &&
-                (row.requiredBeforeDelivery || (row.dueOn && row.dueOn <= source.paymentSchedule!.today)),
-            )
-            if (due) {
-              value.paidAmount = due.outstanding - due.pending
-              value.paymentApplications = [{ installmentKey: due.key, amount: value.paidAmount }]
-            }
-          } else if (newKind === 'Advance' && source.paymentSchedule) {
-            const advance = source.paymentSchedule.installments.find(
-              (row) => row.requiredBeforeDelivery && row.outstanding > 0,
-            )
-            if (advance) {
-              value.paidAmount = Math.max(0, advance.outstanding - advance.pending)
-              value.paymentApplications = [{ installmentKey: advance.key, amount: value.paidAmount }]
-            }
-          }
-        }
-        if (!isCash(newKind)) {
-          const available = await salesApi.sourceLines(sourceId, newKind, c.signal)
-          value.lines = value.lines
-            .map((l) => {
-              const quantity = available.find((a) => a.lineId === l.sourceLineId)?.available ?? 0
-              return { ...l, quantity, acceptedQuantity: ['Receipt', 'Inspection'].includes(newKind) ? quantity : 0 }
-            })
-            .filter((l) => l.quantity > 0)
-          if (!value.lines.length) throw new ApiError(409, undefined, 'SOURCE_QUANTITY_EXCEEDED')
-        }
-        if (newKind === 'Contract') {
-          const numberKey = `Contract:${sourceId}`
-          const reservationKey = numberKeys.current.get(numberKey) ?? randomUuid()
-          numberKeys.current.set(numberKey, reservationKey)
-          const reservation = await salesApi.reserveContractNumber(sourceId, reservationKey, c.signal)
-          value.numberReservationKey = reservation.requestKey
-          if (!c.signal.aborted) setReservedNumber(reservation.number)
-        }
+        if (reservedNumber !== null && !c.signal.aborted) setReservedNumber(reservedNumber)
         if (!c.signal.aborted) {
           setDoc(source)
           beginInput(value)
@@ -360,25 +310,10 @@ export default function SalesPage() {
           if (!c.signal.aborted) void navigate(`${base}/${rfq.quotationId}`, { replace: true })
           return
         }
-        const value = draft()
-        value.rfqId = rfq.id
-        const reservationKey = numberKeys.current.get(rfq.id) ?? randomUuid()
-        numberKeys.current.set(rfq.id, reservationKey)
-        const reservation = await salesApi.reserveQuotationNumber(rfq.id, reservationKey, c.signal)
-        value.numberReservationKey = reservation.requestKey
-        if (!c.signal.aborted) setReservedNumber(reservation.number)
-        if (!c.signal.aborted) setParties({ buyer: rfq.buyerName, seller: rfq.sellerName })
-        value.market = rfq.terms?.market ?? 'Domestic'
-        value.currency = rfq.terms?.currency || 'VND'
-        value.destination = rfq.terms?.destination ?? ''
-        value.paymentTerms = rfq.terms?.paymentTerms ?? ''
-        value.packaging = rfq.terms?.packaging ?? ''
-        value.neededOn = rfq.terms?.neededOn ?? null
-        value.incoterm = rfq.terms?.incoterm ?? ''
-        value.incotermPlace = rfq.terms?.incotermPlace ?? ''
-        value.deliveryMethod = rfq.terms?.deliveryMethod ?? ''
-        value.lines = rfq.items.map((l) => ({ ...emptyLine(), ...l }))
+        const { value, reservedNumber } = await quotationDraftFromRfq(rfq, numberKeys.current, c.signal)
         if (!c.signal.aborted) {
+          setReservedNumber(reservedNumber)
+          setParties({ buyer: rfq.buyerName, seller: rfq.sellerName })
           beginInput(value)
           setEditing(true)
         }
@@ -425,43 +360,12 @@ export default function SalesPage() {
     loadKey,
     requestedTab,
   ])
-  useEffect(() => {
-    if (!id || !doc || doc.id !== id || isNew || editing || busy || action || pendingFiles.length || awaitingDocument)
-      return
-    const controller = new AbortController()
-    let refreshing = false
-    const refresh = async () => {
-      if (document.hidden || refreshing) return
-      refreshing = true
-      try {
-        const updated = await salesApi.get(id, controller.signal)
-        if (!controller.signal.aborted) {
-          // Related payments and shipments can change without changing the document version.
-          setDoc((current) =>
-            current === doc && JSON.stringify(current) !== JSON.stringify(updated) ? updated : current,
-          )
-        }
-      } catch {
-        // Keep the current form usable; the next refresh retries transient failures.
-      } finally {
-        refreshing = false
-      }
-    }
-    const onFocus = () => {
-      void refresh()
-    }
-    const timer = window.setInterval(onFocus, 5000)
-    window.addEventListener('focus', onFocus)
-    window.addEventListener('vygo:bank-payment', onFocus)
-    document.addEventListener('visibilitychange', onFocus)
-    return () => {
-      controller.abort()
-      window.clearInterval(timer)
-      window.removeEventListener('focus', onFocus)
-      window.removeEventListener('vygo:bank-payment', onFocus)
-      document.removeEventListener('visibilitychange', onFocus)
-    }
-  }, [id, doc, isNew, editing, busy, action, pendingFiles.length, awaitingDocument])
+  useSalesDocumentRefresh(
+    id,
+    doc,
+    isNew || editing || busy || !!action || pendingFiles.length > 0 || awaitingDocument,
+    setDoc,
+  )
   useEffect(() => {
     if (!id || tab !== 'history') return
     const c = new AbortController()
@@ -475,51 +379,7 @@ export default function SalesPage() {
       })
     return () => c.abort()
   }, [id, tab, attempt, vi])
-  useEffect(() => {
-    if (!editing) return
-    const prevent = (e: BeforeUnloadEvent) => {
-      if (!allowUnload.current) e.preventDefault()
-    }
-    window.addEventListener('beforeunload', prevent)
-    const leave = (e: MouseEvent) => {
-      const anchor = e.target instanceof Element ? e.target.closest('a[href]') : null
-      if (
-        !(anchor instanceof HTMLAnchorElement) ||
-        anchor.download ||
-        anchor.target === '_blank' ||
-        e.button !== 0 ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.shiftKey ||
-        anchor.href === location.href
-      )
-        return
-      e.preventDefault()
-      e.stopPropagation()
-      if (busy) return
-      const destination = new URL(anchor.href)
-      setLeaveRequest({
-        proceed: () => {
-          if (destination.origin === window.location.origin)
-            void navigate(destination.pathname + destination.search + destination.hash)
-          else {
-            allowUnload.current = true
-            window.location.assign(destination.href)
-          }
-        },
-      })
-    }
-    document.addEventListener('click', leave, true)
-    return () => {
-      window.removeEventListener('beforeunload', prevent)
-      document.removeEventListener('click', leave, true)
-    }
-  }, [editing, busy, navigate])
-  function requestLeave(proceed: () => void) {
-    if (busy) return
-    if (editing) setLeaveRequest({ proceed })
-    else proceed()
-  }
+  const { leaveRequest, setLeaveRequest, requestLeave } = useUnsavedChangesGuard(editing, busy, navigate)
   function discardChanges() {
     setEditing(false)
     setInput(null)
@@ -541,35 +401,9 @@ export default function SalesPage() {
   }
   const applyQuotationDraft = (suggestion: QuotationDraft) => {
     if (readOnlyQuotation) return
-    setInput((current) => {
-      if (!current || current.rfqId !== suggestion.rfqId) return current
-      const lines = current.lines.map((line, index) => {
-        const proposed = suggestion.lines.find((item) => item.index === index)
-        if (!proposed) return line
-        return {
-          ...line,
-          unitPrice: proposed.unitPrice ?? line.unitPrice,
-          specifications: proposed.specifications || line.specifications,
-        }
-      })
-      const summary = `[${vi ? 'Trợ lý AI' : 'AI assistant'}] ${suggestion.internalSummary}`
-      const internalNotes =
-        suggestion.internalSummary && !current.internalNotes?.includes(summary)
-          ? [current.internalNotes, summary].filter(Boolean).join('\n\n').slice(0, 3000)
-          : current.internalNotes
-      return {
-        ...current,
-        lines,
-        notes: suggestion.notes || current.notes,
-        paymentTerms: suggestion.paymentTerms || current.paymentTerms,
-        packaging: suggestion.packaging || current.packaging,
-        internalNotes,
-        validUntil: new Date(Date.now() + suggestion.validityDays * 86400000).toISOString(),
-        ...(suggestion.deliveryLeadDays != null
-          ? { deliveryMode: 'ProcessingTime' as const, deliveryLeadDays: suggestion.deliveryLeadDays }
-          : {}),
-      }
-    })
+    setInput((current) =>
+      !current || current.rfqId !== suggestion.rfqId ? current : mergeQuotationDraft(current, suggestion, vi),
+    )
     setDeadlineInvalid(false)
     setQuotationErrors({})
   }
@@ -613,64 +447,14 @@ export default function SalesPage() {
       return next
     })
   }
-  useEffect(() => {
-    documentForm.current?.querySelectorAll<HTMLElement>('[data-quotation-field]').forEach((wrapper) => {
-      const control = wrapper.querySelector('input:not([aria-hidden="true"]), select, textarea')
-      control?.setAttribute('aria-invalid', String(!!quotationErrors[wrapper.dataset.quotationField ?? '']))
-      control?.setAttribute(
-        'aria-required',
-        String(!!control.hasAttribute('required') || !!wrapper.querySelector(':scope > .quotation-required')),
-      )
-    })
-  }, [quotationErrors, tab, editing])
+  useQuotationFieldAria(documentForm, quotationErrors, tab, editing)
   async function save(e: FormEvent) {
     e.preventDefault()
     if (!editing || !input || busy || quotationDrafting) return
-    if (
-      input.kind === 'Order' &&
-      input.deliveryMode &&
-      lockedPrice &&
-      (!input.requestedDeliveryOn || input.requestedDeliveryOn < shipmentToday(input.paymentScheduleTerms))
-    ) {
-      setTab('delivery')
-      setValidationNotice({
-        key: 'order-requested-delivery',
-        message: vi
-          ? 'Chọn ngày bàn giao mong muốn từ ngày đặt hàng trở đi.'
-          : 'Choose a delivery date on or after the order date.',
-      })
-      return
-    }
-    if (
-      input.kind === 'Order' &&
-      !lockedPrice &&
-      (!input.shipByOn || input.shipByOn < shipmentToday(input.paymentScheduleTerms))
-    ) {
-      setValidationNotice({
-        key: 'order-ship-by',
-        message: vi
-          ? 'Nhập hạn bàn giao từ hôm nay trở đi trước khi gửi đơn.'
-          : 'Enter a shipment deadline today or later before sending the order.',
-      })
-      return
-    }
-    if (
-      input.kind === 'Contract' &&
-      (!input.effectiveFrom || !input.effectiveUntil || input.effectiveUntil < input.effectiveFrom)
-    ) {
-      const key = !input.effectiveFrom ? 'effectiveFrom' : 'effectiveUntil'
-      const message = !input.effectiveFrom
-        ? vi
-          ? 'Nhập ngày hiệu lực hợp đồng.'
-          : 'Enter the contract effective date.'
-        : !input.effectiveUntil
-          ? vi
-            ? 'Nhập ngày hết hiệu lực hợp đồng.'
-            : 'Enter the contract expiry date.'
-          : vi
-            ? 'Ngày hết hiệu lực phải bằng hoặc sau ngày hiệu lực.'
-            : 'The expiry date must be on or after the effective date.'
-      setValidationNotice({ key, message })
+    const dateIssue = salesDateIssue(input, !!lockedPrice, vi)
+    if (dateIssue) {
+      if (dateIssue.tab) setTab(dateIssue.tab)
+      setValidationNotice({ key: dateIssue.key, message: dateIssue.message })
       return
     }
     if (input.kind === 'Contract') {
@@ -809,24 +593,10 @@ export default function SalesPage() {
   }
   async function selectAttachments(files: File[]) {
     if (busy || !files.length) return
-    if ((!isNew || pendingSaved.current ? (doc?.files.length ?? 0) : 0) + pendingFiles.length + files.length > 10) {
-      setError(vi ? 'Tối đa 10 tệp đính kèm.' : 'A maximum of 10 attachments is allowed.')
-      return
-    }
-    if (
-      files.some(
-        (file) =>
-          !['application/pdf', 'image/png', 'image/jpeg'].includes(file.type) ||
-          file.size <= 4 ||
-          file.size > 5_000_000 ||
-          file.name.length > 200,
-      )
-    ) {
-      setError(
-        vi
-          ? 'Chọn tệp PDF, PNG hoặc JPEG hợp lệ, tối đa 5 MB/tệp, tên tối đa 200 ký tự.'
-          : 'Choose valid PDF, PNG or JPEG files up to 5 MB each, with names up to 200 characters.',
-      )
+    const savedCount = !isNew || pendingSaved.current ? (doc?.files.length ?? 0) : 0
+    const selectionError = attachmentSelectionError(files, savedCount + pendingFiles.length, vi)
+    if (selectionError) {
+      setError(selectionError)
       return
     }
     if (!editing && (doc?.canAddAttachments || doc?.allowedActions.includes('AttachEvidence'))) {
@@ -961,21 +731,7 @@ export default function SalesPage() {
     )
     setAction(name)
     setAllocationDraft([])
-    setMessage(
-      name === 'SendQuote'
-        ? (draft(doc).actionMessage ?? '')
-        : name === 'Close' && doc.kind === 'Order'
-          ? doc.operations?.shipmentCancellation
-            ? vi
-              ? 'Đồng ý hủy phần hàng chưa bàn giao.'
-              : 'Agreed to cancel the unshipped goods.'
-            : doc.isBuyer && doc.operations?.shipmentDeadlineStatus === 'ShipmentOverdue'
-              ? vi
-                ? 'Yêu cầu hủy phần hàng chưa bàn giao do quá hạn.'
-                : 'Cancel the unshipped goods after the shipment deadline.'
-              : ''
-          : '',
-    )
+    setMessage(defaultActionMessage(name, doc, vi, name === 'SendQuote' ? (draft(doc).actionMessage ?? '') : ''))
     setConsent(false)
     setError('')
     setHoldId(doc.holds.find((h) => h.active)?.id ?? '')
@@ -1074,61 +830,6 @@ export default function SalesPage() {
       setError(salesError(e, vi))
     }
   }
-  const field = (label: string, key: keyof SalesInput, type = 'text', size = 'standard') => {
-    const deliveryDate = key === 'neededOn' || key === 'shipByOn' || key === 'quotedDeliveryOn'
-    const dateId = deliveryDate ? `sales-delivery-${key}` : undefined
-    const value = String(input?.[key] ?? '')
-    const readOnly =
-      !!lockedPrice &&
-      [
-        'paymentTerms',
-        'shipByOn',
-        'deliveryMethod',
-        'packaging',
-        'incoterm',
-        'incotermPlace',
-        'documentDiscount',
-        'fee',
-        'feeTaxRate',
-      ].includes(key)
-    return (
-      <label data-field-size={size} htmlFor={dateId} className={deliveryDate ? 'sales-delivery-date' : undefined}>
-        <span>{label}</span>
-        {quoteControl(
-          key,
-          deliveryDate && !readOnly ? (
-            <LocalizedDateInput
-              id={`sales-delivery-${key}`}
-              dayFirst
-              value={value}
-              onChange={(date) => update(key, date || null)}
-            />
-          ) : (
-            <input
-              id={dateId}
-              type={deliveryDate ? 'text' : type}
-              readOnly={readOnly}
-              value={deliveryDate ? formatCalendarDate(value, 'vi') : value}
-              onChange={(e) =>
-                update(
-                  key,
-                  type === 'number'
-                    ? ((key === 'deliveryLeadDays' && e.target.value === '' ? null : Number(e.target.value)) as never)
-                    : type === 'date'
-                      ? ((e.target.value || null) as never)
-                      : (e.target.value as never),
-                )
-              }
-              step={type === 'number' ? (key === 'deliveryLeadDays' ? 1 : '0.000001') : undefined}
-              min={type === 'number' ? 0 : undefined}
-            />
-          ),
-          ['destination', 'shipByOn', 'quotedDeliveryOn', 'deliveryLeadDays'].includes(key) ||
-            (key === 'incotermPlace' && !!input?.incoterm),
-        )}
-      </label>
-    )
-  }
   const lockedPrice =
     editing &&
     ((input?.kind === 'Order' && doc?.isBuyer && !doc.sellerEditingProposal) ||
@@ -1158,25 +859,15 @@ export default function SalesPage() {
       (!!id || isNew))
   const showFormControls = editing || readOnlyQuotation
   const showSeparateDapPlace = readOnlyQuotation && input ? hasSeparateDapPlace(input) : separateDapPlace
-  useLayoutEffect(() => {
-    if (!documentDialog) return
-    const form = documentForm.current
-    const header = form?.querySelector<HTMLElement>('.sales-header-fields')
-    const tabs = form?.querySelector<HTMLElement>('.sales-tabs')
-    const actions = form?.parentElement?.querySelector<HTMLElement>(':scope > .sales-toolbar')
-    if (!form || !header || !tabs) return
-    const measure = () => {
-      form.style.setProperty('--quotation-header-height', `${header.getBoundingClientRect().height}px`)
-      form.style.setProperty('--quotation-tabs-height', `${tabs.getBoundingClientRect().height}px`)
-      form.style.setProperty('--quotation-actions-height', `${actions?.getBoundingClientRect().height ?? 0}px`)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(header)
-    observer.observe(tabs)
-    if (actions) observer.observe(actions)
-    return () => observer.disconnect()
-  }, [documentDialog, editing, doc?.id])
+  useStickyDocumentHeader(documentForm, documentDialog, editing, doc?.id)
+  const { field, quoteControl } = salesFieldKit({
+    input,
+    lockedPrice: !!lockedPrice,
+    quotationDialog,
+    readOnlyQuotation,
+    quotationErrors,
+    update,
+  })
   function checkQuotation(value: SalesInput, invalidDeadline = editing && deadlineInvalid) {
     const errors = validateQuotation(value, vi, invalidDeadline)
     setQuotationErrors(errors)
@@ -1220,32 +911,8 @@ export default function SalesPage() {
       }),
     )
   }
-  function quoteControl(key: string, children: ReactNode, required = true) {
-    return quotationDialog ? (
-      <span className="quotation-control" data-quotation-field={key} data-invalid={!!quotationErrors[key]}>
-        {required && !readOnlyQuotation && (
-          <span className="quotation-required" aria-hidden="true">
-            *
-          </span>
-        )}
-        {children}
-      </span>
-    ) : (
-      children
-    )
-  }
   const preview = documentDialog && editing && input ? quotationPreview(input) : null
-  const quotationAmounts = editing
-    ? preview
-    : doc
-      ? {
-          gross: doc.lines.reduce((sum, l) => sum + l.net + l.discount, 0),
-          discount: doc.lines.reduce((sum, l) => sum + l.discount, 0),
-          fee: doc.fee,
-          tax: doc.total - doc.lines.reduce((sum, l) => sum + l.net, 0) - doc.fee,
-          total: doc.total,
-        }
-      : null
+  const quotationAmounts = editing ? preview : doc ? documentAmounts(doc) : null
   function moveQuotationLine(direction: -1 | 1) {
     if (!input) return
     const next = selectedLine + direction
@@ -1273,26 +940,9 @@ export default function SalesPage() {
         setError(vi ? 'RFQ này không còn cho phép lập báo giá.' : 'This RFQ is no longer available for a quotation.')
         return
       }
-      const reservationKey = numberKeys.current.get(rfq.id) ?? randomUuid()
-      numberKeys.current.set(rfq.id, reservationKey)
-      const reservation = await salesApi.reserveQuotationNumber(rfq.id, reservationKey)
-      const value = draft()
-      Object.assign(value, {
-        rfqId: rfq.id,
-        numberReservationKey: reservation.requestKey,
-        market: rfq.terms?.market ?? 'Domestic',
-        currency: rfq.terms?.currency || 'VND',
-        destination: rfq.terms?.destination ?? '',
-        paymentTerms: rfq.terms?.paymentTerms ?? '',
-        packaging: rfq.terms?.packaging ?? '',
-        neededOn: rfq.terms?.neededOn ?? null,
-        incoterm: rfq.terms?.incoterm ?? '',
-        incotermPlace: rfq.terms?.incotermPlace ?? '',
-        deliveryMethod: rfq.terms?.deliveryMethod ?? '',
-        lines: rfq.items.map((item) => ({ ...emptyLine(), ...item })),
-      })
+      const { value, reservedNumber } = await quotationDraftFromRfq(rfq, numberKeys.current)
       beginInput(value)
-      setReservedNumber(reservation.number)
+      setReservedNumber(reservedNumber)
       setParties({ buyer: rfq.buyerName, seller: rfq.sellerName })
       setSelectedLine(0)
       setQuotationErrors({})
@@ -1303,34 +953,6 @@ export default function SalesPage() {
       setBusy(false)
     }
   }
-  const defaultTabs = [
-    ['lines', vi ? 'Chi tiết' : 'Lines'],
-    ...(currentKind === 'Contract' && !editing
-      ? [['contract-orders', vi ? 'Theo dõi đặt hàng' : 'Order allocation']]
-      : []),
-    ...(['Quotation', 'Contract', 'Order'].includes(currentKind)
-      ? [
-          [
-            'payment',
-            currentKind === 'Order' && !editing
-              ? vi
-                ? 'Thanh toán'
-                : 'Payment'
-              : vi
-                ? 'Lịch thanh toán'
-                : 'Payment schedule',
-          ],
-        ]
-      : []),
-    ['costs', vi ? 'Chi phí' : 'Costs'],
-    ['delivery', vi ? 'Thông tin giao hàng' : 'Delivery'],
-    ['files', vi ? 'Tệp đính kèm' : 'Attachments'],
-    ['notes', vi ? 'Ghi chú' : 'Notes'],
-    ['history', vi ? 'Lịch sử' : 'History'],
-    ...(!['Quotation', 'Contract', 'Order'].includes(currentKind) && !editing
-      ? [['flow', vi ? 'Tổng quan & thực hiện' : 'Overview & actions']]
-      : []),
-  ]
   function openQuotationChat() {
     if (!doc || doc.state === 'Cancelled') return
     if (!doc.isBuyer) {
@@ -1342,54 +964,9 @@ export default function SalesPage() {
       .then((rfq) => openChat({ sellerId: rfq.sellerId, label: doc.sellerName }))
       .catch((reason) => setError(salesError(reason, vi)))
   }
-  const standardTabs = (
-    isCash(currentKind)
-      ? defaultTabs.filter((t) => ['files', 'notes', 'history'].includes(t[0]))
-      : ['Delivery', 'Return', 'Inspection'].includes(currentKind)
-        ? defaultTabs.filter((t) => ['lines', 'files', 'notes', 'history'].includes(t[0]))
-        : defaultTabs
-  ).map(([key, title]) => [
-    key,
-    isCash(currentKind) && key === 'files'
-      ? vi
-        ? editing
-          ? 'Minh chứng thanh toán *'
-          : 'Minh chứng thanh toán'
-        : editing
-          ? 'Payment proof *'
-          : 'Payment proof'
-      : title,
-  ])
-  const tabs =
-    currentKind === 'Order' && !editing
-      ? [
-          ...standardTabs.filter(([key]) => !['history', 'flow'].includes(key)),
-          ['process', vi ? 'Trao đổi & lịch sử' : 'Messages & history'],
-          ...(doc?.organizationId === user?.id ? [['commission', vi ? 'Hoa hồng VYGO' : 'VYGO commission']] : []),
-        ]
-      : standardTabs
-  const deliveryPaymentBlocked =
-    doc?.kind === 'Delivery' &&
-    (doc.paymentSchedule?.beforeDeliveryOutstanding ?? 0) > 0 &&
-    !doc.paymentSchedule?.deliveryPaymentOverridden
-  const documentActions =
-    doc?.allowedActions.filter(
-      (a) =>
-        !(a === 'Confirm' && deliveryPaymentBlocked) &&
-        doc.state !== 'Cancelled' &&
-        ![
-          'Create:Invoice',
-          'Create:Credit',
-          'Allocate',
-          'Approve',
-          'Return',
-          'Unapprove',
-          'Message',
-          'ProposeShipmentDeadline',
-        ].includes(a) &&
-        !(currentKind === 'Payment' && a === 'Allocate') &&
-        (!quotationDialog || !['Submit', 'Approve', 'Return', 'Unapprove', 'Publish'].includes(a)),
-    ) ?? []
+  const tabs = salesDocumentTabs(currentKind, editing, vi, doc?.organizationId === user?.id)
+  const deliveryPaymentBlocked = isDeliveryPaymentBlocked(doc)
+  const documentActions = visibleDocumentActions(doc, currentKind, quotationDialog)
   const summaryCurrency = input?.currency ?? doc?.currency ?? 'VND'
   const availableDiscountPercent = doc?.availableLateShipmentDiscountPercent ?? 0
   const estimatedDiscount =
@@ -1401,67 +978,17 @@ export default function SalesPage() {
   const discountedPayable = lateShipmentDiscount > 0 ? (estimatedDiscount?.payable ?? doc?.money?.expected) : undefined
   const discountPercent = estimatedDiscount ? availableDiscountPercent : 10
   const quotationSummary = (
-    <div className="quotation-summary">
-      <span className="quotation-summary-caption">
-        {editing || estimatedDiscount ? (vi ? 'Tạm tính' : 'Estimate') : vi ? 'Tổng hợp' : 'Summary'} ·{' '}
-        {summaryCurrency}
-      </span>
-      <dl>
-        {[
-          [vi ? 'Tiền hàng' : 'Goods amount', quotationAmounts?.gross],
-          [vi ? 'Chi phí' : 'Charges', quotationAmounts?.fee],
-          [vi ? 'Tiền chiết khấu' : 'Discount', quotationAmounts?.discount],
-          [vi ? 'Tiền thuế' : 'Tax', quotationAmounts?.tax],
-          ...(lateShipmentDiscount > 0
-            ? [
-                [
-                  vi ? `Giảm ${discountPercent}% do giao trễ` : `${discountPercent}% late shipment discount`,
-                  -lateShipmentDiscount,
-                  true,
-                ],
-              ]
-            : []),
-          discountedPayable === undefined
-            ? [vi ? 'Tổng cộng' : 'Total', quotationAmounts?.total]
-            : [vi ? 'Cần thanh toán' : 'Total payable', discountedPayable],
-        ].map(([label, value, highlighted]) => (
-          <div key={String(label)} className={highlighted ? 'quotation-summary-discount' : undefined}>
-            <dt>{label}</dt>
-            <dd>{typeof value === 'number' ? money(value, summaryCurrency) : ''}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <QuotationSummary
+      vi={vi}
+      estimate={editing || !!estimatedDiscount}
+      currency={summaryCurrency}
+      amounts={quotationAmounts}
+      lateShipmentDiscount={lateShipmentDiscount}
+      discountPercent={discountPercent}
+      discountedPayable={discountedPayable}
+      money={money}
+    />
   )
-  const shipmentCancellation = doc?.kind === 'Order' ? doc.operations?.shipmentCancellation : null
-  const confirmingShipment = action === 'Confirm' && doc?.kind === 'Delivery'
-  const shipmentDeadline = confirmingShipment ? doc.operations?.deliveryTiming?.shipByOn : null
-  const requestShipmentCancellation =
-    action === 'Close' &&
-    doc?.isBuyer &&
-    doc.operations?.shipmentDeadlineStatus === 'ShipmentOverdue' &&
-    !shipmentCancellation
-  const confirmShipmentCancellation = action === 'Close' && !!shipmentCancellation
-  const actionTitle = requestShipmentCancellation
-    ? vi
-      ? 'Yêu cầu hủy phần chưa giao'
-      : 'Request cancellation of unshipped goods'
-    : confirmShipmentCancellation
-      ? vi
-        ? 'Xác nhận hủy phần chưa giao'
-        : 'Confirm cancellation of unshipped goods'
-      : actionLabel(action, vi, doc?.kind)
-  const reasonRequired = [
-    'Close',
-    'RejectShipmentCancellation',
-    'Reopen',
-    'Hold',
-    'Release',
-    'Decline',
-    'RequestChange',
-    'ProposeChange',
-    'ReturnPayment',
-  ].includes(action)
   return (
     <div
       className={`sales-page trade-heading-page${!id && !isNew ? ' list-page sales-register-page sales-marketplace-page' : ''}`}
@@ -1496,8 +1023,7 @@ export default function SalesPage() {
         </ToastNotice>
       )}
       {awaitingDocument ? (
-        <SalesDocumentFrame
-          modal
+        <SalesDocumentLoading
           title={
             newKind && salesKinds.includes(newKind)
               ? kindLabel(newKind, vi)
@@ -1507,34 +1033,23 @@ export default function SalesPage() {
                   ? 'Chứng từ giao dịch'
                   : 'Transaction document'
           }
+          loading={loadedKey !== loadKey}
+          error={error}
+          vi={vi}
           onClose={() => {
             void navigate(base)
           }}
-        >
-          <section className="sales-document-loading" aria-busy={loadedKey !== loadKey}>
-            {loadedKey === loadKey && error ? (
-              <ToastNotice
-                variant="error"
-                onDismiss={() => {
-                  setError('')
-                  if (newKind && salesKinds.includes(newKind)) {
-                    setKind(registerKind(newKind))
-                    setValidityDates(newKind === 'Contract' ? { from: '', to: '' } : defaultValidityDates())
-                    setPage(1)
-                  }
-                  void navigate(base, { replace: true })
-                }}
-              >
-                {error}
-                <button type="button" onClick={() => setAttempt((value) => value + 1)}>
-                  {vi ? 'Thử lại' : 'Retry'}
-                </button>
-              </ToastNotice>
-            ) : (
-              <p role="status">{vi ? 'Đang tải thông tin chứng từ…' : 'Loading document details…'}</p>
-            )}
-          </section>
-        </SalesDocumentFrame>
+          onDismissError={() => {
+            setError('')
+            if (newKind && salesKinds.includes(newKind)) {
+              setKind(registerKind(newKind))
+              setValidityDates(newKind === 'Contract' ? { from: '', to: '' } : defaultValidityDates())
+              setPage(1)
+            }
+            void navigate(base, { replace: true })
+          }}
+          onRetry={() => setAttempt((value) => value + 1)}
+        />
       ) : documentRequested && (doc || editing) ? (
         <SalesDocumentFrame
           modal={documentDialog}
@@ -1568,102 +1083,37 @@ export default function SalesPage() {
             className={`sales-document${documentDialog ? ' quotation-document' : ''}${currentKind === 'Contract' ? ' contract-document' : ''}${currentKind === 'Order' ? ' order-document' : ''}${currentKind === 'Delivery' ? ' delivery-document' : ''}${currentKind === 'Issue' ? ' issue-document' : ''}${currentKind === 'Receipt' ? ' receipt-document' : ''}${isCash(currentKind) ? ' payment-document' : ''}${editing ? ' is-editing' : ''}`}
           >
             {documentDialog && error && <ToastNotice variant="error">{error}</ToastNotice>}
-            <div className="sales-toolbar">
-              {!documentDialog && <Link to={base}>{vi ? '← Danh sách' : '← Register'}</Link>}
-              {!editing && (
-                <>
-                  {doc && ['Quotation', 'Order'].includes(doc.kind) && doc.state !== 'Cancelled' && (
-                    <button type="button" aria-haspopup="dialog" disabled={busy} onClick={openQuotationChat}>
-                      <OverviewIcon name="chat" size={16} />
-                      {vi ? 'Trao đổi' : 'Chat'}
-                    </button>
-                  )}
-                  {doc?.kind === 'Delivery' && doc.state === 'Draft' && doc.operations?.shipmentCancellation && (
-                    <span className="order-action-status" role="status">
-                      {vi
-                        ? 'Đơn đang chờ phản hồi yêu cầu hủy. Nếu hàng chưa giao, hãy hủy phiếu nháp.'
-                        : 'The order is awaiting a cancellation response. Cancel this draft if the goods have not shipped.'}
-                    </span>
-                  )}
-                  {!documentDialog && currentKind !== 'Payment' && (
-                    <button
-                      onClick={() => {
-                        if (doc && !printSales(doc, vi))
-                          setError(vi ? 'Cho phép mở cửa sổ để in chứng từ.' : 'Allow the print window to open.')
-                      }}
-                    >
-                      {vi ? 'In / Lưu PDF' : 'Print / Save PDF'}
-                    </button>
-                  )}
-                  {doc &&
-                    (doc.kind === 'Order' ? (
-                      <OrderDocumentActions
-                        key={`${doc.id}-${doc.version}-${locale}`}
-                        doc={doc}
-                        actions={documentActions}
-                        base={base}
-                        vi={vi}
-                        busy={busy}
-                        onChoose={chooseAction}
-                        onViewOrderChanges={() => setTab('process')}
-                        onCommission={() => {
-                          setTab('commission')
-                          setAutoPayCommission(true)
-                        }}
-                      />
-                    ) : (
-                      <SalesDocumentActions
-                        key={doc.id}
-                        kind={doc.kind}
-                        buyer={doc.isBuyer}
-                        vi={vi}
-                        busy={busy}
-                        onChoose={chooseAction}
-                        actions={documentActions}
-                      />
-                    ))}
-                </>
-              )}
-            </div>
+            <SalesDocumentToolbar
+              doc={doc}
+              currentKind={currentKind}
+              documentDialog={documentDialog}
+              editing={editing}
+              base={base}
+              vi={vi}
+              locale={locale}
+              busy={busy}
+              actions={documentActions}
+              onChat={openQuotationChat}
+              onError={setError}
+              onChoose={chooseAction}
+              onViewOrderChanges={() => setTab('process')}
+              onCommission={() => {
+                setTab('commission')
+                setAutoPayCommission(true)
+              }}
+            />
             <h2>
               {kindLabel(currentKind, vi)}{' '}
               {doc && !isNew ? `${doc.number} / ${doc.revision}` : vi ? '— Thêm mới' : '— New'}
             </h2>
-            {deliveryPaymentBlocked && (
-              <p className="sales-notice">
-                {vi
-                  ? 'Chưa được xác nhận giao: cần nhận đủ khoản cọc / trả trước. '
-                  : 'Shipment cannot be confirmed until the required advance is received. '}
-                <Link to={`${base}/${doc?.sourceId}`}>
-                  {vi ? 'Mở đơn để đối soát tiền cọc' : 'Open order to review advance'}
-                </Link>
-              </p>
-            )}
-            {!editing && doc?.rfqChanged && (
-              <p className="sales-notice">
-                {vi
-                  ? 'Yêu cầu báo giá đã được Buyer điều chỉnh. Báo giá này theo phiên bản cũ; cần tạo bản sửa đổi trước khi duyệt, phát hành hoặc chấp nhận.'
-                  : 'The buyer amended the RFQ. This quotation is based on an older revision; create a revised quotation before submitting, publishing or accepting it.'}
-              </p>
-            )}
-            {!editing && doc?.kind === 'Order' && doc.isBuyer && doc.completedAt && (
-              <div className="sales-toolbar">
-                {doc.lines
-                  .filter((l) => l.productId && l.accepted > 0)
-                  .map((l) => (
-                    <Link key={l.id} to={`/products/${l.productId}#product-reviews`}>
-                      {vi ? 'Đánh giá sản phẩm' : 'Review product'}: {l.name}
-                    </Link>
-                  ))}
-              </div>
-            )}
-            {currentKind === 'Issue' && (
-              <p className="sales-notice">
-                {vi
-                  ? 'Chứng từ tham chiếu: nhập nguồn và số chứng từ thực tế để đối soát giao nhận.'
-                  : 'Reference document: record the actual issuer and reference for fulfillment reconciliation.'}
-              </p>
-            )}
+            <SalesDocumentNotices
+              doc={doc}
+              currentKind={currentKind}
+              editing={editing}
+              base={base}
+              vi={vi}
+              deliveryPaymentBlocked={deliveryPaymentBlocked}
+            />
             <form ref={documentForm} noValidate={quotationDialog || currentKind === 'Contract'} onSubmit={save}>
               <fieldset disabled={busy || quotationDrafting} className="sales-fieldset">
                 {directNewQuotation && (
@@ -1743,36 +1193,19 @@ export default function SalesPage() {
                         <SalesDocumentDetails vi={vi} locale={locale} base={base} doc={doc} currentKind={currentKind} />
                       )
                     )}
-                    {currentKind === 'Order' &&
-                      ((isNew && doc?.kind === 'Contract') ||
-                        (!isNew && doc?.sources?.some((source) => source.kind === 'Contract'))) && (
-                        <div className="contract-source-reference">
-                          <span>{vi ? 'Hợp đồng nguồn' : 'Source contract'}</span>
-                          <div>
-                            {isNew && doc?.kind === 'Contract' ? (
-                              <Link
-                                to={`${base}/${doc.id}`}
-                                onClick={(event) => {
-                                  event.preventDefault()
-                                  requestLeave(() => {
-                                    void navigate(`${base}/${doc.id}`)
-                                  })
-                                }}
-                              >
-                                {doc.number}
-                              </Link>
-                            ) : (
-                              doc?.sources
-                                ?.filter((source) => source.kind === 'Contract')
-                                .map((source) => (
-                                  <Link key={source.id} to={`${base}/${source.id}`}>
-                                    {source.number}
-                                  </Link>
-                                ))
-                            )}
-                          </div>
-                        </div>
-                      )}
+                    {currentKind === 'Order' && (
+                      <ContractSourceReference
+                        doc={doc}
+                        isNew={isNew}
+                        base={base}
+                        vi={vi}
+                        onOpenSource={(contractId) =>
+                          requestLeave(() => {
+                            void navigate(`${base}/${contractId}`)
+                          })
+                        }
+                      />
+                    )}
                   </div>
                 </fieldset>
                 {!editing && doc && (doc.sources?.length ?? 0) > 1 && (
@@ -1970,45 +1403,20 @@ export default function SalesPage() {
                   </>
                 )}
                 {tab === 'lines' && editing && isCash(currentKind) && (
-                  <section className="sales-tab-content payment-details">
-                    <h4>
-                      {currentKind === 'Advance'
-                        ? vi
-                          ? 'Ghi nhận tiền cọc / Trả trước'
-                          : 'Record deposit / advance'
-                        : currentKind === 'Refund'
-                          ? vi
-                            ? 'Ghi nhận hoàn tiền'
-                            : 'Record refund'
-                          : vi
-                            ? 'Ghi nhận thanh toán'
-                            : 'Record payment'}
-                    </h4>
-                    <p>
-                      {vi
-                        ? 'Nhập số tiền đã thanh toán và số tham chiếu chuyển khoản nếu có. Khoản khai báo được đối soát khi người bán xác nhận đã nhận tiền.'
-                        : 'Enter the amount paid and the transfer reference, if available. The payment is reconciled when the seller confirms receipt.'}
-                    </p>
-                  </section>
+                  <SalesCashEditingNotice kind={currentKind} vi={vi} />
                 )}
                 {tab === 'lines' && !editing && doc && isCash(doc.kind) && (
-                  <div className="sales-tab-content">
-                    <p>
-                      {vi
-                        ? 'Chỉ khoản đã được bên nhận xác nhận mới cập nhật tiền đã đối chiếu.'
-                        : 'Only confirmation by the receiving party updates reconciled funds.'}
-                    </p>
-                    <dl>
-                      <dt>{vi ? 'Đã hoàn' : 'Refunded'}</dt>
-                      <dd>{money(doc.refunded ?? 0)}</dd>
-                    </dl>
-                  </div>
+                  <SalesCashSummary doc={doc} vi={vi} money={money} />
                 )}
-                <footer
-                  className={`sales-totals${documentDialog ? ` quotation-totals${editing && quotationDialog ? ' quotation-compact-footer' : ''}` : ''}`}
-                >
-                  {documentDialog &&
-                    (isCash(currentKind) ? (
+                <SalesDocumentFooter
+                  doc={doc}
+                  vi={vi}
+                  editing={editing}
+                  busy={busy}
+                  documentDialog={documentDialog}
+                  quotationDialog={quotationDialog}
+                  summary={
+                    isCash(currentKind) ? (
                       <PaymentSummary
                         amount={editing ? (input?.paidAmount ?? 0) : (doc?.paidAmount ?? 0)}
                         currency={input?.currency ?? doc?.currency ?? 'VND'}
@@ -2016,196 +1424,41 @@ export default function SalesPage() {
                       />
                     ) : (
                       (currentKind !== 'Order' || tab === 'lines') && quotationSummary
-                    ))}
-                  {editing
-                    ? !documentDialog && (
-                        <p>
-                          {vi
-                            ? 'Lưu để tính lại tiền, thuế và kiểm tra nguồn. Giá thay đổi phải được đối tác xác nhận trước khi chốt.'
-                            : 'Save to recalculate amounts and validate source allocations. Changes require counterparty acceptance.'}
-                        </p>
-                      )
-                    : doc &&
-                      !documentDialog && (
-                        <>
-                          <span>{vi ? 'Tổng thanh toán' : 'Total'}</span>
-                          <strong>{money(discountedPayable ?? doc.total)}</strong>
-                          {isCash(doc.kind) && (
-                            <>
-                              <span>{vi ? 'Khoản khai báo' : 'Declared payment'}</span>
-                              <strong>{money(doc.paidAmount)}</strong>
-                            </>
-                          )}
-                        </>
-                      )}
-                  {editing && quotationDialog && (
-                    <div className="quotation-send-fields">
-                      <label className="sales-check">
-                        <input
-                          type="checkbox"
-                          checked={sendConsent}
-                          onChange={(e) => setSendConsent(e.target.checked)}
-                        />
-                        <span>
-                          {vi
-                            ? 'Tôi đã kiểm tra và xác nhận gửi báo giá cho'
-                            : 'I reviewed and confirm sending this quotation to'}{' '}
-                          <strong>{doc?.buyerName || parties.buyer}</strong>.
-                        </span>
-                      </label>
-                    </div>
-                  )}
-                  {editing && (
-                    <div className="sales-footer-actions">
-                      <button type="submit" data-tone="primary" disabled={busy || (quotationDialog && !sendConsent)}>
-                        {busy ? (vi ? 'Đang xử lý…' : 'Processing…') : submission[vi ? 'vi' : 'en']}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          requestLeave(() => {
-                            if (isNew) {
-                              setKind(registerKind(currentKind))
-                              void navigate(base)
-                            } else if (editRequested && doc) void navigate(`${base}/${doc.id}`, { replace: true })
-                          })
-                        }
-                      >
-                        {vi ? 'Hủy' : 'Cancel'}
-                      </button>
-                    </div>
-                  )}
-                </footer>
+                    )
+                  }
+                  discountedPayable={discountedPayable}
+                  money={money}
+                  buyerName={doc?.buyerName || parties.buyer}
+                  sendConsent={sendConsent}
+                  onSendConsentChange={setSendConsent}
+                  submitLabel={submission[vi ? 'vi' : 'en']}
+                  onCancel={() =>
+                    requestLeave(() => {
+                      if (isNew) {
+                        setKind(registerKind(currentKind))
+                        void navigate(base)
+                      } else if (editRequested && doc) void navigate(`${base}/${doc.id}`, { replace: true })
+                    })
+                  }
+                />
               </fieldset>
             </form>
-            {['PlaceOrder', 'Confirm'].includes(action) && (
-              <SalesActionDialog
-                modal
-                compact
-                className={action === 'Confirm' && doc?.kind === 'Payment' ? 'payment-receipt-confirm-dialog' : ''}
-                label={
-                  action === 'Confirm'
-                    ? doc?.kind === 'Payment'
-                      ? vi
-                        ? 'Xác nhận nhận tiền'
-                        : 'Confirm payment receipt'
-                      : confirmingShipment
-                        ? vi
-                          ? 'Xác nhận bàn giao hàng'
-                          : 'Confirm shipment'
-                        : vi
-                          ? 'Xác nhận'
-                          : 'Confirm'
-                    : vi
-                      ? 'Xác nhận gửi đặt hàng'
-                      : 'Confirm order submission'
-                }
+            {(action === 'PlaceOrder' || action === 'Confirm') && (
+              <SalesConfirmDialog
+                action={action}
+                doc={doc}
+                currentKind={currentKind}
+                vi={vi}
                 busy={busy}
+                error={error}
+                occurredOn={occurredOn}
+                onOccurredOnChange={setOccurredOn}
+                message={message}
+                onMessageChange={setMessage}
+                money={money}
+                onSubmit={act}
                 onClose={() => setAction('')}
-              >
-                <section className="sales-action-box">
-                  <form onSubmit={act}>
-                    {error && <ToastNotice variant="error">{error}</ToastNotice>}
-                    {action === 'Confirm' && doc?.kind === 'Payment' ? (
-                      <div className="payment-receipt-summary">
-                        <p>
-                          {vi
-                            ? 'Kiểm tra thông tin khoản tiền đã nhận trước khi xác nhận.'
-                            : 'Review the received payment before confirming.'}
-                        </p>
-                        <dl>
-                          <div>
-                            <dt>{vi ? 'Số tiền thực nhận' : 'Amount received'}</dt>
-                            <dd className="payment-receipt-amount">{money(doc.paidAmount)}</dd>
-                          </div>
-                          <div>
-                            <dt>{vi ? 'Bên chuyển tiền' : 'Sender'}</dt>
-                            <dd>{doc.buyerName}</dd>
-                          </div>
-                        </dl>
-                      </div>
-                    ) : (
-                      <p>
-                        {action === 'Confirm' ? (
-                          <>
-                            {vi ? 'Bạn xác nhận' : 'Confirm'}{' '}
-                            {kindLabel(doc?.kind ?? currentKind, vi).toLocaleLowerCase(vi ? 'vi' : 'en')}{' '}
-                            <strong>{doc?.number}</strong>?
-                          </>
-                        ) : (
-                          <>
-                            {vi ? 'Bạn xác nhận gửi đơn hàng' : 'Confirm sending order'} <strong>{doc?.number}</strong>{' '}
-                            {vi ? 'cho' : 'to'} <strong>{doc?.sellerName}</strong>?
-                          </>
-                        )}
-                      </p>
-                    )}
-                    {action === 'Confirm' && doc && isCash(doc.kind) && (
-                      <label data-field-size="short" htmlFor="confirm-payment-receipt-date">
-                        <span>{vi ? 'Ngày thực nhận' : 'Actual receipt date'}</span>
-                        <LocalizedDateInput
-                          id="confirm-payment-receipt-date"
-                          value={occurredOn}
-                          required
-                          dayFirst
-                          onChange={setOccurredOn}
-                        />
-                      </label>
-                    )}
-                    {confirmingShipment && (
-                      <>
-                        <p>
-                          {vi
-                            ? 'Nhập ngày hàng thực tế được bàn giao.'
-                            : 'Enter the date the goods were actually dispatched.'}
-                          {shipmentDeadline && (
-                            <>
-                              {' '}
-                              {vi ? 'Hạn bàn giao hiện tại' : 'Current shipment deadline'} ·{' '}
-                              {shipmentDateLabel(shipmentDeadline, vi)}.
-                            </>
-                          )}
-                        </p>
-                        <label data-field-size="short" htmlFor="confirm-actual-shipment-date">
-                          <span>{vi ? 'Ngày bàn giao thực tế' : 'Actual shipment date'}</span>
-                          <LocalizedDateInput
-                            id="confirm-actual-shipment-date"
-                            value={occurredOn}
-                            max={doc.goodsReceiptToday ?? undefined}
-                            required
-                            dayFirst
-                            onChange={setOccurredOn}
-                          />
-                        </label>
-                        <label data-field-size="text">
-                          <span>{vi ? 'Ghi chú bàn giao (không bắt buộc)' : 'Shipment note (optional)'}</span>
-                          <textarea
-                            rows={3}
-                            maxLength={3000}
-                            value={message}
-                            onChange={(e) => setMessage(e.target.value)}
-                          />
-                        </label>
-                      </>
-                    )}
-                    <footer className="sales-action-footer">
-                      <button type="button" disabled={busy} onClick={() => setAction('')}>
-                        {vi ? 'Hủy' : 'Cancel'}
-                      </button>
-                      <button
-                        type="submit"
-                        data-tone="primary"
-                        disabled={
-                          busy ||
-                          (action === 'Confirm' && !!doc && (confirmingShipment || isCash(doc.kind)) && !occurredOn)
-                        }
-                      >
-                        {busy ? (vi ? 'Đang gửi…' : 'Sending…') : vi ? 'Xác nhận' : 'Confirm'}
-                      </button>
-                    </footer>
-                  </form>
-                </section>
-              </SalesActionDialog>
+              />
             )}
             {action === 'ReceiveGoods' && doc && (
               <GoodsReceiptDialog
@@ -2220,193 +1473,27 @@ export default function SalesPage() {
               />
             )}
             {action && !['ReceiveGoods', 'PlaceOrder', 'Confirm'].includes(action) && (
-              <SalesActionDialog
+              <SalesReasonDialog
                 key={action}
-                modal={documentDialog}
-                label={`${actionTitle} · ${doc?.number ?? ''}`}
+                action={action}
+                doc={doc}
+                vi={vi}
                 busy={busy}
+                error={error}
+                documentDialog={documentDialog}
+                quotationDialog={quotationDialog}
+                confirmationDeliveryDate={confirmationDeliveryDate}
+                message={message}
+                onMessageChange={setMessage}
+                occurredOn={occurredOn}
+                onOccurredOnChange={setOccurredOn}
+                holdId={holdId}
+                onHoldIdChange={setHoldId}
+                consent={consent}
+                onConsentChange={setConsent}
+                onSubmit={act}
                 onClose={() => setAction('')}
-              >
-                <section className="sales-action-box" aria-label={actionTitle}>
-                  <form onSubmit={act}>
-                    {documentDialog && error && <ToastNotice variant="error">{error}</ToastNotice>}
-                    {!documentDialog && (
-                      <h3>
-                        {actionTitle} — {doc?.number}
-                      </h3>
-                    )}
-                    {action === 'Cancel' && (
-                      <p className="sales-action-description">
-                        {vi
-                          ? 'Kiểm tra lại thông tin trước khi hủy. Bạn có thể ghi lý do để đối tác tiện theo dõi.'
-                          : 'Review the details before cancelling. You can add a reason for your counterparty.'}
-                      </p>
-                    )}
-                    {action === 'ProposeChange' && (
-                      <p className="sales-action-description">
-                        {vi
-                          ? 'Nhập lý do để mở bản nháp điều chỉnh. Sau khi cập nhật điều kiện, gửi lại đơn để bên mua chấp thuận.'
-                          : 'Enter a reason to open an editable draft. Update the terms and send the order back for the buyer to accept.'}
-                      </p>
-                    )}
-                    {action === 'AcknowledgeDelivery' && (
-                      <>
-                        <p>
-                          {vi
-                            ? 'Xác nhận đã nhận số lượng hàng trong đợt giao này. Ngày nhận là mốc tính hạn thanh toán theo thỏa thuận; có thể mở khiếu nại nếu có vấn đề chất lượng.'
-                            : 'Confirm receipt of the quantities in this shipment. The receipt date starts the agreed payment period; quality issues can be raised as a dispute.'}
-                        </p>
-                        <label data-field-size="short">
-                          <span>{vi ? 'Ngày thực nhận hàng' : 'Actual goods receipt date'}</span>
-                          <input
-                            type="date"
-                            value={occurredOn}
-                            required
-                            onChange={(event) => setOccurredOn(event.target.value)}
-                          />
-                        </label>
-                      </>
-                    )}
-                    {action === 'Accept' && (
-                      <p>
-                        {vi
-                          ? 'Bạn xác nhận đúng phiên bản, số lượng, giá, thuế, phí, giao hàng và thanh toán đang hiển thị. Đây là xác nhận điều kiện giao dịch của doanh nghiệp bạn.'
-                          : 'You confirm this revision, quantities, prices, taxes, fees, delivery and payment terms on behalf of your organization.'}
-                      </p>
-                    )}
-                    {doc?.deliveryMode && doc.kind === 'Order' && action === 'Accept' && doc.proposedDeliveryOn && (
-                      <p>
-                        {vi ? 'Ngày bàn giao sẽ được xác nhận' : 'Delivery date to confirm'} ·{' '}
-                        <strong>{shipmentDateLabel(confirmationDeliveryDate!, vi)}</strong>
-                      </p>
-                    )}
-                    {action === 'Close' && (
-                      <p>
-                        {requestShipmentCancellation
-                          ? vi
-                            ? 'VYGO tạm dừng giao phần còn lại trong khi chờ bên bán phản hồi. Sau 48 giờ chưa có phản hồi, bạn có thể gửi VYGO hỗ trợ.'
-                            : 'VYGO pauses the remaining shipment during review. If the seller has not responded after 48 hours, you can ask VYGO for support.'
-                          : confirmShipmentCancellation
-                            ? vi
-                              ? 'Chỉ phần chưa giao được đóng. Hàng đã giao vẫn được đối soát, và bên bán lập phiếu hoàn tiền nếu phát sinh tiền thu dư.'
-                              : 'Only unshipped goods will be closed. Reconcile delivered goods and create a refund if there is any overpayment.'
-                            : doc?.kind === 'Quotation'
-                              ? vi
-                                ? 'Báo giá sẽ được đóng ngay sau khi xác nhận, không cần bên còn lại xác nhận. Lịch sử báo giá vẫn được lưu.'
-                                : 'The quotation closes immediately upon confirmation without counterparty approval. Its history is preserved.'
-                              : vi
-                                ? 'Đóng ngừng cam kết/giao hàng mới; giữ nguyên nghĩa vụ hàng đã giao và công nợ. Đơn hàng/hợp đồng cần bên còn lại xác nhận phần còn lại được đóng.'
-                                : 'Closing stops new commitments/shipments and preserves existing goods and debt obligations. Orders/contracts require the counterparty to agree to close the remainder.'}
-                      </p>
-                    )}
-                    {action === 'EscalateShipmentCancellation' && (
-                      <p>
-                        {vi
-                          ? 'VYGO sẽ xem yêu cầu hủy và phản hồi trong lịch sử đơn. Bên bán vẫn có thể phản hồi yêu cầu hủy trong thời gian này.'
-                          : 'VYGO will review the cancellation request and reply in the order history. The seller can still respond in the meantime.'}
-                      </p>
-                    )}
-                    {shipmentCancellation &&
-                      (confirmShipmentCancellation ||
-                        action === 'RejectShipmentCancellation' ||
-                        action === 'WithdrawShipmentCancellation' ||
-                        action === 'EscalateShipmentCancellation') && (
-                        <p>
-                          {vi ? 'Lý do bên mua gửi' : 'Buyer’s reason'} · {shipmentCancellation.reason}
-                          {' · '}
-                          <time dateTime={shipmentCancellation.requestedAt}>
-                            {new Date(shipmentCancellation.requestedAt).toLocaleString(vi ? 'vi-VN' : 'en-GB')}
-                          </time>
-                        </p>
-                      )}
-                    {action === 'Finalize' && (
-                      <p>
-                        {vi
-                          ? 'Xác nhận hoàn thành giao dịch khi giao nhận, chất lượng và tiền hàng đã đối soát, không còn treo hoặc vụ việc. Hai bên xác nhận trên cùng tập chứng từ.'
-                          : 'Trade completion requires reconciled goods, inspection and order funds, with no open holds or disputes. Both parties confirm the same evidence.'}
-                      </p>
-                    )}
-                    <label data-field-size="text">
-                      <span>{vi ? 'Nội dung / Lý do' : 'Message / Reason'}</span>
-                      <textarea
-                        required={reasonRequired}
-                        minLength={reasonRequired ? 3 : undefined}
-                        rows={3}
-                        placeholder={
-                          vi
-                            ? action === 'ProposeChange'
-                              ? 'Ví dụ: điều chỉnh ngày giao hàng, số lượng hoặc điều kiện thanh toán…'
-                              : action === 'Cancel'
-                                ? 'Nhập lý do hủy (không bắt buộc)…'
-                                : reasonRequired
-                                  ? 'Nhập lý do (tối thiểu 3 ký tự)…'
-                                  : 'Ghi chú (không bắt buộc)…'
-                            : action === 'ProposeChange'
-                              ? 'For example: delivery date, quantity or payment terms…'
-                              : action === 'Cancel'
-                                ? 'Reason for cancellation (optional)…'
-                                : reasonRequired
-                                  ? 'Reason (at least 3 characters)…'
-                                  : 'Notes (optional)…'
-                        }
-                        maxLength={3000}
-                        value={message}
-                        onChange={(e) => setMessage(e.target.value)}
-                      />
-                    </label>
-                    {quotationDialog && action === 'SendQuote' && (
-                      <p>
-                        {vi
-                          ? 'B\u00e1o gi\u00e1 s\u1ebd \u0111\u01b0\u1ee3c g\u1eedi tr\u1ef1c ti\u1ebfp cho'
-                          : 'This quotation will be sent directly to'}{' '}
-                        <strong>{doc?.buyerName}</strong>.
-                      </p>
-                    )}
-                    {action === 'Release' && (
-                      <select
-                        aria-label={vi ? 'Lý do treo cần xử lý' : 'Hold to release'}
-                        value={holdId}
-                        onChange={(e) => setHoldId(e.target.value)}
-                      >
-                        {doc?.holds
-                          .filter((h) => h.active)
-                          .map((h) => (
-                            <option value={h.id} key={h.id}>
-                              {h.reason}
-                            </option>
-                          ))}
-                      </select>
-                    )}
-                    <label className="sales-check">
-                      <input
-                        type="checkbox"
-                        required
-                        checked={consent}
-                        onChange={(e) => setConsent(e.target.checked)}
-                      />
-                      {vi
-                        ? 'Tôi đã kiểm tra chứng từ và có quyền thực hiện thao tác này.'
-                        : 'I reviewed the document and am authorized to perform this action.'}
-                    </label>
-                    <footer className="sales-action-footer">
-                      <button type="button" disabled={busy} onClick={() => setAction('')}>
-                        {vi ? 'Quay lại' : 'Back'}
-                      </button>
-                      <button type="submit" data-tone={actionTone(action) ?? 'primary'} disabled={busy || !consent}>
-                        {busy
-                          ? vi
-                            ? 'Đang xử lý…'
-                            : 'Processing…'
-                          : action === 'ProposeChange'
-                            ? vi
-                              ? 'Tiếp tục chỉnh sửa'
-                              : 'Continue editing'
-                            : actionTitle}
-                      </button>
-                    </footer>
-                  </form>
-                </section>
-              </SalesActionDialog>
+              />
             )}
             {validationNotice && (
               <NoticeDialog message={validationNotice.message} onAcknowledge={acknowledgeValidation} />

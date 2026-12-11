@@ -36,7 +36,11 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal("Overdue", shipment.Status);
         Assert.Equal(1, shipment.OverdueDays);
 
-        await Act(f.Seller, await Create(f.Seller, Input(f.Rfq, order, "Delivery", order.Lines[0].Quantity)), "Confirm");
+        await Act(
+            f.Seller,
+            await Create(f.Seller, Input(f.Rfq, order, "Delivery", order.Lines[0].Quantity)),
+            "Confirm"
+        );
         Assert.Empty((await Call(s => s.WorkAttentionAsync(f.Seller, "seller", default))).Shipments);
     }
 

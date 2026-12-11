@@ -180,7 +180,11 @@ public interface ICatalogService
     Task<IReadOnlyList<ProductResponse>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken ct);
 
     /// <summary>Newest visible products, skipping <paramref name="exclude"/>.</summary>
-    Task<IReadOnlyList<ProductResponse>> NewestAsync(int count, IReadOnlyCollection<Guid> exclude, CancellationToken ct);
+    Task<IReadOnlyList<ProductResponse>> NewestAsync(
+        int count,
+        IReadOnlyCollection<Guid> exclude,
+        CancellationToken ct
+    );
     Task<OwnProductPage> OwnAsync(
         Guid owner,
         int page,

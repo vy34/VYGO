@@ -1,6 +1,7 @@
 import { request } from '../../../shared/api/client'
 import type { MarketplaceNotice } from '../model/notificationText'
-import type { SalesFlow, ShipmentCancellationSupport } from './salesApi'
+import type { SalesFlow } from './salesTypes'
+import type { ShipmentCancellationSupport } from './salesOrderTypes'
 
 // ---------------------------------------------------------------------------
 // Types

@@ -10,6 +10,5 @@ public sealed class MarketTrendsController(IMarketTrendService trends) : Control
 {
     [HttpGet]
     [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
-    public async Task<ActionResult<MarketTrendsResponse>> Get(CancellationToken ct) =>
-        Ok(await trends.GetAsync(ct));
+    public async Task<ActionResult<MarketTrendsResponse>> Get(CancellationToken ct) => Ok(await trends.GetAsync(ct));
 }

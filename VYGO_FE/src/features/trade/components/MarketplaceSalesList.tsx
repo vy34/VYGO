@@ -2,49 +2,24 @@ import '../styles/payment-schedule.css'
 import '../styles/order-guidance.css'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import ListCount from '../../../shared/components/tables/ListCount'
 import { openSalesPrintWindow, printSales } from '../printing/printSales'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import OrderSourceDialog from './OrderSourceDialog'
-import OrderListDeliveryDeadline from './OrderListDeliveryDeadline'
-import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
-import { salesError, stateLabel } from '../model/salesLabels'
-import { quotationExpired } from '../model/quotationValidity'
-import { contractExpired } from '../model/contractValidity'
-import { orderStatusLabel } from '../model/orderStatus'
+import MarketplaceSalesRow from './MarketplaceSalesRow'
+import MarketplaceSalesSearchDialog, { type SalesSearchDraft } from './MarketplaceSalesSearchDialog'
+import { salesError } from '../model/salesLabels'
 import {
-  salesApi,
-  type SalesColumnFilters,
-  type SalesDoc,
-  type SalesKind,
-  type SalesRegisterRow,
-} from '../api/salesApi'
+  salesListStates,
+  salesListStatus,
+  type SalesListDates,
+  type SalesListPage,
+  type SalesListStatusInput,
+} from '../model/marketplaceSalesList'
+import { salesApi, type SalesColumnFilters } from '../api/salesApi'
+import type { SalesKind } from '../api/salesTypes'
 import '../styles/marketplace-sales-list.css'
-
-type Dates = { from: string; to: string }
-type Page = { items: SalesRegisterRow[]; totalCount: number; totalPages: number }
-type DueState = 'overdue' | 'today' | 'soon'
-
-const DUE_SOON_DAYS = 3
-
-// Days from today (local time) until the next payment is due; negative when past.
-function daysUntil(dueOn: string) {
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  return Math.round((new Date(`${dueOn}T00:00:00`).getTime() - today) / 86_400_000)
-}
-
-function dueReminder(doc: SalesRegisterRow): { state: DueState; days: number } | null {
-  const schedule = doc.kind === 'Order' ? doc.paymentSchedule : undefined
-  if (!schedule) return null
-  if (schedule.overdue > 0) return { state: 'overdue', days: schedule.nextDueOn ? daysUntil(schedule.nextDueOn) : 0 }
-  if (!schedule.nextDueOn) return null
-  const days = daysUntil(schedule.nextDueOn)
-  if (days < 0) return { state: 'overdue', days }
-  if (days === 0) return { state: 'today', days }
-  return days <= DUE_SOON_DAYS ? { state: 'soon', days } : null
-}
 
 export default function MarketplaceSalesList({
   work,
@@ -71,7 +46,7 @@ export default function MarketplaceSalesList({
   onWork: (work: string) => void
   columns: SalesColumnFilters
   onColumns: (value: SalesColumnFilters) => void
-  data: Page | null
+  data: SalesListPage | null
   kind: SalesKind
   seller: boolean
   vi: boolean
@@ -79,18 +54,18 @@ export default function MarketplaceSalesList({
   query: string
   state: string
   page: number
-  dates: Dates
+  dates: SalesListDates
   error: boolean
   onQuery: (value: string) => void
   onState: (value: string) => void
   onPage: (value: number) => void
-  onDates: (value: Dates) => void
+  onDates: (value: SalesListDates) => void
   onRefresh: () => void
 }) {
   const navigate = useNavigate()
   const searchDialog = useRef<HTMLDialogElement>(null)
   const [selected, setSelected] = useState('')
-  const [draft, setDraft] = useState({ query, state, work, ...dates })
+  const [draft, setDraft] = useState<SalesSearchDraft>({ query, state, work, ...dates })
   const [printError, setPrintError] = useState('')
   const [printing, setPrinting] = useState(false)
   const [addingKind, setAddingKind] = useState<'Order' | 'Contract' | null>(null)
@@ -108,31 +83,8 @@ export default function MarketplaceSalesList({
   const locale = vi ? 'vi-VN' : 'en-GB'
   const money = (value: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value)
-  const states = quote
-    ? ['Draft', 'Published', 'Accepted', 'Declined', 'Closed', 'Superseded', 'Cancelled']
-    : contract
-      ? ['Draft', 'ChangesRequested', 'Approved', 'Accepted', 'Closed', 'Cancelled', 'Declined']
-      : ['Draft', 'AwaitingSeller', 'ChangesRequested', 'Approved', 'Accepted', 'Closed', 'Cancelled', 'Declined']
-  const status = (
-    doc: Pick<SalesDoc, 'state' | 'completedAt'> &
-      Partial<
-        Pick<
-          SalesDoc,
-          'kind' | 'workflowStatus' | 'validUntil' | 'effectiveUntil' | 'currency' | 'commissionOutstanding' | 'isBuyer'
-        >
-      >,
-  ) => {
-    if (quotationExpired(doc) || contractExpired(doc)) return vi ? 'Hết hiệu lực' : 'Expired'
-    const progress = doc.kind && orderStatusLabel({ ...doc, kind: doc.kind }, vi)
-    if (progress) return progress
-    if (doc.completedAt) return vi ? 'Đã hoàn thành giao dịch' : 'Trade completed'
-    if (doc.state === 'Draft') return vi ? 'Bản nháp' : 'Draft'
-    if (doc.state === 'Approved') return vi ? 'Chờ đối tác xác nhận' : 'Awaiting counterparty'
-    if (doc.state === 'AwaitingSeller') return vi ? 'Chờ người bán xác nhận' : 'Awaiting seller'
-    if (doc.state === 'Accepted')
-      return vi ? (quote ? 'Đã chấp nhận báo giá' : 'Đang thực hiện') : quote ? 'Quote accepted' : 'In progress'
-    return stateLabel(doc.state, vi)
-  }
+  const states = salesListStates(kind)
+  const status = (doc: SalesListStatusInput) => salesListStatus(doc, vi, quote)
   function clear() {
     onWork('')
     onColumns({ number: '', partner: '', destination: '' })
@@ -277,121 +229,23 @@ export default function MarketplaceSalesList({
           }}
         />
       )}
-      <dialog
-        ref={searchDialog}
-        className="list-search-dialog"
-        aria-labelledby="marketplace-search-title"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) searchDialog.current?.close()
+      <MarketplaceSalesSearchDialog
+        dialogRef={searchDialog}
+        draft={draft}
+        setDraft={setDraft}
+        kind={kind}
+        seller={seller}
+        vi={vi}
+        states={states}
+        statusLabel={(value) => status({ state: value })}
+        onSubmit={() => {
+          onQuery(draft.query)
+          onState(draft.state)
+          onWork(kind === 'Order' ? draft.work : '')
+          onDates({ from: draft.from, to: draft.to })
+          onPage(1)
         }}
-      >
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            onQuery(draft.query)
-            onState(draft.state)
-            onWork(kind === 'Order' ? draft.work : '')
-            onDates({ from: draft.from, to: draft.to })
-            onPage(1)
-            searchDialog.current?.close()
-          }}
-        >
-          <header>
-            <OverviewIcon name="search" size={22} />
-            <h2 id="marketplace-search-title">{vi ? 'Tìm giao dịch' : 'Search transactions'}</h2>
-          </header>
-          <div className="list-search-fields">
-            {!contract && (
-              <>
-                <label data-field-size="short">
-                  <span>{vi ? 'Hiệu lực từ ngày' : 'Expiry from'}</span>
-                  <LocalizedDateInput
-                    id="marketplace-expiry-from"
-                    dayFirst
-                    value={draft.from}
-                    max={draft.to || undefined}
-                    onChange={(from) => setDraft((value) => ({ ...value, from }))}
-                  />
-                </label>
-                <label data-field-size="short">
-                  <span>{vi ? 'Hiệu lực đến ngày' : 'Expiry through'}</span>
-                  <LocalizedDateInput
-                    id="marketplace-expiry-to"
-                    dayFirst
-                    value={draft.to}
-                    min={draft.from || undefined}
-                    onChange={(to) => setDraft((value) => ({ ...value, to }))}
-                  />
-                </label>
-              </>
-            )}
-            {kind === 'Order' && (
-              <label data-field-size="standard">
-                <span>{vi ? 'Công việc cần xử lý' : 'Work to handle'}</span>
-                <select
-                  value={draft.work}
-                  onChange={(event) => setDraft((value) => ({ ...value, work: event.target.value }))}
-                >
-                  {[
-                    ['', vi ? 'Tất cả' : 'All'],
-                    ['Mine', vi ? 'Cần tôi xử lý' : 'My work'],
-                    ['Waiting', vi ? 'Chờ đối tác' : 'Waiting'],
-                    ['DueSoon', vi ? 'Sắp / Đến hạn' : 'Due soon'],
-                    ['Overdue', vi ? 'Quá hạn' : 'Overdue'],
-                    ['Issues', vi ? 'Có vấn đề' : 'Issues'],
-                    ...(seller
-                      ? [
-                          [
-                            'Commission',
-                            vi ? 'Đã hoàn thành · Chờ tất toán hoa hồng' : 'Trade completed · Commission unsettled',
-                          ],
-                        ]
-                      : []),
-                  ].map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label data-field-size="text">
-              <span>{vi ? 'Mã giao dịch / Đối tác' : 'Reference / Partner'}</span>
-              <input
-                type="search"
-                maxLength={200}
-                value={draft.query}
-                onChange={(event) => setDraft((value) => ({ ...value, query: event.target.value }))}
-              />
-            </label>
-            <label data-field-size="standard">
-              <span>{vi ? 'Trạng thái' : 'Status'}</span>
-              <select
-                value={draft.state}
-                onChange={(event) => setDraft((value) => ({ ...value, state: event.target.value }))}
-              >
-                <option value="">{vi ? 'Tất cả' : 'All'}</option>
-                {states.map((value) => (
-                  <option key={value} value={value}>
-                    {status({ state: value })}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <footer>
-            <button type="button" onClick={() => setDraft({ query: '', state: '', work: '', from: '', to: '' })}>
-              {vi ? 'Xóa điều kiện' : 'Clear conditions'}
-            </button>
-            <button type="submit" data-tone="primary">
-              {vi ? 'Tìm' : 'Search'}
-            </button>
-            <button type="button" onClick={() => searchDialog.current?.close()}>
-              {vi ? 'Hủy' : 'Cancel'}
-            </button>
-          </footer>
-        </form>
-      </dialog>
+      />
       <div
         className="sales-grid marketplace-sales-table-scroll"
         role="region"
@@ -486,123 +340,24 @@ export default function MarketplaceSalesList({
             </tr>
           </thead>
           <tbody>
-            {data?.items.map((doc) => {
-              const reminder = dueReminder(doc)
-              return (
-                <tr
-                  key={doc.id}
-                  data-due={reminder?.state}
-                  className={selected === doc.id ? 'is-selected' : undefined}
-                  onDoubleClick={() => {
-                    void navigate(`${base}/${doc.id}`)
-                  }}
-                >
-                  <td>
-                    <input
-                      type="radio"
-                      name="marketplace-transaction"
-                      checked={selected === doc.id}
-                      onChange={() => setSelected(doc.id)}
-                      aria-label={`${vi ? 'Chọn' : 'Select'} ${doc.number}`}
-                    />
-                  </td>
-                  <td>
-                    <time dateTime={doc.createdAt}>{new Date(doc.createdAt).toLocaleDateString(locale)}</time>
-                  </td>
-                  <td>
-                    <Link className="marketplace-table-reference" to={`${base}/${doc.id}`}>
-                      {doc.number}
-                    </Link>
-                    {quote && doc.validUntil && (
-                      <small>
-                        {vi ? 'Hiệu lực đến' : 'Valid until'} {new Date(doc.validUntil).toLocaleDateString(locale)}
-                      </small>
-                    )}
-                    {contract && doc.effectiveFrom && (
-                      <small>
-                        {vi ? 'Hiệu lực từ' : 'Effective from'}{' '}
-                        {new Date(`${doc.effectiveFrom}T00:00:00`).toLocaleDateString(locale)}
-                      </small>
-                    )}
-                  </td>
-                  <td className="marketplace-table-partner">{doc.isBuyer ? doc.sellerName : doc.buyerName}</td>
-                  <td>{doc.destination}</td>
-                  <td className="marketplace-table-number">
-                    <strong>{money(doc.total, doc.currency)}</strong>
-                    {reminder && (
-                      <span className="payment-due-badge" data-tone={reminder.state}>
-                        <OverviewIcon name="bell" size={13} />
-                        {reminder.state === 'today'
-                          ? vi
-                            ? 'Đến hạn hôm nay'
-                            : 'Due today'
-                          : reminder.state === 'overdue'
-                            ? `${vi ? 'Quá hạn' : 'Overdue'}${
-                                doc.paymentSchedule?.overdue
-                                  ? `: ${money(doc.paymentSchedule.overdue, doc.currency)}`
-                                  : ''
-                              }`
-                            : vi
-                              ? `Còn ${reminder.days} ngày`
-                              : `${reminder.days} day(s) left`}
-                      </span>
-                    )}
-                    {doc.kind === 'Order' && doc.paymentSchedule && !reminder && (
-                      <small className="marketplace-payment-deadline" data-overdue={doc.paymentSchedule.overdue > 0}>
-                        {doc.paymentSchedule.overdue > 0
-                          ? `${vi ? 'Quá hạn' : 'Overdue'}: ${money(doc.paymentSchedule.overdue, doc.currency)}`
-                          : doc.paymentSchedule.nextDueOn
-                            ? `${vi ? 'Hạn tiếp' : 'Next due'}: ${new Date(`${doc.paymentSchedule.nextDueOn}T00:00:00`).toLocaleDateString(locale)}`
-                            : !doc.paymentSchedule.hasTerms
-                              ? vi
-                                ? 'Chưa xác định hạn'
-                                : 'Due date not agreed'
-                              : ''}
-                      </small>
-                    )}
-                  </td>
-                  {contract && (
-                    <td>
-                      {doc.effectiveUntil ? (
-                        <time dateTime={doc.effectiveUntil}>
-                          {new Date(`${doc.effectiveUntil}T00:00:00`).toLocaleDateString(locale)}
-                        </time>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  )}
-                  <td>
-                    <span
-                      className="marketplace-sales-status"
-                      data-state={
-                        quotationExpired(doc) || contractExpired(doc)
-                          ? 'Expired'
-                          : doc.isBuyer && doc.completedAt
-                            ? 'TransactionCompleted'
-                            : doc.workflowStatus || doc.state
-                      }
-                    >
-                      {status(doc)}
-                      {doc.workflowStatus !== 'OnHold' && doc.onHold && ` · ${vi ? 'Đang tạm dừng' : 'On hold'}`}
-                    </span>
-                    {doc.kind === 'Order' && doc.deliveryTiming && (
-                      <OrderListDeliveryDeadline
-                        timing={doc.deliveryTiming}
-                        workflowStatus={doc.workflowStatus}
-                        awaitingAgreement={['AwaitingSeller', 'Approved', 'ChangesRequested'].includes(doc.state)}
-                        amendmentPath={
-                          !doc.onHold && doc.workflowStatus !== 'OnHold'
-                            ? `${base}/${doc.id}?tab=${doc.state === 'Accepted' ? 'process' : 'flow'}`
-                            : undefined
-                        }
-                        vi={vi}
-                      />
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
+            {data?.items.map((doc) => (
+              <MarketplaceSalesRow
+                key={doc.id}
+                doc={doc}
+                selected={selected === doc.id}
+                quote={quote}
+                contract={contract}
+                base={base}
+                vi={vi}
+                locale={locale}
+                money={money}
+                statusLabel={status}
+                onSelect={() => setSelected(doc.id)}
+                onOpen={() => {
+                  void navigate(`${base}/${doc.id}`)
+                }}
+              />
+            ))}
             {!data && !error && (
               <tr>
                 <td colSpan={contract ? 8 : 7} role="status">

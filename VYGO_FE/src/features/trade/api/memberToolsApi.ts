@@ -1,5 +1,5 @@
 import { ApiError, request } from '../../../shared/api/client'
-import type { SalesDoc, SalesLine } from './salesApi'
+import type { SalesDoc, SalesLine } from './salesTypes'
 
 type QuotationSummary = Pick<SalesDoc, 'id' | 'number' | 'sellerName' | 'state' | 'currency' | 'total'>
 export type MemberQuotationCandidate = QuotationSummary & { requestSubject: string | null }

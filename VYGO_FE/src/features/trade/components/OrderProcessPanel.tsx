@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { salesApi } from '../api/salesApi'
 import { actionLabel, salesError } from '../model/salesLabels'
-import type { SalesDoc, SalesFlow } from '../api/salesApi'
+import type { SalesDoc, SalesFlow } from '../api/salesTypes'
 import { shipmentDateLabel } from '../model/shipmentDeadline'
 
 const cancellationEvents = new Set([

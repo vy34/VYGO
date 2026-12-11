@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import type { SalesInput, SalesKind, SalesLine } from '../api/salesApi'
+import type { SalesInput, SalesKind, SalesLine } from '../api/salesTypes'
 import { emptyLine, salesUnits, unitLabel } from '../model/salesDraft'
 import type { quotationPreview } from '../model/quotationPreview'
 import { selectedTax } from '../model/taxCatalogue'

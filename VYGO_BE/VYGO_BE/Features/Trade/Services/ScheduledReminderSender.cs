@@ -6,13 +6,11 @@ namespace VYGO.Api.Features.Trade.Services;
 
 public sealed class ScheduledReminderSender(HttpClient client, IConfiguration configuration) : IScheduledReminderSender
 {
-    internal static string? Key(IConfiguration config) => First(
-        config["ReminderEmail:ApiKey"], config["AccountEmail:ApiKey"], config["ProductEmail:ApiKey"]
-    );
+    internal static string? Key(IConfiguration config) =>
+        First(config["ReminderEmail:ApiKey"], config["AccountEmail:ApiKey"], config["ProductEmail:ApiKey"]);
 
-    internal static string? From(IConfiguration config) => First(
-        config["ReminderEmail:From"], config["AccountEmail:From"]
-    );
+    internal static string? From(IConfiguration config) =>
+        First(config["ReminderEmail:From"], config["AccountEmail:From"]);
 
     private static string? First(params string?[] values) => values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
 
@@ -29,6 +27,8 @@ public sealed class ScheduledReminderSender(HttpClient client, IConfiguration co
         if (response.IsSuccessStatusCode)
             return ReminderDeliveryResult.Accepted;
         var status = (int)response.StatusCode;
-        return status is 408 or 409 or 429 || status >= 500 ? ReminderDeliveryResult.Retry : ReminderDeliveryResult.Failed;
+        return status is 408 or 409 or 429 || status >= 500
+            ? ReminderDeliveryResult.Retry
+            : ReminderDeliveryResult.Failed;
     }
 }

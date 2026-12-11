@@ -27,7 +27,11 @@ public sealed class OllamaJsonClient : ILanguageModelClient
     private readonly int contextLength;
     private readonly string keepAlive;
 
-    public OllamaJsonClient(IHttpClientFactory httpClients, IConfiguration configuration, ILogger<OllamaJsonClient> logger)
+    public OllamaJsonClient(
+        IHttpClientFactory httpClients,
+        IConfiguration configuration,
+        ILogger<OllamaJsonClient> logger
+    )
     {
         this.httpClients = httpClients;
         this.logger = logger;
@@ -108,7 +112,12 @@ public sealed class OllamaJsonClient : ILanguageModelClient
             {
                 var detail = payload.Length > 1000 ? payload[..1000] : payload;
                 if (response.StatusCode == HttpStatusCode.NotFound)
-                    logger.LogError("Ollama model {Model} is not installed; run `ollama pull {Model}`: {Detail}", Model, Model, detail);
+                    logger.LogError(
+                        "Ollama model {Model} is not installed; run `ollama pull {Model}`: {Detail}",
+                        Model,
+                        Model,
+                        detail
+                    );
                 else if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
                 {
                     // Ollama answers 503 when its request queue (OLLAMA_MAX_QUEUE) is full.
@@ -116,7 +125,11 @@ public sealed class OllamaJsonClient : ILanguageModelClient
                     throw new AssistantException("ASSISTANT_BUSY", 429);
                 }
                 else
-                    logger.LogError("Ollama rejected the request ({Status}): {Detail}", (int)response.StatusCode, detail);
+                    logger.LogError(
+                        "Ollama rejected the request ({Status}): {Detail}",
+                        (int)response.StatusCode,
+                        detail
+                    );
                 throw new AssistantException("ASSISTANT_UNAVAILABLE", 503);
             }
             return ParseContent(payload, maxTokens);

@@ -1,4 +1,5 @@
-import type { PaymentScheduleTerms, SalesDoc, SalesInput } from '../api/salesApi'
+import type { SalesDoc, SalesInput } from '../api/salesTypes'
+import type { PaymentScheduleTerms } from '../api/salesOrderTypes'
 import OrderPaymentOverview from './OrderPaymentOverview'
 import OrderPaymentSchedule from './OrderPaymentSchedule'
 import OrderPaymentActions from './OrderPaymentActions'

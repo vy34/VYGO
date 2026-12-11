@@ -19,8 +19,10 @@ public sealed class ScheduledReminderService(
     private DbSet<ScheduledReminder> Reminders => db.Set<ScheduledReminder>();
 
     private Task<ReminderRecipient?> RecipientAsync(Guid user, CancellationToken ct) =>
-        db.Users.Where(x => x.Id == user && !x.BusinessSuspended)
-            .Select(x => new ReminderRecipient(x.Email, x.EmailConfirmed)).SingleOrDefaultAsync(ct);
+        db
+            .Users.Where(x => x.Id == user && !x.BusinessSuspended)
+            .Select(x => new ReminderRecipient(x.Email, x.EmailConfirmed))
+            .SingleOrDefaultAsync(ct);
 
     public async Task QueueTradeDeadlinesAsync(DateTimeOffset now, CancellationToken ct)
     {
@@ -30,13 +32,16 @@ public sealed class ScheduledReminderService(
         foreach (var batch in candidates.Chunk(200))
         {
             var keys = batch.Select(x => x.Key).ToArray();
-            var existing = await Reminders.Where(x => keys.Contains(x.AutomaticKey!))
+            var existing = await Reminders
+                .Where(x => keys.Contains(x.AutomaticKey!))
                 .ToDictionaryAsync(x => x.AutomaticKey!, ct);
             var users = batch.Select(x => x.UserId).Distinct().ToArray();
-            var recipients = (await db.Users
-                .Where(x => users.Contains(x.Id) && x.Email != null && x.Email != "" && !x.BusinessSuspended)
-                .Select(x => x.Id)
-                .ToArrayAsync(ct)).ToHashSet();
+            var recipients = (
+                await db
+                    .Users.Where(x => users.Contains(x.Id) && x.Email != null && x.Email != "" && !x.BusinessSuspended)
+                    .Select(x => x.Id)
+                    .ToArrayAsync(ct)
+            ).ToHashSet();
             foreach (var candidate in batch.DistinctBy(x => x.Key).Where(x => recipients.Contains(x.UserId)))
             {
                 if (existing.TryGetValue(candidate.Key, out var queued))
@@ -51,17 +56,19 @@ public sealed class ScheduledReminderService(
                 }
                 else
                 {
-                    Reminders.Add(new()
-                    {
-                        UserId = candidate.UserId,
-                        ReferenceId = candidate.ReferenceId,
-                        AutomaticKey = candidate.Key,
-                        Kind = candidate.Kind,
-                        Title = candidate.Title,
-                        Note = candidate.Note,
-                        RemindAt = now,
-                        NextAttemptAt = now,
-                    });
+                    Reminders.Add(
+                        new()
+                        {
+                            UserId = candidate.UserId,
+                            ReferenceId = candidate.ReferenceId,
+                            AutomaticKey = candidate.Key,
+                            Kind = candidate.Kind,
+                            Title = candidate.Title,
+                            Note = candidate.Note,
+                            RemindAt = now,
+                            NextAttemptAt = now,
+                        }
+                    );
                 }
             }
             await db.SaveChangesAsync(ct);
@@ -72,12 +79,16 @@ public sealed class ScheduledReminderService(
     public async Task DeliverDueAsync(IScheduledReminderSender sender, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var due = await Reminders.AsNoTracking()
-            .Where(x => x.AutomaticKey != null
-                && (x.Status == "Scheduled" || x.Status == "Retrying")
-                && x.NextAttemptAt <= now)
-            .OrderBy(x => x.NextAttemptAt).ThenBy(x => x.Id)
-            .Select(x => x.Id).Take(100).ToArrayAsync(ct);
+        var due = await Reminders
+            .AsNoTracking()
+            .Where(x =>
+                x.AutomaticKey != null && (x.Status == "Scheduled" || x.Status == "Retrying") && x.NextAttemptAt <= now
+            )
+            .OrderBy(x => x.NextAttemptAt)
+            .ThenBy(x => x.Id)
+            .Select(x => x.Id)
+            .Take(100)
+            .ToArrayAsync(ct);
         foreach (var id in due)
         {
             db.ChangeTracker.Clear();
@@ -110,7 +121,10 @@ public sealed class ScheduledReminderService(
     }
 
     private async Task DeliverAsync(
-        ScheduledReminder row, IScheduledReminderSender sender, DateTimeOffset now, CancellationToken ct
+        ScheduledReminder row,
+        IScheduledReminderSender sender,
+        DateTimeOffset now,
+        CancellationToken ct
     )
     {
         if (row.AutomaticKey == null || row.Status is not ("Scheduled" or "Retrying") || row.NextAttemptAt > now)
@@ -182,9 +196,14 @@ public sealed class ScheduledReminderService(
             ? $"VYGO · {title}\nĐăng nhập VYGO để xem chi tiết. / Sign in to VYGO for details."
             : $"VYGO · {title}\n{row.Note}";
         var site = configuration["AccountEmail:WebsiteUrl"]?.TrimEnd('/');
-        if (row.ReferenceId is { } id && Uri.TryCreate(site, UriKind.Absolute, out var origin)
+        if (
+            row.ReferenceId is { } id
+            && Uri.TryCreate(site, UriKind.Absolute, out var origin)
             && (origin.Scheme == "https" || origin.Scheme == "http" && origin.IsLoopback)
-            && origin.Query.Length == 0 && origin.Fragment.Length == 0 && origin.UserInfo.Length == 0)
+            && origin.Query.Length == 0
+            && origin.Fragment.Length == 0
+            && origin.UserInfo.Length == 0
+        )
         {
             var path = row.Kind switch
             {
@@ -197,16 +216,19 @@ public sealed class ScheduledReminderService(
             };
             text += $"\n\n{site}/{path}";
         }
-        return JsonSerializer.Serialize(new
-        {
-            from = ScheduledReminderSender.From(configuration),
-            to = new[] { email },
-            subject = $"VYGO · {OneLine(title)}",
-            text,
-        });
+        return JsonSerializer.Serialize(
+            new
+            {
+                from = ScheduledReminderSender.From(configuration),
+                to = new[] { email },
+                subject = $"VYGO · {OneLine(title)}",
+                text,
+            }
+        );
     }
 
     private static string OneLine(string value) => value.Replace('\r', ' ').Replace('\n', ' ').Trim();
+
     private static string Resource(Guid id) => $"VYGO:ScheduledReminder:{id:N}";
 
     private Task<int> LockAsync(string resource, string owner, CancellationToken ct) =>

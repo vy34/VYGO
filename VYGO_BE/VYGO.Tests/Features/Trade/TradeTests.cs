@@ -137,12 +137,19 @@ public sealed class TradeTests(AuthApiFactory factory)
         (await s.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })).EnsureSuccessStatusCode();
         (await x.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true })).EnsureSuccessStatusCode();
 
-        OpenSourcingRequest RequestInput(Guid? key = null) => new()
-        {
-            RequestKey = key ?? Guid.NewGuid(), CategoryCode = "coffee", ProductName = "Robusta coffee",
-            Quantity = 5, Unit = "tons", Market = "Domestic", Destination = "Đắk Lắk",
-            NeededOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(15)), Details = "Washed beans, 60 kg bags.",
-        };
+        OpenSourcingRequest RequestInput(Guid? key = null) =>
+            new()
+            {
+                RequestKey = key ?? Guid.NewGuid(),
+                CategoryCode = "coffee",
+                ProductName = "Robusta coffee",
+                Quantity = 5,
+                Unit = "tons",
+                Market = "Domestic",
+                Destination = "Đắk Lắk",
+                NeededOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(15)),
+                Details = "Washed beans, 60 kg bags.",
+            };
 
         var input = RequestInput();
         using var published = await b.PostAsJsonAsync(requests, input);
@@ -157,16 +164,30 @@ public sealed class TradeTests(AuthApiFactory factory)
         Assert.Equal(0, Assert.Single(initialList.Items).ProposalCount);
         Assert.Equal(HttpStatusCode.NotFound, (await o.GetAsync($"{requests}/{request.Id}")).StatusCode);
 
-        var opportunity = Assert.Single((await s.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items);
+        var opportunity = Assert.Single(
+            (await s.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items
+        );
         Assert.Equal(request.Id, opportunity.Request.Id);
         Assert.False(opportunity.ProposalSent);
         Assert.Empty((await x.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items);
-        Assert.Equal(HttpStatusCode.NotFound, (await x.PostAsJsonAsync($"{opportunities}/{request.Id}/proposals",
-            new SourcingProposalRequest("Wrong category"))).StatusCode);
-        var sellerNotice = Assert.Single((await s.GetFromJsonAsync<MarketplaceNoticeResponse[]>(notices))!,
-            n => n.SourcingRequestId == request.Id);
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (
+                await x.PostAsJsonAsync(
+                    $"{opportunities}/{request.Id}/proposals",
+                    new SourcingProposalRequest("Wrong category")
+                )
+            ).StatusCode
+        );
+        var sellerNotice = Assert.Single(
+            (await s.GetFromJsonAsync<MarketplaceNoticeResponse[]>(notices))!,
+            n => n.SourcingRequestId == request.Id
+        );
         Assert.False(sellerNotice.IsBuyer);
-        Assert.DoesNotContain((await x.GetFromJsonAsync<MarketplaceNoticeResponse[]>(notices))!, n => n.SourcingRequestId == request.Id);
+        Assert.DoesNotContain(
+            (await x.GetFromJsonAsync<MarketplaceNoticeResponse[]>(notices))!,
+            n => n.SourcingRequestId == request.Id
+        );
         var proposalPayload = new SourcingProposalRequest("We can supply 5 tons.");
         using var proposed = await s.PostAsJsonAsync($"{opportunities}/{request.Id}/proposals", proposalPayload);
         proposed.EnsureSuccessStatusCode();
@@ -174,16 +195,25 @@ public sealed class TradeTests(AuthApiFactory factory)
         using var replay = await s.PostAsJsonAsync($"{opportunities}/{request.Id}/proposals", proposalPayload);
         replay.EnsureSuccessStatusCode();
         Assert.Equal(proposalId, await replay.Content.ReadFromJsonAsync<Guid>());
-        Assert.True(Assert.Single((await s.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items).ProposalSent);
-        Assert.Equal(1, Assert.Single((await b.GetFromJsonAsync<BuyerSourcingRequestPage>(requests))!.Items).ProposalCount);
+        Assert.True(
+            Assert.Single((await s.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items).ProposalSent
+        );
+        Assert.Equal(
+            1,
+            Assert.Single((await b.GetFromJsonAsync<BuyerSourcingRequestPage>(requests))!.Items).ProposalCount
+        );
         Assert.Empty((await o.GetFromJsonAsync<BuyerSourcingRequestPage>(requests))!.Items);
 
-        var proposal = Assert.Single((await b.GetFromJsonAsync<BuyerSourcingRequestDetail>($"{requests}/{request.Id}"))!.Proposals);
+        var proposal = Assert.Single(
+            (await b.GetFromJsonAsync<BuyerSourcingRequestDetail>($"{requests}/{request.Id}"))!.Proposals
+        );
         Assert.Equal(proposalId, proposal.Id);
         Assert.Equal(sellerProfile.Id, proposal.SellerProfileId);
         Assert.Null(proposal.RfqId);
-        var buyerNotice = Assert.Single((await b.GetFromJsonAsync<MarketplaceNoticeResponse[]>(notices))!,
-            n => n.SourcingRequestId == request.Id);
+        var buyerNotice = Assert.Single(
+            (await b.GetFromJsonAsync<MarketplaceNoticeResponse[]>(notices))!,
+            n => n.SourcingRequestId == request.Id
+        );
         Assert.True(buyerNotice.IsBuyer);
 
         var invite = $"{requests}/{request.Id}/proposals/{proposalId}/rfq";
@@ -199,17 +229,30 @@ public sealed class TradeTests(AuthApiFactory factory)
         Assert.Equal(5, Assert.Single(draft.Items).Quantity);
         Assert.Equal(input.Destination, draft.Terms!.Destination);
         Assert.Equal(HttpStatusCode.NotFound, (await s.GetAsync($"/api/v1/rfqs/{rfq}")).StatusCode);
-        using var sent = await b.PostAsJsonAsync($"/api/v1/rfqs/{rfq}/actions", new RfqActionRequest
-        {
-            RequestKey = Guid.NewGuid(), ExpectedVersion = draft.Version, Action = "Submit", Message = "Ready to quote",
-        });
+        using var sent = await b.PostAsJsonAsync(
+            $"/api/v1/rfqs/{rfq}/actions",
+            new RfqActionRequest
+            {
+                RequestKey = Guid.NewGuid(),
+                ExpectedVersion = draft.Version,
+                Action = "Submit",
+                Message = "Ready to quote",
+            }
+        );
         sent.EnsureSuccessStatusCode();
         Assert.Equal("Open", (await s.GetFromJsonAsync<RfqResponse>($"/api/v1/rfqs/{rfq}"))!.Status);
-        Assert.Equal("Open", Assert.Single((await b.GetFromJsonAsync<BuyerSourcingRequestDetail>($"{requests}/{request.Id}"))!.Proposals).RfqStatus);
+        Assert.Equal(
+            "Open",
+            Assert
+                .Single((await b.GetFromJsonAsync<BuyerSourcingRequestDetail>($"{requests}/{request.Id}"))!.Proposals)
+                .RfqStatus
+        );
 
         (await b.PostAsync($"{requests}/{request.Id}/close", null)).EnsureSuccessStatusCode();
-        Assert.DoesNotContain((await s.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items,
-            item => item.Request.Id == request.Id);
+        Assert.DoesNotContain(
+            (await s.GetFromJsonAsync<SellerSourcingOpportunityPage>(opportunities))!.Items,
+            item => item.Request.Id == request.Id
+        );
         (await b.PostAsJsonAsync(requests, RequestInput())).EnsureSuccessStatusCode();
         var history = (await b.GetFromJsonAsync<BuyerSourcingRequestPage>(requests))!.Items;
         Assert.Equal(1, Assert.Single(history, item => item.Id == request.Id).ProposalCount);
@@ -261,7 +304,16 @@ public sealed class TradeTests(AuthApiFactory factory)
                 ValidUntil = now.AddDays(2),
                 CreatedAt = now,
                 UpdatedAt = now,
-                Lines = [new() { Name = "Coffee", Unit = "kg", Quantity = 5, UnitPrice = 42 }],
+                Lines =
+                [
+                    new()
+                    {
+                        Name = "Coffee",
+                        Unit = "kg",
+                        Quantity = 5,
+                        UnitPrice = 42,
+                    },
+                ],
             };
         }
 
@@ -282,17 +334,24 @@ public sealed class TradeTests(AuthApiFactory factory)
         var comparison = (await compared.Content.ReadFromJsonAsync<MemberQuotationComparison[]>())!;
         Assert.Equal(new[] { q2.Id, q1.Id }, comparison.Select(x => x.Quotation.Id));
         Assert.Equal(42, Assert.Single(comparison[0].Quotation.Lines).UnitPrice);
-        Assert.Equal(HttpStatusCode.NotFound, (await b.PostAsJsonAsync($"{buyerPath}/compare",
-            new MemberQuotationSelection([q1.Id, foreign.Id]))).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (
+                await b.PostAsJsonAsync($"{buyerPath}/compare", new MemberQuotationSelection([q1.Id, foreign.Id]))
+            ).StatusCode
+        );
 
         var followUps = (await s.GetFromJsonAsync<MemberSellerFollowUps>(sellerPath))!;
         Assert.Equal(pending.Id, Assert.Single(followUps.Requests).Id);
         Assert.Equal(3, followUps.Quotations.Count);
 
-        await db.MemberAccounts.Where(x => x.OwnerId == buyer.Owner)
+        await db
+            .MemberAccounts.Where(x => x.OwnerId == buyer.Owner)
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.MemberUntil, now.AddMinutes(-1)));
-        Assert.Equal(HttpStatusCode.Forbidden, (await b.PostAsJsonAsync($"{buyerPath}/compare",
-            new MemberQuotationSelection([q1.Id, q2.Id]))).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await b.PostAsJsonAsync($"{buyerPath}/compare", new MemberQuotationSelection([q1.Id, q2.Id]))).StatusCode
+        );
     }
 
     [Fact]

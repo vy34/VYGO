@@ -23,8 +23,11 @@ internal static class CalendarConfiguration
             e.Property(x => x.RowVersion).IsRowVersion();
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
         });
-        builder.Entity<MarketplaceNotice>()
-            .HasOne<PersonalCalendarEvent>().WithMany().HasForeignKey(x => x.CalendarEventId)
+        builder
+            .Entity<MarketplaceNotice>()
+            .HasOne<PersonalCalendarEvent>()
+            .WithMany()
+            .HasForeignKey(x => x.CalendarEventId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Entity<PersonalCalendarCompletion>(e =>
         {

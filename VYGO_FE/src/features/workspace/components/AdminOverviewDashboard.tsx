@@ -1,43 +1,22 @@
 import '../../../shared/styles/page-titles.css'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
-import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import type { VerificationCase } from '../../onboarding/api/onboardingApi'
 import { verificationApi } from '../../onboarding/api/verificationApi'
-import { marketplaceApi } from '../../trade/api/marketplaceApi'
 import type { MarketplaceOrder as Order } from '../../trade/api/marketplaceApi'
-import { marketplaceOrderStatus, marketplaceOrderStatusLabel } from '../../trade/model/marketplaceOrderStatus'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import '../styles/admin-overview-dashboard.css'
 import AdminRevenueCharts from './AdminRevenueCharts'
 import AdminCommissionRevenue from './AdminCommissionRevenue'
+import AdminRecentOrders from './AdminRecentOrders'
+import AdminOrderActivityChart from './AdminOrderActivityChart'
+import AdminOrderStatusChart from './AdminOrderStatusChart'
+import { loadOrders, orderGroup } from '../model/adminOverview'
 import { workspaceApi } from '../api/workspaceApi'
 import type { RevenueSnapshot } from '../api/workspaceApi'
-
-async function loadOrders(signal: AbortSignal) {
-  const first = await marketplaceApi.orderRegisterPage(1, signal)
-  const items = [...first.items]
-  // The register API uses fixed page sizes. Include every page in dashboard totals.
-  for (let page = 2; page <= first.totalPages; page += 4) {
-    const pages = await Promise.all(
-      Array.from({ length: Math.min(4, first.totalPages - page + 1) }, (_, i) =>
-        marketplaceApi.orderRegisterPage(page + i, signal),
-      ),
-    )
-    pages.forEach((result) => items.push(...result.items))
-  }
-  return [...new Map(items.map((order) => [order.id, order])).values()]
-}
-
-function orderGroup(order: Order) {
-  const status = marketplaceOrderStatus(order)
-  if (status === 'TransactionCompleted') return 0
-  if (status === 'OnHold') return 2
-  if (status === 'Cancelled' || status === 'Declined') return 3
-  return 1
-}
 
 export default function AdminOverviewDashboard() {
   const { user } = useAuth()
@@ -51,7 +30,6 @@ export default function AdminOverviewDashboard() {
   const [days, setDays] = useState(7)
   const [calendarDate] = useState(() => new Date())
   const [updated, setUpdated] = useState<Date | null>(null)
-  const [activeGroup, setActiveGroup] = useState<number | null>(null)
   const [revenue, setRevenue] = useState<RevenueSnapshot | null>(null)
   const [activeSection, setActiveSection] = useState('ad-summary')
   useEffect(() => {
@@ -110,8 +88,6 @@ export default function AdminOverviewDashboard() {
   const labels = vi
     ? ['Giao dịch hoàn thành', 'Đang xử lý', 'Đang tạm dừng', 'Đã hủy / từ chối']
     : ['Trade completed', 'In process', 'On hold', 'Cancelled / declined']
-  const colors = ['#2c805b', '#8eac4b', '#d6a328', '#aeafa0']
-  const activityColors = ['#2c805b', '#d6a328']
   const stats: { label: string; count?: number; note: string; icon: OverviewIconName; to: string }[] = [
     {
       label: vi ? 'Tổng đơn hàng' : 'Total orders',
@@ -144,42 +120,6 @@ export default function AdminOverviewDashboard() {
       to: '/admin/verification',
     },
   ]
-  const today = new Date(updated ?? calendarDate)
-  today.setHours(0, 0, 0, 0)
-  const points = Array.from({ length: days }, (_, index) => {
-    const start = new Date(today)
-    start.setDate(start.getDate() - days + index + 1)
-    const end = new Date(start)
-    end.setDate(end.getDate() + 1)
-    const inDay = (date: string | null) => date !== null && new Date(date) >= start && new Date(date) < end
-    return {
-      date: start,
-      created: orders?.filter((order) => inDay(order.createdAt)).length ?? 0,
-      completed: orders?.filter((order) => inDay(order.completedAt)).length ?? 0,
-    }
-  })
-  const max = Math.max(4, ...points.flatMap((point) => [point.created, point.completed]))
-  const ceiling = Math.ceil(max / 4) * 4
-  const createdTotal = points.reduce((sum, point) => sum + point.created, 0)
-  const completedTotal = points.reduce((sum, point) => sum + point.completed, 0)
-  const completionRate = orders?.length ? Math.round((groups[0] / orders.length) * 100) : 0
-  let angle = 0
-  const segments = groups.map((count, index) => {
-    const start = angle
-    const length = orders?.length ? (count / orders.length) * 100 : 0
-    angle += length
-    return { color: colors[index], start, length }
-  })
-  const groupEvents = (index: number) => ({
-    onPointerEnter: () => setActiveGroup(index),
-    onPointerLeave: () => setActiveGroup(null),
-    onFocus: () => setActiveGroup(index),
-    onBlur: () => setActiveGroup(null),
-    onKeyDown: (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setActiveGroup(null)
-    },
-  })
-  const recent = [...(orders ?? [])].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 5)
   const unavailable = loading
     ? vi
       ? 'Đang tải dữ liệu…'
@@ -304,320 +244,31 @@ export default function AdminOverviewDashboard() {
       </section>
       <AdminCommissionRevenue data={revenue} loading={loading} locale={locale} date={updated ?? calendarDate} />
       <div className="ad-bottom">
-        <section className="ad-panel ad-recent" aria-labelledby="ad-recent-title">
-          <header className="ad-panel-heading">
-            <div>
-              <h2 id="ad-recent-title">{vi ? 'Đơn hàng gần đây' : 'Recent orders'}</h2>
-              <p>{vi ? '5 đơn được tạo gần nhất trên sàn' : 'The 5 most recently created orders'}</p>
-            </div>
-            <Link to="/admin/orders">
-              {vi ? 'Xem tất cả' : 'View all'}
-              <OverviewIcon name="arrow" size={15} />
-            </Link>
-          </header>
-          <div
-            className="ad-table-scroll"
-            role="region"
-            aria-label={vi ? 'Bảng đơn hàng gần đây' : 'Recent orders table'}
-            tabIndex={0}
-          >
-            <table>
-              <thead>
-                <tr>
-                  {(vi
-                    ? ['Đơn hàng', 'Người mua / Người bán', 'Ngày tạo', 'Trạng thái']
-                    : ['Order', 'Buyer / Seller', 'Created', 'Status']
-                  ).map((label) => (
-                    <th key={label}>{label}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {recent.map((order) => (
-                  <tr key={order.id}>
-                    <td>
-                      <Link to={`/admin/orders/${order.id}`}>{order.number}</Link>
-                    </td>
-                    <td>
-                      <strong>{order.buyerName}</strong>
-                      <small>{order.sellerName}</small>
-                    </td>
-                    <td>
-                      <time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleDateString(locale)}</time>
-                    </td>
-                    <td>
-                      <span className="ad-badge" data-group={orderGroup(order)}>
-                        {marketplaceOrderStatusLabel(order, vi)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-                {(!orders || orders.length === 0) && (
-                  <tr>
-                    <td colSpan={4} className="ad-table-empty">
-                      {orders
-                        ? vi
-                          ? 'Chưa có đơn hàng. Các giao dịch mới sẽ xuất hiện tại đây.'
-                          : 'No orders yet. New transactions will appear here.'
-                        : unavailable}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <AdminRecentOrders orders={orders} locale={locale} vi={vi} unavailable={unavailable} />
       </div>
       <div className="ad-charts">
-        <section className="ad-panel ad-activity" aria-labelledby="ad-activity-title" aria-busy={loading}>
-          <header className="ad-panel-heading">
-            <div>
-              <span className="ad-section-index">02 / {vi ? 'NHỊP GIAO DỊCH' : 'ACTIVITY'}</span>
-              <h2 id="ad-activity-title">{vi ? 'Hoạt động giao dịch' : 'Order activity'}</h2>
-              <p>
-                {vi
-                  ? 'So sánh số đơn mới và giao dịch hoàn thành mỗi ngày'
-                  : 'Compare new and completed trades each day'}
-              </p>
-            </div>
-            <select
-              aria-label={vi ? 'Khoảng thời gian biểu đồ' : 'Chart date range'}
-              value={days}
-              onChange={(event) => setDays(Number(event.target.value))}
-            >
-              <option value={7}>{vi ? '7 ngày qua' : 'Last 7 days'}</option>
-              <option value={30}>{vi ? '30 ngày qua' : 'Last 30 days'}</option>
-            </select>
-          </header>
-          <div className="ad-chart-summary">
-            <strong>
-              {orders ? number(createdTotal) : '—'} <small>{vi ? 'đơn mới' : 'new orders'}</small>
-            </strong>
-            <div className="ad-legend">
-              <span>
-                <i style={{ background: activityColors[0] }} />
-                {vi ? 'Đơn mới' : 'New'}
-              </span>
-              <span>
-                <i style={{ background: activityColors[1] }} />
-                {vi ? 'Giao dịch hoàn thành' : 'Trade completed'}
-              </span>
-            </div>
-          </div>
-          {orders ? (
-            <>
-              <div
-                key={`${days}-${attempt}`}
-                className="ad-bar-chart"
-                role="group"
-                aria-label={`${vi ? 'Trong' : 'In'} ${days} ${vi ? 'ngày: ' : 'days: '}${createdTotal} ${vi ? 'đơn mới, ' : 'new orders, '}${completedTotal} ${vi ? 'giao dịch hoàn thành. Chi tiết theo ngày ở bảng bên dưới.' : 'completed trades. Daily details in the table below.'}`}
-              >
-                <div className="ad-y-axis">
-                  {[ceiling, ceiling * 0.75, ceiling * 0.5, ceiling * 0.25, 0].map((n) => (
-                    <span key={n}>{number(n)}</span>
-                  ))}
-                </div>
-                <div className="ad-plot">
-                  <div className="ad-grid-lines" aria-hidden="true">
-                    {[0, 1, 2, 3, 4].map((i) => (
-                      <span key={i} />
-                    ))}
-                  </div>
-                  <div className="ad-bars">
-                    {points.map((point, index) => (
-                      <div
-                        className="ad-day"
-                        key={point.date.toISOString()}
-                        tabIndex={0}
-                        role="group"
-                        aria-label={point.date.toLocaleDateString(locale)}
-                        aria-describedby={`ad-day-tip-${index}`}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Escape') event.currentTarget.blur()
-                        }}
-                        style={
-                          {
-                            '--bar-delay': `${index * (days === 7 ? 45 : 12)}ms`,
-                            '--tip-position': `${((index + 0.5) / days) * 100}%`,
-                          } as CSSProperties
-                        }
-                      >
-                        <div className="ad-bar-pair">
-                          <span style={{ height: `${(point.created / ceiling) * 100}%` }} />
-                          <span style={{ height: `${(point.completed / ceiling) * 100}%` }} />
-                        </div>
-                        <small>
-                          {days === 7 || index % 5 === 0 || index === days - 1
-                            ? point.date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })
-                            : ''}
-                        </small>
-                        <div className="ad-chart-tooltip" id={`ad-day-tip-${index}`} role="tooltip">
-                          <strong>
-                            {point.date.toLocaleDateString(locale, {
-                              weekday: 'short',
-                              day: '2-digit',
-                              month: '2-digit',
-                            })}
-                          </strong>
-                          <span>
-                            <i style={{ background: activityColors[0] }} />
-                            {vi ? 'Đơn mới' : 'New orders'}
-                            <b>{number(point.created)}</b>
-                          </span>
-                          <span>
-                            <i style={{ background: activityColors[1] }} />
-                            {vi ? 'Giao dịch hoàn thành' : 'Trade completed'}
-                            <b>{number(point.completed)}</b>
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              {createdTotal === 0 && completedTotal === 0 && (
-                <p className="ad-chart-empty">
-                  {vi
-                    ? 'Chưa có đơn mới hoặc giao dịch hoàn thành trong khoảng thời gian này.'
-                    : 'No new or completed trades in this period.'}
-                </p>
-              )}
-              <p className="ad-chart-insight">
-                <span className="ad-insight-mark">↗</span>
-                {vi
-                  ? `${number(createdTotal)} đơn được tạo mới · ${number(completedTotal)} giao dịch hoàn thành trong ${days} ngày qua.`
-                  : `${number(createdTotal)} new orders · ${number(completedTotal)} completed in the last ${days} days.`}
-              </p>
-              <details className="ad-chart-details">
-                <summary>{vi ? 'Xem số liệu theo ngày' : 'View daily figures'}</summary>
-                <table>
-                  <caption className="sr-only">
-                    {vi ? 'Số liệu giao dịch theo ngày' : 'Daily transaction figures'}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th>{vi ? 'Ngày' : 'Date'}</th>
-                      <th>{vi ? 'Đơn mới' : 'New'}</th>
-                      <th>{vi ? 'Giao dịch hoàn thành' : 'Trade completed'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {points.map((point) => (
-                      <tr key={point.date.toISOString()}>
-                        <td>{point.date.toLocaleDateString(locale)}</td>
-                        <td>{number(point.created)}</td>
-                        <td>{number(point.completed)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-            </>
-          ) : (
-            <div className="ad-placeholder">{unavailable}</div>
-          )}
-        </section>
-        <section className="ad-panel ad-distribution" aria-labelledby="ad-distribution-title" aria-busy={loading}>
-          <header className="ad-panel-heading">
-            <div>
-              <span className="ad-section-index">03 / {vi ? 'TIẾN ĐỘ' : 'PROGRESS'}</span>
-              <h2 id="ad-distribution-title">{vi ? 'Trạng thái đơn hàng' : 'Order status'}</h2>
-              <p>{vi ? 'Cơ cấu trạng thái · toàn bộ thời gian' : 'Status distribution · all time'}</p>
-            </div>
-            <OverviewIcon name="box" size={19} />
-          </header>
-          {orders ? (
-            <>
-              <div
-                className="ad-donut"
-                role="group"
-                aria-label={vi ? 'Biểu đồ trạng thái đơn hàng' : 'Order status chart'}
-              >
-                <svg key={attempt} viewBox="0 0 172 172" className="ad-donut-ring">
-                  <circle cx="86" cy="86" r="75.5" fill="none" stroke="#edf0e9" strokeWidth="21" />
-                  {segments.map(
-                    (segment, index) =>
-                      segment.length > 0 && (
-                        <circle
-                          className="ad-donut-segment"
-                          key={labels[index]}
-                          cx="86"
-                          cy="86"
-                          r="75.5"
-                          fill="none"
-                          stroke={segment.color}
-                          strokeWidth="21"
-                          pathLength="100"
-                          strokeDasharray={`${segment.length} 100`}
-                          strokeDashoffset={-segment.start}
-                          transform="rotate(-90 86 86)"
-                          tabIndex={0}
-                          role="img"
-                          aria-label={`${labels[index]}: ${groups[index]} (${Math.round(segment.length)}%)`}
-                          data-muted={activeGroup !== null && activeGroup !== index}
-                          {...groupEvents(index)}
-                          style={{ animationDelay: `${index * 85}ms` }}
-                        />
-                      ),
-                  )}
-                </svg>
-                <div>
-                  <strong>{activeGroup === null ? `${completionRate}%` : number(groups[activeGroup])}</strong>
-                  <span>
-                    {activeGroup === null ? (vi ? 'giao dịch đã hoàn thành' : 'trades completed') : labels[activeGroup]}
-                  </span>
-                </div>
-                {activeGroup !== null && (
-                  <aside className="ad-chart-tooltip ad-donut-tooltip" role="tooltip">
-                    <strong>{labels[activeGroup]}</strong>
-                    <span>
-                      {vi ? 'Số đơn hàng' : 'Orders'}
-                      <b>{number(groups[activeGroup])}</b>
-                    </span>
-                    <span>
-                      {vi ? 'Tỷ trọng' : 'Share'}
-                      <b>{orders.length ? Math.round((groups[activeGroup] / orders.length) * 100) : 0}%</b>
-                    </span>
-                  </aside>
-                )}
-              </div>
-              <ul className="ad-status-list">
-                {labels.map((label, index) => (
-                  <li key={label} tabIndex={0} {...groupEvents(index)} data-active={activeGroup === index}>
-                    <span>
-                      <i style={{ background: colors[index] }} />
-                      {label}
-                    </span>
-                    <strong>
-                      {number(groups[index])}
-                      <small>{orders.length ? Math.round((groups[index] / orders.length) * 100) : 0}%</small>
-                    </strong>
-                  </li>
-                ))}
-              </ul>
-              {orders.length === 0 ? (
-                <p className="ad-chart-empty">{vi ? 'Chưa có đơn hàng trên sàn.' : 'No marketplace orders yet.'}</p>
-              ) : (
-                <p className="ad-chart-insight" data-attention={groups[2] > 0}>
-                  <span className="ad-insight-mark">{groups[2] > 0 ? '!' : '✓'}</span>
-                  {groups[2] > 0
-                    ? vi
-                      ? `${number(groups[2])} đơn đang tạm dừng. Cần kiểm tra vụ việc.`
-                      : `${number(groups[2])} orders on hold. Review open cases.`
-                    : groups[1] > 0
-                      ? vi
-                        ? `${number(groups[1])} đơn đang thực hiện, không có đơn tạm dừng.`
-                        : `${number(groups[1])} orders in progress; none on hold.`
-                      : vi
-                        ? `${number(groups[0])}/${number(orders.length)} giao dịch đã hoàn thành, không có đơn đang thực hiện.`
-                        : `${number(groups[0])}/${number(orders.length)} trades completed; none in progress.`}
-                </p>
-              )}
-            </>
-          ) : (
-            <div className="ad-placeholder">{unavailable}</div>
-          )}
-        </section>
+        <AdminOrderActivityChart
+          orders={orders}
+          date={updated ?? calendarDate}
+          days={days}
+          onDays={setDays}
+          attempt={attempt}
+          loading={loading}
+          locale={locale}
+          vi={vi}
+          number={number}
+          unavailable={unavailable}
+        />
+        <AdminOrderStatusChart
+          orders={orders}
+          groups={groups}
+          labels={labels}
+          attempt={attempt}
+          loading={loading}
+          vi={vi}
+          number={number}
+          unavailable={unavailable}
+        />
       </div>
       <AdminRevenueCharts orders={orders} loading={loading} locale={locale} date={updated ?? calendarDate} />
       <details className="admin-review-note">

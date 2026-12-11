@@ -1,6 +1,7 @@
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import { useRef, useState } from 'react'
-import type { GoodsReceiptInput, SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
+import type { GoodsReceiptInput } from '../api/salesOrderTypes'
 import { salesApi } from '../api/salesApi'
 import { salesError } from '../model/salesLabels'
 import SalesActionDialog from './SalesActionDialog'

@@ -1,9 +1,9 @@
-import VerificationApprovalStamp from './VerificationApprovalStamp'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import VerificationCover from './VerificationCover'
-import SubmissionCertificates from './SubmissionCertificates'
-import EvidenceButton from './EvidenceButton'
-import VerificationReviewForm from './VerificationReviewForm'
+import VerificationHistoryTables from './VerificationHistoryTables'
+import VerificationEmptyState from './VerificationEmptyState'
+import VerificationCaseList from './VerificationCaseList'
+import { statusText, verificationStatusLabel } from '../model/verificationStatus'
 import '../../../shared/styles/page-titles.css'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -15,20 +15,10 @@ import { suppliersApi } from '../../suppliers/api/suppliersApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import type { VerificationCase } from '../api/onboardingApi'
-import CertificateReviewPanel from './CertificateReviewPanel'
+import VerificationCaseDetail from './VerificationCaseDetail'
 import { normalizeTableSearch } from '../../../shared/components/tables/tableSearch'
 import type { IntegratedL3Workspace } from './L3Workspace'
 import { l3States } from '../api/l3Api'
-
-const statusText: Record<string, [string, string]> = {
-  Submitted: ['Chờ Admin thẩm định', 'Awaiting Admin review'],
-  Approved: ['Đã cấp', 'Granted'],
-  Rejected: ['Đã từ chối', 'Rejected'],
-  ChangesRequested: ['Cần bổ sung hồ sơ', 'Changes requested'],
-  Superseded: ['Đã có hồ sơ thay thế', 'Replaced by a new submission'],
-  Revoked: ['Đã thu hồi', 'Revoked'],
-  Expired: ['Đã hết hiệu lực', 'Expired'],
-}
 
 export default function VerificationWorkspace({
   admin = false,
@@ -115,7 +105,7 @@ export default function VerificationWorkspace({
   const current = isHistory
     ? companyCases.find((c) => c.id === selected)
     : (visible.find((c) => c.id === selected) ?? visible[0])
-  const label = (status: string) => statusText[status]?.[vi ? 0 : 1] ?? l3States[status]?.[vi ? 0 : 1] ?? status
+  const label = (status: string) => verificationStatusLabel(status, vi)
   return (
     <section className="verification-workspace" aria-labelledby="verification-heading">
       {renderHeader ? (
@@ -274,417 +264,66 @@ export default function VerificationWorkspace({
         </ToastNotice>
       )}
       {state === 'ready' && !visible.length && !visibleL3.length && !l3?.loading && (
-        <div className="verification-empty">
-          <OverviewIcon name="document" size={30} />
-          <h3>
-            {admin && adminTab === 'pending'
-              ? vi
-                ? 'Không có hồ sơ chờ thẩm định'
-                : 'No submissions awaiting review'
-              : admin && filter === 'all'
-                ? vi
-                  ? 'Chưa có lịch sử thẩm định'
-                  : 'No review history yet'
-                : vi
-                  ? 'Chưa có hồ sơ ở trạng thái này'
-                  : 'No submissions with this status'}
-          </h3>
-          <p>
-            {admin
-              ? adminTab === 'pending'
-                ? vi
-                  ? 'Mở tab Lịch sử để xem lại hồ sơ đã xử lý.'
-                  : 'Open History to revisit processed submissions.'
-                : filter === 'all'
-                  ? vi
-                    ? 'Hồ sơ sau khi xử lý sẽ xuất hiện tại đây để tra cứu lại tài liệu và kết quả.'
-                    : 'Processed submissions will appear here with their documents and decisions.'
-                  : vi
-                    ? 'Chọn trạng thái khác để xem lại hồ sơ đã xử lý.'
-                    : 'Choose another status to revisit processed submissions.'
-              : vi
-                ? 'Chọn trạng thái khác hoặc cập nhật giấy tờ để gửi hồ sơ xác minh.'
-                : 'Choose another status or update your documents to submit for verification.'}
-          </p>
-        </div>
+        <VerificationEmptyState admin={admin} adminTab={adminTab} filter={filter} vi={vi} />
       )}
       {state === 'ready' && isHistory && visible.length > 0 && (
-        <div className="verification-company-history">
-          {!companyCases.length ? (
-            <>
-              <div className="verification-history-table-scroll">
-                <table
-                  className="verification-companies-table"
-                  aria-label={vi ? 'Lịch sử thẩm định theo công ty' : 'Review history by company'}
-                >
-                  <colgroup>
-                    <col style={{ width: '32%' }} />
-                    <col style={{ width: '16%' }} />
-                    <col style={{ width: '8%' }} />
-                    <col style={{ width: '14%' }} />
-                    <col style={{ width: '18%' }} />
-                    <col style={{ width: '12%' }} />
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th>{vi ? 'Công ty' : 'Company'}</th>
-                      <th>{vi ? 'Mã số thuế' : 'Tax ID'}</th>
-                      <th>{vi ? 'Số hồ sơ' : 'Cases'}</th>
-                      <th>{vi ? 'Gửi gần nhất' : 'Last submitted'}</th>
-                      <th>{vi ? 'Kết quả gần nhất' : 'Latest result'}</th>
-                      <th>{vi ? 'Thao tác' : 'Action'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {matchingCompanies.map(([id, submissions]) => {
-                      const latest = submissions[0]
-                      return (
-                        <tr key={id}>
-                          <td>
-                            <strong>{latest.companyName}</strong>
-                          </td>
-                          <td>{latest.snapshot.company.taxId || '—'}</td>
-                          <td>{submissions.length}</td>
-                          <td>
-                            <time dateTime={latest.createdAt}>
-                              {new Date(latest.createdAt).toLocaleDateString(locale)}
-                            </time>
-                          </td>
-                          <td>
-                            <span className={`verification-status is-${latest.status.toLowerCase()}`}>
-                              {label(latest.status)}
-                            </span>
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setHistoryCompany(id)
-                                setSelected('')
-                              }}
-                              aria-label={`${vi ? 'Xem lịch sử' : 'View history'}: ${latest.companyName}`}
-                            >
-                              {vi ? 'Xem lịch sử' : 'View history'}
-                            </button>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                    {!matchingCompanies.length && (
-                      <tr>
-                        <td colSpan={6} className="verification-table-empty" role="status">
-                          {vi ? 'Không tìm thấy công ty phù hợp.' : 'No matching companies.'}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="verification-company-heading">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHistoryCompany('')
-                    setSelected('')
-                  }}
-                >
-                  {vi ? '← Danh sách công ty' : '← Company list'}
-                </button>
-                <h3>{companyCases[0].companyName}</h3>
-                <span>{companyCases[0].snapshot.company.taxId || '—'}</span>
-              </div>
-              <div className="verification-history-table-scroll">
-                <table aria-label={vi ? 'Hồ sơ của công ty' : 'Company submissions'}>
-                  <thead>
-                    <tr>
-                      <th>{vi ? 'Ngày gửi' : 'Submitted'}</th>
-                      <th>{vi ? 'Mã hồ sơ' : 'Case ID'}</th>
-                      <th>{vi ? 'Nội dung' : 'Documents'}</th>
-                      <th>{vi ? 'Đề nghị cấp' : 'Requested level'}</th>
-                      <th>{vi ? 'Kết quả' : 'Result'}</th>
-                      <th>{vi ? 'Chi tiết' : 'Details'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {companyCases.map((c) => (
-                      <tr key={c.id} className={c.id === selected ? 'is-selected' : undefined}>
-                        <td>
-                          <time dateTime={c.createdAt}>{new Date(c.createdAt).toLocaleString(locale)}</time>
-                        </td>
-                        <td>#{c.id.slice(0, 8).toUpperCase()}</td>
-                        <td>
-                          {c.requestedLevel >= 2 ? (
-                            <SubmissionCertificates submission={c} vi={vi} />
-                          ) : vi ? (
-                            'Giấy tờ pháp lý'
-                          ) : (
-                            'Legal documents'
-                          )}
-                        </td>
-                        <td>L{c.requestedLevel}</td>
-                        <td>
-                          <span className={`verification-status is-${c.status.toLowerCase()}`}>{label(c.status)}</span>
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            aria-pressed={c.id === selected}
-                            aria-label={`${vi ? 'Xem hồ sơ' : 'View submission'} #${c.id.slice(0, 8).toUpperCase()}`}
-                            onClick={() => setSelected(c.id)}
-                          >
-                            {vi ? 'Xem hồ sơ' : 'View submission'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
+        <VerificationHistoryTables
+          companyCases={companyCases}
+          matchingCompanies={matchingCompanies}
+          selected={selected}
+          vi={vi}
+          locale={locale}
+          label={label}
+          onOpenCompany={(id) => {
+            setHistoryCompany(id)
+            setSelected('')
+          }}
+          onBack={() => {
+            setHistoryCompany('')
+            setSelected('')
+          }}
+          onSelect={setSelected}
+        />
       )}
       {(state === 'ready' || visibleL3.length > 0) && (current || visibleL3.length > 0) && (
         <div className={`verification-layout${isHistory ? ' verification-history-detail' : ''}`}>
           {!isHistory && (
-            <aside className="verification-sidebar">
-              <div className="verification-list" aria-label={vi ? 'Danh sách hồ sơ' : 'Submissions'}>
-                {visible.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={!showL3 && c.id === current?.id ? 'is-selected' : ''}
-                    aria-pressed={!showL3 && c.id === current?.id}
-                    onClick={() => {
-                      if (l3 && !l3.leave()) return
-                      setSelectedLevel('base')
-                      setSelected(c.id)
-                    }}
-                  >
-                    <span className="verification-entry-date">
-                      <time dateTime={c.createdAt}>{new Date(c.createdAt).toLocaleDateString(locale)}</time>
-                    </span>
-                    {admin && <strong>{c.companyName}</strong>}
-                    {c.requestedLevel >= 2 ? (
-                      <SubmissionCertificates submission={c} vi={vi} />
-                    ) : (
-                      !admin && <strong>{vi ? 'Xác minh pháp lý' : 'Legal verification'}</strong>
-                    )}
-                    <span className="verification-list-level">
-                      <span className="verification-entry-level">L{c.requestedLevel}</span>
-                      <span className={`verification-status is-${c.status.toLowerCase()}`}>{label(c.status)}</span>
-                    </span>
-                  </button>
-                ))}
-                {visibleL3.map((row) => (
-                  <button
-                    key={`l3-${row.id}`}
-                    type="button"
-                    disabled={l3?.busy}
-                    className={showL3 && l3?.selectedId === row.id ? 'is-selected' : ''}
-                    aria-pressed={showL3 && l3?.selectedId === row.id}
-                    onClick={() => {
-                      void l3?.select(row.id).then((opened) => {
-                        if (opened) setSelectedLevel('l3')
-                      })
-                    }}
-                  >
-                    <span className="verification-entry-date">
-                      <time dateTime={row.updatedAt}>
-                        {new Date(row.updatedAt).toLocaleDateString(locale, { timeZone: 'UTC' })}
-                      </time>
-                    </span>
-                    <strong>{vi ? 'Xác minh giao dịch' : 'Trade verification'}</strong>
-                    <span className="verification-list-level">
-                      <span className="verification-entry-level">L3</span>
-                      <span className={`verification-status is-${row.state.toLowerCase()}`}>
-                        {l3States[row.state]?.[vi ? 0 : 1] ?? row.state}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {l3?.pagination}
-            </aside>
+            <VerificationCaseList
+              visible={visible}
+              visibleL3={visibleL3}
+              current={current}
+              showL3={showL3}
+              l3={l3}
+              admin={admin}
+              vi={vi}
+              locale={locale}
+              label={label}
+              onSelect={(id) => {
+                if (l3 && !l3.leave()) return
+                setSelectedLevel('base')
+                setSelected(id)
+              }}
+              onSelectL3={(id) => {
+                void l3?.select(id).then((opened) => {
+                  if (opened) setSelectedLevel('l3')
+                })
+              }}
+            />
           )}
           {showL3 ? (
             l3?.detail
           ) : current ? (
-            <article className="verification-detail" key={current.id + current.version}>
-              <header
-                className={`verification-detail-heading${current.status === 'Approved' ? ' verification-detail-heading--approved' : ''}`}
-              >
-                <div>
-                  <p className="verification-case-id">
-                    {vi ? 'Hồ sơ' : 'Case'} #{current.id.slice(0, 8).toUpperCase()}
-                    <span className="verification-requested-level">
-                      {vi ? 'Đề nghị cấp' : 'Requested'} L{current.requestedLevel}
-                    </span>
-                  </p>
-                  <h3>
-                    {admin
-                      ? current.companyName
-                      : current.requestedLevel >= 2
-                        ? current.snapshot.certificates
-                            .map((c) => c.name.trim())
-                            .filter(Boolean)
-                            .join(' · ') || (vi ? 'Xác minh chứng nhận' : 'Certificate verification')
-                        : vi
-                          ? 'Xác minh pháp lý'
-                          : 'Legal verification'}
-                  </h3>
-                  <p className="verification-submitted-at">
-                    {vi ? 'Gửi ngày ' : 'Submitted '}
-                    {new Date(current.createdAt).toLocaleString(locale)}
-                  </p>
-                  <div className={`verification-case-state is-${current.status.toLowerCase()}`}>
-                    <strong>{label(current.status)}</strong>
-                  </div>
-                  {current.status === 'ChangesRequested' && (
-                    <p className="verification-change-note">
-                      {vi
-                        ? 'Cập nhật giấy tờ để bổ sung và gửi lại hồ sơ.'
-                        : 'Update your documents with the requested changes and resubmit.'}
-                    </p>
-                  )}
-                  {current.status === 'Approved' && (
-                    <VerificationApprovalStamp level={current.requestedLevel} vi={vi} />
-                  )}
-                </div>
-              </header>
-              <div className={admin ? 'admin-review-layout' : undefined}>
-                <div className={admin ? 'admin-review-evidence' : undefined}>
-                  <section className="verification-detail-section verification-business-section">
-                    <h4 className="verification-section-title">
-                      <span className="verification-section-number" aria-hidden="true">
-                        01
-                      </span>
-                      {vi ? 'Thông tin doanh nghiệp' : 'Business details'}
-                      <OverviewIcon name="briefcase" size={20} />
-                    </h4>
-                    <dl className="verification-meta verification-facts">
-                      <div data-field-size="text">
-                        <dt>{vi ? 'Doanh nghiệp' : 'Business'}</dt>
-                        <dd>{current.companyName}</dd>
-                      </div>
-                      <div data-field-size="code">
-                        <dt>{vi ? 'Mã số thuế' : 'Tax ID'}</dt>
-                        <dd>{current.snapshot.company.taxId || '—'}</dd>
-                      </div>
-                      <div data-field-size="text">
-                        <dt>{vi ? 'Địa chỉ' : 'Address'}</dt>
-                        <dd>{current.snapshot.company.address || '—'}</dd>
-                      </div>
-                      {current.requestedLevel === 1 && current.validUntil && (
-                        <div data-field-size="short">
-                          <dt>{vi ? 'Hiệu lực đến' : 'Evidence valid until'}</dt>
-                          <dd>{new Date(current.validUntil).toLocaleDateString(locale, { timeZone: 'UTC' })}</dd>
-                        </div>
-                      )}
-                    </dl>
-                  </section>
-                  <section className="verification-detail-section">
-                    <h4 className="verification-section-title">
-                      <span className="verification-section-number" aria-hidden="true">
-                        02
-                      </span>
-                      {vi
-                        ? current.requestedLevel >= 2
-                          ? 'Chứng nhận & tài liệu'
-                          : 'Tài liệu pháp lý'
-                        : current.requestedLevel >= 2
-                          ? 'Certificates & documents'
-                          : 'Legal documents'}
-                      <OverviewIcon name={current.requestedLevel >= 2 ? 'award' : 'document'} size={20} />
-                    </h4>
-                    <div className="verification-evidence-list">
-                      {current.requestedLevel === 1 && (
-                        <div className="verification-evidence verification-evidence-card">
-                          <div className="verification-attachment-row">
-                            <span>{vi ? 'Giấy tờ pháp lý' : 'Legal document'}</span>
-                            <div>
-                              {current.snapshot.license ? (
-                                <EvidenceButton
-                                  file={current.snapshot.license}
-                                  title={vi ? 'Giấy tờ pháp lý doanh nghiệp' : 'Business legal document'}
-                                />
-                              ) : (
-                                <p>{vi ? 'Chưa có tài liệu đính kèm.' : 'No document attached.'}</p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      {current.requestedLevel >= 2 &&
-                        current.snapshot.certificates.map((c) => (
-                          <div className="verification-evidence verification-evidence-card" key={c.id}>
-                            {(admin || current.snapshot.certificates.length > 1) && (
-                              <h4>
-                                <OverviewIcon name="award" size={17} />
-                                {c.name || (vi ? 'Chứng nhận chưa có tên' : 'Unnamed certificate')}
-                              </h4>
-                            )}
-                            <dl className="verification-facts">
-                              <div data-field-size="code">
-                                <dt>{vi ? 'Số khai báo' : 'Declared number'}</dt>
-                                <dd>{c.number || '—'}</dd>
-                              </div>
-                              <div data-field-size="text">
-                                <dt>{vi ? 'Đơn vị cấp' : 'Issuer'}</dt>
-                                <dd>{c.issuer || '—'}</dd>
-                              </div>
-                              <div data-field-size="text">
-                                <dt>{vi ? 'Phạm vi khai báo' : 'Declared scope'}</dt>
-                                <dd>{c.scope || '—'}</dd>
-                              </div>
-                              <div data-field-size="short">
-                                <dt>{vi ? 'Hạn khai báo' : 'Declared expiry'}</dt>
-                                <dd>
-                                  {c.noExpiry
-                                    ? vi
-                                      ? 'Không ghi ngày hết hạn'
-                                      : 'No expiry date'
-                                    : c.expiry
-                                      ? new Date(c.expiry).toLocaleDateString(locale, { timeZone: 'UTC' })
-                                      : '—'}
-                                </dd>
-                              </div>
-                            </dl>
-                            <div className="verification-attachment-row">
-                              <span>{vi ? 'Tệp chứng nhận' : 'Certificate file'}</span>
-                              <div>
-                                {c.file ? (
-                                  <EvidenceButton file={c.file} title={c.name || (vi ? 'Chứng nhận' : 'Certificate')} />
-                                ) : (
-                                  <p>{vi ? 'Chưa có tài liệu đính kèm.' : 'No document attached.'}</p>
-                                )}
-                              </div>
-                            </div>
-                            <CertificateReviewPanel
-                              current={current}
-                              certificate={c}
-                              userId={user?.id ?? ''}
-                              admin={admin}
-                              evidenceButton={(file) => <EvidenceButton file={file} />}
-                              onSaved={(next) =>
-                                setCases((values) => values.map((value) => (value.id === next.id ? next : value)))
-                              }
-                            />
-                          </div>
-                        ))}
-                    </div>
-                  </section>
-                </div>
-                {admin &&
-                  (current.status === 'Submitted' || current.status === 'Approved') &&
-                  current.snapshot.license?.id.split('/')[0] !== user?.id && (
-                    <VerificationReviewForm current={current} onSaved={() => setAttempt((v) => v + 1)} />
-                  )}
-              </div>
-            </article>
+            <VerificationCaseDetail
+              key={current.id + current.version}
+              current={current}
+              admin={admin}
+              userId={user?.id}
+              vi={vi}
+              locale={locale}
+              label={label}
+              onCaseSaved={(next) => setCases((values) => values.map((value) => (value.id === next.id ? next : value)))}
+              onReviewed={() => setAttempt((v) => v + 1)}
+            />
           ) : (
             <div className="verification-detail verification-empty">
               <OverviewIcon name="document" size={30} />

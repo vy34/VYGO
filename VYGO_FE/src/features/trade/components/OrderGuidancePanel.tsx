@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { guidanceStageLabel, orderTaskLabel, responsibleLabel } from '../model/orderGuidance'
 import '../styles/order-guidance.css'
 

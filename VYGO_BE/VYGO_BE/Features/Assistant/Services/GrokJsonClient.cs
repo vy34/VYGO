@@ -111,7 +111,11 @@ public sealed class GrokJsonClient : ILanguageModelClient
                     logger.LogWarning("Grok rate limit reached: {Detail}", detail);
                     throw new AssistantException("ASSISTANT_BUSY", 429);
                 }
-                logger.LogError("Grok rejected the assistant request ({Status}): {Detail}", (int)response.StatusCode, detail);
+                logger.LogError(
+                    "Grok rejected the assistant request ({Status}): {Detail}",
+                    (int)response.StatusCode,
+                    detail
+                );
                 throw new AssistantException("ASSISTANT_UNAVAILABLE", 503);
             }
             return ParseContent(payload, maxTokens);
@@ -142,7 +146,13 @@ public sealed class GrokJsonClient : ILanguageModelClient
                 throw new JsonException("Expected a JSON object.");
             return result.RootElement.Clone();
         }
-        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
+        catch (Exception error)
+            when (error
+                    is JsonException
+                        or KeyNotFoundException
+                        or InvalidOperationException
+                        or IndexOutOfRangeException
+            )
         {
             logger.LogError(error, "Grok returned a response that could not be parsed");
             throw new AssistantException("ASSISTANT_UNAVAILABLE", 503);

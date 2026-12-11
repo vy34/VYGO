@@ -1,4 +1,4 @@
-import type { SalesInput } from '../api/salesApi'
+import type { SalesInput } from '../api/salesTypes'
 
 export function prepareSalesInput(input: SalesInput): SalesInput {
   return {

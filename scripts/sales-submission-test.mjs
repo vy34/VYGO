@@ -6,7 +6,7 @@ for (const [kind, buyer, action] of [
   ['Contract', false, 'Submit'], ['Payment', true, 'SubmitPayment'], ['Delivery', false, 'Confirm'],
   ['Issue', false, 'Confirm'], ['Invoice', false, 'Confirm'], ['Credit', false, 'Confirm'],
   ['Receipt', true, 'Confirm'], ['Inspection', true, 'Confirm'],
-  ['Return', true, 'SubmitDocument'], ['Return', false, 'Confirm'],
+  ['Return', true, 'SubmitDocument'], ['Return', false, 'SubmitDocument'],
   ['Advance', true, 'SubmitDocument'], ['Advance', false, 'Confirm'], ['Refund', false, 'SubmitDocument'],
 ]) {
   const doc = { kind, isBuyer: buyer, state: 'Draft', allowedActions: [action] }
@@ -20,6 +20,9 @@ for (const kind of ['Contract', 'Order']) {
 }
 assert.equal(pendingSalesSubmission({ kind: 'Order', isBuyer: true, state: 'AwaitingSeller', allowedActions: [] }), null)
 assert.equal(pendingSalesSubmission({ kind: 'Payment', isBuyer: true, state: 'Approved', allowedActions: [] }), null)
+for (const isBuyer of [true, false]) {
+  assert.equal(pendingSalesSubmission({ kind: 'Return', isBuyer, state: 'Approved', allowedActions: ['Confirm'] }), null)
+}
 assert.equal(pendingSalesSubmission({ kind: 'Quotation', isBuyer: false, state: 'Approved', allowedActions: ['SendQuote'] }), 'SendQuote')
 assert.throws(() => pendingSalesSubmission({ kind: 'Payment', isBuyer: true, state: 'Draft', allowedActions: [] }), /SALES_ACTION_FORBIDDEN/)
 console.log('PASS: all sales forms submit directly with role-specific actions and completed retries are safe')

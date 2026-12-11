@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import type { PaymentScheduleAction, SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
+import type { PaymentScheduleAction } from '../api/salesOrderTypes'
 import { salesApi } from '../api/salesApi'
 import { salesError } from '../model/salesLabels'
 import { randomUuid } from '../../../shared/lib/randomUuid'

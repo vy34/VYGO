@@ -5,7 +5,7 @@ import { getRealtimeAccessToken } from '../../../shared/api/client'
 import BankTransferDetails from '../../banking/components/BankTransferDetails'
 import { bankingApi, bankingError } from '../../banking/api/bankingApi'
 import type { BankPayment, PaymentContext } from '../../banking/api/bankingApi'
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import { salesApi } from '../api/salesApi'
 import '../../banking/styles/banking.css'
 

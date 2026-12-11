@@ -14,6 +14,20 @@ public sealed partial class SalesWorkflowTests
     [Fact]
     public async Task Upgrade_BackfillsHistoricalPendingCommissionNotices_WithoutDuplicatingReadNotices()
     {
+        var migrationFactory = new AuthApiFactory();
+        try
+        {
+            await migrationFactory.InitializeAsync();
+            await new SalesWorkflowTests(migrationFactory).VerifyCommissionNoticeBackfill();
+        }
+        finally
+        {
+            await ((IAsyncLifetime)migrationFactory).DisposeAsync();
+        }
+    }
+
+    private async Task VerifyCommissionNoticeBackfill()
+    {
         var f = await CommissionDue();
         var otherAdmin = await Admin();
         var bank = await TestCommissionBank(f.Admin);
@@ -27,7 +41,7 @@ public sealed partial class SalesWorkflowTests
         );
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        await db.GetService<IMigrator>().MigrateAsync("20261115085015_VerificationSources");
+        Assert.Equal(factory.DatabaseName, db.Database.GetDbConnection().Database);
         await db.Set<MarketplaceNotice>()
             .Where(n => n.DocumentId == f.Order.Id && n.Title.StartsWith("Yêu cầu xác nhận thanh toán hoa hồng"))
             .ExecuteDeleteAsync();
@@ -54,7 +68,10 @@ public sealed partial class SalesWorkflowTests
         };
         db.Add(reviewed);
         await db.SaveChangesAsync();
-        await db.GetService<IMigrator>().MigrateAsync();
+        // Seed through the current EF model before rolling back columns it requires.
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261115085015_VerificationSources");
+        await migrator.MigrateAsync();
         var old = Assert.Single(
             await Ops(s => s.NoticesAsync(f.Admin, null, default)),
             n => n.DocumentId == f.Order.Id && n.Title.StartsWith("Yêu cầu xác nhận thanh toán hoa hồng")
@@ -67,13 +84,13 @@ public sealed partial class SalesWorkflowTests
         );
         Assert.Null(added.ReadAt);
         Assert.Equal("Pending", payment.State);
-        await db.GetService<IMigrator>().MigrateAsync();
+        await migrator.MigrateAsync();
         Assert.Single(
             await Ops(s => s.NoticesAsync(otherAdmin, null, default)),
             n => n.DocumentId == f.Order.Id && n.Title.StartsWith("Yêu cầu xác nhận thanh toán hoa hồng")
         );
         await Ops(s => s.DeleteNoticeAsync(otherAdmin, added.Id, default));
-        await db.GetService<IMigrator>().MigrateAsync();
+        await migrator.MigrateAsync();
         Assert.DoesNotContain(await Ops(s => s.NoticesAsync(otherAdmin, null, default)), n => n.Id == added.Id);
     }
 }

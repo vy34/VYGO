@@ -1,4 +1,4 @@
-import type { SalesDoc } from '../api/salesApi'
+import type { SalesDoc } from '../api/salesTypes'
 import '../styles/contract-order-progress.css'
 
 export default function ContractOrderProgress({ doc, vi }: { doc: SalesDoc; vi: boolean }) {

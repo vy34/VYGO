@@ -63,7 +63,9 @@ function runOnDevice() {
     const state = run(adb, ['-s', serial, 'get-state'], { capture: true, timeout: 10_000 })
     if (state !== 'device') throw new Error(`ADB reports state ${state}.`)
   } catch (error) {
-    throw new Error(`Chưa kết nối được điện thoại qua ADB. Kiểm tra cáp và quyền gỡ lỗi USB, rồi chạy lại. (${error.message})`)
+    throw new Error(
+      `Chưa kết nối được điện thoại qua ADB. Kiểm tra cáp và quyền gỡ lỗi USB, rồi chạy lại. (${error.message})`,
+    )
   }
 
   console.log('Đã kết nối điện thoại. Đang build APK VYGO...')
@@ -79,10 +81,14 @@ function runOnDevice() {
   run(adb, [...device, 'install', '-r', apk])
 
   console.log('Đang mở VYGO...')
-  const launch = run(adb, [...device, 'shell', 'am', 'start', '-W', '-n', 'vn.vygo.app.debug/vn.vygo.app.MainActivity'], {
-    capture: true,
-    timeout: 30_000,
-  })
+  const launch = run(
+    adb,
+    [...device, 'shell', 'am', 'start', '-W', '-n', 'vn.vygo.app.debug/vn.vygo.app.MainActivity'],
+    {
+      capture: true,
+      timeout: 30_000,
+    },
+  )
   if (!/^Status: ok\s*$/m.test(launch)) throw new Error(`Android chưa xác nhận đã mở VYGO. ${launch}`)
   console.log(`VYGO đã mở trên Android. API kết nối qua cổng USB ${port}.`)
 }

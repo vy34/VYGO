@@ -20,6 +20,7 @@ public sealed partial class SalesWorkflowTests
     private sealed class ReminderClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Current { get; set; } = now;
+
         public override DateTimeOffset GetUtcNow() => Current;
     }
 
@@ -41,18 +42,23 @@ public sealed partial class SalesWorkflowTests
             services.GetRequiredService<TradeDeadlineReminders>(),
             clock,
             new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?> {
-                    ["ReminderEmail:From"] = "VYGO <reminders@vygo.example>",
-                    ["AccountEmail:WebsiteUrl"] = "https://vygo.example",
-                })
+                .AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["ReminderEmail:From"] = "VYGO <reminders@vygo.example>",
+                        ["AccountEmail:WebsiteUrl"] = "https://vygo.example",
+                    }
+                )
                 .Build(),
             NullLogger<ScheduledReminderService>.Instance
         );
 
     private static Task<int> SetReminderEmail(VygoDbContext db, Guid owner, bool confirmed) =>
-        db.Users.Where(x => x.Id == owner).ExecuteUpdateAsync(
-            s => s.SetProperty(x => x.EmailConfirmed, confirmed).SetProperty(x => x.Email, $"{owner:N}@example.test")
-        );
+        db
+            .Users.Where(x => x.Id == owner)
+            .ExecuteUpdateAsync(s =>
+                s.SetProperty(x => x.EmailConfirmed, confirmed).SetProperty(x => x.Email, $"{owner:N}@example.test")
+            );
 
     private async Task<(HttpClient Client, Guid Owner)> ReminderAccount(string role)
     {
@@ -64,14 +70,17 @@ public sealed partial class SalesWorkflowTests
             client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", token.GetProperty("token").GetString());
         }
         await Csrf();
-        var response = await client.PostAsJsonAsync("/api/v1/auth/register", new
-        {
-            displayName = "Reminder test",
-            companyName = "Reminder test",
-            email = $"{Guid.NewGuid():N}@example.test",
-            password = "Vygo_Test!2026",
-            role,
-        });
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/auth/register",
+            new
+            {
+                displayName = "Reminder test",
+                companyName = "Reminder test",
+                email = $"{Guid.NewGuid():N}@example.test",
+                password = "Vygo_Test!2026",
+                role,
+            }
+        );
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var auth = (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.AccessToken);
@@ -85,8 +94,10 @@ public sealed partial class SalesWorkflowTests
         using var client = (await ReminderAccount("Buyer")).Client;
         const string url = "/api/v1/reminders";
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(url)).StatusCode);
-        var create = await client.PostAsJsonAsync(url,
-            new { title = "Legacy reminder", remindAt = DateTimeOffset.UtcNow.AddHours(4) });
+        var create = await client.PostAsJsonAsync(
+            url,
+            new { title = "Legacy reminder", remindAt = DateTimeOffset.UtcNow.AddHours(4) }
+        );
         Assert.Contains(create.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
     }
 
@@ -100,17 +111,24 @@ public sealed partial class SalesWorkflowTests
         var clock = new ReminderClock(DateTimeOffset.UtcNow);
         var terms = JsonSerializer.Serialize(new RfqTerms { ResponseDeadline = clock.Current.AddHours(4) });
         await db.Rfqs.Where(x => x.Id == party.Rfq).ExecuteUpdateAsync(s => s.SetProperty(x => x.TermsJson, terms));
-        var legacy = new[] { "Scheduled", "Retrying" }.Select(status => new ScheduledReminder
-        {
-            UserId = party.Seller, Title = "Legacy reminder", Status = status,
-            RemindAt = clock.Current, NextAttemptAt = clock.Current,
-        }).ToArray();
+        var legacy = new[] { "Scheduled", "Retrying" }
+            .Select(status => new ScheduledReminder
+            {
+                UserId = party.Seller,
+                Title = "Legacy reminder",
+                Status = status,
+                RemindAt = clock.Current,
+                NextAttemptAt = clock.Current,
+            })
+            .ToArray();
         db.AddRange(legacy);
         await db.SaveChangesAsync();
 
         var service = Reminders(scope.ServiceProvider, clock);
         await service.QueueTradeDeadlinesAsync(clock.Current, default);
-        var tradeReminder = await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.ReferenceId == party.Rfq);
+        var tradeReminder = await db.Set<ScheduledReminder>()
+            .AsNoTracking()
+            .SingleAsync(x => x.ReferenceId == party.Rfq);
         var sender = new ReminderSender { Result = ReminderDeliveryResult.Retry };
         await service.DeliverDueAsync(sender, default);
         await service.DeliverDueAsync(sender, default);
@@ -123,10 +141,15 @@ public sealed partial class SalesWorkflowTests
         await service.DeliverDueAsync(sender, default);
         Assert.Equal(2, sender.Calls.Count);
         Assert.Equal(sender.Calls[0], sender.Calls[1]);
-        Assert.Equal("Sent", (await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.Id == tradeReminder.Id)).Status);
+        Assert.Equal(
+            "Sent",
+            (await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.Id == tradeReminder.Id)).Status
+        );
         var legacyIds = legacy.Select(x => x.Id).ToArray();
-        Assert.All(await db.Set<ScheduledReminder>().AsNoTracking().Where(x => legacyIds.Contains(x.Id)).ToArrayAsync(),
-            reminder => Assert.Null(reminder.SentAt));
+        Assert.All(
+            await db.Set<ScheduledReminder>().AsNoTracking().Where(x => legacyIds.Contains(x.Id)).ToArrayAsync(),
+            reminder => Assert.Null(reminder.SentAt)
+        );
     }
 
     [Theory]
@@ -151,16 +174,21 @@ public sealed partial class SalesWorkflowTests
         var sender = new ReminderSender();
         await service.DeliverDueAsync(sender, default);
         Assert.DoesNotContain(sender.Calls, x => x.Id == row.Id);
-        Assert.Equal("Cancelled", (await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.Id == row.Id)).Status);
+        Assert.Equal(
+            "Cancelled",
+            (await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.Id == row.Id)).Status
+        );
 
         await db.Rfqs.Where(x => x.Id == party.Rfq).ExecuteUpdateAsync(s => s.SetProperty(x => x.Revision, 2));
         await service.QueueTradeDeadlinesAsync(clock.Current, default);
-        var revised = await db.Set<ScheduledReminder>().AsNoTracking()
+        var revised = await db.Set<ScheduledReminder>()
+            .AsNoTracking()
             .SingleAsync(x => x.ReferenceId == party.Rfq && x.Id != row.Id);
         if (!emailConfirmed)
         {
             // A reminder blocked by the old recipient check never reached the provider.
-            await db.Set<ScheduledReminder>().Where(x => x.Id == revised.Id)
+            await db.Set<ScheduledReminder>()
+                .Where(x => x.Id == revised.Id)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "Failed"));
             db.ChangeTracker.Clear();
             await service.QueueTradeDeadlinesAsync(clock.Current, default);
@@ -183,13 +211,15 @@ public sealed partial class SalesWorkflowTests
         await SetReminderEmail(db, party.Seller, confirmed: false);
         var clock = new ReminderClock(DateTimeOffset.UtcNow);
         var date = PaymentScheduleCalculator.Date(clock.Current, null);
-        await db.Set<SalesDocument>().Where(x => x.Id == order.Id)
+        await db.Set<SalesDocument>()
+            .Where(x => x.Id == order.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.ShipByOn, date));
         var service = Reminders(scope.ServiceProvider, clock);
         await service.QueueTradeDeadlinesAsync(clock.Current, default);
         await service.QueueTradeDeadlinesAsync(clock.Current, default);
 
-        var reminder = await db.Set<ScheduledReminder>().AsNoTracking()
+        var reminder = await db.Set<ScheduledReminder>()
+            .AsNoTracking()
             .SingleAsync(x => x.ReferenceId == order.Id && x.Kind == "Shipment");
         Assert.EndsWith(":Due", reminder.AutomaticKey);
         var sender = new ReminderSender();
@@ -202,7 +232,10 @@ public sealed partial class SalesWorkflowTests
         Assert.Contains("https://vygo.example/seller/sales", body.GetProperty("text").GetString());
         Assert.DoesNotContain(order.Number, body.GetRawText());
         Assert.DoesNotContain(order.Id.ToString(), body.GetRawText());
-        Assert.Equal("Sent", (await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.Id == reminder.Id)).Status);
+        Assert.Equal(
+            "Sent",
+            (await db.Set<ScheduledReminder>().AsNoTracking().SingleAsync(x => x.Id == reminder.Id)).Status
+        );
     }
 
     [Theory]
@@ -218,7 +251,8 @@ public sealed partial class SalesWorkflowTests
         await SetReminderEmail(db, party.Buyer, emailConfirmed);
         var clock = new ReminderClock(DateTimeOffset.UtcNow);
         var date = PaymentScheduleCalculator.Date(clock.Current, null).AddDays(2);
-        await db.Set<SalesDocument>().Where(x => x.Id == order.Id)
+        await db.Set<SalesDocument>()
+            .Where(x => x.Id == order.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.ShipByOn, date).SetProperty(x => x.NeededOn, date));
         var service = Reminders(scope.ServiceProvider, clock);
         await service.QueueTradeDeadlinesAsync(clock.Current, default);
@@ -228,7 +262,8 @@ public sealed partial class SalesWorkflowTests
 
         await Act(party.Seller, await Create(party.Seller, Input(party.Rfq, order, "Delivery", 4)), "Confirm");
         await service.QueueTradeDeadlinesAsync(clock.Current, default);
-        var receipt = await db.Set<ScheduledReminder>().AsNoTracking()
+        var receipt = await db.Set<ScheduledReminder>()
+            .AsNoTracking()
             .SingleAsync(x => x.ReferenceId == order.Id && x.Kind == "Receipt");
         Assert.Equal(party.Buyer, receipt.UserId);
         var sender = new ReminderSender();

@@ -1,72 +1,11 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from '../features/auth/providers/AuthProvider'
 import { AccountRedirect, ProtectedRoute } from '../features/auth/components/ProtectedRoute'
 import { LocaleProvider, useLocale } from '../shared/i18n/LocaleProvider'
 import Layout from './layout/Layout'
 import { NotificationProvider } from '../shared/components/notifications/ToastNotice'
-
-const AuthPage = lazy(() => import('../features/auth/pages/AuthPage'))
-const AccountLifecyclePage = lazy(() => import('../features/auth/pages/AccountLifecyclePage'))
-const PasswordResetPage = lazy(() => import('../features/auth/pages/PasswordResetPage'))
-const FoundationPage = lazy(() => import('../features/system/pages/FoundationPage'))
-const HomePage = lazy(() => import('../features/overview/pages/HomePage'))
-const MessagePage = lazy(() => import('../features/system/pages/MessagePage'))
-const AdminWorkspace = lazy(() => import('../features/workspace/pages/AdminWorkspace'))
-const AdminOverview = lazy(() =>
-  import('../features/workspace/pages/AdminWorkspace').then((module) => ({ default: module.AdminOverview })),
-)
-const AdminVerification = lazy(() =>
-  import('../features/workspace/pages/AdminWorkspace').then((module) => ({ default: module.AdminVerification })),
-)
-const AdminAccount = lazy(() =>
-  import('../features/workspace/pages/AdminWorkspace').then((module) => ({ default: module.AdminAccount })),
-)
-const AdminBusinessesPage = lazy(() => import('../features/workspace/pages/AdminBusinessesPage'))
-const SuppliersPage = lazy(() => import('../features/suppliers/pages/SuppliersPage'))
-const SupplierDetailPage = lazy(() => import('../features/suppliers/pages/SupplierDetailPage'))
-const SellerProfilePage = lazy(() => import('../features/suppliers/pages/SellerProfilePage'))
-const BuyerOnboardingPage = lazy(() => import('../features/onboarding/pages/BuyerOnboardingPage'))
-const SellerOnboardingPage = lazy(() => import('../features/onboarding/pages/SellerOnboardingPage'))
-const ProductsPage = lazy(() => import('../features/catalog/pages/ProductsPage'))
-const ProductDetailPage = lazy(() => import('../features/catalog/pages/ProductDetailPage'))
-const SellerProductsPage = lazy(() => import('../features/catalog/pages/SellerProductsPage'))
-const PlansPage = lazy(() => import('../features/plans/pages/PlansPage'))
-const GuidePage = lazy(() => import('../features/guide/pages/GuidePage'))
-const MatchingPage = lazy(() => import('../features/trade/pages/MatchingPage'))
-const RfqsPage = lazy(() => import('../features/trade/pages/RfqsPage'))
-const NewRfqPage = lazy(() => import('../features/trade/pages/NewRfqPage'))
-const SalesPage = lazy(() => import('../features/trade/pages/SalesPage'))
-const CalendarPage = lazy(() => import('../features/calendar/CalendarPage'))
-const BuyerQuotationComparisonPage = lazy(() => import('../features/trade/pages/BuyerQuotationComparisonPage'))
-const BuyerSourcingRequestsPage = lazy(() => import('../features/trade/pages/BuyerSourcingRequestsPage'))
-const SellerSourcingOpportunitiesPage = lazy(() => import('../features/trade/pages/SellerSourcingOpportunitiesPage'))
-const SupplierMessagesPage = lazy(() => import('../features/trade/pages/SupplierMessagesPage'))
-const MarketplaceOrdersPage = lazy(() => import('../features/trade/pages/MarketplaceOrdersPage'))
-const MarketplaceOperationsPage = lazy(() => import('../features/trade/pages/MarketplaceOperationsPage'))
-const SellerWorkspace = lazy(() => import('../features/workspace/pages/SellerWorkspace'))
-const SellerBankingPage = lazy(() => import('../features/banking/pages/SellerBankingPage'))
-const SellerOverview = lazy(() =>
-  import('../features/workspace/pages/SellerWorkspace').then((module) => ({ default: module.SellerOverview })),
-)
-const SellerVerification = lazy(() =>
-  import('../features/workspace/pages/SellerWorkspace').then((module) => ({ default: module.SellerVerification })),
-)
-const SellerAccount = lazy(() =>
-  import('../features/workspace/pages/SellerWorkspace').then((module) => ({ default: module.SellerAccount })),
-)
-const BuyerWorkspace = lazy(() => import('../features/workspace/pages/BuyerWorkspace'))
-const BuyerOverview = lazy(() =>
-  import('../features/workspace/pages/BuyerWorkspace').then((module) => ({ default: module.BuyerOverview })),
-)
-const BuyerNeeds = lazy(() =>
-  import('../features/workspace/pages/BuyerWorkspace').then((module) => ({ default: module.BuyerNeeds })),
-)
-const BuyerCompanyProfile = lazy(() =>
-  import('../features/workspace/pages/BuyerWorkspace').then((module) => ({ default: module.BuyerCompanyProfile })),
-)
-const WorkspaceAccount = lazy(() => import('../features/workspace/components/WorkspaceAccount'))
-const VerificationSourcesPage = lazy(() => import('../features/onboarding/pages/VerificationSourcesPage'))
+import * as Pages from './lazyPages'
 
 function DeferredPage({ children }: { children: ReactNode }) {
   const { locale } = useLocale()
@@ -83,6 +22,9 @@ function DeferredPage({ children }: { children: ReactNode }) {
   )
 }
 
+/** A route element wrapped in the shared loading fallback. */
+const deferred = (page: ReactNode) => <DeferredPage>{page}</DeferredPage>
+
 export default function App() {
   return (
     <LocaleProvider>
@@ -91,535 +33,101 @@ export default function App() {
           <NotificationProvider>
             <Routes>
               <Route element={<ProtectedRoute role="Buyer" onboarding />}>
-                <Route
-                  path="buyer/onboarding"
-                  element={
-                    <DeferredPage>
-                      <BuyerOnboardingPage />
-                    </DeferredPage>
-                  }
-                />
+                <Route path="buyer/onboarding" element={deferred(<Pages.BuyerOnboardingPage />)} />
               </Route>
               <Route element={<ProtectedRoute role="Seller" onboarding />}>
-                <Route
-                  path="seller/onboarding"
-                  element={
-                    <DeferredPage>
-                      <SellerOnboardingPage />
-                    </DeferredPage>
-                  }
-                />
+                <Route path="seller/onboarding" element={deferred(<Pages.SellerOnboardingPage />)} />
               </Route>
               <Route element={<Layout />}>
-                <Route
-                  index
-                  element={
-                    <DeferredPage>
-                      <HomePage />
-                    </DeferredPage>
-                  }
-                />
-                <Route
-                  path="suppliers"
-                  element={
-                    <DeferredPage>
-                      <SuppliersPage />
-                    </DeferredPage>
-                  }
-                />
-                <Route
-                  path="suppliers/:id"
-                  element={
-                    <DeferredPage>
-                      <SupplierDetailPage />
-                    </DeferredPage>
-                  }
-                />
-                <Route
-                  path="products"
-                  element={
-                    <DeferredPage>
-                      <ProductsPage />
-                    </DeferredPage>
-                  }
-                />
-                <Route
-                  path="products/:id"
-                  element={
-                    <DeferredPage>
-                      <ProductDetailPage />
-                    </DeferredPage>
-                  }
-                />
-                <Route
-                  path="plans"
-                  element={
-                    <DeferredPage>
-                      <PlansPage />
-                    </DeferredPage>
-                  }
-                />
-                <Route
-                  path="guide"
-                  element={
-                    <DeferredPage>
-                      <GuidePage />
-                    </DeferredPage>
-                  }
-                />
-                <Route
-                  path="login"
-                  element={
-                    <DeferredPage>
-                      <AuthPage key="login" mode="login" />
-                    </DeferredPage>
-                  }
-                />
-                <Route
-                  path="register"
-                  element={
-                    <DeferredPage>
-                      <AuthPage key="register" mode="register" />
-                    </DeferredPage>
-                  }
-                />
+                <Route index element={deferred(<Pages.HomePage />)} />
+                <Route path="suppliers" element={deferred(<Pages.SuppliersPage />)} />
+                <Route path="suppliers/:id" element={deferred(<Pages.SupplierDetailPage />)} />
+                <Route path="products" element={deferred(<Pages.ProductsPage />)} />
+                <Route path="products/:id" element={deferred(<Pages.ProductDetailPage />)} />
+                <Route path="plans" element={deferred(<Pages.PlansPage />)} />
+                <Route path="guide" element={deferred(<Pages.GuidePage />)} />
+                <Route path="login" element={deferred(<Pages.AuthPage key="login" mode="login" />)} />
+                <Route path="register" element={deferred(<Pages.AuthPage key="register" mode="register" />)} />
                 <Route
                   path="verify-email"
-                  element={
-                    <DeferredPage>
-                      <AccountLifecyclePage key="verify" mode="verify" />
-                    </DeferredPage>
-                  }
+                  element={deferred(<Pages.AccountLifecyclePage key="verify" mode="verify" />)}
                 />
-                <Route
-                  path="forgot-password"
-                  element={
-                    <DeferredPage>
-                      <PasswordResetPage />
-                    </DeferredPage>
-                  }
-                />
+                <Route path="forgot-password" element={deferred(<Pages.PasswordResetPage />)} />
                 <Route path="reset-password" element={<Navigate to="/forgot-password" replace />} />
                 <Route element={<ProtectedRoute />}>
                   <Route path="account" element={<AccountRedirect />} />
                 </Route>
                 <Route element={<ProtectedRoute role="Buyer" />}>
-                  <Route
-                    path="buyer"
-                    element={
-                      <DeferredPage>
-                        <BuyerWorkspace />
-                      </DeferredPage>
-                    }
-                  >
-                    <Route
-                      path="calendar"
-                      element={
-                        <DeferredPage>
-                          <CalendarPage key="buyer" workspace="buyer" />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="messages"
-                      element={
-                        <DeferredPage>
-                          <SupplierMessagesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="messages/:id"
-                      element={
-                        <DeferredPage>
-                          <SupplierMessagesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      index
-                      element={
-                        <DeferredPage>
-                          <BuyerOverview />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="needs"
-                      element={
-                        <DeferredPage>
-                          <BuyerNeeds />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="profile"
-                      element={
-                        <DeferredPage>
-                          <BuyerCompanyProfile />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="matching"
-                      element={
-                        <DeferredPage>
-                          <MatchingPage workspace />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="requests"
-                      element={
-                        <DeferredPage>
-                          <RfqsPage workspace="buyer" />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="requests/:id"
-                      element={
-                        <DeferredPage>
-                          <RfqsPage workspace="buyer" />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="sales"
-                      element={
-                        <DeferredPage>
-                          <SalesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="sales/:id"
-                      element={
-                        <DeferredPage>
-                          <SalesPage />
-                        </DeferredPage>
-                      }
-                    />
+                  <Route path="buyer" element={deferred(<Pages.BuyerWorkspace />)}>
+                    <Route path="calendar" element={deferred(<Pages.CalendarPage key="buyer" workspace="buyer" />)} />
+                    <Route path="messages" element={deferred(<Pages.SupplierMessagesPage />)} />
+                    <Route path="messages/:id" element={deferred(<Pages.SupplierMessagesPage />)} />
+                    <Route index element={deferred(<Pages.BuyerOverview />)} />
+                    <Route path="needs" element={deferred(<Pages.BuyerNeeds />)} />
+                    <Route path="profile" element={deferred(<Pages.BuyerCompanyProfile />)} />
+                    <Route path="matching" element={deferred(<Pages.MatchingPage workspace />)} />
+                    <Route path="requests" element={deferred(<Pages.RfqsPage workspace="buyer" />)} />
+                    <Route path="requests/:id" element={deferred(<Pages.RfqsPage workspace="buyer" />)} />
+                    <Route path="sales" element={deferred(<Pages.SalesPage />)} />
+                    <Route path="sales/:id" element={deferred(<Pages.SalesPage />)} />
                     <Route
                       path="samples"
-                      element={
-                        <DeferredPage>
-                          <RfqsPage key="samples" workspace="buyer" samples />
-                        </DeferredPage>
-                      }
+                      element={deferred(<Pages.RfqsPage key="samples" workspace="buyer" samples />)}
                     />
-                    <Route
-                      path="quote-comparison"
-                      element={
-                        <DeferredPage>
-                          <BuyerQuotationComparisonPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="sourcing-requests"
-                      element={
-                        <DeferredPage>
-                          <BuyerSourcingRequestsPage />
-                        </DeferredPage>
-                      }
-                    />
+                    <Route path="quote-comparison" element={deferred(<Pages.BuyerQuotationComparisonPage />)} />
+                    <Route path="sourcing-requests" element={deferred(<Pages.BuyerSourcingRequestsPage />)} />
                     <Route
                       path="samples/:id"
-                      element={
-                        <DeferredPage>
-                          <RfqsPage key="sample-history" workspace="buyer" samples />
-                        </DeferredPage>
-                      }
+                      element={deferred(<Pages.RfqsPage key="sample-history" workspace="buyer" samples />)}
                     />
                     <Route path="notices" element={<Navigate to="/buyer?notifications=1" replace />} />
-                    <Route
-                      path="account"
-                      element={
-                        <DeferredPage>
-                          <WorkspaceAccount />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="rfqs/new"
-                      element={
-                        <DeferredPage>
-                          <NewRfqPage />
-                        </DeferredPage>
-                      }
-                    />
+                    <Route path="account" element={deferred(<Pages.WorkspaceAccount />)} />
+                    <Route path="rfqs/new" element={deferred(<Pages.NewRfqPage />)} />
                   </Route>
                 </Route>
                 <Route element={<ProtectedRoute />}>
-                  <Route
-                    path="rfqs"
-                    element={
-                      <DeferredPage>
-                        <RfqsPage />
-                      </DeferredPage>
-                    }
-                  />
-                  <Route
-                    path="rfqs/:id"
-                    element={
-                      <DeferredPage>
-                        <RfqsPage />
-                      </DeferredPage>
-                    }
-                  />
+                  <Route path="rfqs" element={deferred(<Pages.RfqsPage />)} />
+                  <Route path="rfqs/:id" element={deferred(<Pages.RfqsPage />)} />
                 </Route>
                 <Route element={<ProtectedRoute role="Seller" />}>
-                  <Route
-                    path="seller"
-                    element={
-                      <DeferredPage>
-                        <SellerWorkspace />
-                      </DeferredPage>
-                    }
-                  >
-                    <Route
-                      path="calendar"
-                      element={
-                        <DeferredPage>
-                          <CalendarPage key="seller" workspace="seller" />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="messages"
-                      element={
-                        <DeferredPage>
-                          <SupplierMessagesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="messages/:id"
-                      element={
-                        <DeferredPage>
-                          <SupplierMessagesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      index
-                      element={
-                        <DeferredPage>
-                          <SellerOverview />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="products"
-                      element={
-                        <DeferredPage>
-                          <SellerProductsPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="profile"
-                      element={
-                        <DeferredPage>
-                          <SellerProfilePage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="verification"
-                      element={
-                        <DeferredPage>
-                          <SellerVerification />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="requests"
-                      element={
-                        <DeferredPage>
-                          <RfqsPage workspace />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="requests/:id"
-                      element={
-                        <DeferredPage>
-                          <RfqsPage workspace />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="sales"
-                      element={
-                        <DeferredPage>
-                          <SalesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="sales/:id"
-                      element={
-                        <DeferredPage>
-                          <SalesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="commissions"
-                      element={
-                        <DeferredPage>
-                          <MarketplaceOperationsPage />
-                        </DeferredPage>
-                      }
-                    />
+                  <Route path="seller" element={deferred(<Pages.SellerWorkspace />)}>
+                    <Route path="calendar" element={deferred(<Pages.CalendarPage key="seller" workspace="seller" />)} />
+                    <Route path="messages" element={deferred(<Pages.SupplierMessagesPage />)} />
+                    <Route path="messages/:id" element={deferred(<Pages.SupplierMessagesPage />)} />
+                    <Route index element={deferred(<Pages.SellerOverview />)} />
+                    <Route path="products" element={deferred(<Pages.SellerProductsPage />)} />
+                    <Route path="profile" element={deferred(<Pages.SellerProfilePage />)} />
+                    <Route path="verification" element={deferred(<Pages.SellerVerification />)} />
+                    <Route path="requests" element={deferred(<Pages.RfqsPage workspace />)} />
+                    <Route path="requests/:id" element={deferred(<Pages.RfqsPage workspace />)} />
+                    <Route path="sales" element={deferred(<Pages.SalesPage />)} />
+                    <Route path="sales/:id" element={deferred(<Pages.SalesPage />)} />
+                    <Route path="commissions" element={deferred(<Pages.MarketplaceOperationsPage />)} />
                     <Route path="follow-ups" element={<Navigate to="/seller" replace />} />
-                    <Route
-                      path="opportunities"
-                      element={
-                        <DeferredPage>
-                          <SellerSourcingOpportunitiesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="account"
-                      element={
-                        <DeferredPage>
-                          <SellerAccount />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="banking"
-                      element={
-                        <DeferredPage>
-                          <SellerBankingPage />
-                        </DeferredPage>
-                      }
-                    />
+                    <Route path="opportunities" element={deferred(<Pages.SellerSourcingOpportunitiesPage />)} />
+                    <Route path="account" element={deferred(<Pages.SellerAccount />)} />
+                    <Route path="banking" element={deferred(<Pages.SellerBankingPage />)} />
                   </Route>
                 </Route>
                 <Route element={<ProtectedRoute role="Admin" />}>
-                  <Route
-                    path="admin"
-                    element={
-                      <DeferredPage>
-                        <AdminWorkspace />
-                      </DeferredPage>
-                    }
-                  >
-                    <Route
-                      path="calendar"
-                      element={
-                        <DeferredPage>
-                          <CalendarPage key="admin" workspace="admin" />
-                        </DeferredPage>
-                      }
-                    />
+                  <Route path="admin" element={deferred(<Pages.AdminWorkspace />)}>
+                    <Route path="calendar" element={deferred(<Pages.CalendarPage key="admin" workspace="admin" />)} />
                     <Route path="banking" element={<Navigate to="/admin/commissions" replace />} />
-                    <Route
-                      index
-                      element={
-                        <DeferredPage>
-                          <AdminOverview />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="businesses"
-                      element={
-                        <DeferredPage>
-                          <AdminBusinessesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="businesses/:id"
-                      element={
-                        <DeferredPage>
-                          <AdminBusinessesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="verification"
-                      element={
-                        <DeferredPage>
-                          <AdminVerification />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="verification-sources"
-                      element={
-                        <DeferredPage>
-                          <VerificationSourcesPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="commissions"
-                      element={
-                        <DeferredPage>
-                          <MarketplaceOperationsPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="orders"
-                      element={
-                        <DeferredPage>
-                          <MarketplaceOrdersPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="orders/:id"
-                      element={
-                        <DeferredPage>
-                          <MarketplaceOrdersPage />
-                        </DeferredPage>
-                      }
-                    />
-                    <Route
-                      path="account"
-                      element={
-                        <DeferredPage>
-                          <AdminAccount />
-                        </DeferredPage>
-                      }
-                    />
+                    <Route index element={deferred(<Pages.AdminOverview />)} />
+                    <Route path="businesses" element={deferred(<Pages.AdminBusinessesPage />)} />
+                    <Route path="businesses/:id" element={deferred(<Pages.AdminBusinessesPage />)} />
+                    <Route path="verification" element={deferred(<Pages.AdminVerification />)} />
+                    <Route path="verification-sources" element={deferred(<Pages.VerificationSourcesPage />)} />
+                    <Route path="commissions" element={deferred(<Pages.MarketplaceOperationsPage />)} />
+                    <Route path="orders" element={deferred(<Pages.MarketplaceOrdersPage />)} />
+                    <Route path="orders/:id" element={deferred(<Pages.MarketplaceOrdersPage />)} />
+                    <Route path="account" element={deferred(<Pages.AdminAccount />)} />
                   </Route>
                 </Route>
-                <Route
-                  path="forbidden"
-                  element={
-                    <DeferredPage>
-                      <MessagePage forbidden />
-                    </DeferredPage>
-                  }
-                />
-                <Route
-                  path="*"
-                  element={
-                    <DeferredPage>
-                      <MessagePage />
-                    </DeferredPage>
-                  }
-                />
+                <Route path="forbidden" element={deferred(<Pages.MessagePage forbidden />)} />
+                <Route path="*" element={deferred(<Pages.MessagePage />)} />
               </Route>
-              {import.meta.env.DEV && (
-                <Route
-                  path="system"
-                  element={
-                    <DeferredPage>
-                      <FoundationPage />
-                    </DeferredPage>
-                  }
-                />
-              )}
+              {import.meta.env.DEV && <Route path="system" element={deferred(<Pages.FoundationPage />)} />}
             </Routes>
           </NotificationProvider>
         </AuthProvider>
