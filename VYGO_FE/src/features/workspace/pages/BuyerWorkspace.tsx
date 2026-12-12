@@ -9,16 +9,19 @@ import { workspaceApi } from '../api/workspaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import WorkspaceNavigation from '../components/WorkspaceNavigation'
-import WorkspaceOverview from '../components/WorkspaceOverview'
+import WorkspaceOverview, { WorkspaceOverviewCard, WorkspaceTransactionCard } from '../components/WorkspaceOverview'
 import { tradeWorkspaceLabels } from '../i18n/workspaceMessages'
 import { buyerCategories, readBuyerOnboarding } from '../../onboarding/model/buyerOnboarding'
 import { onboardingMessages } from '../../../shared/i18n/onboardingMessages'
 import { findCountry } from '../../../shared/data/countries'
 import { tradeApi } from '../../trade/api/tradeApi'
 import type { Matching, RfqPage } from '../../trade/api/tradeApi'
-import type { OrderActivity } from '../api/workspaceApi'
+import type { BuyerPerformance, OrderActivity } from '../api/workspaceApi'
+import { sourcingApi, type BuyerSourcingPage } from '../../trade/api/sourcingApi'
+import BuyerLedger from '../components/BuyerLedger'
 import '../styles/seller-workspace.css'
 import '../styles/buyer-workspace.css'
+import '../styles/seller-customers.css'
 
 export default function BuyerWorkspace() {
   const { user } = useAuth()
@@ -78,28 +81,42 @@ export default function BuyerWorkspace() {
 }
 
 type Summary = {
+  userId?: string
   requests?: RfqPage
   matching?: Matching
   activity?: OrderActivity
   failed: boolean
 }
 
+type Ledger = {
+  userId?: string
+  months: number
+  performance?: BuyerPerformance
+  sourcing?: BuyerSourcingPage
+  performanceFailed: boolean
+  sourcingFailed: boolean
+}
+
 export function BuyerOverview() {
   const { user } = useAuth()
-  const { locale } = useLocale()
+  const { locale, t } = useLocale()
   const vi = locale === 'vi'
+  const userId = user?.id
   const [summary, setSummary] = useState<Summary | null>(null)
+  const [ledger, setLedger] = useState<Ledger | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [ledgerAttempt, setLedgerAttempt] = useState(0)
+  const [ledgerMonths, setLedgerMonths] = useState(12)
   useEffect(() => {
     const controller = new AbortController()
-    setSummary(null)
     void Promise.allSettled([
       tradeApi.list(1, controller.signal, { kind: 'Quotation' }),
-      tradeApi.matching(controller.signal),
+      tradeApi.overviewMatching(controller.signal),
       workspaceApi.orderActivity('buyer', 12, controller.signal),
     ]).then(([requests, matching, activity]) => {
       if (controller.signal.aborted) return
       setSummary({
+        userId,
         requests: requests.status === 'fulfilled' ? requests.value : undefined,
         matching: matching.status === 'fulfilled' ? matching.value : undefined,
         activity: activity.status === 'fulfilled' ? activity.value : undefined,
@@ -107,59 +124,212 @@ export function BuyerOverview() {
       })
     })
     return () => controller.abort()
-  }, [attempt, user?.id])
-  const metrics = [
-    {
-      to: '/buyer/matching',
-      count: summary?.matching?.totalCount,
-      label: tradeWorkspaceLabels.buyerMatching[locale],
-      note: vi ? 'Theo nhu cầu đã lưu' : 'Based on your saved needs',
-    },
-    {
-      to: '/buyer/requests',
-      count: summary?.requests?.totalCount,
-      label: tradeWorkspaceLabels.buyerQuoteRequests[locale],
-      note: vi ? 'Bản nháp và yêu cầu đã gửi' : 'Drafts and sent requests',
-    },
-    {
-      to: '/buyer/sales',
-      count: summary?.activity
-        ? (summary.activity.statuses.find((row) => row.status === 'InProgress')?.count ?? 0)
-        : undefined,
-      label: vi ? 'Đơn đang thực hiện' : 'Orders in progress',
-      note: vi ? 'Trong 12 tháng qua' : 'Last 12 months',
-    },
+  }, [attempt, userId])
+  useEffect(() => {
+    const controller = new AbortController()
+    void Promise.allSettled([
+      workspaceApi.buyerPerformance(ledgerMonths, controller.signal),
+      sourcingApi.requests(1, controller.signal, ledgerMonths),
+    ]).then(([performance, sourcing]) => {
+      if (controller.signal.aborted) return
+      setLedger({
+        userId,
+        months: ledgerMonths,
+        performance: performance.status === 'fulfilled' ? performance.value : undefined,
+        sourcing: sourcing.status === 'fulfilled' ? sourcing.value : undefined,
+        performanceFailed: performance.status === 'rejected',
+        sourcingFailed: sourcing.status === 'rejected',
+      })
+    })
+    return () => controller.abort()
+  }, [attempt, ledgerAttempt, ledgerMonths, userId])
+  const current = summary?.userId === userId ? summary : null
+  const currentLedger = ledger?.userId === userId && ledger?.months === ledgerMonths ? ledger : null
+
+  const profile = user ? readBuyerOnboarding(user).profile : undefined
+  const copy = onboardingMessages[locale]
+  const companyName = profile?.companyName.trim() || user?.companyName || user?.displayName
+  const categories = new Map(copy.choices.category.map(([code, label]) => [code, label]))
+  const choice = (options: string[][], value?: string) =>
+    value ? (options.find(([code]) => code === value)?.[1] ?? value) : undefined
+  const country = findCountry(profile?.country ?? '')?.[locale] ?? profile?.country
+  const categoryNames = profile
+    ? buyerCategories(profile)
+        .map((code) => categories.get(code) ?? code)
+        .join(', ')
+    : ''
+  const address = [profile?.businessAddress?.trim(), country].filter(Boolean).join(' · ')
+  const matching = current?.matching
+  const matches = matching?.items.slice(0, 3)
+  const number = new Intl.NumberFormat(locale)
+  const performance = currentLedger?.performance
+  const facts = [
+    [copy.businessType, choice(copy.choices.businessType, profile?.businessType)],
+    [copy.companySize, choice(copy.choices.companySize, profile?.companySize)],
+    [copy.taxId, profile?.taxId?.trim()],
+    [copy.contactName, profile?.contactName?.trim()],
+    [copy.phone, profile?.phone?.trim()],
+    ['Email', profile?.contactEmail?.trim()],
+    ['Website', profile?.website?.trim()],
+  ].filter(([, value]) => value)
+  const demand = [
+    profile?.quantity ? `${profile.quantity} ${choice(copy.choices.unit, profile.unit) ?? ''}`.trim() : '',
+    choice(copy.choices.frequency, profile?.frequency),
+    choice(copy.choices.incoterm, profile?.incoterm),
   ]
-  const companyName = user ? readBuyerOnboarding(user).profile.companyName.trim() : ''
+    .filter(Boolean)
+    .join(' · ')
+
   return (
     <WorkspaceOverview
       workspace="buyer"
-      title={vi ? ['Tổng quan', 'mua hàng'] : ['Buyer', 'overview']}
-      account={companyName ? { name: companyName, to: '/buyer/profile' } : undefined}
-      navigationLabel={vi ? 'Công cụ mua hàng' : 'Purchasing tools'}
-      links={[
-        { to: '/buyer/sales', label: tradeWorkspaceLabels.buyerTransactions[locale], icon: 'list' },
-        { to: '/buyer/needs', label: tradeWorkspaceLabels.buyerNeeds[locale], icon: 'request' },
-        { to: '/buyer/messages', label: vi ? 'Tin nhắn' : 'Messages', icon: 'chat' },
-      ]}
-      metricsLabel={vi ? 'Số liệu mua hàng' : 'Purchasing totals'}
-      metrics={metrics}
-      loading={!summary}
-      work={<WorkQueue workspace="buyer" />}
+      name={companyName}
+      nameLoading={!user}
+      mark={
+        <span className="workspace-overview-monogram" aria-hidden="true">
+          {companyName?.trim().charAt(0).toLocaleUpperCase(locale) || <OverviewIcon name="sprout" size={20} />}
+        </span>
+      }
+      address={address}
+      attention={<WorkQueue workspace="buyer" />}
+      insights={
+        <BuyerLedger
+          months={ledgerMonths}
+          onMonthsChange={(months) => {
+            setLedger(null)
+            setLedgerMonths(months)
+          }}
+          data={performance}
+          failed={!!currentLedger?.performanceFailed}
+          sourcing={currentLedger?.sourcing}
+          sourcingFailed={!!currentLedger?.sourcingFailed}
+          categories={categories}
+          onRetry={() => {
+            setLedger(null)
+            setLedgerAttempt((value) => value + 1)
+          }}
+        />
+      }
+      status={
+        !current ? (
+          <p role="status">{t.checking}</p>
+        ) : current.failed ? (
+          <p role="alert" className="workspace-overview-feedback">
+            {vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}{' '}
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                setSummary(null)
+                setAttempt((value) => value + 1)
+              }}
+            >
+              {t.retry}
+            </button>
+          </p>
+        ) : null
+      }
     >
-      {!summary && (
-        <p className="ss-loading" role="status">
-          {vi ? 'Đang tải thông tin mua hàng…' : 'Loading your sourcing activity…'}
-        </p>
-      )}
-      {summary?.failed && (
-        <ToastNotice variant="error">
-          <span>{vi ? 'Một số thông tin chưa tải được.' : 'Some information could not be loaded.'}</span>
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
-            {vi ? 'Thử lại' : 'Retry'}
-          </button>
-        </ToastNotice>
-      )}
+      <WorkspaceTransactionCard workspace="buyer" requests={current?.requests} activity={current?.activity} />
+      <WorkspaceOverviewCard title={vi ? 'Hồ sơ' : 'Profile'} icon="document" variant="profile">
+        {facts.length > 0 && (
+          <dl className="workspace-overview-facts workspace-overview-profile-facts">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {categoryNames && (
+          <div className="workspace-overview-profile-categories">
+            <h3>{vi ? 'Ngành hàng cần mua' : 'Sourcing categories'}</h3>
+            <p>{categoryNames}</p>
+          </div>
+        )}
+        <div className="workspace-overview-profile-products">
+          <div className="workspace-overview-profile-products-heading">
+            <h3>{tradeWorkspaceLabels.buyerNeeds[locale]}</h3>
+            <Link className="workspace-overview-add-product" to="/buyer/onboarding?edit=1&next=%2Fbuyer">
+              <OverviewIcon name="edit" size={15} />
+              {vi ? 'Cập nhật' : 'Update'}
+            </Link>
+          </div>
+          {demand && <p className="workspace-overview-note">{demand}</p>}
+        </div>
+      </WorkspaceOverviewCard>
+      <WorkspaceOverviewCard title={vi ? 'Nhà cung cấp' : 'Suppliers'} icon="handshake" variant="buyers">
+        <ul className="customer-funnel" aria-label={vi ? 'Nhà cung cấp theo mức độ' : 'Suppliers by stage'}>
+          <li>
+            <Link to="/buyer/matching">
+              <span>{vi ? 'Phù hợp' : 'Matching'}</span>
+              <strong>{number.format(matching?.savedCriteriaTotalCount ?? matching?.totalCount ?? 0)}</strong>
+            </Link>
+          </li>
+          <li>
+            <Link to="/buyer/requests">
+              <span>{vi ? 'Đã gửi yêu cầu' : 'Requested'}</span>
+              <strong>{number.format(performance?.sourcing.requests ?? 0)}</strong>
+            </Link>
+          </li>
+          <li>
+            <Link to="/buyer/sales">
+              <span>{vi ? 'Đã mua' : 'Bought from'}</span>
+              <strong>{number.format(performance?.suppliers ?? 0)}</strong>
+            </Link>
+          </li>
+          <li>
+            <Link to="/buyer/sales">
+              <span>{vi ? 'Mua lại' : 'Repeat'}</span>
+              <strong>{number.format(performance?.repeatSuppliers ?? 0)}</strong>
+            </Link>
+          </li>
+        </ul>
+        <div className="customer-overview-follow-ups">
+          <h3>{vi ? 'Nên kết nối' : 'Connect next'}</h3>
+          {!current ? (
+            <p role="status">{vi ? 'Đang tìm nhà cung cấp…' : 'Finding suppliers…'}</p>
+          ) : !matches?.length ? (
+            <p className="workspace-overview-note">
+              {current.matching
+                ? vi
+                  ? 'Chưa có nhà cung cấp phù hợp.'
+                  : 'No matching suppliers yet.'
+                : vi
+                  ? 'Chưa tải được nhà cung cấp phù hợp.'
+                  : 'Could not load matching suppliers.'}
+            </p>
+          ) : (
+            <ul className="customer-mini-list">
+              {matches.map((item) => {
+                const reason = item.reasons
+                  .filter((row) => row.code === 'Category')
+                  .map((row) => categories.get(row.value) ?? row.value)
+                  .join(', ')
+                return (
+                  <li key={item.sellerId}>
+                    <Link className="customer-overview-company" to={`/suppliers/${item.sellerId}`}>
+                      {item.name}
+                    </Link>
+                    <small className="customer-overview-context">
+                      {[`L${item.trustLevel}`, reason, item.province].filter(Boolean).join(' · ')}
+                    </small>
+                    <Link
+                      className="customer-overview-action"
+                      to={`/buyer/messages?seller=${encodeURIComponent(item.sellerId)}`}
+                      aria-label={vi ? `Kết nối với ${item.name}` : `Connect with ${item.name}`}
+                    >
+                      {vi ? 'Kết nối' : 'Connect'}
+                      <OverviewIcon name="arrow" size={13} />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+      </WorkspaceOverviewCard>
     </WorkspaceOverview>
   )
 }
@@ -290,11 +460,6 @@ export function BuyerNeeds() {
             <OverviewIcon name="request" size={22} />
             {tradeWorkspaceLabels.buyerNeeds[locale]}
           </h1>
-          <p>
-            {vi
-              ? 'Kế hoạch mua hàng và tiêu chí giúp bạn tìm đúng nhà cung cấp.'
-              : 'Your purchasing plans and criteria for finding suitable suppliers.'}
-          </p>
         </div>
         <div className="buyer-needs-actions">
           <Link className="buyer-edit-action" to="/buyer/onboarding?edit=1&next=%2Fbuyer%2Fneeds">

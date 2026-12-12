@@ -71,7 +71,11 @@ public sealed partial class CatalogTests
                 .Build()
         );
 
-    private async Task<(HttpClient Client, Guid Owner)> EmailBuyer(string category = "coffee", bool enabled = true)
+    private async Task<(HttpClient Client, Guid Owner)> EmailBuyer(
+        string category = "coffee",
+        bool? enabled = true,
+        string locale = "en"
+    )
     {
         var buyer = await Account("Buyer");
         using var scope = factory.Services.CreateScope();
@@ -86,17 +90,27 @@ public sealed partial class CatalogTests
                 UpdatedAt = DateTimeOffset.UtcNow,
             }
         );
+        if (enabled is { } preference)
+        {
+            db.Add(
+                new ProductEmailSubscription
+                {
+                    BuyerId = buyer.Owner,
+                    Enabled = preference,
+                    Locale = locale,
+                    UnsubscribeToken = Convert.ToHexString(
+                        System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)
+                    ),
+                    UpdatedAt = DateTimeOffset.UtcNow,
+                }
+            );
+        }
         await db.SaveChangesAsync();
-        var response = await buyer.Client.PutAsJsonAsync(
-            "/api/v1/product-emails",
-            new SaveProductEmailSettings(enabled, "en")
-        );
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return buyer;
     }
 
     [Fact]
-    public async Task ProductEmails_FirstPublicationOnly_MatchesOptedInBuyers_AndKeepsSettingsPrivate()
+    public async Task ProductEmails_FirstPublicationMatchesSubscribedBuyers_AndHonorsUnsubscribe()
     {
         var seller = await Account();
         using var sellerClient = seller.Client;
@@ -107,6 +121,8 @@ public sealed partial class CatalogTests
         using var outClient = optedOut.Client;
         var other = await EmailBuyer("rice");
         using var otherClient = other.Client;
+        var unregistered = await EmailBuyer(enabled: null);
+        using var unregisteredClient = unregistered.Client;
         using var guest = factory.NewClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/v1/product-emails")).StatusCode);
         Assert.Equal(
@@ -114,16 +130,21 @@ public sealed partial class CatalogTests
             (await sellerClient.GetAsync("/api/v1/product-emails/history")).StatusCode
         );
         Assert.Equal(
-            HttpStatusCode.BadRequest,
+            HttpStatusCode.MethodNotAllowed,
             (
-                await buyerClient.PutAsJsonAsync("/api/v1/product-emails", new SaveProductEmailSettings(true, "xx"))
+                await unregisteredClient.PutAsJsonAsync("/api/v1/product-emails", new { enabled = true, locale = "en" })
             ).StatusCode
         );
-        var draft = await Create(sellerClient);
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        var emailSignal = scope.ServiceProvider.GetRequiredService<ProductDigestSignal>();
+        await emailSignal.WaitAsync(TimeSpan.Zero, default);
+        Assert.False(await db.Set<ProductEmailSubscription>().AnyAsync(x => x.BuyerId == unregistered.Owner));
+        var draft = await Create(sellerClient);
+        Assert.False(await emailSignal.WaitAsync(TimeSpan.Zero, default));
         Assert.False(await db.Set<ProductDigestItem>().AnyAsync(x => x.ProductId == draft.Product.Id));
         var published = (await (await Publish(sellerClient, draft)).Content.ReadFromJsonAsync<OwnProductResponse>())!;
+        Assert.True(await emailSignal.WaitAsync(TimeSpan.Zero, default));
         var recipients = await db.Set<ProductDigestItem>()
             .Where(x => x.ProductId == draft.Product.Id)
             .Select(x => x.BuyerId)
@@ -131,10 +152,12 @@ public sealed partial class CatalogTests
         Assert.Contains(buyer.Owner, recipients);
         Assert.DoesNotContain(optedOut.Owner, recipients);
         Assert.DoesNotContain(other.Owner, recipients);
+        Assert.DoesNotContain(unregistered.Owner, recipients);
         var hidden = (
             await (await Publish(sellerClient, published, false)).Content.ReadFromJsonAsync<OwnProductResponse>()
         )!;
         Assert.Equal(HttpStatusCode.OK, (await Publish(sellerClient, hidden)).StatusCode);
+        Assert.False(await emailSignal.WaitAsync(TimeSpan.Zero, default));
         Assert.Equal(
             recipients.Count,
             await db.Set<ProductDigestItem>().CountAsync(x => x.ProductId == draft.Product.Id)
@@ -144,10 +167,30 @@ public sealed partial class CatalogTests
         Assert.Empty(
             (await otherClient.GetFromJsonAsync<List<ProductEmailHistory>>("/api/v1/product-emails/history"))!
         );
+
+        var service = Digests(db, new DigestClock());
+        var sender = new DigestSender();
+        await service.BuildQueuedAsync(default);
+        await service.SendDueAsync(sender, default);
+        var digest = await db.Set<ProductEmailDigest>().SingleAsync(x => x.BuyerId == buyer.Owner);
+        Assert.Equal("Sent", digest.State);
+        Assert.Single(sender.Calls, x => x.Id == digest.Id);
+        Assert.Equal(
+            await db.Users.Where(x => x.Id == buyer.Owner).Select(x => x.Email).SingleAsync(),
+            digest.Recipient
+        );
+        var unsubscribe = await guest.PostAsync($"/api/v1/product-emails/unsubscribe/{digest.SubscriptionToken}", null);
+        Assert.Equal(HttpStatusCode.OK, unsubscribe.StatusCode);
+        var laterProduct = await Create(sellerClient);
+        Assert.Equal(HttpStatusCode.OK, (await Publish(sellerClient, laterProduct)).StatusCode);
+        Assert.False(
+            await db.Set<ProductDigestItem>()
+                .AnyAsync(x => x.ProductId == laterProduct.Product.Id && x.BuyerId == buyer.Owner)
+        );
     }
 
     [Fact]
-    public async Task ProductEmails_DailyDigest_RetryUsesSamePayload_AndDoesNotSendTwice()
+    public async Task ProductEmails_RetryKeepsPayload_AndDoesNotDelayOtherProductsOnTheSameDay()
     {
         var seller = await Account();
         using var sellerClient = seller.Client;
@@ -164,15 +207,30 @@ public sealed partial class CatalogTests
         var clock = new DigestClock();
         var service = Digests(db, clock);
         var sender = new DigestSender { Fail = true };
-        await service.BuildDailyAsync(default);
-        await service.BuildDailyAsync(default);
+        await service.BuildQueuedAsync(default);
+        await service.BuildQueuedAsync(default);
         var digest = await db.Set<ProductEmailDigest>().SingleAsync(x => x.BuyerId == buyer.Owner);
         Assert.Equal(2, await db.Set<ProductDigestItem>().CountAsync(x => x.DigestId == digest.Id));
         await service.SendDueAsync(sender, default);
         Assert.Equal("Retry", digest.State);
         Assert.Equal(1, digest.Attempts);
-        clock.Now = clock.Now.AddMinutes(5);
+
+        var nextProduct = await Create(sellerClient);
+        Assert.Equal(HttpStatusCode.OK, (await Publish(sellerClient, nextProduct)).StatusCode);
+        await service.BuildQueuedAsync(default);
+        var nextDigest = await db.Set<ProductEmailDigest>()
+            .SingleAsync(x => x.BuyerId == buyer.Owner && x.Id != digest.Id);
+        Assert.Equal(digest.Day, nextDigest.Day);
         sender.Fail = false;
+        await service.SendDueAsync(sender, default);
+        Assert.Equal("Retry", digest.State);
+        Assert.Equal("Sent", nextDigest.State);
+        Assert.Contains(
+            $"/products/{nextProduct.Product.Id}",
+            Assert.Single(sender.Calls, x => x.Id == nextDigest.Id).Payload
+        );
+
+        clock.Now = clock.Now.AddMinutes(5);
         await service.SendDueAsync(sender, default);
         await service.SendDueAsync(sender, default);
         var calls = sender.Calls.Where(x => x.Id == digest.Id).ToArray();
@@ -192,8 +250,10 @@ public sealed partial class CatalogTests
         var history = (
             await buyerClient.GetFromJsonAsync<List<ProductEmailHistory>>("/api/v1/product-emails/history")
         )!;
-        Assert.Equal(2, Assert.Single(history).ProductCount);
-        Assert.Equal("Sent", history[0].State);
+        Assert.Equal(2, history.Count);
+        Assert.All(history, email => Assert.Equal("Sent", email.State));
+        Assert.Equal(2, Assert.Single(history, x => x.Id == digest.Id).ProductCount);
+        Assert.Equal(1, Assert.Single(history, x => x.Id == nextDigest.Id).ProductCount);
     }
 
     [Fact]
@@ -202,13 +262,8 @@ public sealed partial class CatalogTests
         var seller = await Account();
         using var sellerClient = seller.Client;
         var profile = await Profile(sellerClient);
-        var buyer = await EmailBuyer();
+        var buyer = await EmailBuyer(locale: "vi");
         using var buyerClient = buyer.Client;
-        var settings = await buyerClient.PutAsJsonAsync(
-            "/api/v1/product-emails",
-            new SaveProductEmailSettings(true, "vi")
-        );
-        Assert.Equal(HttpStatusCode.OK, settings.StatusCode);
 
         const string name = "Cà phê & cacao";
         var product = await Create(sellerClient, Body(name, unit: "tons", moq: 1.5m));
@@ -216,7 +271,7 @@ public sealed partial class CatalogTests
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        await Digests(db, new DigestClock()).BuildDailyAsync(default);
+        await Digests(db, new DigestClock()).BuildQueuedAsync(default);
         var digest = await db.Set<ProductEmailDigest>().SingleAsync(x => x.BuyerId == buyer.Owner);
         using var payload = JsonDocument.Parse(digest.PayloadJson);
         var html = payload.RootElement.GetProperty("html").GetString();
@@ -259,7 +314,7 @@ public sealed partial class CatalogTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
         var service = Digests(db, new DigestClock());
-        await service.BuildDailyAsync(default);
+        await service.BuildQueuedAsync(default);
         var digest = await db.Set<ProductEmailDigest>().SingleAsync(x => x.BuyerId == buyer.Owner);
         if (hideStorefront)
             await db
@@ -276,7 +331,7 @@ public sealed partial class CatalogTests
     }
 
     [Fact]
-    public async Task ProductEmails_UnsubscribeIsConfirmed_Idempotent_AndOldLinksCannotRevokeNewConsent()
+    public async Task ProductEmails_UnsubscribeRequiresConfirmationAndIsIdempotent()
     {
         var buyer = await EmailBuyer();
         using var buyerClient = buyer.Client;
@@ -293,9 +348,6 @@ public sealed partial class CatalogTests
         Assert.Equal(HttpStatusCode.OK, (await guest.PostAsync(path, null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await guest.PostAsync(path, null)).StatusCode);
         Assert.False((await buyerClient.GetFromJsonAsync<ProductEmailSettings>("/api/v1/product-emails"))!.Enabled);
-        await buyerClient.PutAsJsonAsync("/api/v1/product-emails", new SaveProductEmailSettings(true, "en"));
-        Assert.Equal(HttpStatusCode.NotFound, (await guest.PostAsync(path, null)).StatusCode);
-        Assert.True((await buyerClient.GetFromJsonAsync<ProductEmailSettings>("/api/v1/product-emails"))!.Enabled);
     }
 
     [Fact]
@@ -312,7 +364,7 @@ public sealed partial class CatalogTests
         var clock = new DigestClock();
         var service = Digests(db, clock);
         var sender = new DigestSender { Fail = true };
-        await service.BuildDailyAsync(default);
+        await service.BuildQueuedAsync(default);
         await service.SendDueAsync(sender, default);
         var digest = await db.Set<ProductEmailDigest>().SingleAsync(x => x.BuyerId == buyer.Owner);
         clock.Now = clock.Now.AddHours(23);
@@ -320,7 +372,11 @@ public sealed partial class CatalogTests
         Assert.Equal("Unknown", digest.State);
         Assert.Single(sender.Calls, x => x.Id == digest.Id);
         await Publish(sellerClient, await Create(sellerClient));
-        await buyerClient.PutAsJsonAsync("/api/v1/product-emails", new SaveProductEmailSettings(false, "en"));
+        using var guest = factory.NewClient();
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await guest.PostAsync($"/api/v1/product-emails/unsubscribe/{digest.SubscriptionToken}", null)).StatusCode
+        );
         Assert.False(
             await db.Set<ProductDigestItem>()
                 .AsNoTracking()
@@ -486,7 +542,7 @@ public sealed partial class CatalogTests
     }
 
     [Fact]
-    public async Task ProductEmails_PermanentFailureIsNotRetried_AndTodayProductsWaitUntilTomorrow()
+    public async Task ProductEmails_PublishedBeforeNineIsDueImmediately_AndPermanentFailureIsNotRetried()
     {
         var seller = await Account();
         using var sellerClient = seller.Client;
@@ -497,19 +553,14 @@ public sealed partial class CatalogTests
         await Publish(sellerClient, product);
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-        var clock = new DigestClock();
+        var clock = new DigestClock { Now = new(2031, 1, 10, 1, 0, 0, TimeSpan.Zero) };
         var service = Digests(db, clock);
         await db.Set<ProductDigestItem>()
             .Where(x => x.BuyerId == buyer.Owner)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.CreatedAt, clock.Now));
-        await service.BuildDailyAsync(default);
-        Assert.False(await db.Set<ProductEmailDigest>().AnyAsync(x => x.BuyerId == buyer.Owner));
-        clock.Now = clock.Now.AddDays(1).AddMinutes(-1);
-        await service.BuildDailyAsync(default);
-        Assert.False(await db.Set<ProductEmailDigest>().AnyAsync(x => x.BuyerId == buyer.Owner));
-        clock.Now = clock.Now.AddMinutes(1);
-        await service.BuildDailyAsync(default);
+        await service.BuildQueuedAsync(default);
         var digest = await db.Set<ProductEmailDigest>().SingleAsync(x => x.BuyerId == buyer.Owner);
+        Assert.Equal(clock.Now, digest.NextAttemptAt);
         var sender = new DigestSender { Fail = true, Permanent = true };
         await service.SendDueAsync(sender, default);
         clock.Now = clock.Now.AddHours(1);
@@ -549,8 +600,8 @@ public sealed partial class CatalogTests
         services.AddDbContext<VygoDbContext>(options => options.UseSqlServer(db.Database.GetConnectionString()));
         using var provider = services.BuildServiceProvider();
         var scopes = provider.GetRequiredService<IServiceScopeFactory>();
-        var first = new ProductDigestWorker(scopes, configuration, NullLogger<ProductDigestWorker>.Instance);
-        var second = new ProductDigestWorker(scopes, configuration, NullLogger<ProductDigestWorker>.Instance);
+        var first = new ProductDigestWorker(scopes, new(), configuration, NullLogger<ProductDigestWorker>.Instance);
+        var second = new ProductDigestWorker(scopes, new(), configuration, NullLogger<ProductDigestWorker>.Instance);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var processing = first.RunOnceAsync(timeout.Token);
         try

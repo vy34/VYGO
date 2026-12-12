@@ -30,6 +30,8 @@ const kinds: Record<string, [string, string]> = {
   Refund: ['Hoàn tiền', 'Refund'],
 }
 const actions: Record<string, [string, string]> = {
+  L3Submitted: ['Có hồ sơ L3 mới chờ thẩm định', 'New L3 application awaiting review'],
+  L3Approved: ['Hồ sơ L3 đã được phê duyệt', 'L3 application approved'],
   SourcingOpportunity: ['Có nhu cầu mua phù hợp', 'New matching purchase request'],
   SourcingProposal: ['Có nhà cung cấp gửi đề xuất', 'A supplier sent a proposal'],
   OrderChangeProposed: ['Có đề xuất điều chỉnh đơn', 'Order amendment proposed'],
@@ -93,6 +95,7 @@ export function notificationText(title: string, vi: boolean): string {
   const [event, ...rest] = title.split(' · ')
   const [kind, action] = event.split(' ')
   const index = vi ? 0 : 1
+  if (event === 'L3Approved' && rest[0]) return `${actions[event][index]} · #${rest[0].slice(0, 8).toUpperCase()}`
   const suffix = rest.length ? ` · ${rest.join(' · ')}` : ''
   if (kinds[kind] && actions[action]) return `${kinds[kind][index]} — ${actions[action][index]}${suffix}`
   if (actions[event]) return actions[event][index] + suffix

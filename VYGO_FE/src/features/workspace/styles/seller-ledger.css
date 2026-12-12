@@ -1,0 +1,411 @@
+/* ------------------------------------------------------------------
+   Seller ledger: the lower pages of the "Sổ mùa vụ" overview.
+   Four ruled sections continue the numbering of the columns above (IV–VII).
+   Colours come from .workspace-overview--ledger.
+------------------------------------------------------------------- */
+
+.seller-ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  counter-reset: ledger 3;
+  color: var(--workspace-ink);
+}
+
+.ledger-period {
+  grid-column: 1 / -1;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--workspace-muted);
+  font-size: 0.875rem;
+}
+
+.ledger-period select {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--workspace-rule);
+  border-radius: 0.25rem;
+  background: var(--ledger-paper);
+  color: var(--workspace-ink);
+  font: inherit;
+}
+
+.seller-ledger-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.25rem var(--seller-inset, 2rem) 1.5rem;
+  border-block-end: 1px solid var(--workspace-rule);
+}
+
+.seller-ledger-section:nth-of-type(odd) {
+  padding-inline-start: 0;
+  border-inline-end: 1px solid var(--workspace-rule);
+}
+
+.seller-ledger-section:nth-of-type(even) {
+  padding-inline-end: 0;
+}
+
+.seller-ledger-section:nth-last-child(-n + 2) {
+  border-block-end: 0;
+}
+
+#root .seller-ledger-section h2 {
+  margin: 0;
+  color: var(--workspace-ink);
+  font: 700 0.8125rem / 1.3 var(--vygo-font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#root .seller-ledger-section h2::before {
+  counter-increment: ledger;
+  content: counter(ledger, upper-roman) '. ';
+}
+
+.seller-ledger-note,
+.seller-ledger-empty {
+  margin: 0;
+  color: var(--workspace-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.seller-ledger-empty {
+  padding-block: 0.75rem;
+  border-block: 1px dotted var(--workspace-rule);
+}
+
+/* Cash: one large serif figure and a hairline progress rule. */
+.seller-ledger-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+.seller-ledger-figure strong {
+  font: 700 clamp(2rem, 3.6vw, 2.9rem) / 1 var(--vygo-font-serif);
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums;
+}
+
+.seller-ledger-figure span {
+  color: var(--workspace-muted);
+  font-size: 0.9375rem;
+}
+
+.seller-ledger-progress {
+  height: 0.5rem;
+  background: var(--ledger-tint, #ebe4d3);
+}
+
+.seller-ledger-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--workspace-accent);
+}
+
+.seller-ledger-conversion-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 0;
+  padding-block: 0.25rem 0.9rem;
+  border-block-end: 1px solid var(--workspace-rule);
+}
+
+.seller-ledger-conversion-stages > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.2rem;
+}
+
+.seller-ledger-conversion-stages dt {
+  color: var(--workspace-muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.seller-ledger-conversion-stages dd {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font: 700 clamp(1.55rem, 2.7vw, 2.15rem) / 1.15 var(--vygo-font-serif);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.seller-ledger-conversion-stages dd > svg {
+  flex: 0 0 auto;
+  width: clamp(0.65rem, 1.5vw, 1rem);
+  margin-inline: auto;
+  color: var(--workspace-muted);
+}
+
+.seller-ledger-conversion-stages > div:last-child dd {
+  color: var(--workspace-accent);
+}
+
+.seller-ledger-rows {
+  display: grid;
+  margin: 0;
+}
+
+.seller-ledger-rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  min-height: 2.4rem;
+  padding-block: 0.4rem;
+  border-block-end: 1px dotted var(--workspace-rule);
+}
+
+.seller-ledger-rows dt {
+  font-size: 0.9rem;
+}
+
+.seller-ledger-rows dd {
+  margin: 0;
+  font: 600 1.0625rem / 1.2 var(--vygo-font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
+}
+
+.seller-ledger-rows [data-tone='alert'] :is(dt, dd) {
+  color: var(--ledger-rust, #9a4422);
+  font-weight: 700;
+}
+
+.seller-ledger-currencies {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--workspace-muted);
+  font-size: 0.8125rem;
+}
+
+.seller-ledger-rows--compact > div {
+  min-height: 0;
+  padding-block: 0.35rem;
+  border-block-end: 0;
+}
+
+.seller-ledger-rows--compact dt {
+  min-width: 0;
+  color: var(--workspace-muted);
+  overflow-wrap: anywhere;
+}
+
+.seller-ledger-rows--compact dd {
+  flex: none;
+  font: 650 0.9rem / 1.4 var(--vygo-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Open demand: reuses the customers page item, restyled as ledger lines. */
+.seller-ledger-demands {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--workspace-rule);
+}
+
+.seller-ledger-demands a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 1rem;
+  padding: 0.65rem 0;
+  border-block-end: 1px dotted var(--workspace-rule);
+  color: var(--workspace-ink);
+  text-decoration: none;
+}
+
+#root .seller-ledger-demands a:hover {
+  background: var(--ledger-tint, #ebe4d3);
+  text-decoration: none;
+}
+
+.seller-ledger-demands strong {
+  font-size: 0.9375rem;
+}
+
+.seller-ledger-demands span {
+  grid-column: 1;
+  color: var(--workspace-muted);
+  font-size: 0.8125rem;
+}
+
+.seller-ledger-demands em {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  color: var(--workspace-muted);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.seller-ledger-demands em[data-state='fit'] {
+  color: var(--workspace-accent);
+}
+
+.seller-ledger-demands em[data-state='sent'] {
+  color: var(--ledger-gold, #8a6420);
+}
+
+.seller-ledger-product-sales {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.seller-ledger-product-sales li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 0.6rem;
+  padding-block: 0.35rem;
+  border-block-start: 1px solid var(--workspace-rule);
+  overflow-wrap: anywhere;
+}
+
+.seller-ledger-product-sales li > div {
+  display: grid;
+  align-content: start;
+  line-height: 1.35;
+}
+
+.seller-ledger-product-sales li > div:first-child > :is(a, strong) {
+  color: #262626;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.seller-ledger-product-sales a {
+  justify-self: start;
+  text-decoration: none;
+  text-underline-offset: 0.2em;
+}
+
+.seller-ledger-product-sales li > div:first-child > a:is(:hover, :focus-visible) {
+  color: var(--workspace-accent);
+  text-decoration: underline;
+}
+
+.seller-ledger-destinations small {
+  color: var(--workspace-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.seller-ledger-product-sales small {
+  color: var(--workspace-muted);
+  font-size: 0.8125rem;
+}
+
+.seller-ledger-product-result {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.seller-ledger-product-result > strong {
+  font-weight: 600;
+}
+
+.seller-ledger-destinations summary {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.5rem;
+  list-style: none;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.seller-ledger-destinations summary::-webkit-details-marker {
+  display: none;
+}
+
+.seller-ledger-destinations summary:hover {
+  color: var(--workspace-accent);
+}
+
+.seller-ledger-destinations summary small {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.seller-ledger-destinations summary svg {
+  flex: none;
+  color: var(--workspace-muted);
+}
+
+.seller-ledger-destinations[open] summary svg {
+  rotate: 180deg;
+}
+
+.buyer-ledger-suppliers {
+  border-block-start: 1px solid var(--workspace-rule);
+}
+
+.buyer-ledger-suppliers summary {
+  min-height: 2rem;
+}
+
+.buyer-ledger-suppliers dt a {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 0.16em;
+}
+
+.buyer-ledger-suppliers dt a:is(:hover, :focus-visible) {
+  color: var(--workspace-accent);
+  text-decoration: underline;
+}
+
+.seller-ledger-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  margin-block-start: auto;
+  color: var(--workspace-accent);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.seller-ledger-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+@media (max-width: 860px) {
+  .seller-ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seller-ledger-section,
+  .seller-ledger-section:nth-of-type(odd),
+  .seller-ledger-section:nth-of-type(even) {
+    padding-inline: 0;
+    border-inline-end: 0;
+  }
+
+  .seller-ledger-section:nth-last-child(2) {
+    border-block-end: 1px solid var(--workspace-rule);
+  }
+}

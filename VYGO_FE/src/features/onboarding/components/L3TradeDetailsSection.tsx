@@ -48,6 +48,7 @@ export default function L3TradeDetailsSection({
       <label data-field-size="standard">
         <L3FieldLabel label={vi ? 'Nhóm hàng đề nghị *' : 'Requested category *'} />
         <select
+          name="category"
           value={draft.category}
           disabled={!canEdit}
           onChange={(e) => onChange({ ...draft, category: e.target.value })}
@@ -63,6 +64,7 @@ export default function L3TradeDetailsSection({
       <label data-field-size="standard">
         <L3FieldLabel label={vi ? 'Loại giao dịch *' : 'Trade type *'} />
         <select
+          name="tradeType"
           value={draft.tradeType}
           disabled={!canEdit}
           onChange={(e) =>
@@ -80,6 +82,7 @@ export default function L3TradeDetailsSection({
       <label data-field-size="standard">
         <L3FieldLabel label={vi ? 'Nguồn giao dịch *' : 'Trade source *'} />
         <select
+          name="source"
           value={draft.source}
           disabled={!canEdit}
           onChange={(e) => onChange({ ...draft, source: e.target.value, orderId: null, tradeDate: null })}
@@ -93,6 +96,7 @@ export default function L3TradeDetailsSection({
           <label data-field-size="text">
             <L3FieldLabel label={vi ? 'Đơn VYGO đã hoàn tất *' : 'Completed VYGO order *'} />
             <select
+              name="orderId"
               value={draft.orderId ?? ''}
               disabled={!canEdit}
               onChange={(e) => {
@@ -157,6 +161,7 @@ export default function L3TradeDetailsSection({
       <label data-field-size="standard">
         <L3FieldLabel label={vi ? 'Quốc gia giao dịch *' : 'Trade country *'} />
         <select
+          name="country"
           value={draft.country}
           disabled={!canEdit || draft.tradeType === 'Domestic'}
           onChange={(e) => onChange({ ...draft, country: e.target.value })}

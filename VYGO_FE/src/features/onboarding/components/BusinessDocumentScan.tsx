@@ -5,30 +5,28 @@ import { useLocale } from '../../../shared/i18n/LocaleProvider'
 // Load the PDF renderer only when a PDF is actually being previewed.
 const PdfScanPage = lazy(() => import('./PdfScanPage'))
 
+export type BusinessSubmissionStage = 'ready' | 'reading' | 'submitting' | 'failed'
+
 export default function BusinessDocumentScan({
   url,
   type,
   name,
-  busy,
-  settled,
-  matched,
-  activeStep,
-  stage,
   uploading,
+  reading,
+  readText,
   uploadError,
-  resultText,
+  submissionStage,
+  submissionError,
 }: {
   url: string
   type: string
   name: string
-  busy: boolean
-  settled: boolean
-  matched: boolean
-  activeStep: number
-  stage: string
   uploading: boolean
+  reading: boolean
+  readText: boolean
   uploadError: string
-  resultText: string
+  submissionStage?: BusinessSubmissionStage
+  submissionError?: string
 }) {
   const { locale } = useLocale()
   const vi = locale === 'vi'
@@ -36,51 +34,42 @@ export default function BusinessDocumentScan({
   const onPreview = useCallback((ready: boolean) => setPreview({ url, ready }), [url])
   const ready = !!url && preview?.url === url && preview.ready
   const failed = !!url && preview?.url === url && !preview.ready
-  const titles = vi
-    ? ['Đang tiếp nhận tài liệu', 'Đang đọc từng chi tiết', 'Đang tra cứu doanh nghiệp', 'Đang đối chiếu dữ liệu']
-    : ['Receiving your document', 'Reading every detail', 'Looking up the business', 'Comparing the details']
-  const details = vi
-    ? [
-        'Bản gốc đang được tải vào hồ sơ của bạn.',
-        'Nhận diện mã số thuế, tên và địa chỉ trên giấy tờ.',
-        'Tìm bản ghi trên Cổng thông tin Quốc gia.',
-        'So sánh thông tin trên giấy tờ với dữ liệu tra cứu.',
-      ]
-    : [
-        'Your original is being added to your profile.',
-        'Reading the tax ID, business name and address.',
-        'Finding the record on the National Portal.',
-        'Checking document fields against the registry.',
-      ]
-  const queued = busy && !uploading && stage === 'Queued'
-  const title = settled
-    ? matched
-      ? vi
-        ? 'Thông tin đã trùng khớp'
-        : 'Your details match'
-      : vi
-        ? 'Có thông tin cần xem lại'
-        : 'A closer look is needed'
-    : queued
-      ? vi
-        ? 'Đang chờ đọc tài liệu'
-        : 'Waiting to read your document'
-      : titles[activeStep]
-  const detail =
-    uploadError ||
-    (settled
-      ? resultText
-      : queued
-        ? vi
-          ? 'Tài liệu đã tải lên. Hệ thống đang chuẩn bị đọc nội dung.'
-          : 'Document uploaded. Preparing to read its contents.'
-        : details[activeStep])
-  const icons = ['document', 'eye', 'globe', 'shield'] as const
-  const messageKey = settled ? (matched ? 'matched' : 'attention') : uploading ? 'uploading' : stage
+  const busy = uploading || reading || submissionStage === 'reading' || submissionStage === 'submitting'
+  const stage = uploadError
+    ? 'error'
+    : uploading
+      ? 'uploading'
+      : (submissionStage ?? (reading ? 'reading' : readText ? 'read' : 'manual'))
+  const titles = {
+    error: vi ? 'Chưa tải được tài liệu' : 'Could not upload the document',
+    uploading: vi ? 'Đang tải tài liệu lên…' : 'Uploading the document…',
+    reading: vi ? 'Đang đọc giấy tờ…' : 'Reading the document…',
+    read: vi ? 'Đã đọc tài liệu' : 'Document read',
+    manual: vi ? 'Chưa đọc được nội dung' : 'Could not read the contents',
+    ready: vi ? 'Tài liệu đã lưu' : 'Saved document',
+    submitting: vi ? 'Đang gửi giấy tờ cho Admin…' : 'Submitting the document for review…',
+    failed: vi ? 'Chưa gửi được giấy tờ' : 'Could not submit the document',
+  }
+  const details = {
+    error: uploadError,
+    uploading: '',
+    reading: vi
+      ? 'Đang tìm mã số thuế, tên và địa chỉ trên giấy tờ.'
+      : 'Reading the tax ID, business name and address.',
+    read: vi
+      ? 'Bạn có thể sửa thông tin bên dưới trước khi điền vào hồ sơ.'
+      : 'Review or edit the fields below before filling in your profile.',
+    manual: vi
+      ? 'Bạn có thể điền thông tin bên dưới hoặc đọc lại.'
+      : 'You can enter details below or read the document again.',
+    ready: '',
+    submitting: '',
+    failed: submissionError,
+  }
   return (
     <section
-      className={`business-scan-scene${busy ? ' is-working' : ''}${ready ? ' is-preview-ready' : ''}${matched ? ' is-verified' : ''}`}
-      aria-label={vi ? 'Quét trên bản gốc tài liệu' : 'Scanning your original document'}
+      className={`business-scan-scene${busy ? ' is-working' : ''}${ready ? ' is-preview-ready' : ''}`}
+      aria-label={vi ? 'Bản gốc và kết quả OCR' : 'Original document and OCR result'}
     >
       <div className="business-scan-scene-heading">
         <span>
@@ -125,9 +114,7 @@ export default function BusinessDocumentScan({
                       ? 'Đang mở bản gốc…'
                       : 'Opening your original…'}
               </span>
-              <small>
-                {failed ? (vi ? 'Quá trình kiểm tra vẫn tiếp tục.' : 'Verification continues independently.') : name}
-              </small>
+              <small>{name}</small>
             </div>
           )}
           {busy && ready && (
@@ -142,27 +129,18 @@ export default function BusinessDocumentScan({
         </div>
       </div>
       <div
-        key={messageKey}
-        className={`business-scan-glass${settled && !matched ? ' is-attention' : ''}`}
-        role={uploadError ? 'alert' : 'status'}
+        key={stage}
+        className={`business-scan-glass${stage === 'error' || stage === 'manual' || stage === 'failed' ? ' is-attention' : ''}`}
+        role={stage === 'error' || stage === 'failed' ? 'alert' : 'status'}
         aria-atomic="true"
       >
         <div className="business-scan-glass-top">
           <span className={`business-scan-glass-icon${busy ? ' is-spinning' : ''}`}>
-            <OverviewIcon name={settled ? (matched ? 'check' : 'search') : icons[activeStep]} size={21} />
-          </span>
-          <span>
-            {settled
-              ? vi
-                ? 'KẾT QUẢ ĐỐI CHIẾU'
-                : 'COMPARISON RESULT'
-              : vi
-                ? `BƯỚC 0${activeStep + 1} / 04`
-                : `STEP 0${activeStep + 1} / 04`}
+            <OverviewIcon name={busy ? 'eye' : 'document'} size={21} />
           </span>
         </div>
-        <h3>{title}</h3>
-        <p>{detail}</p>
+        <h3>{titles[stage]}</h3>
+        {details[stage] && <p>{details[stage]}</p>}
       </div>
     </section>
   )

@@ -11,6 +11,7 @@ using VYGO.Api.Features.Suppliers.Contracts;
 using VYGO.Api.Features.Suppliers.Models;
 using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Trade.Models;
+using VYGO.Api.Features.Workspace.Services;
 using VYGO.Api.Shared.Persistence;
 using Xunit;
 
@@ -115,6 +116,99 @@ public sealed class TradeTests(AuthApiFactory factory)
         var response = await buyer.PostAsJsonAsync("/api/v1/rfqs", request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<RfqResponse>())!;
+    }
+
+    [Fact]
+    public async Task Sourcing_BuyerListFiltersByPeriod_AndTracksOpenPostAcrossPeriods()
+    {
+        const string requests = "/api/v1/sourcing/requests";
+        var buyer = await Account();
+        using var client = buyer.Client;
+        var now = DateTimeOffset.UtcNow;
+        SourcingRequest Post(int ageInMonths, bool open = false) => new()
+        {
+            Id = Guid.NewGuid(),
+            BuyerId = buyer.Owner,
+            ProductName = "Coffee",
+            CategoryCode = "coffee",
+            CreatedAt = now.AddMonths(-ageInMonths),
+            ClosedAt = open ? null : now,
+        };
+
+        var recent = Post(2);
+        var earlier = Post(8);
+        var open = Post(18, open: true);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            db.AddRange(recent, earlier, open);
+            await db.SaveChangesAsync();
+        }
+
+        var halfYear = (await client.GetFromJsonAsync<BuyerSourcingRequestPage>($"{requests}?months=6"))!;
+        Assert.Equal(recent.Id, Assert.Single(halfYear.Items).Id);
+        Assert.Equal(open.Id, halfYear.OpenRequestId);
+        var year = (await client.GetFromJsonAsync<BuyerSourcingRequestPage>($"{requests}?months=12"))!;
+        Assert.Equal(new[] { recent.Id, earlier.Id }, year.Items.Select(item => item.Id));
+        var all = (await client.GetFromJsonAsync<BuyerSourcingRequestPage>(requests))!;
+        Assert.Equal(new[] { open.Id, recent.Id, earlier.Id }, all.Items.Select(item => item.Id));
+        using var closed = await client.PostAsync($"{requests}/{open.Id}/close", null);
+        closed.EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task Sourcing_SellerCustomerInsightsFilterOpenDemandByPeriod()
+    {
+        const string path = "/api/v1/workspaces/seller/customers";
+        var seller = await Account("Seller");
+        var buyer = await Account();
+        var otherBuyer = await Account();
+        using var sellerClient = seller.Client;
+        using var buyerClient = buyer.Client;
+        using var otherBuyerClient = otherBuyer.Client;
+        await Profile(sellerClient, "cashew");
+
+        var now = DateTimeOffset.UtcNow;
+        SourcingRequest Post(Guid buyerId, int ageInMonths) => new()
+        {
+            Id = Guid.NewGuid(),
+            BuyerId = buyerId,
+            ProductName = "Cashews",
+            CategoryCode = "cashew",
+            Quantity = 1,
+            Unit = "tons",
+            CreatedAt = now.AddMonths(-ageInMonths),
+        };
+
+        var earlier = Post(buyer.Owner, 8);
+        var oldest = Post(otherBuyer.Owner, 18);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        db.AddRange(earlier, oldest);
+        await db.SaveChangesAsync();
+        try
+        {
+            var free = (await sellerClient.GetFromJsonAsync<SellerCustomerInsights>($"{path}?demandMonths=12"))!;
+            Assert.True(free.DemandsLocked);
+            Assert.Equal(1, free.Summary.OpenDemands);
+            Assert.Empty(free.Demands);
+
+            (await sellerClient.PostAsJsonAsync("/api/v1/membership/demo", new { confirmDemo = true }))
+                .EnsureSuccessStatusCode();
+            var halfYear = (await sellerClient.GetFromJsonAsync<SellerCustomerInsights>($"{path}?demandMonths=6"))!;
+            Assert.Equal(0, halfYear.Summary.OpenDemands);
+            Assert.Empty(halfYear.Demands);
+            var year = (await sellerClient.GetFromJsonAsync<SellerCustomerInsights>($"{path}?demandMonths=12"))!;
+            Assert.Equal(earlier.Id, Assert.Single(year.Demands).Id);
+            var all = (await sellerClient.GetFromJsonAsync<SellerCustomerInsights>(path))!;
+            Assert.Equal(new[] { earlier.Id, oldest.Id }, all.Demands.Select(demand => demand.Id));
+        }
+        finally
+        {
+            earlier.ClosedAt = now;
+            oldest.ClosedAt = now;
+            await db.SaveChangesAsync();
+        }
     }
 
     [Fact]

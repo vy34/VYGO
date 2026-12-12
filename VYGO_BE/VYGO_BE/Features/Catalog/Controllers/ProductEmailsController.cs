@@ -16,14 +16,6 @@ public sealed class ProductEmailsController(ProductDigestService service, Produc
     [HttpGet, Authorize(Roles = UserRoles.Buyer)]
     public async Task<IActionResult> Settings(CancellationToken ct) => Ok(await service.SettingsAsync(Buyer, ct));
 
-    [HttpPut, Authorize(Roles = UserRoles.Buyer)]
-    public async Task<IActionResult> Save(SaveProductEmailSettings request, CancellationToken ct)
-    {
-        if (request.Locale is not ("vi" or "en"))
-            return BadRequest(new { errorCode = "LOCALE_INVALID" });
-        return Ok(await service.SaveSettingsAsync(Buyer, request, ct));
-    }
-
     [HttpGet("history"), Authorize(Roles = UserRoles.Buyer)]
     public async Task<IActionResult> History(CancellationToken ct) => Ok(await service.HistoryAsync(Buyer, ct));
 

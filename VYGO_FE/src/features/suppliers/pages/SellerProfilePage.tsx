@@ -15,19 +15,21 @@ import '../styles/seller-profile.css'
 import '../styles/storefront.css'
 import { emptyStorefront, storefrontImage } from '../model/storefrontContent'
 import type { StorefrontContent } from '../model/storefrontContent'
-import { StorefrontDecoration, StorefrontFields, StorefrontCertificates } from '../components/StorefrontSections'
-import { SellerIdentityPanel, SellerMarketsPanel, SellerStoryPanel } from '../components/SellerProfilePanels'
+import { StorefrontPhotos } from '../components/StorefrontSections'
+import {
+  SellerContactPanel,
+  SellerGeneralPanel,
+  SellerMarketsPanel,
+  SellerSupplyPanel,
+} from '../components/SellerProfilePanels'
 import SellerProfileHero from '../components/SellerProfileHero'
-import SellerProfileCompletion from '../components/SellerProfileCompletion'
 import StorefrontVideo from '../components/StorefrontVideo'
-import StorefrontPreview from '../components/StorefrontPreview'
 import { productExperienceApi } from '../../catalog/model/productContent'
-import StorefrontEvidenceEditor from '../components/StorefrontEvidenceEditor'
 import { defaultSupportedLanguages } from '../components/StorefrontLanguageLookup'
 import {
+  PROFILE_PANEL,
   completionPercent,
   profileErrorText,
-  profileMilestones,
   validateSellerProfile,
   valuesFrom,
 } from '../model/sellerProfileForm'
@@ -35,6 +37,14 @@ import { companyAvatarDataUrl, isAcceptedAvatar } from '../model/companyAvatar'
 
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024
 const MAX_GALLERY_IMAGES = 6
+
+const profilePanels = [
+  { id: PROFILE_PANEL.general, vi: 'Thông tin chung', en: 'Overview' },
+  { id: PROFILE_PANEL.contact, vi: 'Liên hệ', en: 'Contact' },
+  { id: PROFILE_PANEL.media, vi: 'Ảnh & video', en: 'Photos & video' },
+  { id: PROFILE_PANEL.supply, vi: 'Cung ứng', en: 'Supply' },
+  { id: PROFILE_PANEL.markets, vi: 'Thị trường & hợp tác', en: 'Markets & terms' },
+]
 
 export default function SellerProfilePage() {
   const { locale } = useLocale()
@@ -58,13 +68,14 @@ export default function SellerProfilePage() {
     isPublished: false,
     storefront: { ...emptyStorefront(), languages: defaultSupportedLanguages },
   })
-  const [activePanel, setActivePanel] = useState(3)
+  const [activePanel, setActivePanel] = useState<number>(PROFILE_PANEL.general)
   const [processingAvatar, setProcessingAvatar] = useState(false)
   const [avatarError, setAvatarError] = useState<string | null>(null)
   const [processingMedia, setProcessingMedia] = useState(false)
   const [mediaError, setMediaError] = useState<string | null>(null)
   const content = form.storefront ?? emptyStorefront()
-  const setContent = (next: StorefrontContent) => update('storefront', next)
+  const setContent = (next: StorefrontContent) =>
+    update('storefront', next, next.taxId !== content.taxId ? 'taxId' : 'storefront')
   async function uploadVideo(file: File) {
     if (processingMedia || !own) return
     setMediaError(null)
@@ -158,12 +169,12 @@ export default function SellerProfilePage() {
       })
     return () => controller.abort()
   }, [attempt])
-  function update<Key extends keyof SaveProfile>(field: Key, value: SaveProfile[Key]) {
+  function update<Key extends keyof SaveProfile>(field: Key, value: SaveProfile[Key], errorField: string = field) {
     setForm((current) => ({ ...current, [field]: value }))
     setSaved(false)
     setErrors((current) => {
       const next = { ...current }
-      delete next[field]
+      delete next[errorField]
       return next
     })
   }
@@ -201,11 +212,17 @@ export default function SellerProfilePage() {
     if (issue) {
       setActivePanel(issue.panel)
       if (issue.failure) setFailure(issue.failure)
+      if (issue.panel === PROFILE_PANEL.general && fieldErrors.taxId) {
+        requestAnimationFrame(() => document.getElementById('storefront-taxId')?.focus())
+      }
       return
     }
     setSaving(true)
     try {
-      const result = await suppliersApi.save(form, own !== null)
+      const result = await suppliersApi.save(
+        { ...form, storefront: { ...content, taxId: content.taxId.trim() } },
+        own !== null,
+      )
       setOwn(result)
       setForm(valuesFrom(result))
       setSaved(true)
@@ -222,12 +239,9 @@ export default function SellerProfilePage() {
       setSaving(false)
     }
   }
-  const milestones = profileMilestones(form, content, vi)
-  const completion = completionPercent(milestones)
+  const completion = completionPercent(form, content)
   const locked = saving || processingAvatar || processingMedia || own?.status === 'Suspended'
   const panelProps = { form, errors, errorText, update, vi, t }
-  const selectedCategories = filters?.categories.filter((category) => form.categories.includes(category.code)) ?? []
-  const selectedMarkets = filters?.markets.filter((market) => form.markets.includes(market.code)) ?? []
   if (loading)
     return (
       <div className="page-message" role="status">
@@ -256,7 +270,7 @@ export default function SellerProfilePage() {
           {own?.status === 'Published' && (
             <Link to={`/suppliers/${own.profile.id}`}>
               <OverviewIcon name="eye" size={16} />
-              {vi ? 'Xem gian hàng công khai' : 'View public storefront'}
+              {vi ? 'Xem hồ sơ công khai' : 'View public profile'}
               <OverviewIcon name="arrow" size={15} />
             </Link>
           )}
@@ -301,182 +315,120 @@ export default function SellerProfilePage() {
           {t.PROFILE_SUSPENDED}
         </p>
       )}
-      <div className="sp-layout">
-        <form
-          id="storefront-form"
-          className="profile-editor-form"
-          onSubmit={(event) => {
-            void submit(event)
-          }}
-          noValidate
+      <form
+        id="storefront-form"
+        className="profile-editor-form"
+        onSubmit={(event) => {
+          void submit(event)
+        }}
+        noValidate
+      >
+        <div
+          className="sp-panel-navigation"
+          role="group"
+          aria-label={vi ? 'Các mục trong hồ sơ' : 'Profile sections'}
         >
-          <div
-            className="sp-panel-navigation"
-            role="group"
-            aria-label={vi ? 'Nhóm thông tin gian hàng' : 'Storefront sections'}
-          >
-            {[
-              { id: 3, label: vi ? 'Trang trí' : 'Design' },
-              { id: 0, label: vi ? 'Thông tin' : 'Identity' },
-              { id: 1, label: vi ? 'Câu chuyện' : 'Story' },
-              { id: 4, label: vi ? 'Cung ứng' : 'Supply' },
-              { id: 5, label: vi ? 'Chứng nhận' : 'Credentials' },
-              { id: 2, label: vi ? 'Hợp tác' : 'Trade' },
-            ].map(({ label, id: index }) => (
-              <button
-                key={index}
-                type="button"
-                aria-pressed={activePanel === index}
-                aria-controls={`sp-panel-${index}`}
-                onClick={() => setActivePanel(index)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <fieldset disabled={locked} className="form-fields">
-            <SellerIdentityPanel
-              {...panelProps}
-              hidden={activePanel !== 0}
-              content={content}
-              onContentChange={setContent}
-              video={
-                <StorefrontVideo
-                  assetId={content.videoAssetId}
-                  youtubeUrl={content.youtubeUrl}
-                  onYoutubeChange={(url) =>
-                    setContent({
-                      ...content,
-                      youtubeUrl: url || null,
-                      videoAssetId: url.trim() ? null : content.videoAssetId,
-                    })
-                  }
-                  vi={vi}
-                  busy={processingMedia}
-                  canUpload={own !== null}
-                  onUpload={(file) => {
-                    void uploadVideo(file)
-                  }}
-                  onRemove={() => {
-                    setContent({ ...content, videoAssetId: null, youtubeUrl: null })
-                    setMediaError(null)
-                  }}
-                />
-              }
-            />
-            <SellerStoryPanel {...panelProps} hidden={activePanel !== 1} locale={locale} />
-            <SellerMarketsPanel
-              {...panelProps}
-              hidden={activePanel !== 2}
-              locale={locale}
-              filters={filters}
-              onToggle={toggle}
-              content={content}
-              onContentChange={setContent}
-            />
-            <section
-              id="sp-panel-3"
-              className="sp-section"
-              hidden={activePanel !== 3}
-              aria-label={vi ? 'Trang trí gian hàng' : 'Storefront design'}
+          {profilePanels.map(({ id, ...labels }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={activePanel === id}
+              aria-controls={`sp-panel-${id}`}
+              onClick={() => setActivePanel(id)}
             >
-              <StorefrontDecoration
-                content={content}
-                onChange={setContent}
-                vi={vi}
-                busy={processingMedia}
-                onUpload={(file, target) => {
-                  void uploadMedia(file, target)
-                }}
-              />
-              <StorefrontEvidenceEditor content={content} vi={vi} onChange={setContent} group="media" />
-            </section>
-            <section
-              id="sp-panel-4"
-              className="sp-section"
-              hidden={activePanel !== 4}
-              aria-labelledby="sp-supply-title"
-            >
-              <header className="sp-section-heading">
-                <span>04</span>
-                <div>
-                  <h2 id="sp-supply-title">{vi ? 'Từ vùng trồng đến đơn hàng' : 'From growing region to order'}</h2>
-                  <p>
-                    {vi
-                      ? 'Giúp đối tác hình dung khả năng đáp ứng của bạn.'
-                      : 'Help partners understand your supply capabilities.'}
-                  </p>
-                </div>
-                <OverviewIcon name="box" size={22} />
-              </header>
-              <StorefrontFields content={content} onChange={setContent} vi={vi} group="supply" />
-              <StorefrontEvidenceEditor content={content} vi={vi} onChange={setContent} group="supply" />
-              <StorefrontEvidenceEditor content={content} vi={vi} onChange={setContent} group="experience" />
-              <p className="sp-disclosure">
-                {vi
-                  ? 'Năng lực do người bán tự khai. Quy cách và số lượng tối thiểu được cập nhật riêng cho từng sản phẩm.'
-                  : 'Capabilities are seller-declared. Specifications and minimum quantities are managed per product.'}
-              </p>
-              <Link className="sp-certificate-link" to="/seller/products">
-                {vi ? 'Quản lý sản phẩm & quy cách' : 'Manage products & specifications'}
-                <OverviewIcon name="arrow" size={16} />
-              </Link>
-            </section>
-            <section
-              id="sp-panel-5"
-              className="sp-section"
-              hidden={activePanel !== 5}
-              aria-label={vi ? 'Chứng nhận & xác minh' : 'Certificates & verification'}
-            >
-              {activePanel === 5 && <StorefrontCertificates vi={vi} />}
-              <StorefrontEvidenceEditor content={content} vi={vi} onChange={setContent} group="quality" />
-            </section>
-            <div className="profile-publish-option">
-              <OverviewIcon name={form.isPublished ? 'globe' : 'eyeOff'} size={22} />
-              <div>
-                <label>
-                  <input
-                    type="checkbox"
-                    name="publish"
-                    checked={form.isPublished}
-                    onChange={(event) => update('isPublished', event.target.checked)}
-                  />
-                  <strong>{t.publish}</strong>
-                </label>
-                <p>{t.publishHint}</p>
-              </div>
-            </div>
-          </fieldset>
-        </form>
-        <aside
-          className="sp-aside"
-          aria-label={vi ? 'Xem trước và hoàn thiện hồ sơ' : 'Profile preview and completion'}
-        >
-          <StorefrontPreview
-            form={form}
+              {labels[locale]}
+            </button>
+          ))}
+        </div>
+        <fieldset disabled={locked} className="form-fields">
+          <SellerGeneralPanel
+            {...panelProps}
+            hidden={activePanel !== PROFILE_PANEL.general}
+            locale={locale}
             content={content}
-            trustLevel={own?.profile.trustLevel ?? 0}
-            categories={selectedCategories}
-            markets={selectedMarkets}
+            onContentChange={setContent}
           />
-          <SellerProfileCompletion milestones={milestones} completion={completion} onOpen={setActivePanel} vi={vi} />
-          <div className="sp-trust-note">
-            <OverviewIcon name="shield" size={23} />
+          <SellerContactPanel
+            hidden={activePanel !== PROFILE_PANEL.contact}
+            vi={vi}
+            content={content}
+            onContentChange={setContent}
+          />
+          <section
+            id={`sp-panel-${PROFILE_PANEL.media}`}
+            className="sp-section"
+            hidden={activePanel !== PROFILE_PANEL.media}
+            aria-labelledby="sp-media-title"
+          >
+            <header className="sp-section-heading">
+              <h2 id="sp-media-title">{vi ? 'Ảnh và video giới thiệu' : 'Profile photos and video'}</h2>
+            </header>
+            <StorefrontPhotos
+              content={content}
+              onChange={setContent}
+              vi={vi}
+              busy={processingMedia}
+              onUpload={(file, target) => {
+                void uploadMedia(file, target)
+              }}
+            />
+            <StorefrontVideo
+              assetId={content.videoAssetId}
+              youtubeUrl={content.youtubeUrl}
+              onYoutubeChange={(url) =>
+                setContent({
+                  ...content,
+                  youtubeUrl: url || null,
+                  videoAssetId: url.trim() ? null : content.videoAssetId,
+                })
+              }
+              vi={vi}
+              busy={processingMedia}
+              canUpload={own !== null}
+              onUpload={(file) => {
+                void uploadVideo(file)
+              }}
+              onRemove={() => {
+                setContent({ ...content, videoAssetId: null, youtubeUrl: null })
+                setMediaError(null)
+              }}
+            />
+          </section>
+          <SellerSupplyPanel
+            {...panelProps}
+            hidden={activePanel !== PROFILE_PANEL.supply}
+            locale={locale}
+            filters={filters}
+            onToggle={toggle}
+            content={content}
+            onContentChange={setContent}
+          />
+          <SellerMarketsPanel
+            {...panelProps}
+            hidden={activePanel !== PROFILE_PANEL.markets}
+            locale={locale}
+            filters={filters}
+            onToggle={toggle}
+            content={content}
+            onContentChange={setContent}
+          />
+          <div className="profile-publish-option">
+            <OverviewIcon name={form.isPublished ? 'globe' : 'eyeOff'} size={22} />
             <div>
-              <h2>{vi ? 'Niềm tin từ sự minh bạch' : 'Trust through transparency'}</h2>
-              <p>
-                {vi
-                  ? 'Thông tin rõ ràng giúp người mua hiểu bạn hơn. Hoàn thiện xác minh để bổ sung bằng chứng cho hồ sơ.'
-                  : 'Clear information helps buyers know you. Add supporting evidence through verification.'}
-              </p>
-              <Link to="/seller/verification">
-                {vi ? 'Đến hồ sơ xác minh' : 'Go to verification'}
-                <OverviewIcon name="arrow" size={15} />
-              </Link>
+              <label>
+                <input
+                  type="checkbox"
+                  name="publish"
+                  checked={form.isPublished}
+                  onChange={(event) => update('isPublished', event.target.checked)}
+                />
+                <strong>{t.publish}</strong>
+              </label>
+              <p>{t.publishHint}</p>
             </div>
           </div>
-        </aside>
-      </div>
+        </fieldset>
+      </form>
     </section>
   )
 }

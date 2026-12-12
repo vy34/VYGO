@@ -45,8 +45,8 @@ internal static class ProductDigestEmail
         var requestQuote = vi ? "Liên hệ để nhận báo giá" : "Contact the supplier for a quote";
         var view = vi ? "Xem sản phẩm" : "View product";
         var footer = vi
-            ? "Bạn đã đăng ký nhận tin sản phẩm mới từ VYGO."
-            : "You subscribed to product updates from VYGO.";
+            ? "Bạn nhận email này vì sản phẩm phù hợp với nhu cầu mua hàng của bạn trên VYGO."
+            : "You received this email because the product matches your sourcing interests on VYGO.";
         var optOut = vi ? "Hủy đăng ký nhận email" : "Unsubscribe";
 
         var listings = products

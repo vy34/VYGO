@@ -19,11 +19,12 @@ try {
   assert.ok(target, 'Chrome is available')
   socket = new WebSocket(target.webSocketDebuggerUrl)
   await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }) })
-  let sequence = 0
+  let sequence = 0, fileChooserOpened = false
   const pending = new Map(), exceptions = []
   socket.addEventListener('message', event => {
     const response = JSON.parse(event.data)
     if (response.method === 'Runtime.exceptionThrown') exceptions.push(response.params)
+    if (response.method === 'Page.fileChooserOpened') fileChooserOpened = true
     const entry = pending.get(response.id)
     if (!entry) return
     clearTimeout(entry.timer); pending.delete(response.id)
@@ -89,13 +90,16 @@ try {
     const cases=()=>JSON.parse(localStorage.getItem('qa.cases')||'[]');
     window.qaRequests=[];
     window.fetch=async(input,init={})=>{
-      const path=new URL(typeof input==='string'?input:input.url,location.origin).pathname;
+      const url=new URL(typeof input==='string'?input:input.url,location.origin),path=url.pathname;
       if(!path.startsWith('/api/'))return original(input,init);
-      qaRequests.push({path,method:init.method||'GET'});
+      qaRequests.push({path,method:init.method||'GET',selectedCertificateIds:path.endsWith('/complete')?JSON.parse(init.body).selectedCertificateIds:undefined});
       if(path.endsWith('/csrf'))return json({token:'qa'});
       if(path.endsWith('/refresh'))return user()?json({accessToken:'qa-token',expiresAt:'2099-01-01',user:user()}):json({},401);
       if(path.endsWith('/logout')){sessionStorage.removeItem('qaUser');return new Response(null,{status:204})}
       if(path.includes('/workspaces/'))return json({});
+      if(path==='/api/v1/marketplace/operations/notices')return json([]);
+      if(path.endsWith('/l3/applications')||path.endsWith('/l3/orders'))return json({items:[],page:1,pageSize:20,totalCount:0});
+      if(path.endsWith('/l3/eligibility'))return json({enabled:true,policyApproved:true,issuanceReady:true,blockers:[],policy:{version:'test',tradeAgeMonths:24,referenceAgeDays:90,grantMonths:12}});
       if(path==='/api/v1/seller/profile')return json({profile:{trustLevel:Number(localStorage.getItem('qa.trust.'+user().id)||0)}});
       if(path==='/api/v1/onboarding')return json(records());
       if(path==='/api/v1/onboarding/files' && init.method==='POST'){
@@ -105,14 +109,16 @@ try {
         return json({id,name:f.name,size:f.size,type:f.type});
       }
       if(path.endsWith('/business-check')){
+        if(url.searchParams.get('extractOnly')!=='true')throw new Error('Expected OCR without registry lookup');
         if(sessionStorage.getItem('qaBusinessCheckFailure'))return json({errorCode:'INTERNAL_ERROR'},500);
-        window.qaCheckStarted=Date.now();
         await new Promise(resolve=>setTimeout(resolve,2500));
-        if(sessionStorage.getItem('qaBusinessCheckMatched'))return json({status:'Matched',taxId:'1600192619',matchPercent:100,checkedAt:new Date().toISOString(),sourceUrl:'https://dichvuthongtin.dkkd.gov.vn/inf/default.aspx?search=1600192619',fields:[{field:'taxId',documentValue:'1600192619',registryValue:'1600192619',matches:true},{field:'companyName',documentValue:'CÔNG TY CP TẬP ĐOÀN LỘC TRỜI',registryValue:'CÔNG TY CP TẬP ĐOÀN LỘC TRỜI',matches:true},{field:'address',documentValue:'Số 23 Hà Hoàng Hổ, Phường Long Xuyên, Tỉnh An Giang, Việt Nam',registryValue:'Số 23 Hà Hoàng Hổ, Phường Long Xuyên, Tỉnh An Giang, Việt Nam',matches:true}],identity:{status:'Mismatch',fields:[]}});
-        return json({status:'PartialMatch',taxId:'0312345678',matchPercent:33,checkedAt:new Date().toISOString(),sourceUrl:'https://dichvuthongtin.dkkd.gov.vn/inf/default.aspx?search=0312345678',fields:[{field:'taxId',documentValue:'0312345678',registryValue:'0312345678',matches:true},{field:'companyName',documentValue:null,registryValue:'Test company',matches:null},{field:'address',documentValue:null,registryValue:'Test address',matches:null}]});
+        return json({status:'Read',taxId:'1602129605',documentIdentity:{taxId:'1602129605',companyName:'CÔNG TY CP NÔNG SẢN LỘC TRỜI',address:'Số 23 Hà Hoàng Hổ, Phường Long Xuyên, Tỉnh An Giang'},extractedText:'PHIẾU ĐỐI CHIẾU THÔNG TIN\nMã số doanh nghiệp: 1602129605'});
       }
-      if(path.endsWith('/business-check/progress'))return json({stage:Date.now()-(window.qaCheckStarted||Date.now())<800?'Ocr':'Lookup'});
-      if(path.endsWith('/certificate-ocr')){await new Promise(resolve=>setTimeout(resolve,2500));return json({status:'Read',fileSha256:'a'.repeat(64),checkedAt:new Date().toISOString(),fields:{number:'TEST-001',issuer:'Certification body',companyName:'VietAgri Export',scope:'Rice processing and packing'},text:'Certificate number: TEST-001\nCompany name: VietAgri Export'});}
+      if(path.endsWith('/certificate-ocr')){
+        await new Promise(resolve=>setTimeout(resolve,2500));
+        const fields=sessionStorage.getItem('qaCertificateOcrIncomplete')?{number:'TEST-001'}:{number:'TEST-001',issuer:'Certification body',companyName:'VietAgri Export',scope:'Rice processing and packing',expiry:'2028-11-10'};
+        return json({status:'Read',fileSha256:'a'.repeat(64),checkedAt:new Date().toISOString(),fields,text:'Certificate number: TEST-001\nCompany name: VietAgri Export'});
+      }
       if(path.startsWith('/api/v1/onboarding/certificate-sources'))return json({name:'GLOBALG.A.P. Supply Chain Portal',lookupUrl:'https://globalgap.org/supply-chain-portal/',registrationOnly:false});
       if(path.startsWith('/api/v1/onboarding/files/')){
         const f=JSON.parse(localStorage.getItem('qa.file.'+path.split('/').pop())||'null');
@@ -122,8 +128,11 @@ try {
       if(path.match(/\/admin\/verification\/[^/]+\/certificates$/)){
         const body=JSON.parse(init.body),all=cases(),c=all.find(c=>c.id===path.split('/').at(-2));
         if(body.expectedVersion!==c.version)return json({errorCode:'CASE_CHANGED'},409);
-        if(!body.evidenceFileId||!body.sourceUrl||!body.recordId||!body.sourceChecked||!body.identityChecked||!body.scopeChecked)return json({errorCode:'CERTIFICATE_CHECKLIST_REQUIRED'},400);
-        const record={...body,id:crypto.randomUUID(),fileId:c.snapshot.certificates[0].file.id,fileSha256:'a'.repeat(64),evidenceSha256:'b'.repeat(64),evidenceFile:{id:body.evidenceFileId,name:'source-record.pdf',size:100,type:'application/pdf'},method:'ManualOfficialSource',reviewerId:user().id,checkedAt:new Date().toISOString(),ocr:{status:'Read',fields:{},text:'',fileSha256:'a'.repeat(64),checkedAt:new Date().toISOString()}};
+        const notes=body.notes?.trim()||'';
+        if(notes&&notes.length<10)return json({errorCode:'CERTIFICATE_REVIEW_INVALID'},400);
+        if(body.outcome==='Verified'&&(!body.sourceChecked||!body.identityChecked||!body.scopeChecked))return json({errorCode:'CERTIFICATE_CHECKLIST_REQUIRED'},400);
+        const evidenceFile=body.evidenceFileId?{id:body.evidenceFileId,name:'source-record.pdf',size:100,type:'application/pdf'}:null;
+        const record={...body,notes,id:crypto.randomUUID(),fileId:c.snapshot.certificates[0].file.id,fileSha256:'a'.repeat(64),evidenceSha256:evidenceFile?'b'.repeat(64):null,evidenceFile,method:'ManualOfficialSource',reviewerId:user().id,checkedAt:new Date().toISOString(),ocr:{status:'Read',fields:{},text:'',fileSha256:'a'.repeat(64),checkedAt:new Date().toISOString()}};
         c.certificateReviews=[...(c.certificateReviews||[]),record];c.certificateStatuses=[record];c.version='source-reviewed';
         localStorage.setItem('qa.cases',JSON.stringify(all));return json(c);
       }
@@ -149,10 +158,11 @@ try {
         if(!complete)return json(record);
         let verification=null;const trustLevel=role==='Seller'?Number(localStorage.getItem('qa.trust.'+user().id)||0):0;
         if(role==='Seller'&&body.draft.license){
-          const all=cases(),levels=body.draft.certificates.length?[1,2]:[1];
+          const selected=body.draft.certificates.filter(c=>!body.selectedCertificateIds||body.selectedCertificateIds.includes(c.id));
+          const all=cases(),levels=selected.length?[1,2]:[1];
           for(const level of levels){
-            const snapshot={...body.draft,requestedLevel:String(level),certificates:level===1?[]:body.draft.certificates};
-            verification=all.find(c=>c.requestedLevel===level&&['Submitted','Approved'].includes(c.status)&&c.snapshot.license.id===snapshot.license.id&&JSON.stringify(c.snapshot.company)===JSON.stringify(snapshot.company));
+            const snapshot={...body.draft,requestedLevel:String(level),certificates:level===1?[]:selected};
+            verification=all.find(c=>c.requestedLevel===level&&['Submitted','Approved'].includes(c.status)&&c.snapshot.license.id===snapshot.license.id&&JSON.stringify(c.snapshot.company)===JSON.stringify(snapshot.company)&&JSON.stringify(c.snapshot.certificates.map(c=>c.id))===JSON.stringify(snapshot.certificates.map(c=>c.id)));
             if(!verification){verification={id:crypto.randomUUID(),sellerProfileId:'profile',companyName:snapshot.company.companyName,requestedLevel:level,status:'Submitted',snapshot,createdAt:new Date().toISOString(),validUntil:level===1?null:'2028-11-10T23:59:59Z',version:'1',decisions:[]};all.push(verification);}
           }
           localStorage.setItem('qa.cases',JSON.stringify(all));
@@ -174,35 +184,41 @@ try {
   assert.ok(await evaluate('!document.querySelector("input[name=requestedLevel]")'))
   assert.ok(await evaluate('document.querySelector(".seller-verification-summary-title").textContent.includes("L0")'))
   await click('#seller-license .seller-file-button'); await waitFor('document.querySelector(".business-process-dialog[open]")')
-  assert.ok(await evaluate('document.querySelector(".business-process-notice").textContent.includes("Sẵn sàng kiểm tra")'))
+  assert.ok(await evaluate('document.querySelector(".business-process-file button").textContent.includes("Chọn tệp")'))
   await screenshot(1440,'onboarding-ocr-dialog-ready-1440')
   await evaluate('sessionStorage.setItem("qaBusinessCheckFailure","1")')
   await chooseFile('#seller-license input[type=file]','service-error.jpg','image/jpeg')
-  await waitFor('document.querySelector(".business-scan-glass")?.textContent.includes("Dịch vụ kiểm tra đang gặp lỗi")')
-  assert.ok(await evaluate('!document.querySelector(".business-scan-glass").textContent.includes("Chưa thể đọc giấy tờ tự động")'), 'An API error must not be shown as an OCR failure')
+  await waitFor('document.querySelector(".business-ocr-form input[name=taxId]")')
+  assert.equal(await evaluate('document.querySelector(".business-ocr-form input[name=taxId]").value'),'')
+  await evaluate(`(() => {
+    const field = document.querySelector('.business-ocr-form input[name="companyName"]');
+    field.value = 'VietAgri Export';
+  })()`)
+  await click('.business-process-footer button'); await waitFor('!document.querySelector(".business-process-dialog[open]")')
   await evaluate('sessionStorage.removeItem("qaBusinessCheckFailure")')
-  await chooseFile('#seller-license input[type=file]','ERC.jpg','image/jpeg')
-  await waitFor('document.querySelector(".business-scan-glass").textContent.includes("Đang đọc từng chi tiết")')
+  await chooseFile('#seller-license input[type=file]','enterprise-reference.pdf','application/pdf')
+  await waitFor('document.querySelector(".business-scan-glass")?.textContent.includes("Đang đọc giấy tờ")')
   await screenshot(1440,'onboarding-ocr-dialog-reading-1440')
-  await waitFor('document.querySelector(".business-scan-glass").textContent.includes("Đang tra cứu doanh nghiệp")')
-  await screenshot(1440,'onboarding-ocr-dialog-lookup-1440')
-  await waitFor('document.querySelector("#seller-license .seller-preview-button")')
-  await waitFor('document.querySelector(".business-process-dialog .business-document-check-tax")')
-  assert.ok(await evaluate('document.querySelector("#seller-license .business-document-check-status").textContent.includes("còn trường chưa đọc được")'))
-  assert.ok(await evaluate('!document.querySelector("#seller-license .business-document-check.is-matched")'))
-  assert.ok(await evaluate('!!document.querySelector(".business-scan-glass.is-attention")'))
-  assert.equal(await evaluate('document.querySelectorAll(".business-process-dialog .business-document-field").length'),3)
-  for(const width of [1440,375,320])await screenshot(width,`onboarding-ocr-dialog-result-${width}`)
-  await evaluate('sessionStorage.setItem("qaBusinessCheckMatched","1")')
-  await chooseFile('#seller-license input[type=file]','140526040503462_cbtt-giay-chung-nhan-dk-doanh-nghiep-lan-thu-32-ltg.pdf','application/pdf')
-  await waitFor('document.querySelector("#seller-license .business-document-check.is-matched")')
-  assert.equal(await evaluate('document.querySelector("#seller-license .business-document-check-status span").textContent'),'100% thông tin khớp với Cổng Quốc gia (MST: 1600192619)')
+  await waitFor('document.querySelector(".business-ocr-form input[name=taxId]")?.value === "1602129605"')
+  assert.equal(await evaluate('document.querySelector(".business-scan-glass h3").textContent'),'Đã đọc tài liệu')
+  assert.equal(await evaluate('document.querySelector(".business-process-footer button").textContent'),'Điền vào hồ sơ')
+  for(const width of [1440,320])await screenshot(width,`onboarding-ocr-dialog-reference-${width}`)
+  await click('.business-process-dialog .certificate-ocr-transcript summary')
+  assert.ok(await evaluate('document.querySelector(".business-process-dialog .certificate-ocr-transcript[open] pre").textContent.includes("1602129605")'))
+  await send('Page.setInterceptFileChooserDialog', { enabled: true })
+  const uploadButton = await evaluate(`(() => { const button = document.querySelector('.business-process-file button'); button.scrollIntoView({block:'center'}); const rect = button.getBoundingClientRect(); return {x:rect.x+rect.width/2,y:rect.y+rect.height/2}; })()`)
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...uploadButton })
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...uploadButton })
+  for(let i=0;i<30&&!fileChooserOpened;i++)await new Promise(resolve=>setTimeout(resolve,100))
+  assert.ok(fileChooserOpened, 'Replace file opens the file chooser')
+  await send('Page.setInterceptFileChooserDialog', { enabled: false })
+  await evaluate('document.querySelector(".business-ocr-form input[name=taxId]").value = "0312345678"')
   await click('.business-process-footer > button'); await waitFor('!document.querySelector(".business-process-dialog[open]")')
-  for(const width of [1440,768,375,320]){
-    await screenshot(width,`onboarding-legal-document-matched-${width}`)
-    assert.ok(await evaluate('!document.querySelector("#seller-license .business-document-identity-status")'))
-  }
-  await evaluate('sessionStorage.removeItem("qaBusinessCheckMatched")')
+  await click('.seller-progress li:first-child button'); await step(1)
+  assert.equal(await evaluate('document.querySelector("#seller-taxId").value'),'0312345678')
+  assert.equal(await evaluate('document.querySelector("#seller-companyName").value'),'CÔNG TY CP NÔNG SẢN LỘC TRỜI')
+  await next(2); await next(3)
+  console.log('PASS OCR fills editable business fields from the reference sheet and keeps the original for review')
   assert.ok(await evaluate('document.body.style.overflow!=="hidden"'))
   await click('#seller-license .seller-file-replace'); await waitFor('document.querySelector(".business-process-dialog[open]")')
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27}); await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27}); await waitFor('!document.querySelector(".business-process-dialog[open]")')
@@ -212,34 +228,99 @@ try {
   await click('.document-preview-close'); await waitFor('!document.querySelector("dialog[open]")')
   await click('.seller-certificate-suggestions button:first-child')
   await waitFor('document.querySelector(".seller-certificate-dialog[open]")')
-  const certificate=await evaluate('document.querySelector(".seller-certificate-dialog input").id.split("-")[1]')
-  await input('certificate-'+certificate+'-number','TEST-001'); await input('certificate-'+certificate+'-issuer','Certification body'); await input('certificate-'+certificate+'-scope','Rice processing and packing'); await input('certificate-'+certificate+'-expiry','10/11/2028')
-  await chooseFile('.seller-certificate-dialog input[type=file]','certificate.jpg','image/jpeg'); await waitFor('document.querySelector(".seller-certificate-dialog .seller-preview-button")')
-  await waitFor('document.querySelector(".seller-certificate-dialog .certificate-ocr-overlay")')
-  assert.ok(await evaluate('document.querySelector(".seller-certificate-dialog .certificate-form-content").inert'))
-  assert.ok(await evaluate('document.querySelector(".seller-certificate-dialog .certificate-form-content").disabled'))
-  for(const width of [1440,320])await screenshot(width,`certificate-ocr-loading-${width}`)
-  await waitFor('!document.querySelector(".seller-certificate-dialog .certificate-ocr-overlay") && document.querySelector(".seller-certificate-dialog .certificate-ocr-tag.is-read")')
-  assert.equal(await evaluate('document.querySelector(".seller-certificate-dialog .certificate-ocr-tag").textContent'),'Đã đọc OCR')
-  assert.ok(await evaluate('!document.querySelector(".seller-certificate-dialog .certificate-ocr-check")'))
-  assert.ok(await evaluate('!document.querySelector(".seller-certificate-dialog .certificate-form-content").inert'))
-  for(const width of [1440,375,320])await screenshot(width,`certificate-ocr-tag-${width}`)
-  await click('.seller-certificate-dialog button[type=submit]'); await waitFor('!document.querySelector(".seller-certificate-dialog[open]")')
+  assert.equal(await evaluate('document.querySelectorAll(".seller-certificate-dialog input:not([type=file])").length'),0)
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".certificate-upload output")].map(field=>field.textContent)'),['GlobalG.A.P.','','','',''])
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] })
+  await chooseFile('.seller-certificate-dialog input[type=file]','certificate.jpg','image/jpeg')
+  await waitFor('document.querySelector(".certificate-upload-progress")?.textContent.includes("Đang quét")')
+  await screenshot(320,'certificate-auto-upload-320')
+  await waitFor('document.querySelector(".certificate-upload output[id$=-number][data-filling]")?.textContent === "TEST-001"')
+  assert.equal(await evaluate('document.querySelector(".certificate-upload output[id$=-issuer]").textContent'),'')
+  await waitFor('document.querySelector(".certificate-upload output[id$=-issuer][data-filling]")?.textContent === "Certification body"')
+  await waitFor('document.querySelector(".certificate-upload-progress")?.textContent.includes("Đã lưu bản nháp")')
+  assert.equal(await evaluate('document.querySelector(".certificate-upload output[id$=-expiry]").textContent'),'10/11/2028')
+  await waitFor('document.querySelector(".seller-certificate-dialog[open] .certificate-upload.is-closing")')
+  await waitFor('!document.querySelector(".seller-certificate-dialog[open]")')
+  assert.equal(await evaluate('qaRequests.filter(r=>r.path.endsWith("/complete")).length'),0)
+  const initialCertificate = await evaluate('JSON.parse(localStorage.getItem("qa.remote."+JSON.parse(sessionStorage.qaUser).id))[0].draft.certificates[0]')
+  assert.equal(initialCertificate.number,'TEST-001')
+  assert.equal(initialCertificate.issuer,'Certification body')
   assert.ok(await evaluate('getComputedStyle(document.querySelector(".seller-certificate-quick-add")).display!=="none"'))
   assert.ok(await evaluate('document.querySelector(".seller-verification-summary-title").textContent.includes("L2")'))
   await click('#seller-declaration')
   for(const width of [1440,375,320])await screenshot(width,`onboarding-v2-seller-documents-${width}`)
   await next(4); await click('#seller-confirm')
-  await evaluate('sessionStorage.setItem("qaCompleteFailure","1")'); await click('.seller-primary'); await waitFor('document.querySelector(".onboarding-submit-error")')
+  await evaluate('sessionStorage.setItem("qaCompleteFailure","1")'); await click('.seller-primary'); await waitFor('document.querySelector(".vygo-notice-error[open]")')
   assert.equal(await evaluate('location.pathname'),'/seller/onboarding'); assert.ok(await evaluate('document.querySelector("#seller-confirm").checked'))
-  await evaluate('sessionStorage.removeItem("qaCompleteFailure")'); await click('.seller-primary'); await waitFor('location.pathname==="/seller" && document.querySelector(".verification-workspace")')
-  await waitFor('document.querySelector(".setup-current-level")?.textContent.includes("L0")')
+  await click('.vygo-notice-error footer button')
+  await evaluate('sessionStorage.removeItem("qaCompleteFailure")'); await click('.seller-primary'); await waitFor('location.pathname==="/seller/profile"')
   assert.equal(await evaluate('JSON.parse(localStorage.getItem("qa.cases")).filter(c=>c.status==="Submitted").length'),2)
   assert.ok(await evaluate('JSON.parse(localStorage.getItem("qa.cases")).every(c=>c.decisions.length===0)'), 'Submission does not auto-approve L1')
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("qa.cases")).find(c=>c.requestedLevel===2).snapshot.certificates[0].scope'),'Rice processing and packing')
+  assert.ok(await evaluate('JSON.parse(localStorage.getItem("qa.cases")).every(c=>c.snapshot.license.name==="enterprise-reference.pdf")'))
+  const originalCases = await evaluate('localStorage.getItem("qa.cases")')
+  await navigate('/seller/verification'); await waitFor('document.querySelector(".verification-workspace")')
+  await click('.verification-update-action')
+  await waitFor('document.querySelector(".seller-certificate-suggestions button:nth-child(3)")')
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".verification-document-fields > .seller-actions button")].map(button=>button.textContent.trim())'),['Đóng'])
+  await click('#seller-license .seller-file-replace')
+  await waitFor('document.querySelector(".business-process-dialog[open]")')
+  assert.equal(await evaluate('document.querySelector(".business-process-footer button").textContent.trim()'),'Đóng')
+  assert.equal(await evaluate('qaRequests.filter(r=>r.path.endsWith("/complete")).length'),0)
+  await chooseFile('#seller-license input[type=file]','legal-update.pdf')
+  await waitFor('document.querySelector(".business-scan-glass h3")?.textContent.includes("Đang đọc giấy tờ")')
+  await waitFor('!document.querySelector(".business-process-dialog[open]")')
+  assert.deepEqual(await evaluate('qaRequests.filter(r=>r.path.endsWith("/complete")).map(r=>r.selectedCertificateIds)'),[[]])
+  const legalUpdate = await evaluate('JSON.parse(localStorage.getItem("qa.cases")).find(c=>c.snapshot.license.name==="legal-update.pdf")')
+  assert.equal(legalUpdate.status,'Submitted')
+  assert.equal(legalUpdate.snapshot.company.taxId,'0312345678')
+  await click('#seller-license .seller-file-replace')
+  await evaluate('sessionStorage.setItem("qaBusinessCheckFailure","1"); sessionStorage.setItem("qaCompleteFailure","1")')
+  await chooseFile('#seller-license input[type=file]','legal-retry.pdf')
+  await waitFor('document.querySelector(".business-scan-glass h3")?.textContent.includes("Chưa gửi được")')
+  assert.equal(await evaluate('document.querySelector("#seller-license .seller-file-info strong").textContent'),'legal-update.pdf')
+  await evaluate('sessionStorage.removeItem("qaCompleteFailure")')
+  await click('.business-process-dialog .business-document-retry')
+  await waitFor('!document.querySelector(".business-process-dialog[open]")')
+  assert.deepEqual(await evaluate('qaRequests.filter(r=>r.path.endsWith("/complete")).map(r=>r.selectedCertificateIds)'),[[],[],[]])
+  assert.equal(await evaluate('qaRequests.filter(r=>r.path.endsWith("/business-check")).length'),2)
+  await evaluate('sessionStorage.removeItem("qaBusinessCheckFailure"); qaRequests.length=0')
+  console.log('PASS Legal documents: a new file goes straight to review, OCR failure retains declared identity, and a send failure keeps the original until retry succeeds')
+  await click('.seller-certificate-suggestions button:nth-child(3)')
+  await evaluate('sessionStorage.setItem("qaCertificateOcrIncomplete","1")')
+  await chooseFile('.seller-certificate-dialog input[type=file]','usda-test.pdf')
+  await waitFor('document.querySelector(".certificate-upload [role=alert]")?.textContent.includes("Chưa đọc đủ")')
+  assert.equal(await evaluate('qaRequests.filter(r=>r.path.endsWith("/complete")).length'),0)
+  await evaluate('sessionStorage.removeItem("qaCertificateOcrIncomplete"); sessionStorage.setItem("qaCompleteFailure","1")')
+  await chooseFile('.seller-certificate-dialog input[type=file]','usda-test.pdf')
+  await waitFor('document.querySelector(".certificate-upload .seller-primary")?.textContent === "Thử lại"')
+  assert.equal(await evaluate('qaRequests.filter(r=>r.path.endsWith("/complete")).length'),1)
+  await evaluate('sessionStorage.removeItem("qaCompleteFailure")')
+  await click('.certificate-upload .seller-primary')
+  await waitFor('document.querySelector(".certificate-upload-progress")?.textContent.includes("Chờ xác minh")')
+  await waitFor('!document.querySelector(".seller-certificate-dialog[open]")')
+  const sentCertificate = await evaluate('JSON.parse(localStorage.getItem("qa.cases")).find(c=>c.snapshot.certificates.some(c=>c.name==="USDA Organic"))')
+  assert.equal(sentCertificate.status,'Submitted')
+  assert.equal(sentCertificate.snapshot.certificates.length,1)
+  assert.equal(sentCertificate.snapshot.certificates[0].number,'TEST-001')
+  assert.equal(await evaluate('qaRequests.filter(r=>r.path.endsWith("/complete")).length'),2)
+  assert.equal(await evaluate('qaRequests.filter(r=>r.path.endsWith("/certificate-ocr")).length'),2)
+  await click('.seller-certificate-suggestions button:nth-child(4)')
+  await chooseFile('.seller-certificate-dialog input[type=file]','eu-organic.pdf')
+  await waitFor('document.querySelector(".certificate-upload-progress")?.textContent.includes("Chờ xác minh")')
+  assert.equal(await evaluate('document.querySelector(".certificate-upload output[id$=-scope]").textContent'),'Rice processing and packing')
+  await waitFor('document.querySelector(".seller-certificate-dialog[open] .certificate-upload.is-closing")')
+  await waitFor('!document.querySelector(".seller-certificate-dialog[open]")')
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("qa.cases")).find(c=>c.snapshot.certificates.some(c=>c.name==="EU Organic")).status'),'Submitted')
+  assert.equal(await evaluate('qaRequests.filter(r=>r.path.endsWith("/complete")).length'),3)
+  console.log('PASS Certificate upload: incomplete OCR stays open, retry reuses the filled certificate, and automatic submission reaches the admin queue before the dialog closes')
+  await waitFor('document.querySelector(".verification-document-fields > .seller-actions .seller-secondary:not(:disabled)")')
+  await click('.verification-document-fields > .seller-actions .seller-secondary')
+  await evaluate(`localStorage.setItem("qa.cases",${JSON.stringify(originalCases)})`)
   await screenshot(1440,'onboarding-v2-seller-workspace-1440')
   await evaluate('localStorage.removeItem("vygo.seller-onboarding.v1."+JSON.parse(sessionStorage.qaUser).id)')
-  await reload(); await waitFor('document.querySelector(".verification-workspace")'); assert.equal(await evaluate('location.pathname'),'/seller')
-  await click('a[href="/seller/onboarding?edit=1"]'); await step(4); await click('.seller-review-section .seller-text-button'); await step(1)
+  await reload(); await waitFor('document.querySelector(".verification-workspace")'); assert.equal(await evaluate('location.pathname'),'/seller/verification')
+  await navigate('/seller/onboarding?edit=1'); await step(4); await click('.seller-review-section .seller-text-button'); await step(1)
   assert.equal(await evaluate('document.querySelector("#seller-taxId").value'),'0312345678')
   console.log('PASS Seller: validation, original preview, L2 request, failure/retry, cross-device restoration, edit')
 
@@ -273,27 +354,31 @@ try {
   await waitFor('document.querySelector(".verification-detail h3")?.textContent.includes("L2")')
   assert.equal(await evaluate('Number(localStorage.getItem("qa.trust.10000000-0000-0000-0000-000000000001"))'),1)
   console.log('PASS L1: submission stays L0, Admin checklist and source notes required, approval grants L1')
-  await waitFor('document.querySelector(".certificate-source-guide a")')
+  await waitFor('document.querySelector(".certificate-source-form")')
   assert.ok(await evaluate('document.querySelector(".verification-decision-button").disabled'), 'L2 cannot be approved before source verification')
-  await click('.certificate-source-entry > summary')
+  assert.ok(await evaluate('!document.querySelector(".certificate-source-guide")'))
+  assert.ok(await evaluate('!document.querySelector(\'.certificate-source-form input[id$="-sourceUrl"]\')'))
+  const outcomeId = await evaluate('document.querySelector(\'.certificate-source-form select[id$="-outcome"]\').id')
+  assert.equal(await evaluate(`document.getElementById(${JSON.stringify(outcomeId)}).value`),'Verified')
   await click('.certificate-source-form .certificate-no-expiry input')
   assert.ok(await evaluate('!document.querySelector(".certificate-source-form .localized-date-input")'))
   await click('.certificate-source-form .certificate-no-expiry input')
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".certificate-source-form .localized-date-picker")).opacity'),'0')
-  for(const [key,value] of Object.entries({sourceUrl:'https://globalgap.org/certificate/TEST-001',recordId:'SOURCE-001',number:'TEST-001',issuer:'Certification body',companyName:'VietAgri Export',address:'720A Dien Bien Phu, Ho Chi Minh City',scope:'Rice processing and packing',notes:'Company and facility match the seller; scope covers rice packing',validUntil:'10/11/2028'})){
+  for(const [key,value] of Object.entries({recordId:'SOURCE-001',number:'TEST-001',issuer:'Certification body',companyName:'VietAgri Export',address:'720A Dien Bien Phu, Ho Chi Minh City',scope:'Rice processing and packing',notes:'Company and facility match the seller; scope covers rice packing',validUntil:'10/11/2028'})){
     const id=await evaluate(`document.querySelector('.certificate-source-form [id$="-${key}"]').id`);await input(id,value);
   }
   await input(await evaluate(`document.querySelector('.certificate-source-form select[id$="-status"]').id`),'Active')
   for(const width of [1440,375,320])await screenshot(width,`certificate-source-review-${width}`)
-  await click('.certificate-source-form button[type=submit]');assert.ok(await evaluate('!!document.querySelector(".certificate-source-form [role=alert]")'))
+  await click('.certificate-source-form button[type=submit]')
+  await waitFor('document.querySelector(".certificate-source-form [role=alert]")?.textContent.includes("ba mục kiểm tra")')
   await evaluate(`document.querySelectorAll('.certificate-source-form .verification-checks input').forEach(e=>e.click());`)
   await chooseFile('.certificate-source-form input[type=file]','source-record.pdf','application/pdf')
   await waitFor('document.querySelector(".certificate-source-form .seller-file-info").textContent.includes("source-record.pdf")')
   await click('.certificate-source-form button[type=submit]')
   await waitFor('document.querySelector(".certificate-review-status.is-verified")')
+  await waitFor('document.querySelector(".vygo-toast-success")?.textContent.includes("Đã lưu kết quả đối chiếu chứng nhận")')
   await waitFor('!document.querySelector(".verification-decision-button").disabled')
-  await click('.certificate-review-history > summary');await waitFor('document.querySelector(".certificate-hash")')
-  for(const width of [1440,375,320])await screenshot(width,`certificate-source-evidence-${width}`)
+  assert.ok(await evaluate('!document.querySelector(".certificate-review-history")'))
   for(const width of [1440,375,320])await screenshot(width,`onboarding-v2-admin-review-${width}`)
   await click('.verification-decision-button'); assert.ok(await evaluate('!!document.querySelector(".verification-review [role=alert]")'))
   await evaluate(`document.querySelectorAll('.verification-review .verification-checks input').forEach(e=>e.click());`)

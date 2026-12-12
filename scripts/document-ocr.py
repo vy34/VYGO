@@ -1,4 +1,5 @@
-"""Local OCR worker. Original documents never leave this machine."""
+"""Local OCR worker and page renderer for business documents."""
+import base64
 import io
 import json
 import sys
@@ -19,10 +20,23 @@ def usable_embedded_text(text):
             and non_latin / len(letters) < 0.03)
 
 
+def render_page(document, requested_page):
+    import pymupdf
+
+    if requested_page == 0 and len(document) == 1:
+        requested_page = 1
+    if not 1 <= requested_page <= len(document):
+        print('{}')
+        return
+    page = document[requested_page - 1]
+    scale = min(3, 2300 / max(page.rect.width, page.rect.height))
+    pixmap = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
+    jpeg = pixmap.tobytes('jpeg', jpg_quality=85)
+    print(json.dumps({'page': requested_page, 'image': base64.b64encode(jpeg).decode('ascii')}))
+
+
 def main():
     import pymupdf
-    from PIL import Image, ImageOps
-    import tesserocr
 
     source = Path(sys.argv[1])
     limit = 5
@@ -33,6 +47,12 @@ def main():
         total = len(document)
         if total > limit:
             raise ValueError('Document exceeds OCR page limit')
+        if len(sys.argv) > 2:
+            render_page(document, int(sys.argv[2]))
+            return
+        from PIL import Image, ImageOps
+        import tesserocr
+
         with tesserocr.PyTessBaseAPI(path=str(runtime / 'tessdata'), lang='vie+eng') as api:
             for page in document:
                 # Extract embedded PDF text, otherwise OCR the rendered original.

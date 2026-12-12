@@ -383,6 +383,8 @@ public interface ISalesService
     Task<IReadOnlyList<MemberFollowUp>> ExpiringQuotationFollowUpsAsync(Guid seller, CancellationToken ct);
     Task<BuyerOrderActivityResponse> BuyerOrderActivityAsync(Guid actor, int months, CancellationToken ct);
     Task<BuyerOrderActivityResponse> SellerOrderActivityAsync(Guid actor, int months, CancellationToken ct);
+    Task<SellerPerformanceResponse> SellerPerformanceAsync(Guid actor, int months, CancellationToken ct);
+    Task<BuyerPerformanceResponse> BuyerPerformanceAsync(Guid actor, int months, CancellationToken ct);
     Task<IReadOnlyList<PaymentAttentionResponse>> PaymentAttentionAsync(
         Guid actor,
         string workspace,

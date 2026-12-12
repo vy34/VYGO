@@ -17,6 +17,7 @@ public sealed partial class CatalogService(
     ICatalogImageProcessor images,
     IProductExperienceService experience,
     ProductDigestService digests,
+    ProductDigestSignal productEmails,
     ContentTranslationSignal translations
 ) : ICatalogService
 {

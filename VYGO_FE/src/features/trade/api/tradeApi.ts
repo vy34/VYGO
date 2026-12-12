@@ -95,6 +95,7 @@ export type Matching = {
     warnings: string[]
   }[]
   totalCount: number
+  savedCriteriaTotalCount?: number
   limit: number
   advanced: boolean
   policyVersion: string
@@ -110,6 +111,7 @@ export const tradeApi = {
       `/api/v1/matching${requireVerifiedL3Scope === undefined ? '' : `?requireVerifiedL3Scope=${requireVerifiedL3Scope}`}`,
       { signal },
     ),
+  overviewMatching: (signal?: AbortSignal) => request<Matching>('/api/v1/matching/overview', { signal }),
   list: (
     page = 1,
     signal?: AbortSignal,
@@ -227,14 +229,14 @@ export function tradeError(error: unknown, vi: boolean) {
       'Mã gửi này đã được dùng với nội dung khác. Kiểm tra danh sách RFQ trước khi tạo yêu cầu mới.',
       'This request key was used with different contents. Check your RFQ list before creating a new request.',
     ],
-    SELLER_UNAVAILABLE: ['Gian hàng hiện không nhận yêu cầu mới.', 'This supplier is not accepting new requests.'],
+    SELLER_UNAVAILABLE: ['Nhà cung cấp hiện không nhận yêu cầu mới.', 'This supplier is not accepting new requests.'],
     PRODUCT_UNAVAILABLE: [
       'Sản phẩm hiện không công khai hoặc không thuộc nhà cung cấp đã chọn.',
       'This product is unavailable or belongs to another supplier.',
     ],
     SELF_RFQ_FORBIDDEN: [
-      'Bạn không thể gửi RFQ cho gian hàng của mình.',
-      'You cannot send an RFQ to your own storefront.',
+      'Bạn không thể gửi yêu cầu báo giá cho chính mình.',
+      'You cannot send an RFQ to yourself.',
     ],
     RFQ_CLOSED: [
       'Yêu cầu này đã kết thúc. Tải lại để xem trạng thái mới.',

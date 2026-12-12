@@ -191,7 +191,7 @@ export default function AdminBusinessesPage() {
                     [vi ? 'Trạng thái hoạt động' : 'Activity status', activity(detail.suspended)],
                     ...(detail.isSeller
                       ? [
-                          [vi ? 'Trạng thái gian hàng' : 'Storefront status', sellerStatus(detail.sellerStatus)],
+                          [vi ? 'Trạng thái hồ sơ nhà cung cấp' : 'Supplier profile status', sellerStatus(detail.sellerStatus)],
                           [vi ? 'Cấp xác minh hiện tại' : 'Current verification level', `L${detail.trustLevel}`],
                         ]
                       : []),

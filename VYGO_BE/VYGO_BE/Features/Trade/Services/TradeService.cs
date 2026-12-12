@@ -11,7 +11,8 @@ public sealed partial class TradeService(
     VygoDbContext db,
     IOnboardingService onboarding,
     IConfiguration config,
-    TimeProvider clock
+    TimeProvider clock,
+    PurchaseRecommendations recommendations
 ) : ITradeService
 {
     private DateTimeOffset Now => clock.GetUtcNow();

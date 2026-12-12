@@ -41,6 +41,7 @@ export const SellerSourcingOpportunitiesPage = lazy(
 export const SupplierMessagesPage = lazy(() => import('../features/trade/pages/SupplierMessagesPage'))
 export const MarketplaceOrdersPage = lazy(() => import('../features/trade/pages/MarketplaceOrdersPage'))
 export const MarketplaceOperationsPage = lazy(() => import('../features/trade/pages/MarketplaceOperationsPage'))
+export const SellerCustomersPage = lazy(() => import('../features/workspace/pages/SellerCustomersPage'))
 export const SellerWorkspace = lazy(() => import('../features/workspace/pages/SellerWorkspace'))
 export const SellerBankingPage = lazy(() => import('../features/banking/pages/SellerBankingPage'))
 export const SellerOverview = lazy(() =>
@@ -63,4 +64,3 @@ export const BuyerCompanyProfile = lazy(() =>
   import('../features/workspace/pages/BuyerWorkspace').then((module) => ({ default: module.BuyerCompanyProfile })),
 )
 export const WorkspaceAccount = lazy(() => import('../features/workspace/components/WorkspaceAccount'))
-export const VerificationSourcesPage = lazy(() => import('../features/onboarding/pages/VerificationSourcesPage'))

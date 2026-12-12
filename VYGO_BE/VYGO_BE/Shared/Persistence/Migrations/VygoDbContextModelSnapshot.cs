@@ -1239,8 +1239,7 @@ namespace VYGO.Api.Shared.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BuyerId", "Day")
-                        .IsUnique();
+                    b.HasIndex("BuyerId", "Day");
 
                     b.HasIndex("State", "NextAttemptAt");
 
@@ -4223,6 +4222,9 @@ namespace VYGO.Api.Shared.Persistence.Migrations
 
                     b.Property<long>("SellerReadThrough")
                         .HasColumnType("bigint");
+
+                    b.Property<bool>("StartedFromBuyerRecommendation")
+                        .HasColumnType("bit");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("datetimeoffset");

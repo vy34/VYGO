@@ -63,7 +63,7 @@ public sealed partial class TradeService
         return string.IsNullOrWhiteSpace(user.CompanyName) ? user.DisplayName : user.CompanyName.Trim();
     }
 
-    private static string? CompanyNameFromBuyerProfile(string? json)
+    internal static string? CompanyNameFromBuyerProfile(string? json)
     {
         if (json is null)
             return null;

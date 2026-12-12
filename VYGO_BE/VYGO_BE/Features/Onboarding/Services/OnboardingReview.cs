@@ -40,17 +40,16 @@ public sealed partial class OnboardingService
     public async Task<IReadOnlyList<VerificationResponse>> CasesAsync(Guid? owner, CancellationToken ct)
     {
         await ExpireAsync(ct);
-        return (
-            await db
-                .VerificationCases.AsNoTracking()
-                .Include(x => x.Decisions)
-                .Where(x => x.RequestedLevel <= 2 && (owner == null || x.OwnerId == owner))
-                .OrderByDescending(x => x.CreatedAt)
-                .Take(200)
-                .ToListAsync(ct)
-        )
-            .Select(c => Map(c, owner is null))
-            .ToArray();
+        var query = db
+            .VerificationCases.AsNoTracking()
+            .Include(x => x.Decisions)
+            .Where(x => x.RequestedLevel <= 2 && (owner == null || x.OwnerId == owner))
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(200);
+        var cases = await query.ToArrayAsync(ct);
+        if (await RepairCertificateWithdrawalsAsync(cases, ct))
+            cases = await query.ToArrayAsync(ct);
+        return cases.Select(c => Map(c, owner is null)).ToArray();
     }
 
     public async Task<VerificationResponse> ReviewAsync(
@@ -128,16 +127,19 @@ public sealed partial class OnboardingService
                             "CERTIFICATE_VERIFICATION_REQUIRED"
                         );
                         await CheckFileIntegrity(file, ct);
-                        var evidenceGuid = Guid.Parse(review!.EvidenceFile.Id.Split('/').Last());
-                        var evidence = await db.PrivateAttachments.SingleOrDefaultAsync(
-                            f => f.Id == evidenceGuid && f.OwnerId == review.ReviewerId,
-                            ct
-                        );
-                        Require(
-                            evidence is not null && evidence.Sha256 == review.EvidenceSha256,
-                            "CERTIFICATE_SOURCE_EVIDENCE_REQUIRED"
-                        );
-                        await CheckFileIntegrity(evidence!, ct);
+                        if (review!.EvidenceFile is { } evidenceFile)
+                        {
+                            var evidenceGuid = Guid.Parse(evidenceFile.Id.Split('/').Last());
+                            var evidence = await db.PrivateAttachments.SingleOrDefaultAsync(
+                                f => f.Id == evidenceGuid && f.OwnerId == review.ReviewerId,
+                                ct
+                            );
+                            Require(
+                                evidence is not null && evidence.Sha256 == review.EvidenceSha256,
+                                "CERTIFICATE_SOURCE_EVIDENCE_REQUIRED"
+                            );
+                            await CheckFileIntegrity(evidence!, ct);
+                        }
                         validUntil.Add(CertificateVerificationPolicy.EffectiveUntil(review));
                     }
                     // Effective L2 validity comes from the source records, not seller-entered dates.

@@ -6,6 +6,7 @@ namespace VYGO.Api.Features.Catalog.Services;
 
 public sealed class ProductDigestWorker(
     IServiceScopeFactory scopes,
+    ProductDigestSignal signal,
     IConfiguration configuration,
     ILogger<ProductDigestWorker> logger
 ) : BackgroundService
@@ -16,17 +17,16 @@ public sealed class ProductDigestWorker(
             return;
         if (!ValidConfiguration())
         {
-            logger.LogError(
-                "Product email worker disabled: configure API key, sender, HTTPS public URLs and send hour (0–23)."
-            );
+            logger.LogError("Product email worker disabled: configure API key, sender and HTTPS public URLs.");
             return;
         }
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
-        do
+        while (!stoppingToken.IsCancellationRequested)
         {
+            var wait = TimeSpan.FromMinutes(1);
             try
             {
-                await RunOnceAsync(stoppingToken);
+                if (await RunOnceAsync(stoppingToken))
+                    wait = TimeSpan.FromSeconds(1);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -34,15 +34,23 @@ public sealed class ProductDigestWorker(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Product email queue processing failed; retrying next minute.");
+                logger.LogError(ex, "Product email queue processing failed.");
             }
-        } while (await timer.WaitForNextTickAsync(stoppingToken));
+
+            try
+            {
+                await signal.WaitAsync(wait, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+        }
     }
 
     private bool ValidConfiguration() =>
         !string.IsNullOrWhiteSpace(configuration["ProductEmail:ApiKey"])
         && !string.IsNullOrWhiteSpace(configuration["ProductEmail:From"])
-        && configuration.GetValue("ProductEmail:SendHourVietnam", 9) is >= 0 and <= 23
         && new[] { "WebsiteUrl", "PublicApiUrl" }.All(key =>
             Uri.TryCreate(configuration[$"ProductEmail:{key}"], UriKind.Absolute, out var uri)
             && uri.Scheme == "https"
@@ -51,7 +59,7 @@ public sealed class ProductDigestWorker(
             && string.IsNullOrEmpty(uri.UserInfo)
         );
 
-    public async Task RunOnceAsync(CancellationToken ct)
+    public async Task<bool> RunOnceAsync(CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
@@ -65,10 +73,14 @@ public sealed class ProductDigestWorker(
                 "DECLARE @result int; EXEC @result = sp_getapplock @Resource = 'VYGO.ProductDigests', @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0; SELECT @result;";
             locked = Convert.ToInt32(await command.ExecuteScalarAsync(ct)) >= 0;
             if (!locked)
-                return;
+                return true;
             var service = scope.ServiceProvider.GetRequiredService<ProductDigestService>();
-            await service.BuildDailyAsync(ct);
-            await service.SendDueAsync(scope.ServiceProvider.GetRequiredService<IProductDigestSender>(), ct);
+            var moreQueued = await service.BuildQueuedAsync(ct);
+            var moreDue = await service.SendDueAsync(
+                scope.ServiceProvider.GetRequiredService<IProductDigestSender>(),
+                ct
+            );
+            return moreQueued || moreDue;
         }
         finally
         {

@@ -40,6 +40,7 @@ export default function VerificationWorkspace({
   const vi = locale === 'vi'
   const [editingDocuments, setEditingDocuments] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [savedReviewVersion, setSavedReviewVersion] = useState('')
   const [cases, setCases] = useState<VerificationCase[]>([])
   const [trustLevel, setTrustLevel] = useState(0)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -84,10 +85,10 @@ export default function VerificationWorkspace({
   const visible = cases.filter(
     (c) =>
       (!admin || (adminTab === 'pending' ? c.status === 'Submitted' : c.status !== 'Submitted')) &&
-      (filter === 'all' || c.status === filter),
+      (filter === 'all' ? admin || c.status !== 'Withdrawn' : c.status === filter),
   )
   const visibleL3 = l3?.items.filter((row) => filter === 'all' || row.state === filter) ?? []
-  const showL3 = selectedLevel === 'l3' && !!l3?.selectedId && visibleL3.some((row) => row.id === l3.selectedId)
+  const showL3 = selectedLevel === 'l3' && !!l3?.selectedId
   const isHistory = admin && adminTab === 'history'
   const companies = new Map<string, VerificationCase[]>()
   if (isHistory)
@@ -129,11 +130,20 @@ export default function VerificationWorkspace({
             onDocumentsClose?.()
           }}
           onSubmitted={() => {
-            setEditingDocuments(false)
-            onDocumentsClose?.()
             setSubmitted(true)
             setFilter('all')
             setSelected('')
+            setAttempt((value) => value + 1)
+          }}
+          onCertificatesChanged={(removedId) => {
+            setCases((records) =>
+              records.filter(
+                (record) =>
+                  record.requestedLevel !== 2 ||
+                  record.status !== 'Submitted' ||
+                  !record.snapshot.certificates.some((certificate) => certificate.id === removedId),
+              ),
+            )
             setAttempt((value) => value + 1)
           }}
         />
@@ -142,6 +152,11 @@ export default function VerificationWorkspace({
         <ToastNotice variant="success">
           <OverviewIcon name="check" size={18} />
           <span>{vi ? 'Đã gửi hồ sơ xét duyệt.' : 'Documents submitted for review.'}</span>
+        </ToastNotice>
+      )}
+      {savedReviewVersion && (
+        <ToastNotice key={savedReviewVersion} variant="success">
+          {vi ? 'Đã lưu kết quả đối chiếu chứng nhận.' : 'Certificate review saved.'}
         </ToastNotice>
       )}
       <div
@@ -263,7 +278,7 @@ export default function VerificationWorkspace({
             : 'Could not load submissions. Use Refresh to retry.'}
         </ToastNotice>
       )}
-      {state === 'ready' && !visible.length && !visibleL3.length && !l3?.loading && (
+      {state === 'ready' && !showL3 && !visible.length && !visibleL3.length && !l3?.loading && (
         <VerificationEmptyState admin={admin} adminTab={adminTab} filter={filter} vi={vi} />
       )}
       {state === 'ready' && isHistory && visible.length > 0 && (
@@ -285,7 +300,7 @@ export default function VerificationWorkspace({
           onSelect={setSelected}
         />
       )}
-      {(state === 'ready' || visibleL3.length > 0) && (current || visibleL3.length > 0) && (
+      {(showL3 || ((state === 'ready' || visibleL3.length > 0) && (current || visibleL3.length > 0))) && (
         <div className={`verification-layout${isHistory ? ' verification-history-detail' : ''}`}>
           {!isHistory && (
             <VerificationCaseList
@@ -321,7 +336,10 @@ export default function VerificationWorkspace({
               vi={vi}
               locale={locale}
               label={label}
-              onCaseSaved={(next) => setCases((values) => values.map((value) => (value.id === next.id ? next : value)))}
+              onCaseSaved={(next) => {
+                setCases((values) => values.map((value) => (value.id === next.id ? next : value)))
+                setSavedReviewVersion(`${next.id}/${next.version}`)
+              }}
               onReviewed={() => setAttempt((v) => v + 1)}
             />
           ) : (

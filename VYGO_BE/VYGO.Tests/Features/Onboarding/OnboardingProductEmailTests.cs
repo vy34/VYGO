@@ -27,25 +27,15 @@ public sealed partial class CatalogTests
             step = 3,
         };
 
-    [Theory]
-    [InlineData(true, "vi")]
-    [InlineData(false, "en")]
-    public async Task ProductEmails_OnboardingAppliesConsentOnlyWhenProfileIsCompleted(bool enabled, string locale)
+    [Fact]
+    public async Task ProductEmails_OnboardingAddsMatchingCategoriesOnlyWhenProfileIsCompleted()
     {
         var buyer = await Account("Buyer");
         using var client = buyer.Client;
         var draft = BuyerEmailDraft();
-        var saved = await client.PutAsJsonAsync(
-            "/api/v1/onboarding/Buyer",
-            new
-            {
-                draft,
-                productEmailEnabled = true,
-                productEmailLocale = locale,
-            }
-        );
+        var saved = await client.PutAsJsonAsync("/api/v1/onboarding/Buyer", new { draft });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-        Assert.False((await client.GetFromJsonAsync<ProductEmailSettings>("/api/v1/product-emails"))!.Enabled);
+        Assert.Empty((await client.GetFromJsonAsync<ProductEmailSettings>("/api/v1/product-emails"))!.Categories);
         var record = (await saved.Content.ReadFromJsonAsync<OnboardingResponse>())!;
         var completed = await client.PostAsJsonAsync(
             "/api/v1/onboarding/Buyer/complete",
@@ -54,55 +44,40 @@ public sealed partial class CatalogTests
                 draft,
                 expectedVersion = record.Version,
                 confirmed = true,
-                productEmailEnabled = enabled,
-                productEmailLocale = locale,
             }
         );
         Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
         var settings = (await client.GetFromJsonAsync<ProductEmailSettings>("/api/v1/product-emails"))!;
-        Assert.Equal(enabled, settings.Enabled);
-        Assert.Equal(locale, settings.Locale);
+        Assert.False(settings.Enabled);
+        Assert.Equal("coffee", Assert.Single(settings.Categories));
         Assert.True((await completed.Content.ReadFromJsonAsync<CompletionResponse>())!.Onboarding.Completed);
     }
 
     [Fact]
-    public async Task ProductEmails_InvalidOnboardingDoesNotEnableSubscription()
+    public async Task ProductEmails_InvalidOnboardingDoesNotAddMatchingCategories()
     {
         var buyer = await Account("Buyer");
         using var client = buyer.Client;
         var failed = await client.PostAsJsonAsync(
             "/api/v1/onboarding/Buyer/complete",
-            new
-            {
-                draft = BuyerEmailDraft(false),
-                confirmed = true,
-                productEmailEnabled = true,
-                productEmailLocale = "vi",
-            }
+            new { draft = BuyerEmailDraft(false), confirmed = true }
         );
         Assert.Equal(HttpStatusCode.BadRequest, failed.StatusCode);
-        Assert.False((await client.GetFromJsonAsync<ProductEmailSettings>("/api/v1/product-emails"))!.Enabled);
+        Assert.Empty((await client.GetFromJsonAsync<ProductEmailSettings>("/api/v1/product-emails"))!.Categories);
     }
 
     [Fact]
-    public async Task ProductEmails_LegacyOnboardingWithoutExplicitConsentDoesNotOverrideUnsubscribe()
+    public async Task ProductEmails_LegacyOnboardingFieldsDoNotSubscribeBuyer()
     {
         var buyer = await Account("Buyer");
         using var client = buyer.Client;
         var first = await client.PostAsJsonAsync(
             "/api/v1/onboarding/Buyer/complete",
-            new
-            {
-                draft = BuyerEmailDraft(),
-                confirmed = true,
-                productEmailEnabled = true,
-                productEmailLocale = "vi",
-            }
+            new { draft = BuyerEmailDraft(), confirmed = true }
         );
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         var record = (await first.Content.ReadFromJsonAsync<CompletionResponse>())!.Onboarding;
-        await client.PutAsJsonAsync("/api/v1/product-emails", new SaveProductEmailSettings(false, "vi"));
-        // An unrelated edit can carry an old true draft flag, but must not re-enable email without a new explicit choice.
+        // An older client can still send the retired fields during profile edits.
         var edited = await client.PostAsJsonAsync(
             "/api/v1/onboarding/Buyer/complete",
             new
@@ -110,6 +85,8 @@ public sealed partial class CatalogTests
                 draft = BuyerEmailDraft(),
                 confirmed = true,
                 expectedVersion = record.Version,
+                productEmailEnabled = true,
+                productEmailLocale = "vi",
             }
         );
         Assert.Equal(HttpStatusCode.OK, edited.StatusCode);

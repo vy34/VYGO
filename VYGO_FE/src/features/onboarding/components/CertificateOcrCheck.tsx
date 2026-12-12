@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { readCertificate } from '../model/certificateVerification'
 import type { CertificateOcrReport } from '../model/certificateVerification'
@@ -9,11 +9,13 @@ export default function CertificateOcrCheck({
   fileId,
   onApply,
   compact = false,
+  autoApply = false,
   onLoadingChange,
 }: {
   fileId: string
   onApply?: (fields: Record<string, string>) => void
   compact?: boolean
+  autoApply?: boolean
   onLoadingChange?: (state: { fileId: string; loading: boolean }) => void
 }) {
   const { locale } = useLocale()
@@ -37,6 +39,10 @@ export default function CertificateOcrCheck({
   }, [fileId, attempt])
   const loading = loaded?.id !== fileId || loaded.attempt !== attempt
   const report = !loading ? loaded?.report : null
+  const applyReading = useEffectEvent((fields: Record<string, string>) => onApply?.(fields))
+  useEffect(() => {
+    if (autoApply && report?.status === 'Read') applyReading(report.fields)
+  }, [autoApply, report])
   useEffect(() => {
     onLoadingChange?.({ fileId, loading })
   }, [fileId, loading, onLoadingChange])
@@ -51,7 +57,7 @@ export default function CertificateOcrCheck({
     )
     return (
       <div className="certificate-ocr-compact" role="status">
-        {read && onApply && Object.keys(report.fields).length > 0 ? (
+        {read && !autoApply && onApply && Object.keys(report.fields).length > 0 ? (
           <button
             type="button"
             className="certificate-ocr-tag is-read"
@@ -73,6 +79,8 @@ export default function CertificateOcrCheck({
   }
   const names: Record<string, string> = vi
     ? {
+        name: 'Tên chứng nhận',
+        noExpiry: 'Không ghi ngày hết hạn',
         number: 'Số chứng chỉ',
         issuer: 'Đơn vị cấp',
         companyName: 'Doanh nghiệp / Cơ sở',
@@ -81,6 +89,8 @@ export default function CertificateOcrCheck({
         expiry: 'Hiệu lực đến',
       }
     : {
+        name: 'Certificate name',
+        noExpiry: 'No expiry stated',
         number: 'Certificate number',
         issuer: 'Issuer',
         companyName: 'Company / Site',
@@ -116,7 +126,7 @@ export default function CertificateOcrCheck({
               {Object.entries(report.fields).map(([key, value]) => (
                 <div key={key} data-field-size={key === 'number' ? 'code' : key === 'expiry' ? 'short' : 'text'}>
                   <dt>{names[key] ?? key}</dt>
-                  <dd>{value}</dd>
+                  <dd>{key === 'noExpiry' && value === 'true' ? (vi ? 'Có' : 'Yes') : value}</dd>
                 </div>
               ))}
             </dl>
@@ -127,26 +137,6 @@ export default function CertificateOcrCheck({
               {vi ? 'Điền vào form từ OCR' : 'Fill form from OCR'}
             </button>
           )}
-          {!!report.text && (
-            <details className="certificate-ocr-transcript">
-              <summary>
-                <OverviewIcon name="list" size={15} />
-                <span>{vi ? 'Xem văn bản OCR đầy đủ' : 'View full OCR text'}</span>
-                <OverviewIcon name="down" size={14} />
-              </summary>
-              <pre tabIndex={0} aria-label={vi ? 'Văn bản OCR đầy đủ' : 'Full OCR text'}>
-                {report.text}
-              </pre>
-            </details>
-          )}
-          <div className="certificate-ocr-footer">
-            <small>
-              {vi
-                ? 'Thông tin gợi ý từ OCR. Cần đối chiếu bản gốc và nguồn cấp.'
-                : 'OCR suggestions. Check the original and issuer source.'}
-            </small>
-            <time dateTime={report.checkedAt}>{new Date(report.checkedAt).toLocaleString(locale)}</time>
-          </div>
         </>
       )}
       {!loading && report?.status !== 'Read' && (

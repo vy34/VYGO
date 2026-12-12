@@ -9,10 +9,6 @@ public sealed class SaveOnboardingRequest
     public string? ExpectedVersion { get; init; }
     public bool Confirmed { get; init; }
     public string[]? SelectedCertificateIds { get; init; }
-    public bool? ProductEmailEnabled { get; init; }
-
-    [RegularExpression("^(vi|en)$")]
-    public string? ProductEmailLocale { get; init; }
 }
 
 public sealed class ReviewRequest
@@ -80,6 +76,7 @@ public sealed class OnboardingException(string code, int status = 400) : Excepti
 {
     public string Code { get; } = code;
     public int Status { get; } = status;
+    public string? Field { get; init; }
 }
 
 public interface IOnboardingService

@@ -59,7 +59,6 @@ public static partial class MarketplaceSeeder
             destination = "",
             incoterm = "negotiated",
             budget = "",
-            productEmailOptIn = false,
             verificationLevel = "0",
             requireVerifiedL3Scope = false,
             certificates = Array.Empty<string>(),

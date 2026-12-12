@@ -207,7 +207,7 @@ export default function SupplierDetailPage() {
               {storefront?.coverDataUrl ? (
                 <img
                   src={storefront.coverDataUrl}
-                  alt={vi ? `Ảnh bìa của ${profile.displayName}` : `${profile.displayName} storefront cover`}
+                  alt={vi ? `Ảnh bìa của ${profile.displayName}` : `Profile cover for ${profile.displayName}`}
                   fetchPriority="high"
                 />
               ) : brandAvatar ? (

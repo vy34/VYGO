@@ -190,7 +190,7 @@ export default function SellerSourcingOpportunitiesPage() {
           {data && !data.hasPublishedProfile && (
             <Link to="/seller/profile">
               <OverviewIcon name="briefcase" size={16} />
-              {vi ? 'Mở gian hàng' : 'Open storefront'}
+              {vi ? 'Mở hồ sơ' : 'Open profile'}
             </Link>
           )}
           <button type="button" onClick={refresh} disabled={!current}>
@@ -259,15 +259,15 @@ export default function SellerSourcingOpportunitiesPage() {
             ) : !data.hasPublishedProfile ? (
               <p>
                 {vi
-                  ? 'Công khai gian hàng để VYGO tìm nhu cầu phù hợp với ngành hàng của bạn.'
-                  : 'Publish your storefront so VYGO can find requests for your categories.'}
+                  ? 'Công khai hồ sơ nhà cung cấp để VYGO tìm nhu cầu phù hợp với ngành hàng của bạn.'
+                  : 'Publish your supplier profile so VYGO can find requests for your categories.'}
               </p>
             ) : (
               <p>
                 {id
                   ? vi
-                    ? 'Nhu cầu này đã đóng hoặc không còn phù hợp với gian hàng của bạn.'
-                    : 'This request is closed or no longer matches your storefront.'
+                    ? 'Nhu cầu này đã đóng hoặc không còn phù hợp với hồ sơ của bạn.'
+                    : 'This request is closed or no longer matches your profile.'
                   : vi
                     ? 'Chưa có nhu cầu đang mở phù hợp với ngành hàng của bạn.'
                     : 'No open requests match your categories yet.'}

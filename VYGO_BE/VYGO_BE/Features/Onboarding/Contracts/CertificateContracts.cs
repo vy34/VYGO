@@ -27,11 +27,11 @@ public sealed class CertificateReviewRequest
     [Required, StringLength(100)]
     public string CertificateId { get; init; } = "";
 
-    [Required, RegularExpression("^(Verified|Mismatch|NotFound|LookupUnavailable)$")]
-    public string Outcome { get; init; } = "";
+    [Required, RegularExpression("^(Pending|Verified|Mismatch|NotFound|LookupUnavailable)$")]
+    public string Outcome { get; init; } = "Pending";
 
-    [Required, StringLength(2000)]
-    public string SourceUrl { get; init; } = "";
+    [StringLength(2000)]
+    public string? SourceUrl { get; init; }
 
     [StringLength(200)]
     public string RecordId { get; init; } = "";
@@ -56,11 +56,11 @@ public sealed class CertificateReviewRequest
     public DateTimeOffset? ValidUntil { get; init; }
     public bool SourceHasNoExpiry { get; init; }
 
-    [Required, StringLength(200)]
-    public string EvidenceFileId { get; init; } = "";
+    [StringLength(200)]
+    public string? EvidenceFileId { get; init; }
 
-    [Required, StringLength(2000, MinimumLength = 10)]
-    public string Notes { get; init; } = "";
+    [StringLength(2000)]
+    public string? Notes { get; init; }
     public bool SourceChecked { get; init; }
     public bool IdentityChecked { get; init; }
     public bool ScopeChecked { get; init; }
@@ -84,8 +84,8 @@ public sealed record CertificateReviewEvidence(
     string RegistryStatus,
     DateTimeOffset? ValidUntil,
     bool SourceHasNoExpiry,
-    AttachmentResponse EvidenceFile,
-    string EvidenceSha256,
+    AttachmentResponse? EvidenceFile,
+    string? EvidenceSha256,
     string Notes,
     bool SourceChecked,
     bool IdentityChecked,

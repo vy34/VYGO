@@ -13,7 +13,7 @@ import { paymentScheduleDescription } from '../model/paymentSchedule'
 import { orderConfirmationDeliveryDate, shipmentToday } from '../model/shipmentDeadline'
 import PaymentSummary from '../components/PaymentSummary'
 import SalesHistory from '../components/SalesHistory'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
@@ -21,7 +21,7 @@ import { ApiError } from '../../../shared/api/client'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { tradeWorkspaceLabels } from '../../workspace/i18n/workspaceMessages'
 import { tradeApi } from '../api/tradeApi'
-import { salesApi } from '../api/salesApi'
+import { salesApi, type BuyerPurchaseFilter } from '../api/salesApi'
 import { salesKinds, isCash } from '../api/salesTypes'
 import { kindLabel, salesError } from '../model/salesLabels'
 import type { SalesDoc, SalesInput, SalesKind, SalesLine, SalesTeam, SalesAllocation } from '../api/salesTypes'
@@ -79,7 +79,7 @@ export default function SalesPage() {
   const routeLocation = useLocation()
   const { openChat } = useSupplierChat()
   const { id } = useParams()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const { user } = useAuth()
   const { locale } = useLocale()
   const vi = locale === 'vi'
@@ -90,6 +90,16 @@ export default function SalesPage() {
   const [columns, setColumns] = useState({ number: '', partner: '', destination: '' })
   const [work, setWork] = useState(() => (seller && params.get('work') === 'Commission' ? 'Commission' : ''))
   const [kind, setKind] = useState('Order')
+  const purchase = useMemo<BuyerPurchaseFilter | undefined>(() => {
+    const purchaseItem = params.get('purchaseItem')?.trim()
+    if (seller || kind !== 'Order' || !purchaseItem) return undefined
+    return {
+      purchaseItem,
+      purchaseUnit: params.get('purchaseUnit') ?? '',
+      purchaseCurrency: params.get('purchaseCurrency') ?? '',
+      purchaseMonths: params.get('purchaseMonths') ?? '',
+    }
+  }, [kind, params, seller])
   const [state, setState] = useState('')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
@@ -162,7 +172,7 @@ export default function SalesPage() {
   const [reservedNumber, setReservedNumber] = useState('')
   const [rfqChangeId, setRfqChangeId] = useState('')
   const numberKeys = useRef(new Map<string, string>())
-  const [validityDates, setValidityDates] = useState(defaultValidityDates)
+  const [validityDates, setValidityDates] = useState(() => (purchase ? { from: '', to: '' } : defaultValidityDates()))
   const [parties, setParties] = useState({ buyer: '', seller: '' })
   const command = useRef({ body: '', key: randomUuid() })
   const viRef = useRef(vi)
@@ -185,6 +195,7 @@ export default function SalesPage() {
     query,
     work,
     columns,
+    purchase,
     page,
     attempt,
     editRequested,
@@ -330,6 +341,7 @@ export default function SalesPage() {
           { from: from?.toISOString(), before: before?.toISOString() },
           columns,
           kind === 'Order' ? work : undefined,
+          purchase,
         )
         if (!c.signal.aborted) setData(list)
       }
@@ -352,6 +364,7 @@ export default function SalesPage() {
     query,
     work,
     columns,
+    purchase,
     page,
     attempt,
     editRequested,
@@ -1503,6 +1516,13 @@ export default function SalesPage() {
       ) : (
         <>
           <MarketplaceSalesList
+            purchaseItem={purchase?.purchaseItem}
+            onClearPurchase={() => {
+              if (!purchase) return
+              const next = new URLSearchParams(params)
+              for (const key of Object.keys(purchase)) next.delete(key)
+              setParams(next, { replace: true })
+            }}
             work={work}
             onWork={(value) => {
               setWork(value)

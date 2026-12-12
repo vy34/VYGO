@@ -54,7 +54,6 @@ export const onboardingMessages = {
     specifications: 'Sản phẩm và thông số',
     quantity: 'Khối lượng dự kiến/đợt',
     unit: 'Đơn vị',
-    productEmailOptIn: 'Nhận email giới thiệu nông sản mới',
     categoryCode: 'Mã ngành',
     categoryLookup: 'Tra cứu ngành hàng',
     categoryNoResults: 'Không tìm thấy ngành hàng phù hợp.',
@@ -249,7 +248,6 @@ export const onboardingMessages = {
     specifications: 'Products and desired specifications',
     quantity: 'Expected volume per order',
     unit: 'Unit',
-    productEmailOptIn: 'Receive new product emails',
     categoryCode: 'Code',
     categoryLookup: 'Look up product category',
     categoryNoResults: 'No matching product categories.',
@@ -384,4 +382,8 @@ export const onboardingMessages = {
       ],
     },
   },
+}
+
+export function buyerCategoryLabel(code: string, locale: keyof typeof onboardingMessages) {
+  return onboardingMessages[locale].choices.category.find(([value]) => value === code)?.[1] ?? code
 }

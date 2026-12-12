@@ -22,7 +22,6 @@ export const companyFields = [
 ] as const
 export const sourcingFields = [
   'category',
-  'productEmailOptIn',
   'specifications',
   'quantity',
   'frequency',
@@ -49,7 +48,7 @@ export const criteriaFields = [
 export const requiredFields = ['companyName', 'country', 'contactName', 'contactEmail', 'category', 'verificationLevel']
 export type StringField = Exclude<
   keyof BuyerProfile,
-  'categories' | 'certificates' | 'factoryAudit' | 'traceability' | 'productEmailOptIn' | 'requireVerifiedL3Scope'
+  'categories' | 'certificates' | 'factoryAudit' | 'traceability' | 'requireVerifiedL3Scope'
 >
 export type ChoiceField = keyof typeof onboardingMessages.vi.choices
 

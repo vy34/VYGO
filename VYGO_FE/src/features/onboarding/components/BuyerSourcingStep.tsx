@@ -1,8 +1,5 @@
-import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import CategoryMultiLookup from '../../../shared/components/forms/CategoryMultiLookup'
-import ProductEmailRecipient from '../../catalog/components/ProductEmailRecipient'
-import type { Locale } from '../../../shared/i18n/messages'
 import { buyerCategories } from '../model/buyerOnboarding'
 import type { BuyerProfile } from '../model/buyerOnboarding'
 import type { OnboardingCopy } from '../model/buyerOnboardingForm'
@@ -13,27 +10,11 @@ type Props = {
   profile: BuyerProfile
   errors: Record<string, string>
   copy: OnboardingCopy
-  locale: Locale
   update: <Key extends keyof BuyerProfile>(key: Key, value: BuyerProfile[Key]) => void
-  emailReady: boolean
-  emailLoadError: boolean
-  onEmailOptIn: (enabled: boolean) => void
-  onRetryEmail: () => void
 }
 
-/** Step 2: product categories, product email opt-in, quantities and purchasing details. */
-export default function BuyerSourcingStep({
-  fields,
-  profile,
-  errors,
-  copy,
-  locale,
-  update,
-  emailReady,
-  emailLoadError,
-  onEmailOptIn,
-  onRetryEmail,
-}: Props) {
+/** Step 2: product categories, quantities and purchasing details. */
+export default function BuyerSourcingStep({ fields, profile, errors, copy, update }: Props) {
   const { label, fieldError, accessibility, input, select, textarea } = fields
   return (
     <div className="buyer-form-grid buyer-sourcing-grid">
@@ -50,39 +31,6 @@ export default function BuyerSourcingStep({
           describedBy={errors.category ? 'buyer-category-error' : undefined}
         />
         {fieldError('category')}
-      </div>
-      <div className="buyer-email-opt-in buyer-full">
-        <label htmlFor="buyer-product-email">
-          <input
-            id="buyer-product-email"
-            name="productEmailOptIn"
-            type="checkbox"
-            checked={profile.productEmailOptIn}
-            disabled={!emailReady}
-            onChange={(event) => {
-              onEmailOptIn(event.target.checked)
-            }}
-          />
-          <span>
-            {locale === 'vi'
-              ? 'Tôi đồng ý nhận email giới thiệu nông sản mới phù hợp với nhu cầu.'
-              : 'I agree to receive emails about new products matching my sourcing needs.'}
-          </span>
-        </label>
-        <ProductEmailRecipient />
-        {emailLoadError && (
-          <ToastNotice variant="error">
-            {locale === 'vi' ? 'Chưa tải được lựa chọn nhận email.' : 'Could not load your email preference.'}{' '}
-            <button
-              type="button"
-              onClick={() => {
-                onRetryEmail()
-              }}
-            >
-              {locale === 'vi' ? 'Thử lại' : 'Retry'}
-            </button>
-          </ToastNotice>
-        )}
       </div>
       {textarea('specifications')}
       <div className="buyer-field" data-field-size="standard">

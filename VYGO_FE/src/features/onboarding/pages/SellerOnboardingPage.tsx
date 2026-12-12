@@ -36,6 +36,7 @@ import OnboardingHeader from '../components/OnboardingHeader'
 import { sellerVerificationLevel } from '../model/sellerOnboarding'
 import { usePendingUploads } from '../model/uploadActivity'
 import { completeOnboarding, onboardingError, saveRemoteDraft, useOnboardingSave } from '../api/onboardingApi'
+import { submitSellerDocuments } from '../model/documentSubmission'
 
 export default function SellerOnboardingPage() {
   const { user } = useAuth()
@@ -57,6 +58,8 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
   const pendingUploads = usePendingUploads(user.id)
+  const updatesLegalDocument = editing && draft.completed && draft.company.businessType !== 'farmer'
+  const processing = busy
   const [modal, setModal] = useState<SellerProduct | null>(null)
   const [productViewing, setProductViewing] = useState(false)
   const [currentYear] = useState(() => new Date().getFullYear())
@@ -105,6 +108,14 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
     setConfirmed(false)
     setErrors({})
   }
+  async function submitDocuments(next: SellerOnboarding, certificateIds: string[]) {
+    setBusy(true)
+    try {
+      setDraft(await submitSellerDocuments(user, next, certificateIds))
+    } finally {
+      setBusy(false)
+    }
+  }
   function changeCompany(key: keyof SellerCompany, value: string) {
     change({ company: { ...draft.company, [key]: value } })
   }
@@ -135,7 +146,7 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || pendingUploads) return
+    if (processing || pendingUploads) return
     setSubmitError('')
     const indexes = step === 3 ? [0, 1, 2] : [step]
     for (const index of indexes) {
@@ -190,10 +201,10 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
       <div className="seller-topbar" ref={topbar}>
         <OnboardingHeader
           role="Seller"
-          disabled={busy || pendingUploads > 0}
+          disabled={processing || pendingUploads > 0}
           beforeLogout={() => saveRemoteDraft(user.id, 'Seller', draft)}
         />
-        <SellerProgressNav copy={copy} step={step} disabled={busy || pendingUploads > 0} onSelect={go} />
+        <SellerProgressNav copy={copy} step={step} disabled={processing || pendingUploads > 0} onSelect={go} />
       </div>
       <main id="seller-main" className="seller-main">
         <OnboardingGuide role="Seller" step={step} />
@@ -220,7 +231,7 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
             }}
             noValidate
           >
-            <fieldset disabled={busy} className="onboarding-form-fields">
+            <fieldset disabled={processing} className="onboarding-form-fields">
               {step === 0 && (
                 <SellerCompanyStep
                   company={draft.company}
@@ -253,8 +264,15 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
                   draft={draft}
                   errors={errors}
                   onChange={change}
+                  canSendCertificate={(certificate) =>
+                    updatesLegalDocument &&
+                    !!draft.license &&
+                    !draft.certificates.some((item) => item.id === certificate.id)
+                  }
+                  onSendCertificate={(next, certificateId) => submitDocuments(next, [certificateId])}
+                  onSendLegalDocument={updatesLegalDocument ? (next) => submitDocuments(next, []) : undefined}
                   onStorageError={() => setFileStorageError(true)}
-                  busy={busy}
+                  busy={processing}
                 />
               )}
               {step === 3 && (
@@ -277,16 +295,16 @@ function SellerOnboardingForm({ user }: { user: AuthUser }) {
                   <button
                     type="button"
                     className="seller-secondary"
-                    disabled={busy || pendingUploads > 0}
+                    disabled={processing || pendingUploads > 0}
                     onClick={() => go(step - 1)}
                   >
                     {copy.back}
                   </button>
                 )}
-                <button className="seller-primary" type="submit" disabled={busy || pendingUploads > 0}>
+                <button className="seller-primary" type="submit" disabled={processing || pendingUploads > 0}>
                   {pendingUploads > 0
                     ? copy.savingFile
-                    : busy
+                    : processing
                       ? t.checking
                       : step === 3
                         ? draft.requestedLevel !== '0'

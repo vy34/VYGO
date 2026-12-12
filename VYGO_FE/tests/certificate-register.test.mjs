@@ -52,6 +52,7 @@ test('all terminal review states remain distinct', () => {
     ['Revoked', 'revoked'],
     ['Expired', 'expired'],
     ['Superseded', 'superseded'],
+    ['Withdrawn', 'withdrawn'],
   ]) {
     assert.equal(certificateState(certificate, [submission(status)], now), expected)
   }

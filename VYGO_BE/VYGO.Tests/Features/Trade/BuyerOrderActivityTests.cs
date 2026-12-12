@@ -8,6 +8,29 @@ namespace VYGO.Tests;
 public sealed partial class SalesWorkflowTests
 {
     [Fact]
+    public async Task SellerOrderActivity_ShowsBuyerOrderBetweenPlacementAndConfirmation()
+    {
+        var f = await Seed();
+        var quote = await Published(f);
+        var order = await Create(f.Buyer, Input(f.Rfq, quote, "Order"));
+        Assert.Null((await Call(s => s.SellerOrderActivityAsync(f.Seller, 12, default))).LatestPendingOrder);
+
+        order = await Act(f.Buyer, order, "PlaceOrder");
+        var placed = await Call(s => s.SellerOrderActivityAsync(f.Seller, 12, default));
+        Assert.Equal(1, Assert.Single(placed.Statuses, row => row.Status == "AwaitingConfirmation").Count);
+        Assert.NotNull(placed.LatestPendingOrder);
+        Assert.Equal(order.Id, placed.LatestPendingOrder.Id);
+        Assert.Equal(order.Number, placed.LatestPendingOrder.Number);
+        Assert.Null((await Call(s => s.BuyerOrderActivityAsync(f.Buyer, 12, default))).LatestPendingOrder);
+        Assert.Null((await Call(s => s.SellerOrderActivityAsync(Guid.NewGuid(), 12, default))).LatestPendingOrder);
+
+        await Act(f.Seller, order, "ConfirmOrder", shipByOn: order.RequestedDeliveryOn ?? order.ShipByOn);
+        var confirmed = await Call(s => s.SellerOrderActivityAsync(f.Seller, 12, default));
+        Assert.Null(confirmed.LatestPendingOrder);
+        Assert.Equal(1, Assert.Single(confirmed.Statuses, row => row.Status == "InProgress").Count);
+    }
+
+    [Fact]
     public async Task BuyerOrderActivity_CountsOwnOrders_FillsEmptyMonths_AndFiltersPeriod()
     {
         var f = await Seed();

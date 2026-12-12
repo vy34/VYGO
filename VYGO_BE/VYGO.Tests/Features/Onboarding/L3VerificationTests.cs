@@ -18,6 +18,7 @@ using VYGO.Api.Features.Onboarding.Models;
 using VYGO.Api.Features.Onboarding.Services;
 using VYGO.Api.Features.Suppliers.Contracts;
 using VYGO.Api.Features.Suppliers.Models;
+using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Shared.Persistence;
 using Xunit;
 
@@ -372,7 +373,16 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
             }
         );
 
+        const string eligibilityPath = "/api/v1/verification/l3/eligibility";
+        var eligibility = await seller.Client.GetFromJsonAsync<L3Eligibility>(eligibilityPath);
+        Assert.Equal(new L3ActiveApplication(saved.Id, "Draft"), eligibility!.ActiveApplication);
+        var otherSeller = await Register(app);
+        eligibility = await otherSeller.Client.GetFromJsonAsync<L3Eligibility>(eligibilityPath);
+        Assert.Null(eligibility!.ActiveApplication);
+
         await Act(seller, saved, "Withdraw");
+        eligibility = await seller.Client.GetFromJsonAsync<L3Eligibility>(eligibilityPath);
+        Assert.Null(eligibility!.ActiveApplication);
         var replacement = await Act(seller, null, "Create");
         Assert.NotEqual(saved.Id, replacement.Id);
         var retry = await Act(seller, null, "Create", resumeRequest);
@@ -384,13 +394,103 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
     public async Task L3_CreateStillConflictsWhenApplicationIsSubmitted()
     {
         using var app = App();
-        var (seller, _) = await Submitted(app);
+        var (seller, submitted) = await Submitted(app);
+        var eligibility = await seller.Client.GetFromJsonAsync<L3Eligibility>("/api/v1/verification/l3/eligibility");
+        Assert.Equal(new L3ActiveApplication(submitted.Id, "Submitted"), eligibility!.ActiveApplication);
         using var response = await seller.Client.PostAsJsonAsync(
             "/api/v1/verification/l3/applications",
             new L3Mutation { RequestKey = Guid.NewGuid() }
         );
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Contains("L3_ACTIVE_APPLICATION_EXISTS", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task L3_SubmissionNotifiesReviewer_AndCountsUntilWithdrawal()
+    {
+        using var app = App();
+        var reviewer = await Register(app, L3SecurityService.Reviewer);
+        var otherAdmin = await Register(app, plainAdmin: true);
+        const string countPath = "/api/v1/verification/l3/applications/pending-count";
+        const string noticesPath = "/api/v1/marketplace/operations/notices";
+        var before = await reviewer.Client.GetFromJsonAsync<int>(countPath);
+
+        var (seller, submitted) = await Submitted(app);
+
+        Assert.Equal(before + 1, await reviewer.Client.GetFromJsonAsync<int>(countPath));
+        Assert.Equal(0, await otherAdmin.Client.GetFromJsonAsync<int>(countPath));
+        var notice = Assert.Single((await reviewer.Client.GetFromJsonAsync<MarketplaceNoticeResponse[]>(noticesPath))!,
+            x => x.Title == $"L3Submitted · {submitted.CompanyName}");
+        Assert.Null(notice.ReadAt);
+        Assert.DoesNotContain((await otherAdmin.Client.GetFromJsonAsync<MarketplaceNoticeResponse[]>(noticesPath))!,
+            x => x.Title.StartsWith("L3Submitted · ", StringComparison.Ordinal));
+
+        await Act(seller, submitted, "Withdraw");
+        Assert.Equal(before, await reviewer.Client.GetFromJsonAsync<int>(countPath));
+    }
+
+    [Fact]
+    public async Task L3_SubmitReturnsOnlyTheFirstInvalidFieldInFormOrder()
+    {
+        using var app = App();
+        var seller = await Register(app);
+        await Bases(app, seller.Id);
+        var current = await Act(seller, null, "Create");
+
+        async Task CheckField(string field, string code)
+        {
+            using var response = await seller.Client.PostAsJsonAsync(
+                $"/api/v1/verification/l3/applications/{current.Id}/Submit",
+                new L3Mutation { ExpectedVersion = current.Version, RequestKey = Guid.NewGuid() }
+            );
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(code, problem.GetProperty("errorCode").GetString());
+            var error = Assert.Single(problem.GetProperty("errors").EnumerateObject());
+            Assert.Equal(field, error.Name);
+            Assert.Equal(code, Assert.Single(error.Value.EnumerateArray()).GetString());
+        }
+
+        await CheckField("category", "L3_SUBMISSION_INCOMPLETE");
+        var draft = new L3Draft
+        {
+            Category = "coffee",
+            Country = "DE",
+            TradeReference = "EXPORT-001",
+            TradeDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-7)),
+            Scope = "Coffee exports to Germany",
+            PartnerCompany = "Reference Company",
+            ContactName = "Test Contact",
+            ContactRole = "Purchasing Manager",
+            ContactEmail = "contact@example.test",
+        };
+        current = await Act(
+            seller,
+            current,
+            "Save",
+            new L3Mutation
+            {
+                ExpectedVersion = current.Version,
+                RequestKey = Guid.NewGuid(),
+                Draft = draft,
+            }
+        );
+        await CheckField("billOfLadingId", "L3_EVIDENCE_REQUIRED");
+
+        var bill = await Upload(seller, current, "BillOfLading");
+        var certificate = await Upload(seller, current, "CertificateOfOrigin");
+        current = await Act(
+            seller,
+            current,
+            "Save",
+            new L3Mutation
+            {
+                ExpectedVersion = current.Version,
+                RequestKey = Guid.NewGuid(),
+                Draft = draft with { BillOfLadingId = bill.Id, CertificateOfOriginId = certificate.Id },
+            }
+        );
+        await CheckField("consent", "L3_SUBMISSION_INCOMPLETE");
     }
 
     [Fact]
@@ -562,6 +662,10 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
                 .MatchAsync(buyer.Id, default);
             Assert.True(matches.RequireVerifiedL3Scope);
             Assert.Equal(expected, matches.Items.Any(x => x.SellerId == sellerId));
+            var overview = await scope
+                .ServiceProvider.GetRequiredService<VYGO.Api.Features.Trade.Contracts.ITradeService>()
+                .MatchAsync(buyer.Id, default, overview: true);
+            Assert.Equal(matches.TotalCount, overview.SavedCriteriaTotalCount);
             var relaxed = await scope
                 .ServiceProvider.GetRequiredService<VYGO.Api.Features.Trade.Contracts.ITradeService>()
                 .MatchAsync(buyer.Id, default, false);
@@ -913,6 +1017,11 @@ public sealed class L3VerificationTests(AuthApiFactory factory)
         Assert.Equal("Approved", granted.State);
         var retry = await Act(approver, reviewed, "Approve", payload);
         Assert.Equal(granted.Id, retry.Id);
+        var sellerNotices = await seller.Client.GetFromJsonAsync<MarketplaceNoticeResponse[]>(
+            "/api/v1/marketplace/operations/notices"
+        );
+        var approvalNotice = Assert.Single(sellerNotices!, x => x.Title == $"L3Approved · {granted.Id:D}");
+        Assert.Null(approvalNotice.ReadAt);
         var ownerView = (
             await seller.Client.GetFromJsonAsync<L3Detail>($"/api/v1/verification/l3/applications/{granted.Id}")
         )!;

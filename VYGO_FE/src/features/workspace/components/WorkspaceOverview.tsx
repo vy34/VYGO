@@ -1,128 +1,261 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
+import { rfqStatus, type RfqPage } from '../../trade/api/tradeApi'
+import type { OrderActivity } from '../api/workspaceApi'
+import { tradeWorkspaceLabels } from '../i18n/workspaceMessages'
 import OrderActivityCharts from './OrderActivityCharts'
 import '../styles/workspace-overview.css'
 
-type WorkspaceOverviewProps = {
-  workspace: 'buyer' | 'seller'
-  title: [string, string]
-  account?: { name: string; to: string }
-  navigationLabel: string
-  links: { to: string; label: string; icon: OverviewIconName }[]
-  metricsLabel: string
-  metrics: { to: string; label: string; note: string; count?: number }[]
-  loading: boolean
-  work: ReactNode
-  children?: ReactNode
+type Workspace = 'buyer' | 'seller'
+
+/** Smallest 1-2-5 step (1, 2, 5, 10, 20, 50…) that keeps the tally at 40 marks or fewer. */
+function tallyUnit(total: number) {
+  for (let magnitude = 1; ; magnitude *= 10)
+    for (const step of [1, 2, 5]) if (total <= 40 * step * magnitude) return step * magnitude
 }
 
-const heroPhoto = '/images/overview/buyer-scallion-harvest.webp'
+export function WorkspaceOverviewCard({
+  title,
+  icon,
+  variant,
+  links,
+  children,
+}: {
+  title: string
+  icon: OverviewIconName
+  variant?: 'profile' | 'transactions' | 'buyers'
+  links?: { to: string; label: string }[]
+  children: ReactNode
+}) {
+  const headingId = useId()
+  return (
+    <section className="workspace-overview-card" data-variant={variant} aria-labelledby={headingId}>
+      <header>
+        <span className="workspace-overview-card-icon">
+          <OverviewIcon name={icon} size={20} />
+        </span>
+        <h2 id={headingId}>{title}</h2>
+      </header>
+      <div className="workspace-overview-card-body">{children}</div>
+      {links && (
+        <footer>
+          {links.map(({ to, label }) => (
+            <Link to={to} key={to}>
+              {label}
+              <OverviewIcon name="arrow" size={15} />
+            </Link>
+          ))}
+        </footer>
+      )}
+    </section>
+  )
+}
 
-function greeting(vi: boolean, hour: number) {
-  if (hour < 11) return vi ? 'Chào buổi sáng' : 'Good morning'
-  if (hour < 18) return vi ? 'Chào buổi chiều' : 'Good afternoon'
-  return vi ? 'Chào buổi tối' : 'Good evening'
+export function WorkspaceTransactionCard({
+  workspace,
+  requests,
+  activity,
+}: {
+  workspace: Workspace
+  requests?: RfqPage
+  activity?: OrderActivity
+}) {
+  const { locale } = useLocale()
+  const vi = locale === 'vi'
+  const number = new Intl.NumberFormat(locale)
+  const statusCount = (status: string) =>
+    activity ? (activity.statuses.find((row) => row.status === status)?.count ?? 0) : undefined
+  const seller = workspace === 'seller'
+  const rows = [
+    { label: vi ? 'Chờ xác nhận' : 'To confirm', count: statusCount('AwaitingConfirmation'), tone: 'pending' },
+    { label: vi ? 'Đang thực hiện' : 'In progress', count: statusCount('InProgress'), tone: 'active' },
+    { label: vi ? 'Đã hoàn tất' : 'Completed', count: statusCount('Completed'), tone: 'completed' },
+    {
+      label: vi ? 'Đã hủy / từ chối' : 'Cancelled / Declined',
+      count: statusCount('Cancelled'),
+      tone: 'cancelled',
+    },
+  ]
+  const orderPeriod = vi ? 'Đơn hàng trong 12 tháng gần nhất' : 'Orders from the last 12 months'
+  const total = activity?.total ?? 0
+  // At most 40 tally marks: one per order, or one per 2, 5, 10, 20, 50… orders as the total grows.
+  const unit = tallyUnit(total)
+  const tally = rows.flatMap(({ count, tone }) =>
+    Array.from({ length: count ? Math.max(1, Math.round(count / unit)) : 0 }, (_, index) => ({
+      key: `${tone}-${index}`,
+      tone,
+    })),
+  )
+  const requestsPath = `/${workspace}/requests`
+  const recent = seller ? undefined : requests?.items.filter((item) => item.isBuyer).slice(0, 1)
+  const pendingOrder = seller ? activity?.latestPendingOrder : null
+
+  return (
+    <WorkspaceOverviewCard title={vi ? 'Giao dịch' : 'Transactions'} icon="list" variant="transactions">
+      <p className="workspace-overview-note">{orderPeriod}</p>
+      <div className="workspace-overview-order-summary">
+        <dl className="workspace-overview-order-total">
+          <dt>{vi ? (seller ? 'đơn hàng' : 'đơn mua') : seller ? 'orders' : 'purchase orders'}</dt>
+          <dd>{activity ? number.format(total) : '—'}</dd>
+        </dl>
+        <div className="workspace-overview-tally" aria-hidden="true">
+          {tally.map(({ key, tone }) => (
+            <span key={key} data-tone={tone} />
+          ))}
+        </div>
+        {unit > 1 && (
+          <p className="workspace-overview-tally-scale">
+            {vi ? `Mỗi vạch ≈ ${number.format(unit)} đơn` : `Each mark ≈ ${number.format(unit)} orders`}
+          </p>
+        )}
+        <dl className="workspace-overview-order-legend">
+          {rows.map(({ label, count, tone }) => (
+            <div key={tone} data-tone={tone}>
+              <dt>{label}</dt>
+              <dd>{count === undefined ? '—' : number.format(count)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      {pendingOrder && (
+        <Link to={`/seller/sales/${pendingOrder.id}`} className="workspace-overview-transaction-link">
+          <span>
+            {vi ? 'Đơn mới chờ xác nhận' : 'New order awaiting confirmation'}
+            <small>
+              {pendingOrder.number}
+              {pendingOrder.buyerName && ` · ${pendingOrder.buyerName}`}
+            </small>
+          </span>
+          <OverviewIcon name="arrow" size={15} />
+        </Link>
+      )}
+      {seller ? (
+        <Link to={requestsPath} className="workspace-overview-transaction-link">
+          <span>{vi ? 'Yêu cầu báo giá' : 'Quote requests'}</span>
+          {requests && <strong>{number.format(requests.totalCount)}</strong>}
+          <OverviewIcon name="arrow" size={15} />
+        </Link>
+      ) : (
+        <>
+          <Link to="/buyer/sales" className="workspace-overview-transaction-link">
+            <span>{tradeWorkspaceLabels.buyerTransactions[locale]}</span>
+            <OverviewIcon name="arrow" size={15} />
+          </Link>
+          <Link to={requestsPath} className="workspace-overview-transaction-link">
+            <span>
+              {tradeWorkspaceLabels.buyerQuoteRequests[locale]}
+              {recent?.[0] && (
+                <small>
+                  {vi ? 'Gần nhất: ' : 'Latest: '}
+                  {recent[0].subject || recent[0].number} · {rfqStatus(recent[0].status, vi)}
+                </small>
+              )}
+            </span>
+            {requests && <strong>{number.format(requests.totalCount)}</strong>}
+            <OverviewIcon name="arrow" size={15} />
+          </Link>
+          <Link to="/buyer/quote-comparison" className="workspace-overview-transaction-link">
+            <span>{vi ? 'So sánh báo giá' : 'Compare quotations'}</span>
+            <OverviewIcon name="arrow" size={15} />
+          </Link>
+          <Link className="workspace-overview-primary" to="/buyer/rfqs/new">
+            <OverviewIcon name="plus" size={14} />
+            {vi ? 'Tạo yêu cầu báo giá' : 'Create quote request'}
+          </Link>
+        </>
+      )}
+    </WorkspaceOverviewCard>
+  )
 }
 
 export default function WorkspaceOverview({
   workspace,
-  title,
-  account,
-  navigationLabel,
-  links,
-  metricsLabel,
-  metrics,
-  loading,
+  name,
+  nameLoading,
+  mark,
+  address,
+  profileStatus,
+  verificationBadge,
+  meta,
+  attention,
+  status,
   work,
+  insights,
   children,
-}: WorkspaceOverviewProps) {
+}: {
+  workspace: Workspace
+  name?: string
+  nameLoading?: boolean
+  mark?: ReactNode
+  address?: string
+  profileStatus?: ReactNode
+  verificationBadge?: ReactNode
+  meta?: ReactNode
+  attention?: ReactNode
+  status?: ReactNode
+  work?: ReactNode
+  /** Replaces the order charts at the foot of the overview. */
+  insights?: ReactNode
+  children: ReactNode
+}) {
   const { locale } = useLocale()
   const vi = locale === 'vi'
-  const number = new Intl.NumberFormat(locale)
-  const now = new Date()
-  const today = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now)
-  const workHeadingId = `${workspace}-work-heading`
-  const [primary, ...secondary] = links
+  const seller = workspace === 'seller'
+  const [title, emphasis] = vi
+    ? ['Tổng quan', seller ? 'bán hàng' : 'mua hàng']
+    : [seller ? 'Seller' : 'Buyer', 'overview']
+  const today = new Date()
 
   return (
-    <div className={`workspace-overview workspace-overview--${workspace}`}>
-      <header className="workspace-overview-heading">
-        <div className="workspace-overview-identity workspace-overview-inner">
-          {account ? (
-            <Link to={account.to} className="workspace-overview-account">
-              <OverviewIcon name="briefcase" size={15} />
-              <span>{account.name}</span>
-            </Link>
-          ) : (
-            <span />
-          )}
-          <time className="workspace-overview-date" dateTime={now.toISOString().slice(0, 10)}>
-            {today}
-          </time>
-        </div>
-
-        <div className="workspace-overview-hero">
-          <figure className="workspace-overview-photo" aria-hidden="true">
-            <img src={heroPhoto} width={1800} height={1200} alt="" />
-          </figure>
-          <div className="workspace-overview-lead workspace-overview-inner">
-            <div className="workspace-overview-intro">
-              <p className="workspace-overview-greeting">{greeting(vi, now.getHours())}</p>
-              <h1>
-                {title[0]} <em>{title[1]}</em>
-              </h1>
-              <nav className="workspace-overview-links" aria-label={navigationLabel}>
-                {primary && (
-                  <Link to={primary.to} className="workspace-overview-primary">
-                    {primary.label}
-                    <OverviewIcon name="arrow" size={16} />
-                  </Link>
+    <div className={`workspace-overview workspace-overview--ledger workspace-overview--${workspace}`}>
+      <header className="workspace-overview-hero workspace-overview-inner">
+        <p className="workspace-overview-seller-header-row">
+          <span>{seller ? (vi ? 'Sổ bán hàng' : 'Sales ledger') : vi ? 'Sổ mua hàng' : 'Purchasing ledger'}</span>
+          <span className="workspace-overview-seller-header-meta">
+            {profileStatus}
+            <time dateTime={today.toLocaleDateString('en-CA')}>
+              {new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(today)}
+            </time>
+          </span>
+        </p>
+        <div className="workspace-overview-seller-identity">
+          <div className="workspace-overview-store">
+            {mark && <span className="workspace-overview-mark">{mark}</span>}
+            <div className="workspace-overview-store-details">
+              <h1
+                className="workspace-overview-seller-heading"
+                aria-busy={nameLoading}
+                aria-label={nameLoading ? (vi ? 'Đang tải tên công ty' : 'Loading company name') : undefined}
+              >
+                {nameLoading ? (
+                  <span className="workspace-overview-name-placeholder" aria-hidden="true" />
+                ) : (
+                  name || `${title} ${emphasis}`
                 )}
-                {secondary.map(({ to, label, icon }) => (
-                  <Link to={to} key={to}>
-                    <OverviewIcon name={icon} size={16} />
-                    {label}
-                  </Link>
-                ))}
-              </nav>
+              </h1>
+              {address && <p className="workspace-overview-address">{address}</p>}
+              {meta && <div className="workspace-overview-meta">{meta}</div>}
             </div>
           </div>
-        </div>
-
-        <div className="workspace-overview-inner">
-          <ul
-            className="workspace-overview-metrics"
-            aria-label={metricsLabel}
-            aria-busy={loading}
-            style={{ '--metric-count': metrics.length } as CSSProperties}
-          >
-            {metrics.map(({ to, label, note, count }) => (
-              <li key={label}>
-                <Link to={to}>
-                  <span className="workspace-metric-label">
-                    {label}
-                    <OverviewIcon name="arrow" size={14} />
-                  </span>
-                  <span className="workspace-metric-value">
-                    {count !== undefined ? number.format(count) : <span aria-hidden="true">—</span>}
-                  </span>
-                  <small className="workspace-metric-note">{note}</small>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {children}
+          {verificationBadge}
         </div>
       </header>
 
-      <section className="workspace-work-queue" aria-labelledby={workHeadingId}>
-        <div className="workspace-overview-inner">{work}</div>
-      </section>
+      <div className="workspace-overview-inner">
+        {attention && <div className="workspace-overview-attention">{attention}</div>}
+        <div className="workspace-overview-cards">{children}</div>
+        {status}
+      </div>
 
+      {work && (
+        <div className="workspace-work-queue">
+          <div className="workspace-overview-inner">{work}</div>
+        </div>
+      )}
       <div className="workspace-overview-activity workspace-overview-inner">
-        <OrderActivityCharts workspace={workspace} />
+        {insights ?? <OrderActivityCharts workspace={workspace} />}
       </div>
     </div>
   )

@@ -10,6 +10,7 @@ export const certificateStates = {
   expired: ['Hết hiệu lực', 'Expired'],
   revoked: ['Đã thu hồi', 'Revoked'],
   superseded: ['Đã thay thế', 'Superseded'],
+  withdrawn: ['Đã rút', 'Withdrawn'],
 } as const
 export type CertificateState = keyof typeof certificateStates
 export function sameCertificate(a: SellerCertificate, b: SellerCertificate) {
@@ -27,7 +28,11 @@ export function sameCertificate(a: SellerCertificate, b: SellerCertificate) {
 export function certificateHistory(certificate: SellerCertificate, cases: VerificationCase[]) {
   return cases
     .filter((c) => c.requestedLevel === 2 && c.snapshot.certificates.some((item) => item.id === certificate.id))
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .sort(
+      (a, b) =>
+        Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
+        Number(a.status === 'Withdrawn') - Number(b.status === 'Withdrawn'),
+    )
 }
 export function certificateState(
   certificate: SellerCertificate,
@@ -38,6 +43,7 @@ export function certificateState(
   const latest = history[0]
   // A submitted identity stays locked even if a local draft was subsequently changed.
   if (latest?.status === 'Submitted') return 'pending'
+  if (latest?.status === 'Withdrawn') return 'withdrawn'
   if (latest?.status === 'Approved' && !latest.snapshot.certificates.some((c) => sameCertificate(c, certificate)))
     return 'approved'
   if (!latest || !latest.snapshot.certificates.some((c) => sameCertificate(c, certificate))) return 'draft'

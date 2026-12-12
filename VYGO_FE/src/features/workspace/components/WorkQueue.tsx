@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router'
 import { workspaceApi } from '../api/workspaceApi'
 import type { PaymentAttentionRow, PaymentAttentionStatus, WorkAttention } from '../api/workspaceApi'
@@ -33,11 +34,13 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
   const vi = locale === 'vi'
   const buyer = workspace === 'buyer'
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const popupViewRef = useRef<HTMLButtonElement>(null)
   const [attention, setAttention] = useState<WorkAttention | null>(null)
   const [commission, setCommission] = useState<CommissionOrder[] | null>(buyer ? [] : null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [expanded, setExpanded] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   // Shown on every visit to the overview; closing it only hides it for this view.
   const [popupDismissed, setPopupDismissed] = useState(false)
 
@@ -172,93 +175,117 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
     .map((tone) => ({ tone, count: items.filter((item) => item.tone === tone).length }))
     .filter((group) => group.count > 0)
   const shown = expanded ? items : items.slice(0, visibleRows)
-  const showPopup = !popupDismissed && !loading && items.length > 0
+  const showPopup = !popupDismissed && !detailsOpen && !loading && items.length > 0
+  const chips = counts.map(({ tone, count }, index) => (
+    <span key={tone} data-tone={tone} style={{ '--chip-index': index } as CSSProperties}>
+      {tone === 'Upcoming' && <OverviewIcon name="bell" size={13} />}
+      {`${count} ${vi ? 'việc ' : ''}${chipText[tone]}`}
+    </span>
+  ))
+  const allOrders = (
+    <Link className="work-queue-all" to={`/${workspace}/sales`}>
+      {vi ? 'Tất cả đơn hàng' : 'All orders'}
+      <OverviewIcon name="arrow" size={14} />
+    </Link>
+  )
+  const errorNotice = failed && (
+    <p className="work-queue-error" role="alert">
+      {vi ? 'Một số việc chưa tải được.' : 'Some tasks could not be loaded.'}
+      <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+        {vi ? 'Thử lại' : 'Retry'}
+      </button>
+    </p>
+  )
 
   function openFromPopup() {
-    setPopupDismissed(true)
+    flushSync(() => setDetailsOpen(true))
     const heading = headingRef.current
     heading?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     heading?.focus({ preventScroll: true })
   }
 
+  function closeDetails() {
+    flushSync(() => setDetailsOpen(false))
+    popupViewRef.current?.focus({ preventScroll: true })
+  }
+
   return (
-    <div className="work-queue">
-      <header className="work-queue-header">
-        <h2 id={`${workspace}-work-heading`} ref={headingRef} className="work-queue-title" tabIndex={-1}>
-          <OverviewIcon name="bell" size={16} />
-          {vi ? 'Thông báo công việc' : 'Work updates'}
-          {!loading && items.length > 0 && (
-            <span className="work-queue-count">
-              {items.length} {vi ? 'việc cần làm' : items.length === 1 ? 'task' : 'tasks'}
-            </span>
-          )}
-        </h2>
-        <Link className="work-queue-all" to={`/${workspace}/sales`}>
-          {vi ? 'Tất cả đơn hàng' : 'All orders'}
-          <OverviewIcon name="arrow" size={14} />
-        </Link>
-      </header>
-
-      {failed && (
-        <p className="work-queue-error" role="alert">
-          {vi ? 'Một số việc chưa tải được.' : 'Some tasks could not be loaded.'}
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
-            {vi ? 'Thử lại' : 'Retry'}
-          </button>
-        </p>
-      )}
-
-      {loading && !failed ? (
-        <p className="work-queue-empty" role="status">
-          {vi ? 'Đang tải việc cần làm…' : 'Loading tasks…'}
-        </p>
-      ) : items.length === 0 && !failed ? (
-        <p className="work-queue-empty" role="status">
-          <OverviewIcon name="check" size={16} />
-          {vi ? 'Không có việc cần xử lý.' : 'Nothing needs your attention.'}
-        </p>
-      ) : items.length > 0 ? (
-        <>
-          <div className="work-queue-columns" aria-hidden="true">
-            <span>{vi ? 'Tình trạng' : 'Status'}</span>
-            <span>{vi ? 'Đơn hàng' : 'Order'}</span>
-            <span>{buyer ? (vi ? 'Người bán' : 'Seller') : vi ? 'Người mua' : 'Buyer'}</span>
-            <span>{shipments.length ? (vi ? 'Hạn / Số tiền' : 'Due date / Amount') : vi ? 'Số tiền' : 'Amount'}</span>
-          </div>
-          <ul className="work-queue-list">
-            {shown.map((item) => (
-              <li key={item.key} data-tone={item.tone}>
-                <Link to={item.href} data-who={`${item.orderNumber} · ${item.partner}`}>
-                  <span className="work-queue-state">{item.state}</span>
-                  <strong className="work-queue-order">{item.orderNumber}</strong>
-                  <span className="work-queue-partner">
-                    {item.partner}
-                    {item.detail && <span> · {item.detail}</span>}
-                  </span>
-                  <strong className="work-queue-amount">{item.value}</strong>
-                  <OverviewIcon name="arrow" size={15} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {items.length > visibleRows && (
-            <button type="button" className="work-queue-more" onClick={() => setExpanded((value) => !value)}>
-              {expanded
-                ? vi
-                  ? 'Thu gọn'
-                  : 'Show less'
-                : vi
-                  ? `Xem thêm ${items.length - visibleRows} việc`
-                  : `Show ${items.length - visibleRows} more`}
+    <div className="work-queue work-queue--inline">
+      {detailsOpen ? (
+        <section aria-labelledby={`${workspace}-work-heading`}>
+          <header className="work-queue-header">
+            <h2 id={`${workspace}-work-heading`} ref={headingRef} className="work-queue-title" tabIndex={-1}>
+              <OverviewIcon name="bell" size={16} />
+              {vi ? 'Thông báo công việc' : 'Work updates'}
+            </h2>
+            <button type="button" className="work-queue-details-toggle" onClick={closeDetails}>
+              {vi ? 'Thu gọn' : 'Hide details'}
+              <OverviewIcon name="down" size={15} />
             </button>
-          )}
-          {buyer && attention?.payments.some((row) => row.status !== 'Pending') && (
-            <p className="work-queue-note">
-              {vi ? 'Mở đơn để lấy mã QR cho từng đợt thanh toán.' : 'Open an order for each installment’s QR code.'}
+          </header>
+
+          {errorNotice}
+
+          {loading && !failed ? (
+            <p className="work-queue-empty" role="status">
+              {vi ? 'Đang tải việc cần làm…' : 'Loading tasks…'}
             </p>
-          )}
-        </>
-      ) : null}
+          ) : items.length === 0 && !failed ? (
+            <p className="work-queue-empty" role="status">
+              <OverviewIcon name="check" size={16} />
+              {vi ? 'Không có việc cần xử lý.' : 'Nothing needs your attention.'}
+            </p>
+          ) : items.length > 0 ? (
+            <div>
+              <div className="work-queue-columns" aria-hidden="true">
+                <span>{vi ? 'Tình trạng' : 'Status'}</span>
+                <span>{vi ? 'Đơn hàng' : 'Order'}</span>
+                <span>{buyer ? (vi ? 'Người bán' : 'Seller') : vi ? 'Người mua' : 'Buyer'}</span>
+                <span>
+                  {shipments.length ? (vi ? 'Hạn / Số tiền' : 'Due date / Amount') : vi ? 'Số tiền' : 'Amount'}
+                </span>
+              </div>
+              <ul className="work-queue-list">
+                {shown.map((item) => (
+                  <li key={item.key} data-tone={item.tone}>
+                    <Link to={item.href} data-who={`${item.orderNumber} · ${item.partner}`}>
+                      <span className="work-queue-state">{item.state}</span>
+                      <strong className="work-queue-order">{item.orderNumber}</strong>
+                      <span className="work-queue-partner">
+                        {item.partner}
+                        {item.detail && <span> · {item.detail}</span>}
+                      </span>
+                      <strong className="work-queue-amount">{item.value}</strong>
+                      <OverviewIcon name="arrow" size={15} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {items.length > visibleRows && (
+                <button type="button" className="work-queue-more" onClick={() => setExpanded((value) => !value)}>
+                  {expanded
+                    ? vi
+                      ? 'Thu gọn'
+                      : 'Show less'
+                    : vi
+                      ? `Xem thêm ${items.length - visibleRows} việc`
+                      : `Show ${items.length - visibleRows} more`}
+                </button>
+              )}
+              {buyer && attention?.payments.some((row) => row.status !== 'Pending') && (
+                <p className="work-queue-note">
+                  {vi
+                    ? 'Mở đơn để lấy mã QR cho từng đợt thanh toán.'
+                    : 'Open an order for each installment’s QR code.'}
+                </p>
+              )}
+              {allOrders}
+            </div>
+          ) : null}
+        </section>
+      ) : (
+        errorNotice
+      )}
 
       {showPopup && (
         <div
@@ -267,15 +294,8 @@ export default function WorkQueue({ workspace }: { workspace: 'buyer' | 'seller'
           aria-live="polite"
           aria-label={vi ? 'Việc cần xử lý' : 'Tasks needing attention'}
         >
-          <span className="work-queue-chips">
-            {counts.map(({ tone, count }, index) => (
-              <span key={tone} data-tone={tone} style={{ '--chip-index': index } as CSSProperties}>
-                {tone === 'Upcoming' && <OverviewIcon name="bell" size={13} />}
-                {`${count} ${vi ? 'việc ' : ''}${chipText[tone]}`}
-              </span>
-            ))}
-          </span>
-          <button type="button" className="work-queue-popup-view" onClick={openFromPopup}>
+          <span className="work-queue-chips">{chips}</span>
+          <button ref={popupViewRef} type="button" className="work-queue-popup-view" onClick={openFromPopup}>
             {vi ? 'Xem chi tiết' : 'View details'}
             <OverviewIcon name="arrow" size={14} />
           </button>

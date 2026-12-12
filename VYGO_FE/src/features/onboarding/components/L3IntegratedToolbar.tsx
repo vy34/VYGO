@@ -1,9 +1,20 @@
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 
-type Props = { busy: boolean; canCreate: boolean; vi: boolean; onCreate: () => void }
+type Props = { busy: boolean; enabled: boolean; activeState?: string; vi: boolean; onApplication: () => void }
 
-/** L3 guide link and create action shown in the combined verification toolbar. */
-export default function L3IntegratedToolbar({ busy, canCreate, vi, onCreate }: Props) {
+export default function L3IntegratedToolbar({ busy, enabled, activeState, vi, onApplication }: Props) {
+  const label =
+    activeState === 'Draft'
+      ? vi
+        ? 'Mở bản nháp L3'
+        : 'Open L3 draft'
+      : activeState
+        ? vi
+          ? 'Mở hồ sơ L3 đang xử lý'
+          : 'Open active L3 application'
+        : vi
+          ? 'Tạo hồ sơ L3'
+          : 'New L3 application'
   return (
     <div className="l3-workspace l3-integrated-actions">
       <div className="l3-guide-actions">
@@ -20,13 +31,11 @@ export default function L3IntegratedToolbar({ busy, canCreate, vi, onCreate }: P
       <button
         type="button"
         className="l3-create-action"
-        disabled={busy || !canCreate}
-        onClick={() => {
-          onCreate()
-        }}
+        disabled={busy || (!activeState && !enabled)}
+        onClick={onApplication}
       >
-        <OverviewIcon name="plus" size={17} />
-        {vi ? 'Tạo hồ sơ L3' : 'New L3 application'}
+        <OverviewIcon name={activeState ? 'document' : 'plus'} size={17} />
+        {label}
       </button>
     </div>
   )

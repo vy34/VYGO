@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using VYGO.Api.Features.Auth.Models;
 using VYGO.Api.Features.Suppliers.Models;
 using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Trade.Models;
@@ -6,7 +7,11 @@ using VYGO.Api.Shared.Persistence;
 
 namespace VYGO.Api.Features.Trade.Services;
 
-public sealed class SupplierChatService(VygoDbContext db, ISupplierChatRealtime realtime) : ISupplierChatService
+public sealed class SupplierChatService(
+    VygoDbContext db,
+    ISupplierChatRealtime realtime,
+    PurchaseRecommendations recommendations
+) : ISupplierChatService
 {
     private static void Need(bool condition, string code, int status = 400)
     {
@@ -17,6 +22,20 @@ public sealed class SupplierChatService(VygoDbContext db, ISupplierChatRealtime 
     private IQueryable<Guid> Organizations(Guid actor) =>
         db.Set<SalesTeamMember>().Where(x => x.UserId == actor && x.Active && x.Accepted).Select(x => x.OrganizationId);
 
+    private IQueryable<SupplierConversation> BuyerInitiated() =>
+        db.Set<SupplierConversation>()
+            .Where(conversation =>
+                db.Set<SupplierChatMessage>()
+                    .Any(message =>
+                        message.ConversationId == conversation.Id && message.SenderId == conversation.BuyerId
+                    )
+                || db.Rfqs.Any(rfq =>
+                    rfq.BuyerId == conversation.BuyerId
+                    && rfq.SellerProfileId == conversation.SellerProfileId
+                    && (rfq.SubmittedAt != null || rfq.Status != "Draft" && rfq.Status != "Cancelled")
+                )
+            );
+
     private IQueryable<SupplierConversation> Visible(Guid actor)
     {
         var organizations = Organizations(actor);
@@ -24,20 +43,22 @@ public sealed class SupplierChatService(VygoDbContext db, ISupplierChatRealtime 
             join seller in db.SellerProfiles on conversation.SellerProfileId equals seller.Id
             where
                 conversation.BuyerId == actor
+                    && (
+                        !conversation.StartedFromBuyerRecommendation
+                        || db.Set<SupplierChatMessage>().Any(m => m.ConversationId == conversation.Id)
+                        || BuyerInitiated().Any(x => x.Id == conversation.Id)
+                    )
                 || (seller.OwnerUserId == actor || organizations.Contains(seller.OwnerUserId))
                     && (
-                        db.Set<SupplierChatMessage>()
-                            .Any(message =>
-                                message.ConversationId == conversation.Id && message.SenderId == conversation.BuyerId
-                            )
-                        || db.Rfqs.Any(rfq =>
-                            rfq.BuyerId == conversation.BuyerId
-                            && rfq.SellerProfileId == conversation.SellerProfileId
-                            && (rfq.SubmittedAt != null || rfq.Status != "Draft" && rfq.Status != "Cancelled")
-                        )
+                        conversation.StartedFromBuyerRecommendation
+                        || BuyerInitiated().Any(x => x.Id == conversation.Id)
                     )
             select conversation;
     }
+
+    /// <summary>A seller may keep writing to a suggested buyer unless that buyer's business is suspended.</summary>
+    private static bool CanContact(Guid actor, SupplierConversation conversation, ApplicationUser buyer) =>
+        actor == buyer.Id || !conversation.StartedFromBuyerRecommendation || !buyer.BusinessSuspended;
 
     private async Task<SupplierConversation> Owned(Guid actor, Guid id, CancellationToken ct) =>
         await Visible(actor).SingleOrDefaultAsync(x => x.Id == id, ct)
@@ -147,6 +168,39 @@ public sealed class SupplierChatService(VygoDbContext db, ISupplierChatRealtime 
         return new(items, page, count);
     }
 
+    public async Task<SupplierConversationResponse> StartFromBuyerRecommendationAsync(
+        Guid seller,
+        Guid buyer,
+        CancellationToken ct
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await Lock(ct);
+        Need(await recommendations.CanStartAsync(seller, buyer, ct), "BUYER_RECOMMENDATION_UNAVAILABLE", 404);
+        var profile = await db
+            .SellerProfiles.Where(x => x.OwnerUserId == seller && x.Status == SellerProfileStatus.Published)
+            .Select(x => (Guid?)x.Id)
+            .SingleOrDefaultAsync(ct);
+        var sellerId = profile ?? throw new TradeException("SUPPLIER_UNAVAILABLE", 409);
+        var conversation = await db.Set<SupplierConversation>()
+            .SingleOrDefaultAsync(x => x.BuyerId == buyer && x.SellerProfileId == sellerId, ct);
+        if (conversation is null)
+        {
+            conversation = new()
+            {
+                BuyerId = buyer,
+                SellerProfileId = sellerId,
+                UpdatedAt = DateTimeOffset.UtcNow,
+            };
+            db.Add(conversation);
+        }
+        if (!await BuyerInitiated().AnyAsync(x => x.Id == conversation.Id, ct))
+            conversation.StartedFromBuyerRecommendation = true;
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return await GetAsync(seller, conversation.Id, null, ct);
+    }
+
     public async Task<SupplierConversationResponse> StartFromRfqAsync(Guid actor, Guid rfqId, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -211,7 +265,7 @@ public sealed class SupplierChatService(VygoDbContext db, ISupplierChatRealtime 
             seller.DisplayName,
             buyer.CompanyName ?? buyer.DisplayName,
             buyer.Id == actor,
-            seller.Status == SellerProfileStatus.Published,
+            seller.Status == SellerProfileStatus.Published && CanContact(actor, conversation, buyer),
             messages.Take(50).Reverse().ToArray(),
             messages.Length > 50
         )
@@ -320,6 +374,11 @@ public sealed class SupplierChatService(VygoDbContext db, ISupplierChatRealtime 
         }
         var seller = await db.SellerProfiles.SingleAsync(x => x.Id == conversation.SellerProfileId, ct);
         Need(seller.Status == SellerProfileStatus.Published, "SUPPLIER_UNAVAILABLE", 409);
+        if (conversation.StartedFromBuyerRecommendation && actor != conversation.BuyerId)
+        {
+            var buyer = await db.Users.SingleAsync(x => x.Id == conversation.BuyerId, ct);
+            Need(CanContact(actor, conversation, buyer), "BUYER_RECOMMENDATION_UNAVAILABLE", 409);
+        }
         var message = new SupplierChatMessage
         {
             ConversationId = id,

@@ -109,7 +109,11 @@ public sealed class SalesController(ISalesService sales) : ControllerBase
         [FromQuery] string? number = null,
         [FromQuery] string? partner = null,
         [FromQuery] string? destination = null,
-        [FromQuery] string? work = null
+        [FromQuery] string? work = null,
+        [FromQuery] string? purchaseItem = null,
+        [FromQuery] string? purchaseUnit = null,
+        [FromQuery] string? purchaseCurrency = null,
+        [FromQuery] int purchaseMonths = 0
     ) =>
         Retired(kind ?? "")
             ? Task.FromResult<IActionResult>(Error("INVOICE_WORKFLOW_RETIRED", 410))
@@ -125,7 +129,7 @@ public sealed class SalesController(ISalesService sales) : ControllerBase
                     validUntilFrom,
                     validUntilBefore,
                     effectiveOnly,
-                    new(number, partner, destination),
+                    new(number, partner, destination, purchaseItem, purchaseUnit, purchaseCurrency, purchaseMonths),
                     work
                 )
             );
@@ -142,7 +146,11 @@ public sealed class SalesController(ISalesService sales) : ControllerBase
         [FromQuery] string? number = null,
         [FromQuery] string? partner = null,
         [FromQuery] string? destination = null,
-        [FromQuery] string? work = null
+        [FromQuery] string? work = null,
+        [FromQuery] string? purchaseItem = null,
+        [FromQuery] string? purchaseUnit = null,
+        [FromQuery] string? purchaseCurrency = null,
+        [FromQuery] int purchaseMonths = 0
     ) =>
         Run(() =>
             sales.RegisterAsync(
@@ -154,7 +162,7 @@ public sealed class SalesController(ISalesService sales) : ControllerBase
                 ct,
                 validUntilFrom,
                 validUntilBefore,
-                new(number, partner, destination),
+                new(number, partner, destination, purchaseItem, purchaseUnit, purchaseCurrency, purchaseMonths),
                 work
             )
         );
@@ -174,6 +182,14 @@ public sealed class SalesController(ISalesService sales) : ControllerBase
     [HttpGet("seller-order-activity")]
     public Task<IActionResult> SellerOrderActivity([FromQuery] int months = 6, CancellationToken ct = default) =>
         Run(() => sales.SellerOrderActivityAsync(Actor, months, ct));
+
+    [HttpGet("seller-performance")]
+    public Task<IActionResult> SellerPerformance([FromQuery] int months = 12, CancellationToken ct = default) =>
+        Run(() => sales.SellerPerformanceAsync(Actor, months, ct));
+
+    [HttpGet("buyer-performance")]
+    public Task<IActionResult> BuyerPerformance([FromQuery] int months = 12, CancellationToken ct = default) =>
+        Run(() => sales.BuyerPerformanceAsync(Actor, months, ct));
 
     [HttpGet("documents/{id:guid}")]
     public Task<IActionResult> Get(Guid id, CancellationToken ct) => Run(() => sales.GetAsync(Actor, id, ct));

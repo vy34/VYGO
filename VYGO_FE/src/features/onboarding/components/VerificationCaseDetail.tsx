@@ -76,7 +76,7 @@ export default function VerificationCaseDetail({
               <span className="verification-section-number" aria-hidden="true">
                 01
               </span>
-              {vi ? 'Thông tin doanh nghiệp' : 'Business details'}
+              {vi ? 'Thông tin doanh nghiệp khi nộp hồ sơ' : 'Business details at submission'}
               <OverviewIcon name="briefcase" size={20} />
             </h4>
             <dl className="verification-meta verification-facts">
@@ -89,7 +89,7 @@ export default function VerificationCaseDetail({
                 <dd>{current.snapshot.company.taxId || '—'}</dd>
               </div>
               <div data-field-size="text">
-                <dt>{vi ? 'Địa chỉ' : 'Address'}</dt>
+                <dt>{vi ? 'Địa chỉ trụ sở' : 'Registered address'}</dt>
                 <dd>{current.snapshot.company.address || '—'}</dd>
               </div>
               {current.requestedLevel === 1 && current.validUntil && (
@@ -115,10 +115,10 @@ export default function VerificationCaseDetail({
               <OverviewIcon name={current.requestedLevel >= 2 ? 'award' : 'document'} size={20} />
             </h4>
             <div className="verification-evidence-list">
-              {current.requestedLevel === 1 && (
+              {(current.requestedLevel === 1 || (admin && current.snapshot.license)) && (
                 <div className="verification-evidence verification-evidence-card">
                   <div className="verification-attachment-row">
-                    <span>{vi ? 'Giấy tờ pháp lý' : 'Legal document'}</span>
+                    <span>{vi ? 'Giấy đăng ký khi nộp hồ sơ' : 'Registration at submission'}</span>
                     <div>
                       {current.snapshot.license ? (
                         <EvidenceButton
@@ -182,7 +182,6 @@ export default function VerificationCaseDetail({
                       certificate={c}
                       userId={userId ?? ''}
                       admin={admin}
-                      evidenceButton={(file) => <EvidenceButton file={file} />}
                       onSaved={onCaseSaved}
                     />
                   </div>

@@ -1029,9 +1029,7 @@
   margin-top: 12px;
 }
 .certificate-ocr-check,
-.certificate-source-guide,
-.certificate-source-entry,
-.certificate-review-history {
+.certificate-source-entry {
   margin-top: 12px;
   padding: 12px;
   border: 1px solid var(--vygo-line);
@@ -1043,35 +1041,29 @@
   margin: 0 0 8px;
   font-size: var(--vygo-text-sm);
 }
-.certificate-ocr-check small,
-.certificate-source-guide small,
-.certificate-hash {
+.certificate-ocr-check small {
   display: block;
   margin-top: 8px;
   color: var(--vygo-muted);
   font-size: var(--vygo-text-xs);
   overflow-wrap: anywhere;
 }
-.certificate-ocr-check dl,
-.certificate-review-history dl {
+.certificate-ocr-check dl {
   margin: 8px 0;
   display: grid;
   gap: 6px;
 }
-.certificate-ocr-check dl > div,
-.certificate-review-history dl > div {
+.certificate-ocr-check dl > div {
   display: grid;
   grid-template-columns: minmax(100px, 160px) minmax(0, 1fr);
   gap: 10px;
   font-size: var(--vygo-text-sm);
 }
-.certificate-ocr-check dd,
-.certificate-review-history dd {
+.certificate-ocr-check dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
-.certificate-ocr-check dt,
-.certificate-review-history dt {
+.certificate-ocr-check dt {
   color: var(--vygo-muted);
 }
 .certificate-ocr-check pre {
@@ -1083,15 +1075,10 @@
   font-size: var(--vygo-text-sm);
 }
 .certificate-ocr-check summary,
-.certificate-source-entry > summary,
-.certificate-review-history > summary {
+.certificate-source-entry > summary {
   cursor: pointer;
   font-size: var(--vygo-text-sm);
   font-weight: 600;
-}
-.certificate-source-guide > a {
-  display: block;
-  margin-top: 8px;
 }
 .certificate-review-status {
   color: var(--vygo-muted);
@@ -1175,17 +1162,6 @@
 .certificate-source-form .verification-checks {
   margin: 12px 0;
 }
-.certificate-review-history ol {
-  padding-left: 20px;
-}
-.certificate-review-history li + li {
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: 1px solid var(--vygo-line);
-}
-.certificate-review-history a {
-  overflow-wrap: anywhere;
-}
 .certificate-no-expiry {
   display: flex;
   align-items: flex-start;
@@ -1200,8 +1176,7 @@
 }
 @media (max-width: 600px) {
   .certificate-source-form label[data-field-size],
-  .certificate-ocr-check dl > div,
-  .certificate-review-history dl > div {
+  .certificate-ocr-check dl > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }

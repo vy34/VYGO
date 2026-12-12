@@ -12,21 +12,18 @@
   padding-bottom: 12px;
   border-bottom: 1px solid var(--vygo-line);
 }
-.certificate-ocr-heading > div,
-.certificate-review-panel .certificate-source-guide > header {
+.certificate-ocr-heading > div {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.certificate-ocr-heading h5,
-.certificate-review-panel .certificate-source-guide h5 {
+.certificate-ocr-heading h5 {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
 }
-.certificate-ocr-heading svg,
-.certificate-source-guide > header svg {
+.certificate-ocr-heading svg {
   flex-shrink: 0;
   color: var(--vygo-brand);
 }
@@ -62,13 +59,13 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.certificate-ocr-check .certificate-ocr-transcript {
+.certificate-ocr-transcript {
   margin-top: 12px;
   border: 1px solid var(--vygo-line);
   border-radius: 7px;
   background: var(--vygo-canvas);
 }
-.certificate-ocr-check .certificate-ocr-transcript > summary {
+.certificate-ocr-transcript > summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -88,7 +85,7 @@
 .certificate-ocr-transcript[open] > summary > svg:last-child {
   transform: rotate(180deg);
 }
-.certificate-ocr-check .certificate-ocr-transcript pre {
+.certificate-ocr-transcript pre {
   box-sizing: border-box;
   max-height: 180px;
   margin: 0;
@@ -100,25 +97,9 @@
   line-height: 1.55;
   tab-size: 2;
   scrollbar-width: thin;
-}
-.certificate-ocr-footer {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin-top: 12px;
-}
-.certificate-ocr-check .certificate-ocr-footer small {
-  flex: 1 1 240px;
-  margin: 0;
-  font-size: 10px;
-  line-height: 1.7;
-}
-.certificate-ocr-footer time {
-  color: var(--vygo-muted);
-  font-size: 10px;
-  line-height: 1.7;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .certificate-review-panel .certificate-review-status {
   display: inline-flex;
@@ -135,46 +116,6 @@
 .certificate-review-panel .certificate-review-status.is-verified {
   color: var(--vygo-brand);
   background: var(--vygo-tint);
-}
-.certificate-review-panel .certificate-source-guide {
-  padding: 16px;
-  background: var(--vygo-canvas);
-}
-.certificate-review-panel .certificate-source-guide > header {
-  margin-bottom: 12px;
-}
-.certificate-review-panel .certificate-source-guide > strong {
-  display: block;
-  font-size: 12px;
-  font-weight: 500;
-}
-.certificate-review-panel .certificate-source-guide > p {
-  margin: 8px 0 0;
-  color: var(--vygo-muted);
-  font-size: 12px;
-  line-height: 1.75;
-}
-.certificate-review-panel .certificate-source-guide > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding-block: 6px;
-  color: var(--vygo-brand);
-  font-size: 12px;
-}
-.certificate-source-help {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--vygo-line);
-}
-.certificate-source-help > summary {
-  color: var(--vygo-muted);
-  font-size: 11px;
-  cursor: pointer;
-}
-.certificate-review-panel .certificate-source-help small {
-  font-size: 11px;
-  line-height: 1.75;
 }
 .certificate-review-panel .certificate-source-entry {
   --vygo-form-line: var(--vygo-line);
@@ -239,14 +180,6 @@
 }
 .certificate-source-field > textarea {
   resize: vertical;
-}
-.certificate-source-field > .certificate-source-field-hint {
-  grid-column: 2;
-  width: min(100%, var(--vygo-field-width));
-  margin-top: -8px;
-  color: var(--vygo-muted);
-  font-size: 11px;
-  line-height: 1.7;
 }
 .certificate-source-form .certificate-source-field > .localized-date-input {
   position: relative;
@@ -340,8 +273,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 3px;
   }
-  .certificate-ocr-check,
-  .certificate-review-panel .certificate-source-guide {
+  .certificate-ocr-check {
     padding: 12px;
   }
   .certificate-review-panel .certificate-source-form {
@@ -355,10 +287,6 @@
   .certificate-source-field > label,
   .certificate-source-form .certificate-source-file > strong {
     padding: 0;
-  }
-  .certificate-source-field > .certificate-source-field-hint {
-    grid-column: 1;
-    margin-top: 0;
   }
   .certificate-source-form .certificate-no-expiry,
   .certificate-source-form .verification-checks {

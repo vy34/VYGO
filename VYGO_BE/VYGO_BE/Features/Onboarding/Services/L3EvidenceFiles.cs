@@ -7,7 +7,14 @@ namespace VYGO.Api.Features.Onboarding.Services;
 
 public sealed partial class L3Service
 {
-    private async Task<L3Evidence> Evidence(L3Application app, Guid? id, string kind, Guid owner, CancellationToken ct)
+    private async Task<L3Evidence> Evidence(
+        L3Application app,
+        Guid? id,
+        string kind,
+        Guid owner,
+        CancellationToken ct,
+        string? field = null
+    )
     {
         var file = await db.Set<L3Evidence>()
             .AsNoTracking()
@@ -15,9 +22,9 @@ public sealed partial class L3Service
                 x => x.Id == id && x.ApplicationId == app.Id && x.Kind == kind && x.OwnerId == owner,
                 ct
             );
-        Require(file is not null, "L3_EVIDENCE_REQUIRED");
-        Require(EvidenceUsable(file!.ScanState), "L3_EVIDENCE_NOT_CLEAN", 409);
-        Require(Hash(await store.ReadAsync(file.Id, ct)) == file.Sha256, "L3_FILE_INTEGRITY_FAILED", 409);
+        Require(file is not null, "L3_EVIDENCE_REQUIRED", field: field);
+        Require(EvidenceUsable(file!.ScanState), "L3_EVIDENCE_NOT_CLEAN", 409, field);
+        Require(Hash(await store.ReadAsync(file.Id, ct)) == file.Sha256, "L3_FILE_INTEGRITY_FAILED", 409, field);
         return file;
     }
 

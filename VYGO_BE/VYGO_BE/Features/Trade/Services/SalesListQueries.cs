@@ -6,6 +6,8 @@ namespace VYGO.Api.Features.Trade.Services;
 
 public sealed partial class SalesService
 {
+    private const string PurchaseItemCollation = "Latin1_General_100_BIN2";
+
     private IQueryable<SalesDocument> VisibleDocuments(Guid actor, bool buyerOnly = false)
     {
         var orgs = db.Set<SalesTeamMember>()
@@ -147,6 +149,35 @@ public sealed partial class SalesService
             {
                 var term = columns.Destination.Trim();
                 q = q.Where(x => x.Destination.Contains(term));
+            }
+            if (!string.IsNullOrWhiteSpace(columns.PurchaseItem))
+            {
+                var item = columns.PurchaseItem.Trim();
+                var unit = columns.PurchaseUnit;
+                var currency = columns.PurchaseCurrency;
+                var months = columns.PurchaseMonths;
+                Need(
+                    kind == "Order"
+                    && item.Length <= 200
+                    && (unit is null || unit.Length <= 20)
+                    && (currency is null || currency.Length <= 3)
+                    && months is 0 or 3 or 6 or 12,
+                    "FILTER_INVALID",
+                    400
+                );
+                var now = Now;
+                DateTimeOffset? start = months == 0 ? null : TradeReportingPeriod.StartOfMonths(now, months);
+                q = q.Where(x =>
+                    x.BuyerId == actor
+                    && (x.CompletedAt != null || x.State == "Accepted" || x.State == "Closed")
+                    && x.CreatedAt <= now
+                    && (start == null || x.CreatedAt >= start)
+                    && (currency == null || EF.Functions.Collate(x.Currency, PurchaseItemCollation) == currency)
+                    && x.Lines.Any(line =>
+                        EF.Functions.Collate(line.Name.Trim(), PurchaseItemCollation) == item
+                        && (unit == null || EF.Functions.Collate(line.Unit, PurchaseItemCollation) == unit)
+                    )
+                );
             }
         }
         return q;

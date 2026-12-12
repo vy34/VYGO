@@ -45,8 +45,8 @@ export default function SellerProfileHero({
           <circle cx="970" cy="126" r="94" />
         </svg>
         <div className="sp-storefront-identity">
-          <span className="sp-eyebrow">{vi ? 'GIAN HÀNG CỦA BẠN' : 'YOUR STOREFRONT'}</span>
-          <h2>{form.displayName.trim() || (vi ? 'Tên gian hàng của bạn' : 'Your storefront name')}</h2>
+          <span className="sp-eyebrow">{vi ? 'Hồ sơ của bạn' : 'Your profile'}</span>
+          <h2>{form.displayName.trim() || (vi ? 'Tên nhà cung cấp' : 'Supplier name')}</h2>
           <p className="sp-editorial-meta">
             <span>{t[form.sellerType]}</span>
             {form.province.trim() && (
@@ -73,7 +73,7 @@ export default function SellerProfileHero({
                 className="sp-summary-progress"
                 value={completion}
                 max={100}
-                aria-label={vi ? 'Mức độ hoàn thiện thông tin gian hàng' : 'Storefront information completed'}
+                aria-label={vi ? 'Mức độ hoàn thiện hồ sơ' : 'Profile information completed'}
               />
             </div>
           </div>
