@@ -62,7 +62,6 @@ export type BuyerProfile = {
   budget: string
 
   // Preferences
-  productEmailOptIn: boolean
 
   // Verification
   verificationLevel: string
@@ -140,7 +139,6 @@ export function emptyBuyerProfile(user: AuthUser): BuyerProfile {
     incoterm: 'negotiated',
     budget: '',
 
-    productEmailOptIn: false,
 
     verificationLevel: '0',
     requireVerifiedL3Scope: false,
@@ -186,12 +184,7 @@ export function readBuyerOnboarding(user: AuthUser): BuyerOnboarding {
           category: typeof fields.category === 'string' ? fields.category : '',
           categories: Array.isArray(value) ? value : undefined,
         })
-      } else if (
-        key === 'factoryAudit' ||
-        key === 'traceability' ||
-        key === 'productEmailOptIn' ||
-        key === 'requireVerifiedL3Scope'
-      ) {
+      } else if (key === 'factoryAudit' || key === 'traceability' || key === 'requireVerifiedL3Scope') {
         clean[key] = value === true
       } else if (typeof value === 'string') {
         clean[key] = value
@@ -214,7 +207,13 @@ export function readBuyerOnboarding(user: AuthUser): BuyerOnboarding {
 // Keep the current session usable when browser storage is unavailable.
 export function saveBuyerOnboarding(user: AuthUser, value: BuyerOnboarding): boolean {
   const categories = buyerCategories(value.profile)
-  value = { ...value, profile: { ...value.profile, categories, category: categories[0] ?? '' } }
+  const profile: BuyerProfile & { productEmailOptIn?: boolean } = {
+    ...value.profile,
+    categories,
+    category: categories[0] ?? '',
+  }
+  delete profile.productEmailOptIn
+  value = { ...value, profile }
   memory.set(user.id, value)
 
   try {

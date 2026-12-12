@@ -45,6 +45,8 @@ public static class DependencyInjection
         VYGO.Api.Features.Banking.Services.BankHubConfiguration.Validate(configuration, environment);
         services.AddScoped<ISupplierService, SupplierService>();
         services.AddScoped<VYGO.Api.Features.Workspace.Services.AdminBusinessService>();
+        services.AddScoped<VYGO.Api.Features.Trade.Services.PurchaseRecommendations>();
+        services.AddScoped<VYGO.Api.Features.Workspace.Services.SellerCustomerInsightsService>();
         services.AddSingleton<Microsoft.Extensions.Caching.Memory.IMemoryCache>(
             _ => new Microsoft.Extensions.Caching.Memory.MemoryCache(
                 new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions { SizeLimit = 500 }
@@ -138,6 +140,7 @@ public static class DependencyInjection
         >(client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddHostedService<VYGO.Api.Features.Trade.Services.CommissionCollectionWorker>();
         services.AddScoped<VYGO.Api.Features.Catalog.Services.ProductDigestService>();
+        services.AddSingleton<VYGO.Api.Features.Catalog.Services.ProductDigestSignal>();
         services.AddScoped<VYGO.Api.Features.Catalog.Services.ProductEmailRecipientService>();
         services.AddHttpClient<
             VYGO.Api.Features.Catalog.Contracts.IProductEmailVerificationSender,
@@ -180,9 +183,13 @@ public static class DependencyInjection
             VYGO.Api.Features.Onboarding.Services.ClamAvL3Scanner
         >();
         services.AddHostedService<VYGO.Api.Features.Onboarding.Services.L3ExpiryWorker>();
-        services.AddScoped<
-            VYGO.Api.Features.Onboarding.Contracts.IDocumentOcr,
-            VYGO.Api.Features.Onboarding.Services.LocalDocumentOcr
+        services.AddScoped<VYGO.Api.Features.Onboarding.Services.LocalDocumentOcr>();
+        services.AddScoped<VYGO.Api.Features.Onboarding.Contracts.IDocumentOcr>(provider =>
+            provider.GetRequiredService<VYGO.Api.Features.Onboarding.Services.LocalDocumentOcr>()
+        );
+        services.AddHttpClient<
+            VYGO.Api.Features.Onboarding.Contracts.IBusinessDocumentAi,
+            VYGO.Api.Features.Onboarding.Services.GroqBusinessDocumentOcr
         >();
         services.AddScoped<
             VYGO.Api.Features.Onboarding.Contracts.IBusinessRegistryLookup,

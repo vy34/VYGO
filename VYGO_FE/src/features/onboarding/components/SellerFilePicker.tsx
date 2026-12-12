@@ -2,14 +2,15 @@ import { useEffect, useId, useRef, useState } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { sellerOnboardingMessages } from '../i18n/sellerOnboardingMessages'
-import { storeSellerFile } from '../model/sellerOnboarding'
+import { removeSellerFile, storeSellerFile } from '../model/sellerOnboarding'
 import type { SellerAttachment } from '../model/sellerOnboarding'
 import { useSellerFileUrl } from '../hooks/useSellerFileUrl'
 import DocumentPreview from './DocumentPreview'
 import { onboardingError } from '../api/onboardingApi'
+import { verificationApi } from '../api/verificationApi'
 import { startUpload } from '../model/uploadActivity'
 import BusinessDocumentCheck from './BusinessDocumentCheck'
-import type { BusinessDocumentResult, BusinessIdentity } from './BusinessDocumentCheck'
+import type { BusinessIdentity } from './BusinessDocumentCheck'
 
 export default function SellerFilePicker({
   userId,
@@ -18,9 +19,9 @@ export default function SellerFilePicker({
   image = false,
   title,
   onStorageError,
-  verifyBusiness = false,
+  onApplyBusinessIdentity,
+  onSubmitBusinessDocument,
   inline = false,
-  identity,
 }: {
   userId: string
   value: SellerAttachment | null
@@ -28,9 +29,9 @@ export default function SellerFilePicker({
   image?: boolean
   title?: string
   onStorageError: () => void
-  verifyBusiness?: boolean
+  onApplyBusinessIdentity?: (identity: Partial<BusinessIdentity>) => void
+  onSubmitBusinessDocument?: (file: SellerAttachment, identity: Partial<BusinessIdentity>) => Promise<void>
   inline?: boolean
-  identity?: BusinessIdentity
 }) {
   const { locale } = useLocale()
   const copy = sellerOnboardingMessages[locale]
@@ -43,6 +44,19 @@ export default function SellerFilePicker({
   const [processOpen, setProcessOpen] = useState(false)
   const [selectedName, setSelectedName] = useState('')
   const [scanPreview, setScanPreview] = useState<{ url: string; type: string; fileId: string | null } | null>(null)
+  const [submission, setSubmission] = useState<{
+    file: SellerAttachment
+    stage: 'reading' | 'submitting' | 'failed'
+    identity?: Partial<BusinessIdentity>
+    error?: string
+  }>()
+  const active = useRef(false)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
   const localPreviewUrl = scanPreview?.url
   useEffect(
     () => () => {
@@ -50,14 +64,54 @@ export default function SellerFilePicker({
     },
     [localPreviewUrl],
   )
-  const useLocalPreview = scanPreview && (busy || scanPreview.fileId === value?.id)
-  const [documentResult, setDocumentResult] = useState<BusinessDocumentResult | null>(null)
+  const document = submission?.file ?? value
+  const useLocalPreview = scanPreview && (busy || scanPreview.fileId === document?.id)
+  const verifyBusiness = !!onApplyBusinessIdentity
+  const working = busy || submission?.stage === 'reading' || submission?.stage === 'submitting'
   const compact = verifyBusiness && !!value
   const size = value
     ? value.size >= 1024 * 1024
       ? `${(value.size / (1024 * 1024)).toLocaleString(locale, { maximumFractionDigits: 1 })} MB`
       : `${Math.max(1, value.size / 1024).toLocaleString(locale, { maximumFractionDigits: 0 })} KB`
     : ''
+
+  async function submitBusinessDocument(file: SellerAttachment, extracted?: Partial<BusinessIdentity>) {
+    if (!onSubmitBusinessDocument) return
+    let identity = extracted
+    if (!identity) {
+      setSubmission({ file, stage: 'reading' })
+      const report = await verificationApi.readBusinessDocument(file.id, false).catch(() => null)
+      if (!active.current) return
+      const parsed = report?.documentIdentity
+      const taxId = (parsed?.taxId ?? report?.taxId ?? '').trim()
+      const companyName = parsed?.companyName?.trim().slice(0, 200)
+      const address = parsed?.address?.trim().slice(0, 500)
+      identity = {
+        taxId: /^(?:\d{10}|\d{13}|\d{10}-\d{3})$/.test(taxId) ? taxId : undefined,
+        companyName: companyName && companyName.length >= 2 ? companyName : undefined,
+        address: address && address.length >= 2 ? address : undefined,
+      }
+    }
+    setSubmission({ file, stage: 'submitting', identity })
+    try {
+      await onSubmitBusinessDocument(file, identity)
+      if (active.current) {
+        setSubmission(undefined)
+        setProcessOpen(false)
+      }
+    } catch (cause) {
+      if (active.current)
+        setSubmission({ file, stage: 'failed', identity, error: onboardingError(cause, locale === 'vi') })
+    }
+  }
+
+  function closeReading() {
+    if (onSubmitBusinessDocument && working) return
+    if (submission?.stage === 'failed') void removeSellerFile(userId, submission.file)
+    setSubmission(undefined)
+    setProcessOpen(false)
+  }
+
   return (
     <div
       className={`seller-file${image ? ' seller-file-image' : ''}${value ? ' has-file' : ''}${verifyBusiness ? ' seller-legal-file' : ''}${inline ? ' seller-file-inline' : ''}`}
@@ -99,10 +153,10 @@ export default function SellerFilePicker({
                 <button
                   type="button"
                   className="seller-file-replace"
-                  disabled={busy}
+                  disabled={working}
                   onClick={() => setProcessOpen(true)}
                 >
-                  {copy.replaceFile}
+                  {locale === 'vi' ? 'Đọc hoặc thay tệp' : 'Read or replace file'}
                 </button>
               )}
             </div>
@@ -111,7 +165,12 @@ export default function SellerFilePicker({
         <div className="seller-file-actions">
           {verifyBusiness ? (
             !value && (
-              <button type="button" className="seller-file-button" disabled={busy} onClick={() => setProcessOpen(true)}>
+              <button
+                type="button"
+                className="seller-file-button"
+                disabled={working}
+                onClick={() => setProcessOpen(true)}
+              >
                 {copy.selectFile}
               </button>
             )
@@ -134,7 +193,7 @@ export default function SellerFilePicker({
             className="seller-visually-hidden"
             id={id}
             type="file"
-            disabled={busy}
+            disabled={working}
             aria-label={image ? copy.productImage : copy.selectFile}
             accept={image ? 'image/png,image/jpeg,image/webp' : 'application/pdf,image/png,image/jpeg'}
             onChange={(event) => {
@@ -149,6 +208,8 @@ export default function SellerFilePicker({
                 setError(copy.invalidFile)
                 return
               }
+              if (submission?.stage === 'failed') void removeSellerFile(userId, submission.file)
+              setSubmission(undefined)
               if (verifyBusiness) setScanPreview({ url: URL.createObjectURL(file), type: file.type, fileId: null })
               setBusy(true)
               setError('')
@@ -157,9 +218,14 @@ export default function SellerFilePicker({
               void storeSellerFile(userId, file)
                 .then((result) => {
                   if (!result.persisted) onStorageError()
-                  if (verifyBusiness)
+                  if (verifyBusiness) {
                     setScanPreview((current) => (current ? { ...current, fileId: result.attachment.id } : null))
-                  onChange(result.attachment)
+                  }
+                  if (onSubmitBusinessDocument) {
+                    if (active.current) void submitBusinessDocument(result.attachment)
+                  } else {
+                    onChange(result.attachment)
+                  }
                 })
                 .catch((error) => setError(onboardingError(error, locale === 'vi')))
                 .finally(() => {
@@ -184,7 +250,7 @@ export default function SellerFilePicker({
             <button
               type="button"
               className="seller-file-remove"
-              disabled={busy}
+              disabled={working}
               onClick={() => {
                 onChange(null)
                 setError('')
@@ -209,31 +275,28 @@ export default function SellerFilePicker({
           url={url}
           name={value?.name ?? ''}
           type={value?.type ?? ''}
-          businessDocument={verifyBusiness}
-          verification={
-            verifyBusiness
-              ? documentResult && documentResult.fileId === value?.id
-                ? documentResult
-                : { status: 'Pending', matchPercent: null }
-              : undefined
-          }
           onClose={() => setPreview(false)}
         />
       )}
-      {verifyBusiness && (
+      {onApplyBusinessIdentity && (
         <BusinessDocumentCheck
-          owner={userId}
           fileId={busy || (processOpen && error) ? null : (value?.id ?? null)}
-          fileName={busy || error ? selectedName : (value?.name ?? '')}
+          fileName={busy || error ? selectedName : (document?.name ?? '')}
           uploading={busy}
           uploadError={error}
           documentUrl={error ? '' : useLocalPreview ? scanPreview.url : url}
-          documentType={useLocalPreview ? scanPreview.type : (value?.type ?? '')}
-          identity={identity}
+          documentType={useLocalPreview ? scanPreview.type : (document?.type ?? '')}
           open={processOpen}
-          onClose={() => setProcessOpen(false)}
+          onClose={closeReading}
           onChoose={() => inputRef.current?.click()}
-          onResult={setDocumentResult}
+          onApply={onApplyBusinessIdentity}
+          submissionStage={onSubmitBusinessDocument ? (submission?.stage ?? 'ready') : undefined}
+          submissionError={submission?.error}
+          onRetrySubmission={
+            submission?.stage === 'failed'
+              ? () => void submitBusinessDocument(submission.file, submission.identity)
+              : undefined
+          }
         />
       )}
     </div>

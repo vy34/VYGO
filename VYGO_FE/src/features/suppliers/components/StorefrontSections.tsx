@@ -21,11 +21,20 @@ type Field = {
   multiline?: boolean
   max?: number
 }
-const contact: Field[] = [
+const general: Field[] = [
   { key: 'taxId', vi: 'Mã số thuế công khai', en: 'Public tax ID', size: 'code', max: 30 },
   { key: 'legalForm', vi: 'Loại hình pháp lý', en: 'Legal form' },
   { key: 'foundedYear', vi: 'Năm thành lập', en: 'Founded in', size: 'short', type: 'number' },
-  { key: 'address', vi: 'Địa chỉ công khai', en: 'Public address', max: 500 },
+]
+const contact: Field[] = [
+  {
+    key: 'address',
+    vi: 'Địa chỉ công khai',
+    en: 'Public address',
+    max: 500,
+    hintVi: 'Địa chỉ đã lưu được dùng để đối chiếu khi cập nhật giấy tờ.',
+    hintEn: 'The saved address is used for comparison when you update your documents.',
+  },
   { key: 'contactName', vi: 'Người phụ trách', en: 'Contact person' },
   { key: 'contactTitle', vi: 'Chức vụ', en: 'Position' },
   { key: 'languages', vi: 'Ngôn ngữ hỗ trợ', en: 'Supported languages', size: 'text' },
@@ -74,10 +83,11 @@ export function StorefrontFields({
   onChange,
   vi,
   group,
-}: Props & { group: 'contact' | 'supply' | 'policies' }) {
+  taxIdError,
+}: Props & { group: 'general' | 'contact' | 'supply' | 'policies'; taxIdError?: string }) {
   return (
     <div className="sp-extra-fields">
-      {group === 'contact' && (
+      {group === 'general' && (
         <div className="form-field" data-field-size="standard">
           <label htmlFor="storefront-businessRole">{vi ? 'Vai trò trong chuỗi cung ứng' : 'Supply chain role'}</label>
           <select
@@ -96,9 +106,10 @@ export function StorefrontFields({
           </select>
         </div>
       )}
-      {{ contact, supply, policies }[group].map((field) => {
+      {{ general, contact, supply, policies }[group].map((field) => {
         const id = `storefront-${field.key}`
         const value = content[field.key] as string | number | null
+        const error = field.key === 'taxId' ? taxIdError : undefined
         const set = (text: string) =>
           onChange({
             ...content,
@@ -127,8 +138,15 @@ export function StorefrontFields({
                 min={field.key === 'foundedYear' ? 1800 : 0.001}
                 max={field.key === 'foundedYear' ? 2100 : 1_000_000_000}
                 step={field.key === 'foundedYear' ? 1 : 'any'}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${id}-error` : undefined}
                 onChange={(e) => set(e.target.value)}
               />
+            )}
+            {error && (
+              <span className="field-error" id={`${id}-error`}>
+                {error}
+              </span>
             )}
             {field.hintVi && <span className="field-hint">{vi ? field.hintVi : field.hintEn}</span>}
           </div>
@@ -154,7 +172,7 @@ export function StorefrontFields({
   )
 }
 
-export function StorefrontDecoration({
+export function StorefrontPhotos({
   content,
   onChange,
   vi,
@@ -164,24 +182,9 @@ export function StorefrontDecoration({
   const [editingPhoto, setEditingPhoto] = useState<number | 'new' | null>(null)
   return (
     <div className="sp-decoration-fields">
-      <div className="form-field" data-field-size="text">
-        <label htmlFor="storefront-tagline">{vi ? 'Câu giới thiệu ngắn' : 'Your tagline'}</label>
-        <input
-          id="storefront-tagline"
-          maxLength={160}
-          value={content.tagline}
-          placeholder={vi ? 'Từ vùng đất lành, đến những kết nối bền lâu.' : 'Grown with care. Connected by trust.'}
-          onChange={(e) => onChange({ ...content, tagline: e.target.value })}
-        />
-        <span className="field-hint">
-          {vi
-            ? 'Tối đa 160 ký tự · Hiển thị ngay dưới tên gian hàng.'
-            : 'Up to 160 characters · Displayed beneath your storefront name.'}
-        </span>
-      </div>
       <div className="sp-media-heading">
         <div>
-          <h3>{vi ? 'Ảnh bìa gian hàng' : 'Storefront cover'}</h3>
+          <h3>{vi ? 'Ảnh bìa hồ sơ' : 'Profile cover'}</h3>
         </div>
         {content.coverDataUrl && (
           <button type="button" className="sp-text-button" onClick={() => onChange({ ...content, coverDataUrl: null })}>

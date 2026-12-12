@@ -18,6 +18,12 @@ import type {
 } from './salesTypes'
 
 export type SalesColumnFilters = { number: string; partner: string; destination: string }
+export type BuyerPurchaseFilter = {
+  purchaseItem: string
+  purchaseUnit: string
+  purchaseCurrency: string
+  purchaseMonths: string
+}
 type SalesValidityFilter = { from?: string; before?: string; effectiveOnly?: boolean }
 type SalesPage<T> = { items: T[]; page: number; totalPages: number; totalCount: number }
 export type SalesRegisterRow = Pick<
@@ -109,8 +115,12 @@ export const salesApi = {
     validity: SalesValidityFilter,
     columns: SalesColumnFilters,
     work?: string,
+    purchase?: BuyerPurchaseFilter,
   ): Promise<SalesPage<SalesRegisterRow>> => {
     const params = salesListQuery(kind, state, search, page, undefined, validity, columns, work)
+    if (purchase) {
+      for (const [key, value] of Object.entries(purchase)) if (value) params.set(key, value)
+    }
     try {
       return await request<SalesPage<SalesRegisterRow>>(`/api/v1/sales/documents/register?${params}`, { signal })
     } catch (error) {

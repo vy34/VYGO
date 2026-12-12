@@ -115,17 +115,7 @@ public sealed partial class L3Service
                 var bases = await Bases(actor, ct);
                 var policy = Policy;
                 var submittedDraft = Read<L3Draft>(app.SnapshotJson);
-                if (submittedDraft.Source == "VYGO")
-                {
-                    var order = await OrderEvidence(app, submittedDraft, ct);
-                    app.SnapshotJson = Serialize(
-                        submittedDraft with
-                        {
-                            TradeDate = DateOnly.FromDateTime(order.CompletedAt.UtcDateTime),
-                        }
-                    );
-                }
-                await ValidateSubmission(app, Read<L3Draft>(app.SnapshotJson), policy, ct);
+                var order = await ValidateSubmission(app, submittedDraft, policy, ct, submitting: true);
                 if (app.PreviousId is not null)
                 {
                     var previousSnapshot = await (
@@ -136,28 +126,42 @@ public sealed partial class L3Service
                     ).SingleOrDefaultAsync(ct);
                     if (previousSnapshot is not null && JsonNode.Parse(previousSnapshot)?["l3Category"] is not null)
                     {
-                        var draft = Read<L3Draft>(app.SnapshotJson);
                         Require(
-                            L3ScopePolicy.SameScope(previousSnapshot, draft.Category, draft.Country),
+                            L3ScopePolicy.SameScope(previousSnapshot, submittedDraft.Category, submittedDraft.Country),
                             "L3_RENEWAL_SCOPE_CHANGED"
                         );
                     }
                 }
                 app.BasicCaseId = bases.Basic.Id;
                 app.CertificateCaseId = bases.Certificate.Id;
-                var submitted = Read<L3Draft>(app.SnapshotJson);
-                if (submitted.Source == "VYGO")
+                if (order is not null)
                 {
-                    var snapshot = JsonNode.Parse(app.SnapshotJson)!.AsObject();
-                    snapshot["orderEvidence"] = JsonSerializer.SerializeToNode(
-                        await OrderEvidence(app, submitted, ct),
-                        Json
-                    );
+                    var snapshot = JsonSerializer
+                        .SerializeToNode(
+                            submittedDraft with
+                            {
+                                TradeDate = DateOnly.FromDateTime(order.CompletedAt.UtcDateTime),
+                            },
+                            Json
+                        )!
+                        .AsObject();
+                    snapshot["orderEvidence"] = JsonSerializer.SerializeToNode(order, Json);
                     app.SnapshotJson = snapshot.ToJsonString();
                 }
                 app.PolicyJson = Serialize(policy);
                 app.SnapshotHash = Hash(Encoding.UTF8.GetBytes(app.SnapshotJson));
                 app.State = "Submitted";
+                var title = $"L3Submitted · {profile.DisplayName}";
+                var reviewers = await security.AdminsWithPermission(L3SecurityService.Reviewer)
+                    .Where(id => id != actor)
+                    .ToArrayAsync(ct);
+                foreach (var reviewer in reviewers)
+                    db.Add(new MarketplaceNotice
+                    {
+                        UserId = reviewer,
+                        CreatedAt = Now,
+                        Title = title[..Math.Min(title.Length, 200)],
+                    });
             }
             else if (action == "Withdraw")
             {
@@ -295,9 +299,9 @@ public sealed partial class L3Service
                 var dependencies = await CheckDependencies(app, ct);
                 var policy = Read<L3Policy>(app.PolicyJson);
                 Require(Serialize(policy) == Serialize(Policy), "L3_POLICY_CHANGED", 409);
-                await ValidateSubmission(app, Read<L3Draft>(app.SnapshotJson), policy, ct);
-                var review = Read<L3ReferenceReview>(app.ReviewJson);
                 var draft = Read<L3Draft>(app.SnapshotJson);
+                var order = await ValidateSubmission(app, draft, policy, ct);
+                var review = Read<L3ReferenceReview>(app.ReviewJson);
                 Require(
                     L3ScopePolicy.Categories.Contains(review.VerifiedCategory)
                         && L3ScopePolicy.IsCountry(review.VerifiedCountry)
@@ -305,9 +309,9 @@ public sealed partial class L3Service
                         && review.VerifiedCountry == draft.Country,
                     "L3_SCOPE_REQUIRED"
                 );
-                if (draft.Source == "VYGO")
+                if (order is not null)
                     Require(
-                        Serialize(await OrderEvidence(app, draft, ct))
+                        Serialize(order)
                             == Serialize(
                                 JsonNode.Parse(app.SnapshotJson)?["orderEvidence"]?.Deserialize<L3OrderEvidence>(Json)
                             ),
@@ -411,6 +415,14 @@ public sealed partial class L3Service
                 app.ApproverId = actor;
                 app.ValidUntil = until;
                 app.State = "Approved";
+                db.Add(
+                    new MarketplaceNotice
+                    {
+                        UserId = app.OwnerId,
+                        CreatedAt = Now,
+                        Title = $"L3Approved · {app.Id:D}",
+                    }
+                );
             }
             else if (action == "Revoke")
             {
@@ -485,49 +497,73 @@ public sealed partial class L3Service
         return (basic!, certificate!);
     }
 
-    private async Task ValidateSubmission(L3Application app, L3Draft draft, L3Policy policy, CancellationToken ct)
+    private async Task<L3OrderEvidence?> ValidateSubmission(
+        L3Application app,
+        L3Draft draft,
+        L3Policy policy,
+        CancellationToken ct,
+        bool submitting = false
+    )
     {
-        Require(
-            L3ScopePolicy.IsCountry(draft.Country)
-                && L3ScopePolicy.Categories.Contains(draft.Category)
-                && draft.Source is "External" or "VYGO"
-                && draft.TradeType is "Domestic" or "Export"
-                && (draft.TradeType == "Domestic" ? draft.Country == "VN" : draft.Country != "VN")
-                && draft.PartnerCompany.Trim().Length >= 2
-                && draft.ContactName.Trim().Length >= 2
-                && draft.ContactRole.Trim().Length >= 2
-                && MailAddress.TryCreate(draft.ContactEmail, out var mail)
-                && mail.Address == draft.ContactEmail
-                && draft.TradeReference.Trim().Length >= 2
-                && draft.Scope.Trim().Length >= 10
-                && draft.Consent
-                && draft.TradeDate is not null
-                && draft.TradeDate <= Today
-                && draft.TradeDate >= Today.AddMonths(-policy.TradeAgeMonths),
-            "L3_SUBMISSION_INCOMPLETE"
-        );
+        // Report the first problem in the same order as the seller's form.
+        const string incomplete = "L3_SUBMISSION_INCOMPLETE";
+        Require(L3ScopePolicy.Categories.Contains(draft.Category), incomplete, field: nameof(L3Draft.Category));
+        Require(draft.TradeType is "Domestic" or "Export", incomplete, field: nameof(L3Draft.TradeType));
+        Require(draft.Source is "External" or "VYGO", incomplete, field: nameof(L3Draft.Source));
+        L3OrderEvidence? order = null;
         if (draft.Source == "VYGO")
-        {
-            var order = await OrderEvidence(app, draft, ct);
-            Require(draft.TradeDate == DateOnly.FromDateTime(order.CompletedAt.UtcDateTime), "L3_ORDER_CHANGED", 409);
-        }
+            order = await OrderEvidence(app, draft, ct);
         else
-            Require(draft.OrderId is null, "L3_ORDER_INVALID");
+            Require(draft.OrderId is null, "L3_ORDER_INVALID", field: nameof(L3Draft.Source));
+
+        var domestic = draft.TradeType == "Domestic";
+        Require(
+            L3ScopePolicy.IsCountry(draft.Country) && (domestic ? draft.Country == "VN" : draft.Country != "VN"),
+            incomplete,
+            field: nameof(L3Draft.Country)
+        );
+        Require(draft.TradeReference.Trim().Length >= 2, incomplete, field: nameof(L3Draft.TradeReference));
+        var tradeDate = draft.TradeDate;
+        if (order is not null)
+        {
+            var orderDate = DateOnly.FromDateTime(order.CompletedAt.UtcDateTime);
+            Require(submitting || tradeDate == orderDate, "L3_ORDER_CHANGED", 409, nameof(L3Draft.OrderId));
+            tradeDate = orderDate;
+        }
+        Require(
+            tradeDate is not null && tradeDate <= Today && tradeDate >= Today.AddMonths(-policy.TradeAgeMonths),
+            incomplete,
+            field: nameof(L3Draft.TradeDate)
+        );
+        Require(draft.Scope.Trim().Length >= 10, incomplete, field: nameof(L3Draft.Scope));
+        Require(draft.PartnerCompany.Trim().Length >= 2, incomplete, field: nameof(L3Draft.PartnerCompany));
+        Require(draft.ContactName.Trim().Length >= 2, incomplete, field: nameof(L3Draft.ContactName));
+        Require(draft.ContactRole.Trim().Length >= 2, incomplete, field: nameof(L3Draft.ContactRole));
+        Require(
+            MailAddress.TryCreate(draft.ContactEmail, out var mail) && mail.Address == draft.ContactEmail,
+            incomplete,
+            field: nameof(L3Draft.ContactEmail)
+        );
         var first = await Evidence(
             app,
-            draft.TradeType == "Export" ? draft.BillOfLadingId : draft.AgreementId,
-            draft.TradeType == "Export" ? "BillOfLading" : "Agreement",
+            domestic ? draft.AgreementId : draft.BillOfLadingId,
+            domestic ? "Agreement" : "BillOfLading",
             app.OwnerId,
-            ct
+            ct,
+            domestic ? nameof(L3Draft.AgreementId) : nameof(L3Draft.BillOfLadingId)
         );
+        var secondField = domestic ? nameof(L3Draft.DeliveryProofId) : nameof(L3Draft.CertificateOfOriginId);
         var second = await Evidence(
             app,
-            draft.TradeType == "Export" ? draft.CertificateOfOriginId : draft.DeliveryProofId,
-            draft.TradeType == "Export" ? "CertificateOfOrigin" : "DeliveryProof",
+            domestic ? draft.DeliveryProofId : draft.CertificateOfOriginId,
+            domestic ? "DeliveryProof" : "CertificateOfOrigin",
             app.OwnerId,
-            ct
+            ct,
+            secondField
         );
-        Require(first.Sha256 != second.Sha256, "L3_DISTINCT_DOCUMENTS_REQUIRED");
+        Require(first.Sha256 != second.Sha256, "L3_DISTINCT_DOCUMENTS_REQUIRED", field: secondField);
+        Require(draft.Consent, incomplete, field: nameof(L3Draft.Consent));
+        return order;
     }
 
     private async Task<L3Draft> WithOrderTradeDate(L3Application app, L3Draft draft, CancellationToken ct)

@@ -63,14 +63,15 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         object? license = null,
         string level = "0",
         object[]? certs = null,
-        string company = "Onboarding Test Company"
+        string company = "Onboarding Test Company",
+        string taxId = "0312345678"
     ) =>
         new
         {
             company = new
             {
                 companyName = company,
-                taxId = "0312345678",
+                taxId,
                 businessType = "limited",
                 foundedYear = "2020",
                 province = "Ho Chi Minh City",
@@ -814,6 +815,51 @@ public sealed class OnboardingTests(AuthApiFactory factory)
             "VALIDATION_FAILED",
             (await invalid.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString()
         );
+        using var extraction = await seller.PostAsync(endpoint + "?extractOnly=true", null);
+        Assert.Equal(HttpStatusCode.OK, extraction.StatusCode);
+        var extracted = (await extraction.Content.ReadFromJsonAsync<BusinessDocumentCheck>())!;
+        Assert.Null(extracted.Identity);
+        Assert.Empty(extracted.Fields);
+    }
+
+    [Theory]
+    [InlineData(BusinessDocumentCheck.NotRegistrationDocument)]
+    [InlineData("Matched")]
+    [InlineData("Unreadable")]
+    public async Task OcrReportsDoNotBlockSubmissionOrReplaceTheAdminChecklist(string status)
+    {
+        using var seller = (await Account()).Client;
+        using var admin = (await Account("Admin")).Client;
+        var license = await Upload(seller);
+        var id = Guid.Parse(license.Id.Split('/').Last());
+        var configuration = factory.Services.GetRequiredService<IConfiguration>();
+        using var scope = factory.Services.CreateScope();
+        var ai = scope.ServiceProvider.GetService<IBusinessDocumentAi>();
+        var reportPath = Path.Combine(configuration["Documents:StoragePath"]!, id.ToString("N"))
+            + (ai?.Enabled == true ? ".business-check.v7.ai.json" : ".business-check.v5.json");
+
+        var registered = new BusinessIdentity("1602129605", "Registration Test Company", "Test address, Vietnam");
+        BusinessFieldComparison[] fields =
+        [
+            new("taxId", registered.TaxId, registered.TaxId, true),
+            new("companyName", registered.CompanyName, registered.CompanyName, true),
+            new("address", registered.Address, registered.Address, true),
+        ];
+        await File.WriteAllTextAsync(reportPath, JsonSerializer.Serialize(new BusinessDocumentCheck(
+            status, registered.TaxId, status == "Matched" ? 100 : null, DateTimeOffset.UtcNow, null,
+            status == "Matched" ? fields : [], registered
+        )));
+        var submission = await Complete(seller, Seller(license, "1"));
+        var pending = submission.Verification!;
+        Assert.Equal("Submitted", pending.Status);
+        Assert.Equal(0, submission.TrustLevel);
+        var endpoint = $"/api/v1/onboarding/admin/verification/{pending.Id}/decisions";
+        using var incomplete = await admin.PostAsJsonAsync(endpoint, Review(pending, "Approve", checks: false));
+        Assert.Equal(HttpStatusCode.BadRequest, incomplete.StatusCode);
+        Assert.Equal("REVIEW_CHECKLIST_REQUIRED", (await incomplete.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString());
+        using var approval = await admin.PostAsJsonAsync(endpoint, Review(pending, "Approve"));
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+        Assert.Equal(1, (await seller.GetFromJsonAsync<SellerProfileResponse>("/api/v1/seller/profile"))!.Profile.TrustLevel);
     }
 
     [Fact]
@@ -1040,6 +1086,86 @@ public sealed class OnboardingTests(AuthApiFactory factory)
     }
 
     [Fact]
+    public async Task CertificateWithdrawal_RemovesDeletedEvidenceFromTheAdminQueueAndKeepsOtherEvidencePending()
+    {
+        var (client, _) = await Account();
+        using var sellerDispose = client;
+        var (admin, _) = await Account("Admin");
+        using var adminDispose = admin;
+        var file = await Upload(client);
+        var draft = JsonSerializer.SerializeToNode(
+            Seller(file, "2", Certificate(file)),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        )!;
+        var other = draft["certificates"]![0]!.DeepClone();
+        other["id"] = "certificate-2";
+        draft["certificates"]!.AsArray().Add(other);
+        var created = await Complete(client, draft);
+        var original = created.Verification!;
+
+        draft["certificates"]!.AsArray().RemoveAt(0);
+        var save = await client.PutAsJsonAsync(
+            "/api/v1/onboarding/Seller",
+            new { draft, expectedVersion = created.Onboarding.Version }
+        );
+        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+        var stored = (await save.Content.ReadFromJsonAsync<OnboardingResponse>())!;
+        Assert.Equal("certificate-2", stored.Draft.GetProperty("certificates")[0].GetProperty("id").GetString());
+
+        var history = (await client.GetFromJsonAsync<VerificationResponse[]>("/api/v1/onboarding/verification"))!;
+        Assert.Equal("Withdrawn", history.Single(c => c.Id == original.Id).Status);
+        Assert.Equal(2, history.Single(c => c.Id == original.Id).Snapshot.GetProperty("certificates").GetArrayLength());
+        Assert.Single(history, c => c.RequestedLevel == 1 && c.Status == "Submitted");
+        var remaining = Assert.Single(history, c => c.RequestedLevel == 2 && c.Status == "Submitted");
+        Assert.Equal(
+            "certificate-2",
+            Assert.Single(remaining.Snapshot.GetProperty("certificates").EnumerateArray()).GetProperty("id").GetString()
+        );
+
+        var adminCases = (
+            await admin.GetFromJsonAsync<VerificationResponse[]>("/api/v1/onboarding/admin/verification")
+        )!;
+        Assert.Equal("Withdrawn", adminCases.Single(c => c.Id == original.Id).Status);
+        Assert.Contains(adminCases, c => c.Id == remaining.Id && c.Status == "Submitted");
+        var staleReview = await admin.PostAsJsonAsync(
+            $"/api/v1/onboarding/admin/verification/{original.Id}/decisions",
+            Review(original, "Reject")
+        );
+        Assert.Equal(HttpStatusCode.Conflict, staleReview.StatusCode);
+    }
+
+    [Fact]
+    public async Task CertificateWithdrawal_RepairsCertificateAlreadyRemovedFromTheStoredDraft()
+    {
+        var (client, owner) = await Account();
+        using var sellerDispose = client;
+        var (admin, _) = await Account("Admin");
+        using var adminDispose = admin;
+        var file = await Upload(client);
+        var created = await Complete(client, Seller(file, "2", Certificate(file)));
+        var original = created.Verification!;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+            var record = await db.OnboardingRecords.SingleAsync(r => r.OwnerId == owner);
+            var draft = JsonNode.Parse(record.DraftJson)!;
+            draft["certificates"] = new JsonArray();
+            record.DraftJson = draft.ToJsonString();
+            await db.SaveChangesAsync();
+        }
+
+        // The admin queue also repairs the mismatch when it is the first screen loaded.
+        var adminCases = (
+            await admin.GetFromJsonAsync<VerificationResponse[]>("/api/v1/onboarding/admin/verification")
+        )!;
+        Assert.Equal("Withdrawn", adminCases.Single(c => c.Id == original.Id).Status);
+        var history = (await client.GetFromJsonAsync<VerificationResponse[]>("/api/v1/onboarding/verification"))!;
+        Assert.Single(history, c => c.RequestedLevel == 1 && c.Status == "Submitted");
+        Assert.Single(history, c => c.RequestedLevel == 2 && c.Status == "Withdrawn");
+        Assert.DoesNotContain(history, c => c.RequestedLevel == 2 && c.Status == "Submitted");
+    }
+
+    [Fact]
     public async Task SelectedCertificates_EmptySelectionRequiresLegalEvidence()
     {
         var (client, _) = await Account();
@@ -1112,6 +1238,15 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         var result = (await response.Content.ReadFromJsonAsync<CompletionResponse>())!;
         Assert.Equal(2, result.Onboarding.Draft.GetProperty("certificates").GetArrayLength());
         var history = (await client.GetFromJsonAsync<VerificationResponse[]>("/api/v1/onboarding/verification"))!;
+        Assert.Equal("Approved", history.Single(c => c.Id == reviewed.Id).Status);
+        Assert.Equal("Submitted", history.Single(c => c.Id == result.Verification!.Id).Status);
+        draft["certificates"]!.AsArray().RemoveAt(0);
+        var save = await client.PutAsJsonAsync(
+            "/api/v1/onboarding/Seller",
+            new { draft, expectedVersion = result.Onboarding.Version }
+        );
+        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+        history = (await client.GetFromJsonAsync<VerificationResponse[]>("/api/v1/onboarding/verification"))!;
         Assert.Equal("Approved", history.Single(c => c.Id == reviewed.Id).Status);
         Assert.Equal("Submitted", history.Single(c => c.Id == result.Verification!.Id).Status);
     }
@@ -1220,7 +1355,7 @@ public sealed class OnboardingTests(AuthApiFactory factory)
 
     private static CertificateReviewRequest SourceReview(
         VerificationResponse c,
-        AttachmentResponse evidence,
+        AttachmentResponse? evidence,
         string outcome = "Verified",
         string number = "TEST-001",
         string source = "https://www.iafcertsearch.org/certification/test-001",
@@ -1241,7 +1376,7 @@ public sealed class OnboardingTests(AuthApiFactory factory)
             Scope = "Rice packing facility",
             RegistryStatus = "Active",
             ValidUntil = DateTimeOffset.UtcNow.AddMonths(6),
-            EvidenceFileId = evidence.Id,
+            EvidenceFileId = evidence?.Id,
             Notes = "INTERNAL REVIEW: company and packing facility confirmed in issuer register",
             SourceChecked = true,
             IdentityChecked = true,
@@ -1262,10 +1397,97 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         return (await response.Content.ReadFromJsonAsync<VerificationResponse>())!;
     }
 
+    [Fact]
+    public async Task L2_SourceReview_CanSaveEvidenceAndNotesBeforeVerification()
+    {
+        var (seller, _) = await Account();
+        using var sellerDispose = seller;
+        var (admin, _) = await Account("Admin");
+        using var adminDispose = admin;
+        var original = await Upload(seller);
+        var done = await Complete(seller, Seller(original, "2", Certificate(original)));
+        var submission = done.Verification!;
+        await ApproveBasic(admin, seller);
+        var evidence = await Upload(admin, "issuer confirmation to review");
+        var endpoint = $"/api/v1/onboarding/admin/verification/{submission.Id}";
+        var response = await admin.PostAsJsonAsync(
+            $"{endpoint}/certificates",
+            new
+            {
+                expectedVersion = submission.Version,
+                certificateId = "certificate-1",
+                evidenceFileId = evidence.Id,
+                notes = "Đã nhận bằng chứng từ đơn vị cấp.",
+            }
+        );
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var pending = (await response.Content.ReadFromJsonAsync<VerificationResponse>())!;
+        var review = Assert.Single(pending.CertificateReviews!);
+        Assert.Equal("Pending", review.Outcome);
+        Assert.NotNull(review.EvidenceFile);
+        Assert.Equal(evidence.Id, review.EvidenceFile.Id);
+        Assert.Equal("Đã nhận bằng chứng từ đơn vị cấp.", review.Notes);
+
+        var earlyApproval = await admin.PostAsJsonAsync($"{endpoint}/decisions", Review(pending, "Approve"));
+        Assert.Equal(HttpStatusCode.BadRequest, earlyApproval.StatusCode);
+        Assert.Equal(
+            "CERTIFICATE_VERIFICATION_REQUIRED",
+            (await earlyApproval.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorCode").GetString()
+        );
+
+        var verified = await VerifyCertificate(admin, pending, SourceReview(pending, evidence));
+        var approval = await admin.PostAsJsonAsync($"{endpoint}/decisions", Review(verified, "Approve"));
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task L2_SourceReview_AcceptsAbsentRecordId_WithOfficialWebsiteAndEvidence(bool omitRecordId)
+    public async Task L2_SourceReview_CanVerifyAndApproveWithoutAnEvidenceFileOrNotes(bool omitFields)
+    {
+        var (seller, _) = await Account();
+        using var sellerDispose = seller;
+        var (admin, _) = await Account("Admin");
+        using var adminDispose = admin;
+        var original = await Upload(seller);
+        var done = await Complete(seller, Seller(original, "2", Certificate(original)));
+        var submission = done.Verification!;
+        await ApproveBasic(admin, seller);
+        var endpoint = $"/api/v1/onboarding/admin/verification/{submission.Id}";
+        var payload = JsonSerializer.SerializeToNode(
+            SourceReview(submission, null, source: ""),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        )!.AsObject();
+        if (omitFields)
+        {
+            payload.Remove("evidenceFileId");
+            payload.Remove("notes");
+        }
+        else
+        {
+            payload["evidenceFileId"] = "";
+            payload["notes"] = "  ";
+        }
+
+        var response = await admin.PostAsJsonAsync($"{endpoint}/certificates", payload);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var reviewed = (await response.Content.ReadFromJsonAsync<VerificationResponse>())!;
+        var review = Assert.Single(reviewed.CertificateReviews!);
+        Assert.Equal("Verified", review.Outcome);
+        Assert.Null(review.EvidenceFile);
+        Assert.Null(review.EvidenceSha256);
+        Assert.Empty(review.Notes);
+
+        var approval = await admin.PostAsJsonAsync($"{endpoint}/decisions", Review(reviewed, "Approve"));
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+        Assert.Equal("Approved", (await approval.Content.ReadFromJsonAsync<VerificationResponse>())!.Status);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task L2_SourceReview_AcceptsOmittedRecordIdAndSourceUrl_WithEvidence(bool omitRecordId, bool omitSourceUrl)
     {
         var (seller, _) = await Account();
         using var sellerDispose = seller;
@@ -1274,13 +1496,16 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         var original = await Upload(seller);
         var done = await Complete(seller, Seller(original, "2", Certificate(original)));
         await ApproveBasic(admin, seller);
-        var evidence = await Upload(admin, "issuer confirmation without a separate record ID");
+        var evidence = await Upload(admin, "issuer confirmation attached as evidence");
+        const string sourceUrl = "https://www.iafcertsearch.org/";
         var payload = JsonSerializer.SerializeToNode(
-            SourceReview(done.Verification!, evidence, source: "https://www.iafcertsearch.org/", recordId: ""),
+            SourceReview(done.Verification!, evidence, source: sourceUrl, recordId: ""),
             new JsonSerializerOptions(JsonSerializerDefaults.Web)
         )!;
         if (omitRecordId)
             payload.AsObject().Remove("recordId");
+        if (omitSourceUrl)
+            payload.AsObject().Remove("sourceUrl");
         var response = await admin.PostAsJsonAsync(
             $"/api/v1/onboarding/admin/verification/{done.Verification!.Id}/certificates",
             payload
@@ -1289,7 +1514,9 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         var reviewed = (await response.Content.ReadFromJsonAsync<VerificationResponse>())!;
         var review = Assert.Single(reviewed.CertificateReviews!);
         Assert.Equal("", review.RecordId);
+        Assert.Equal(omitSourceUrl ? "" : sourceUrl, review.SourceUrl);
         Assert.Equal("Verified", review.Outcome);
+        Assert.NotNull(review.EvidenceFile);
         Assert.Equal(evidence.Id, review.EvidenceFile.Id);
         var approval = await admin.PostAsJsonAsync(
             $"/api/v1/onboarding/admin/verification/{reviewed.Id}/decisions",
@@ -1341,8 +1568,10 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         var reviewed = await VerifyCertificate(admin, done.Verification, SourceReview(done.Verification, evidence));
         var review = Assert.Single(reviewed.CertificateReviews!);
         Assert.Equal("ManualOfficialSource", review.Method);
+        Assert.NotNull(review.EvidenceFile);
         Assert.Equal(evidence.Id, review.EvidenceFile.Id);
         Assert.Equal(64, review.FileSha256.Length);
+        Assert.NotNull(review.EvidenceSha256);
         Assert.Equal(64, review.EvidenceSha256.Length);
         Assert.NotEqual(review.FileSha256, review.EvidenceSha256);
         Assert.NotNull(review.Ocr);

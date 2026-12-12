@@ -35,6 +35,7 @@ export default function L3DraftField({
     <label data-field-size={size}>
       <L3FieldLabel label={label} />
       <input
+        name={name}
         type={type}
         maxLength={maxLength}
         value={typeof draft[name] === 'string' ? (draft[name] as string) : ''}

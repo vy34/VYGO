@@ -84,8 +84,11 @@ public sealed class TradeController(ITradeService trade, ISalesService sales) : 
         );
 
     [HttpGet("sourcing/requests"), Authorize(Roles = UserRoles.Buyer)]
-    public Task<IActionResult> BuyerSourcingRequests([FromQuery] int page = 1, CancellationToken ct = default) =>
-        Run(() => trade.BuyerSourcingRequestsAsync(Owner, page, ct));
+    public Task<IActionResult> BuyerSourcingRequests(
+        [FromQuery] int page = 1,
+        [FromQuery] int months = 0,
+        CancellationToken ct = default
+    ) => Run(() => trade.BuyerSourcingRequestsAsync(Owner, page, months, ct));
 
     [HttpGet("sourcing/requests/{id:guid}"), Authorize(Roles = UserRoles.Buyer)]
     public Task<IActionResult> BuyerSourcingRequest(Guid id, CancellationToken ct) =>
@@ -121,6 +124,10 @@ public sealed class TradeController(ITradeService trade, ISalesService sales) : 
     [HttpGet("matching"), Authorize(Roles = UserRoles.Buyer)]
     public Task<IActionResult> Match(CancellationToken ct, [FromQuery] bool? requireVerifiedL3Scope = null) =>
         Run(() => trade.MatchAsync(Owner, ct, requireVerifiedL3Scope));
+
+    [HttpGet("matching/overview"), Authorize(Roles = UserRoles.Buyer)]
+    public Task<IActionResult> MatchOverview(CancellationToken ct) =>
+        Run(() => trade.MatchAsync(Owner, ct, overview: true));
 
     [HttpPost("rfqs"), Authorize(Roles = UserRoles.Buyer), RequestSizeLimit(100_000)]
     public Task<IActionResult> Create(CreateRfqRequest request, CancellationToken ct) =>

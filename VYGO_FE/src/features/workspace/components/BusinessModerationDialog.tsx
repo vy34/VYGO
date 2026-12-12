@@ -93,11 +93,11 @@ export default function BusinessModerationDialog({
           <p>
             {business.suspended
               ? vi
-                ? 'Khôi phục quyền truy cập và trạng thái gian hàng trước khi tạm ngưng. Doanh nghiệp cần đăng nhập lại.'
-                : 'Restore access and the previous storefront status. The business will need to sign in again.'
+                ? 'Khôi phục quyền truy cập và trạng thái hồ sơ nhà cung cấp trước khi tạm ngưng. Doanh nghiệp cần đăng nhập lại.'
+                : 'Restore access and the previous supplier profile status. The business will need to sign in again.'
               : vi
-                ? 'Doanh nghiệp sẽ bị chặn đăng nhập, kết thúc các phiên hiện tại và ẩn gian hàng người bán. Các đơn hàng và chứng từ được giữ lại để đối soát.'
-                : 'Block sign-in, revoke current sessions and hide the seller storefront. Orders and documents remain available for reconciliation.'}
+                ? 'Doanh nghiệp sẽ bị chặn đăng nhập, kết thúc các phiên hiện tại và ẩn hồ sơ nhà cung cấp. Các đơn hàng và chứng từ được giữ lại để đối soát.'
+                : 'Block sign-in, revoke current sessions and hide the supplier profile. Orders and documents remain available for reconciliation.'}
           </p>
         </div>
         <div className="list-search-fields">

@@ -353,8 +353,8 @@ export default function SupplierMessagesPage({
                 {!thread.canSend && (
                   <p role="status">
                     {vi
-                      ? 'Nhà cung cấp hiện không nhận tin nhắn. Bạn vẫn có thể xem lịch sử.'
-                      : 'This supplier is not accepting messages. Conversation history is still available.'}
+                      ? 'Hiện chưa thể gửi tin nhắn trong cuộc trao đổi này. Bạn vẫn có thể xem lịch sử.'
+                      : 'Messaging is currently unavailable in this conversation. You can still view its history.'}
                   </p>
                 )}
                 {!connected && (

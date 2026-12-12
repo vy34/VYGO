@@ -1,32 +1,36 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { AuthUser } from '../../auth/api/authApi'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { sellerOnboardingMessages } from '../i18n/sellerOnboardingMessages'
-import { completeOnboarding, onboardingError, useOnboardingSave } from '../api/onboardingApi'
-import { readSellerOnboarding, saveSellerOnboarding, sellerVerificationLevel } from '../model/sellerOnboarding'
-import type { SellerOnboarding } from '../model/sellerOnboarding'
+import { onboardingError, saveRemoteDraft, useOnboardingSave } from '../api/onboardingApi'
+import {
+  readSellerOnboarding,
+  removeSellerFile,
+  saveSellerOnboarding,
+  sellerVerificationLevel,
+} from '../model/sellerOnboarding'
+import type { SellerCertificate, SellerOnboarding } from '../model/sellerOnboarding'
 import { usePendingUploads } from '../model/uploadActivity'
-import { validateSellerDocuments } from '../model/validateSellerDocuments'
 import OnboardingSaveStatus from './OnboardingSaveStatus'
 import SellerDocumentsFields from './SellerDocumentsFields'
 import '../styles/seller-documents-editor.css'
 import { verificationApi } from '../api/verificationApi'
 import type { VerificationCase } from '../api/onboardingApi'
-import { certificateState, certificateStates, sameCertificate } from '../../suppliers/model/certificateRegister'
-import { canSubmitDocumentCertificate, needsLegalSubmission } from '../model/documentSubmission'
+import { canSubmitDocumentCertificate, submitSellerDocuments } from '../model/documentSubmission'
 
 export default function SellerDocumentsEditor({
   user,
   onClose,
   onSubmitted,
+  onCertificatesChanged,
 }: {
   user: AuthUser
   onClose: () => void
   onSubmitted: () => void
+  onCertificatesChanged: (removedId: string) => void
 }) {
   const { locale } = useLocale()
   const vi = locale === 'vi'
@@ -34,24 +38,21 @@ export default function SellerDocumentsEditor({
   const [owner] = useState(user)
   const [stored, setDraft] = useState(() => readSellerOnboarding(user))
   const draft = { ...stored, requestedLevel: sellerVerificationLevel(stored) }
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [error, setError] = useState('')
   const [storageError, setStorageError] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [removingCertificate, setRemovingCertificate] = useState(false)
+  const [removeError, setRemoveError] = useState('')
   const [cases, setCases] = useState<VerificationCase[]>([])
   const [caseState, setCaseState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [caseAttempt, setCaseAttempt] = useState(0)
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [now, setNow] = useState(Date.now)
+  const [openedAt] = useState(() => Date.now())
   const uploads = usePendingUploads(user.id)
-  const remoteSave = useOnboardingSave(user.id, 'Seller', draft, !busy)
+  const processing = busy || removingCertificate
+  const canSendLegal = !!draft.license && draft.company.businessType !== 'farmer'
+  const remoteSave = useOnboardingSave(user.id, 'Seller', draft, !processing)
+  const closingDisabled = processing || uploads > 0 || remoteSave.status === 'saving'
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const closingDisabled = busy || uploads > 0 || remoteSave.status === 'saving'
-  const selectedCertificates = draft.certificates.filter(
-    (certificate) => selectedIds.includes(certificate.id) && canSubmitDocumentCertificate(certificate, cases, now),
-  )
-  const legalChanged = needsLegalSubmission(draft, cases)
   useEffect(() => {
     const controller = new AbortController()
     void verificationApi
@@ -59,15 +60,6 @@ export default function SellerDocumentsEditor({
       .then((records) => {
         if (controller.signal.aborted) return
         setCases(records)
-        setSelectedIds(
-          readSellerOnboarding(owner)
-            .certificates.filter(
-              (certificate) =>
-                canSubmitDocumentCertificate(certificate, records, Date.now()) &&
-                certificateState(certificate, records, Date.now()) === 'draft',
-            )
-            .map((certificate) => certificate.id),
-        )
         setCaseState('ready')
       })
       .catch(() => {
@@ -75,10 +67,6 @@ export default function SellerDocumentsEditor({
       })
     return () => controller.abort()
   }, [owner, caseAttempt])
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(timer)
-  }, [])
   useEffect(() => {
     const element = dialog.current
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -93,61 +81,51 @@ export default function SellerDocumentsEditor({
     }
   }, [])
 
-  function change(update: Partial<SellerOnboarding>) {
-    const next = { ...draft, ...update }
-    if (update.certificates) {
-      const changedIds = update.certificates
-        .filter((certificate) => {
-          const previous = draft.certificates.find((item) => item.id === certificate.id)
-          return (
-            (!previous || !sameCertificate(previous, certificate)) &&
-            canSubmitDocumentCertificate(certificate, cases, Date.now())
-          )
-        })
-        .map((certificate) => certificate.id)
-      setSelectedIds((current) =>
-        [...new Set([...current, ...changedIds])].filter((id) =>
-          next.certificates.some((certificate) => certificate.id === id),
-        ),
-      )
-    }
-    setDraft(next)
-    setErrors({})
-    setError('')
-    if (!saveSellerOnboarding(user, next)) setStorageError(true)
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (busy || uploads || caseState !== 'ready') return
-    if (!selectedCertificates.length && !legalChanged) return
-    const invalid = validateSellerDocuments({
-      ...draft,
-      certificates: selectedCertificates,
-      requestedLevel: selectedCertificates.length ? '2' : '1',
-    })
-    if (!draft.license) invalid.license = 'fileRequired'
-    setErrors(invalid)
-    if (Object.keys(invalid).length) {
-      document.getElementById(`seller-${Object.keys(invalid)[0]}`)?.focus()
-      return
-    }
+  async function sendDocuments(current: SellerOnboarding, certificateIds: string[]) {
     setBusy(true)
-    setError('')
     try {
-      const result = await completeOnboarding(
-        user.id,
-        'Seller',
-        draft,
-        selectedCertificates.map((certificate) => certificate.id),
-      )
-      saveSellerOnboarding(user, { ...(result.onboarding.draft as SellerOnboarding), completed: true })
-      onSubmitted()
-    } catch (cause) {
-      setError(onboardingError(cause, vi))
+      documentsSubmitted(await submitSellerDocuments(user, current, certificateIds))
     } finally {
       setBusy(false)
     }
+  }
+
+  function documentsSubmitted(saved: SellerOnboarding) {
+    setDraft(saved)
+    setCaseAttempt((value) => value + 1)
+    onSubmitted()
+  }
+
+  async function removeCertificate(certificate: SellerCertificate) {
+    if (processing || uploads > 0) return
+    setRemovingCertificate(true)
+    setRemoveError('')
+    const updated = {
+      ...draft,
+      certificates: draft.certificates.filter((item) => item.id !== certificate.id),
+      declaration: false,
+    }
+    try {
+      updated.requestedLevel = sellerVerificationLevel(updated)
+      const result = await saveRemoteDraft(user.id, 'Seller', updated)
+      const saved = { ...(result.draft as SellerOnboarding), completed: result.completed }
+      setDraft(saved)
+      if (!saveSellerOnboarding(user, saved)) setStorageError(true)
+      setCaseAttempt((value) => value + 1)
+      onCertificatesChanged(certificate.id)
+      if (certificate.file && !saved.certificates.some((item) => item.file?.id === certificate.file?.id))
+        void removeSellerFile(user.id, certificate.file)
+    } catch (cause) {
+      setRemoveError(onboardingError(cause, vi))
+    } finally {
+      setRemovingCertificate(false)
+    }
+  }
+
+  function change(update: Partial<SellerOnboarding>) {
+    const next = { ...draft, ...update }
+    setDraft(next)
+    if (!saveSellerOnboarding(user, next)) setStorageError(true)
   }
 
   return createPortal(
@@ -190,120 +168,67 @@ export default function SellerDocumentsEditor({
         </div>
         <OnboardingSaveStatus {...remoteSave} />
         {storageError && <ToastNotice variant="warning">{copy.storageError}</ToastNotice>}
-        {error && <ToastNotice variant="error">{error}</ToastNotice>}
-        <form
-          onSubmit={(event) => {
-            void submit(event)
-          }}
-          noValidate
-        >
-          <fieldset disabled={busy} className="onboarding-form-fields">
-            <SellerDocumentsFields
-              user={user}
-              draft={draft}
-              errors={errors}
-              onChange={change}
-              onStorageError={() => setStorageError(true)}
-              busy={busy}
-            />
-            <section className="verification-submit-selection" aria-labelledby="verification-submit-selection-title">
-              <h3 id="verification-submit-selection-title">{vi ? 'Nội dung gửi lần này' : 'Documents to submit'}</h3>
-              {caseState === 'loading' && (
-                <p role="status">{vi ? 'Đang tải trạng thái hồ sơ…' : 'Loading submission statuses…'}</p>
-              )}
-              {caseState === 'error' && (
-                <ToastNotice variant="error">
-                  {vi ? 'Chưa tải được trạng thái hồ sơ.' : 'Could not load submission statuses.'}{' '}
-                  <button
-                    type="button"
-                    className="seller-text-button"
-                    onClick={() => {
-                      setCaseState('loading')
-                      setCaseAttempt((value) => value + 1)
-                    }}
-                  >
-                    {vi ? 'Thử lại' : 'Retry'}
-                  </button>
-                </ToastNotice>
-              )}
-              {caseState === 'ready' && (
-                <>
-                  <p>
-                    {legalChanged
-                      ? vi
-                        ? 'Giấy tờ pháp lý mới sẽ được gửi xét duyệt.'
-                        : 'New legal documents will be submitted for review.'
-                      : vi
-                        ? 'Giữ nguyên hồ sơ pháp lý đã gửi.'
-                        : 'Your existing legal submission is preserved.'}
-                  </p>
-                  {draft.certificates.map((certificate) => {
-                    const state = certificateState(certificate, cases, now)
-                    const eligible = canSubmitDocumentCertificate(certificate, cases, now)
-                    return (
-                      <label className="verification-submit-certificate" key={certificate.id}>
-                        <input
-                          type="checkbox"
-                          checked={eligible && selectedIds.includes(certificate.id)}
-                          disabled={!eligible}
-                          onChange={(event) => {
-                            setSelectedIds((current) =>
-                              event.target.checked
-                                ? [...current, certificate.id]
-                                : current.filter((id) => id !== certificate.id),
-                            )
-                            change({ declaration: false })
-                          }}
-                        />
-                        <span>
-                          {certificate.name}
-                          <small>{certificateStates[state][vi ? 0 : 1]}</small>
-                        </span>
-                      </label>
-                    )
-                  })}
-                  {!selectedCertificates.length && !legalChanged && (
-                    <p role="status">
-                      {vi
-                        ? 'Chưa có giấy tờ mới để gửi. Thêm hoặc chọn chứng nhận cần thẩm định.'
-                        : 'No new documents to submit. Add or select a certificate for review.'}
-                    </p>
-                  )}
-                </>
-              )}
-            </section>
-            <div className="seller-actions">
-              <button className="seller-secondary" type="button" disabled={closingDisabled} onClick={onClose}>
-                {vi ? 'Đóng' : 'Close'}
-              </button>
-              <button
-                className="seller-primary"
-                type="submit"
-                disabled={
-                  busy ||
-                  uploads > 0 ||
-                  remoteSave.status === 'conflict' ||
-                  caseState !== 'ready' ||
-                  (!selectedCertificates.length && !legalChanged)
+        {busy && (
+          <p className="seller-warning" role="status">
+            {vi ? 'Đang gửi hồ sơ xét duyệt…' : 'Submitting documents for review…'}
+          </p>
+        )}
+        {removingCertificate && (
+          <p className="seller-warning" role="status">
+            {vi ? 'Đang xóa chứng nhận…' : 'Removing certificate…'}
+          </p>
+        )}
+        {removeError && (
+          <p className="seller-warning" role="alert">
+            {removeError}
+          </p>
+        )}
+        {caseState === 'loading' && (
+          <p className="seller-warning" role="status">
+            {vi ? 'Đang tải thông tin hồ sơ…' : 'Loading profile information…'}
+          </p>
+        )}
+        {caseState === 'error' && (
+          <ToastNotice variant="error">
+            {vi ? 'Chưa tải được thông tin hồ sơ.' : 'Could not load profile information.'}{' '}
+            <button
+              type="button"
+              className="seller-text-button"
+              onClick={() => {
+                setCaseState('loading')
+                setCaseAttempt((value) => value + 1)
+              }}
+            >
+              {vi ? 'Thử lại' : 'Retry'}
+            </button>
+          </ToastNotice>
+        )}
+        <div className="verification-document-fields">
+          <fieldset disabled={processing} className="onboarding-form-fields">
+            {caseState === 'ready' && (
+              <SellerDocumentsFields
+                user={user}
+                draft={draft}
+                errors={{}}
+                onChange={change}
+                onRemoveCertificate={(certificate) => void removeCertificate(certificate)}
+                canSendCertificate={(certificate) =>
+                  canSendLegal && canSubmitDocumentCertificate(certificate, cases, openedAt)
                 }
-              >
-                {uploads
-                  ? copy.savingFile
-                  : busy
-                    ? vi
-                      ? 'Đang gửi…'
-                      : 'Submitting…'
-                    : selectedCertificates.length
-                      ? vi
-                        ? `Gửi ${selectedCertificates.length} chứng nhận`
-                        : `Submit ${selectedCertificates.length} certificates`
-                      : vi
-                        ? 'Gửi giấy tờ pháp lý'
-                        : 'Submit legal documents'}
-              </button>
-            </div>
+                onSendCertificate={(next, certificateId) => sendDocuments(next, [certificateId])}
+                onSendLegalDocument={(next) => sendDocuments(next, [])}
+                showDeclaration={false}
+                onStorageError={() => setStorageError(true)}
+                busy={processing}
+              />
+            )}
           </fieldset>
-        </form>
+          <div className="seller-actions">
+            <button className="seller-secondary" type="button" disabled={closingDisabled} onClick={onClose}>
+              {vi ? 'Đóng' : 'Close'}
+            </button>
+          </div>
+        </div>
       </section>
     </dialog>,
     document.body,

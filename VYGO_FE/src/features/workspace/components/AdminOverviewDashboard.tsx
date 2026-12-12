@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import type { VerificationCase } from '../../onboarding/api/onboardingApi'
+import { l3Api } from '../../onboarding/api/l3Api'
 import { verificationApi } from '../../onboarding/api/verificationApi'
 import type { MarketplaceOrder as Order } from '../../trade/api/marketplaceApi'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
@@ -24,6 +25,8 @@ export default function AdminOverviewDashboard() {
   const vi = locale === 'vi'
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [cases, setCases] = useState<VerificationCase[] | null>(null)
+  const [l3Pending, setL3Pending] = useState<number | null>(null)
+  const [l3Failed, setL3Failed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -82,8 +85,43 @@ export default function AdminOverviewDashboard() {
     return () => controller.abort()
   }, [attempt, user?.id])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    let refreshing = false
+    const refresh = async () => {
+      if (refreshing) return
+      refreshing = true
+      try {
+        const count = await l3Api.pendingCount(controller.signal)
+        if (!controller.signal.aborted) {
+          setL3Pending(count)
+          setL3Failed(false)
+        }
+      } catch {
+        if (!controller.signal.aborted) setL3Failed(true)
+      } finally {
+        refreshing = false
+      }
+    }
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    void refresh()
+    const timer = window.setInterval(onFocus, 15000)
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onFocus)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onFocus)
+    }
+  }, [attempt, user?.id])
+
   const number = (n: number | undefined) => (n === undefined ? '—' : new Intl.NumberFormat(locale).format(n))
-  const pending = cases?.filter((item) => item.status === 'Submitted').length
+  const basePending = cases?.filter((item) => item.status === 'Submitted').length
+  const pending = basePending === undefined || l3Pending === null ? undefined : basePending + l3Pending
+  const verificationLink = !basePending && l3Pending ? '/admin/verification?tab=l3' : '/admin/verification'
   const groups = [0, 1, 2, 3].map((group) => orders?.filter((order) => orderGroup(order) === group).length ?? 0)
   const labels = vi
     ? ['Giao dịch hoàn thành', 'Đang xử lý', 'Đang tạm dừng', 'Đã hủy / từ chối']
@@ -117,7 +155,7 @@ export default function AdminOverviewDashboard() {
       count: pending,
       note: vi ? 'Cần thẩm định người bán' : 'Seller submissions to review',
       icon: 'shield',
-      to: '/admin/verification',
+      to: verificationLink,
     },
   ]
   const unavailable = loading
@@ -163,7 +201,7 @@ export default function AdminOverviewDashboard() {
           </div>
         </header>
       </div>
-      {failed && (
+      {(failed || l3Failed) && (
         <ToastNotice variant="error">
           <span>
             {vi ? 'Một số dữ liệu chưa tải được. Vui lòng thử lại.' : 'Some data could not be loaded. Please retry.'}
@@ -216,7 +254,7 @@ export default function AdminOverviewDashboard() {
           <OverviewIcon name="info" size={17} />
           {vi ? 'Cần theo dõi' : 'Follow up'}
         </span>
-        <Link to="/admin/verification">
+        <Link to={verificationLink}>
           <span>{vi ? 'Hồ sơ chờ duyệt' : 'Pending reviews'}</span>
           <strong>{number(pending)}</strong>
           <OverviewIcon name="arrow" size={15} />

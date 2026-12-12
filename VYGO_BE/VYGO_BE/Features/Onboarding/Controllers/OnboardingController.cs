@@ -85,8 +85,10 @@ public sealed class OnboardingController(
         Guid id,
         CancellationToken ct,
         [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)]
-            BusinessIdentity? identity = null
-    ) => Run(() => documents.CheckAsync(Owner, id, ct, identity));
+            BusinessIdentity? identity = null,
+        [FromQuery] bool rescan = false,
+        [FromQuery] bool extractOnly = false
+    ) => Run(() => documents.CheckAsync(Owner, id, ct, identity, rescan, extractOnly));
 
     [HttpGet("files/{id:guid}/business-check/progress")]
     [Authorize(Roles = UserRoles.Seller)]

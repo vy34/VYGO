@@ -34,7 +34,7 @@ internal static class ProductDigestConfiguration
         });
         builder.Entity<ProductEmailDigest>(e =>
         {
-            e.HasIndex(x => new { x.BuyerId, x.Day }).IsUnique();
+            e.HasIndex(x => new { x.BuyerId, x.Day });
             e.HasIndex(x => new { x.State, x.NextAttemptAt });
             e.Property(x => x.State).HasMaxLength(20);
             e.Property(x => x.Recipient).HasMaxLength(256);

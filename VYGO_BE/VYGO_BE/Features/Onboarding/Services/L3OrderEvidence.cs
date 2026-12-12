@@ -43,19 +43,26 @@ public sealed partial class L3Service
                 && order.CompletedAt != null
                 && order.BuyerId != app.OwnerId
                 && order.State is not ("Cancelled" or "Declined"),
-            "L3_ORDER_INVALID"
+            "L3_ORDER_INVALID",
+            field: nameof(L3Draft.OrderId)
         );
         Require(
             order!.CompletedAt <= Now && order.CompletedAt >= Now.AddMonths(-Policy.TradeAgeMonths),
-            "L3_ORDER_INVALID"
+            "L3_ORDER_INVALID",
+            field: nameof(L3Draft.OrderId)
         );
         Require(
             !order!.Holds.Any(x => x.Active)
                 && !await db.Set<SalesCase>().AnyAsync(x => x.OrderId == order.Id && x.State == "Open", ct),
             "L3_ORDER_ON_HOLD",
-            409
+            409,
+            nameof(L3Draft.OrderId)
         );
-        Require(draft.TradeType == (order.Market == "Domestic" ? "Domestic" : "Export"), "L3_ORDER_INVALID");
+        Require(
+            draft.TradeType == (order.Market == "Domestic" ? "Domestic" : "Export"),
+            "L3_ORDER_INVALID",
+            field: nameof(L3Draft.OrderId)
+        );
         var deliveries = await db.Set<SalesDocument>()
             .CountAsync(
                 x =>

@@ -231,21 +231,18 @@
   }
 
   /* Swipeable tab rows: whole labels, snap to a tab, and a fade that hints at more tabs. */
-  #root :is(.sp-panel-navigation, .sd-section-nav) {
+  #root .sd-section-nav {
     scroll-snap-type: x proximity;
     scrollbar-width: none;
     mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }
-  #root :is(.sp-panel-navigation, .sd-section-nav)::-webkit-scrollbar {
+  #root .sd-section-nav::-webkit-scrollbar {
     display: none;
   }
-  #root :is(.sp-panel-navigation, .sd-section-nav) > :is(button, a) {
+  #root .sd-section-nav > :is(button, a) {
     flex: 0 0 auto;
     white-space: nowrap;
     scroll-snap-align: start;
-  }
-  #root .sp-panel-navigation {
-    padding-right: 32px;
   }
 
   /* Sign-in / sign-up: desktop fits the viewport and scrolls inside the card; phones scroll the page,

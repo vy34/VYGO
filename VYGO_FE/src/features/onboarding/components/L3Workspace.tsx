@@ -2,6 +2,7 @@ import L3AdminReview from './L3AdminReview'
 import { suggestedReview, firstReviewIssue } from '../model/l3Review'
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
+import NoticeDialog from '../../../shared/components/dialogs/NoticeDialog'
 import L3ActionConfirm from './L3ActionConfirm'
 import L3DecisionFields from './L3DecisionFields'
 import L3ActionFooter from './L3ActionFooter'
@@ -24,10 +25,18 @@ import { l3Api, l3Error, l3States } from '../api/l3Api'
 import type { L3Detail, L3Draft, L3Eligibility, L3Evidence, L3MfaStatus, L3Page, L3Review, L3Row } from '../api/l3Api'
 import '../styles/l3-workspace.css'
 import { normalizeTableSearch } from '../../../shared/components/tables/tableSearch'
-import { L3_MAX_FILE_BYTES, l3DraftEvidenceField, l3EligibilityNotice } from '../model/l3Workspace'
+import { L3_MAX_FILE_BYTES, l3DraftEvidenceField, l3EligibilityNotice, l3SubmissionIssue } from '../model/l3Workspace'
 import { emptyL3Review, l3ActionPayload, normalizedL3Draft } from '../model/l3Actions'
 import { useL3UnsavedGuard } from '../hooks/useL3UnsavedGuard'
 import { useL3Orders } from '../hooks/useL3Orders'
+
+const activeL3States = new Set(['Draft', 'Submitted', 'UnderReview', 'ReadyForApproval', 'ChangesRequested'])
+
+function activeL3Application(eligibility: L3Eligibility | null, list: L3Page | null) {
+  if (eligibility?.activeApplication !== undefined) return eligibility.activeApplication
+  // Older API versions only include the active application in the paginated list.
+  return list?.items.find((row) => activeL3States.has(row.state))
+}
 
 export type IntegratedL3Workspace = {
   items: L3Row[]
@@ -71,6 +80,7 @@ export default function L3Workspace({
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [validationNotice, setValidationNotice] = useState<ReturnType<typeof l3SubmissionIssue>>(null)
   const [success, setSuccess] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [preview, setPreview] = useState<{ url: string; file: L3Evidence } | null>(null)
@@ -84,6 +94,7 @@ export default function L3Workspace({
     detail?.state === 'ReadyForApproval' &&
     detail.issuanceReady === false
   const keys = useRef(new Map<string, string>())
+  const detailRef = useRef<HTMLElement>(null)
   useEffect(() => {
     if (admin && detail?.id)
       document.getElementById('l3-application-detail')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
@@ -111,20 +122,17 @@ export default function L3Workspace({
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
-    void Promise.all([
+    void Promise.allSettled([
       l3Api.list(page, controller.signal),
       admin ? Promise.resolve(null) : l3Api.eligibility(controller.signal),
-    ])
-      .then(([rows, condition]) => {
-        setList(rows)
-        setEligibility(condition)
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(codeError(e))
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
+    ]).then(([rows, condition]) => {
+      if (controller.signal.aborted) return
+      if (rows.status === 'fulfilled') setList(rows.value)
+      if (condition.status === 'fulfilled') setEligibility(condition.value)
+      if (rows.status === 'rejected') setError(codeError(rows.reason))
+      else if (condition.status === 'rejected') setError(codeError(condition.reason))
+      setLoading(false)
+    })
     return () => controller.abort()
     // Locale is included so errors follow the selected language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,6 +161,7 @@ export default function L3Workspace({
     setDraft(normalizedL3Draft(value))
     setReview(suggestedReview(value, vi))
     setReviewIssueField(null)
+    setValidationNotice(null)
     setApprovalPreview(false)
     setReason('')
     setUntil(value.maximumValidUntil ?? '')
@@ -237,11 +246,45 @@ export default function L3Workspace({
       }
       const id = row?.id ?? (action === 'Create' ? null : (current?.id ?? null))
       const payload = l3ActionPayload({ action, row, current, draft, review, reason, until, vi })
-      const result = await l3Api.act(id, action, { ...payload, requestKey: keyFor({ id, action, ...payload }) })
+      const command = { id, action, ...payload }
+      const result = await l3Api.act(id, action, { ...payload, requestKey: keyFor(command) })
+      if (action === 'Create') keys.current.delete(JSON.stringify(command))
       accept(result)
       setAttempt((v) => v + 1)
       setSuccess(vi ? 'Đã lưu thao tác trên hồ sơ.' : 'Application updated.')
     } catch (e) {
+      if (action === 'Submit' && e instanceof ApiError) {
+        const issue = l3SubmissionIssue(e, vi)
+        if (issue) {
+          setValidationNotice(issue)
+          return
+        }
+      }
+      if (e instanceof ApiError && e.code === 'L3_ACTIVE_APPLICATION_EXISTS') {
+        try {
+          const condition = await l3Api.eligibility()
+          setEligibility(condition)
+          const application = activeL3Application(condition, list)
+          if (application) {
+            const active = await l3Api.detail(application.id)
+            accept(active)
+            setAttempt((v) => v + 1)
+            setSuccess(
+              active.state === 'Draft'
+                ? vi
+                  ? 'Đã mở bản nháp L3 đang có.'
+                  : 'Opened your existing L3 draft.'
+                : vi
+                  ? 'Đã mở hồ sơ L3 đang xử lý.'
+                  : 'Opened your active L3 application.',
+            )
+            return
+          }
+        } catch (openError) {
+          setError(codeError(openError))
+          return
+        }
+      }
       setError(codeError(e))
     } finally {
       setBusy(false)
@@ -356,6 +399,19 @@ export default function L3Workspace({
     )
   const detailContent = (
     <>
+      {validationNotice && (
+        <NoticeDialog
+          variant="error"
+          title={vi ? 'Kiểm tra hồ sơ L3' : 'Check your L3 application'}
+          message={validationNotice.message}
+          onAcknowledge={() => {
+            setValidationNotice(null)
+            const control = detailRef.current?.querySelector<HTMLElement>(`[name="${validationNotice.field}"]`)
+            control?.focus({ preventScroll: true })
+            control?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+          }}
+        />
+      )}
       {pendingAction && (
         <L3ActionConfirm
           action={pendingAction.action}
@@ -370,6 +426,7 @@ export default function L3Workspace({
       )}
       {detail && draft && (
         <article
+          ref={detailRef}
           id="l3-application-detail"
           className={`l3-detail verification-detail${admin ? ' l3-admin-detail' : ''}`}
           aria-label={vi ? 'Chi tiết hồ sơ L3' : 'L3 application details'}
@@ -437,6 +494,7 @@ export default function L3Workspace({
       )}
     </>
   )
+  const activeApplication = activeL3Application(eligibility, list)
   if (renderIntegrated && !admin)
     return renderIntegrated({
       items: list?.items ?? [],
@@ -457,10 +515,17 @@ export default function L3Workspace({
       },
       toolbar: (
         <L3IntegratedToolbar
-          busy={busy}
-          canCreate={!!eligibility?.enabled}
+          busy={busy || loading}
+          enabled={!!eligibility?.enabled}
+          activeState={activeApplication?.state}
           vi={vi}
-          onCreate={() => {
+          onApplication={() => {
+            if (activeApplication) {
+              if (detail?.id === activeApplication.id)
+                document.getElementById('l3-application-detail')?.scrollIntoView({ block: 'start' })
+              else void open(activeApplication.id)
+              return
+            }
             void act('Create')
           }}
         />

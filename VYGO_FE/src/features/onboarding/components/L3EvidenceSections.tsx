@@ -106,6 +106,7 @@ export default function L3EvidenceSections({
             <span>{row.label}</span>
             <div>
               <L3EvidenceSelect
+                name={row.field}
                 kind={row.kind}
                 value={draft[row.field]}
                 evidence={detail.evidence}
@@ -125,6 +126,7 @@ export default function L3EvidenceSections({
         </p>
         <label className="l3-check">
           <input
+            name="consent"
             type="checkbox"
             checked={draft.consent}
             disabled={!canEdit}

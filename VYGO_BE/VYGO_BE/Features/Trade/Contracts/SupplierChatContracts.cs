@@ -59,6 +59,7 @@ public sealed record SupplierConversationPage(IReadOnlyList<SupplierConversation
 public interface ISupplierChatService
 {
     Task<SupplierConversationResponse> StartAsync(Guid buyer, Guid seller, CancellationToken ct);
+    Task<SupplierConversationResponse> StartFromBuyerRecommendationAsync(Guid seller, Guid buyer, CancellationToken ct);
     Task<SupplierConversationResponse> StartFromRfqAsync(Guid actor, Guid rfqId, CancellationToken ct);
     Task<SupplierConversationPage> ListAsync(Guid actor, int page, CancellationToken ct, string? search = null);
     Task<SupplierConversationResponse> GetAsync(Guid actor, Guid id, long? before, CancellationToken ct);

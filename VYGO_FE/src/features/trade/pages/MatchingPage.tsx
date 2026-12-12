@@ -7,7 +7,7 @@ import type { Matching } from '../api/tradeApi'
 import MemberPanel from '../components/MemberPanel'
 import { TrustBadge } from '../../suppliers/components/SupplierCard'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import { onboardingMessages } from '../../../shared/i18n/onboardingMessages'
+import { buyerCategoryLabel } from '../../../shared/i18n/onboardingMessages'
 import { tradeWorkspaceLabels } from '../../workspace/i18n/workspaceMessages'
 import '../styles/trade.css'
 import '../styles/matching.css'
@@ -96,8 +96,7 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
     })[code] ?? code
   const editNeeds = '/buyer/onboarding?edit=1&next=%2Fbuyer%2Fmatching'
   const loading = !data && !error
-  const categoryLabel = (value: string) =>
-    onboardingMessages[locale].choices.category.find(([code]) => code === value)?.[1] ?? value
+  const categoryLabel = (value: string) => buyerCategoryLabel(value, locale)
   const categories = (data?.categories ?? (data?.category ? [data.category] : [])).map(categoryLabel)
   const normalize = (value: string) =>
     value
@@ -105,8 +104,9 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[đĐ]/g, 'd')
       .toLowerCase()
+  const searchTerm = normalize(query.trim())
   const filteredItems = (data?.items ?? []).filter((item) =>
-    normalize(`${item.name} ${item.province ?? ''}`).includes(normalize(query.trim())),
+    normalize(`${item.name} ${item.province ?? ''}`).includes(searchTerm),
   )
   const pageCount = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
@@ -120,17 +120,10 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
         </Link>
       )}
       <header className="matching-heading">
-        <div className="matching-intro">
-          <h1 className="workspace-page-title">
-            <OverviewIcon name="handshake" size={22} />
-            {tradeWorkspaceLabels.buyerMatching[locale]}
-          </h1>
-          <p>
-            {vi
-              ? 'Khám phá đối tác theo ngành hàng và cấp xác minh, dựa trên nhu cầu bạn đã lưu.'
-              : 'Discover partners by category and verification level, based on your saved sourcing needs.'}
-          </p>
-        </div>
+        <h1 className="workspace-page-title">
+          <OverviewIcon name="handshake" size={22} />
+          {tradeWorkspaceLabels.buyerMatching[locale]}
+        </h1>
       </header>
 
       <div className="matching-workspace">
@@ -226,54 +219,38 @@ export default function MatchingPage({ workspace = false }: { workspace?: boolea
 
         <section className="matching-register" aria-label={vi ? 'Nguồn cung phù hợp' : 'Matching suppliers'}>
           <div className="matching-results-controls">
-            <div className="matching-toolbar">
-              {!!data?.items.length && (
-                <label className="matching-search">
-                  <OverviewIcon name="search" size={19} />
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(event) => {
-                      setQuery(event.target.value)
-                      setPage(1)
-                    }}
-                    placeholder={vi ? 'Tìm nhà cung cấp, địa phương…' : 'Search suppliers or locations…'}
-                    aria-label={vi ? 'Tìm trong các gợi ý đã tải' : 'Search loaded matches'}
-                  />
-                  <span className="matching-search-end" aria-hidden="true">
-                    <OverviewIcon name="search" size={22} />
-                  </span>
-                </label>
-              )}
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => {
-                  setPage(1)
-                  setAttempt((a) => a + 1)
-                }}
-              >
-                <OverviewIcon name="refresh" size={16} />
-                {vi ? 'Làm mới' : 'Refresh'}
-              </button>
-              <span className="matching-ranking">
-                <OverviewIcon name="shield" size={15} />
-                {vi ? 'Ưu tiên phạm vi L3 phù hợp' : 'Matching L3 scopes first'}
-              </span>
-            </div>
-            {!!categories.length && (
-              <div className="matching-active-needs" aria-label={vi ? 'Ngành hàng đã lưu' : 'Saved categories'}>
-                {categories.map((name, index) => (
-                  <span key={`${name}-${index}`}>{name}</span>
-                ))}
-              </div>
+            {!!data?.items.length && (
+              <label className="matching-search">
+                <OverviewIcon name="search" size={19} />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value)
+                    setPage(1)
+                  }}
+                  placeholder={vi ? 'Tìm nhà cung cấp, địa phương…' : 'Search suppliers or locations…'}
+                  aria-label={vi ? 'Tìm trong các gợi ý đã tải' : 'Search loaded matches'}
+                />
+                <span className="matching-search-end" aria-hidden="true">
+                  <OverviewIcon name="search" size={22} />
+                </span>
+              </label>
             )}
             <div className="matching-results-header">
               <h2 className="matching-count" role="status">
                 {data ? (
                   <>
-                    {vi ? 'Tìm thấy' : 'Found'} <strong>{filteredItems.length}</strong>{' '}
+                    {vi ? 'Tìm thấy' : 'Found'} <strong>{searchTerm ? filteredItems.length : data.totalCount}</strong>{' '}
                     {vi ? 'nhà cung cấp phù hợp' : 'matching suppliers'}
+                    {data.items.length < data.totalCount &&
+                      (searchTerm
+                        ? vi
+                          ? ` · Tìm trong ${data.items.length} gợi ý có thể xem`
+                          : ` · Searched ${data.items.length} available suggestions`
+                        : vi
+                          ? ` · Gói hiện tại cho xem ${data.items.length} gợi ý`
+                          : ` · Current plan shows ${data.items.length} suggestions`)}
                   </>
                 ) : loading ? (
                   vi ? (

@@ -6,6 +6,7 @@ export const statusText: Record<string, [string, string]> = {
   Rejected: ['Đã từ chối', 'Rejected'],
   ChangesRequested: ['Cần bổ sung hồ sơ', 'Changes requested'],
   Superseded: ['Đã có hồ sơ thay thế', 'Replaced by a new submission'],
+  Withdrawn: ['Đã rút', 'Withdrawn'],
   Revoked: ['Đã thu hồi', 'Revoked'],
   Expired: ['Đã hết hiệu lực', 'Expired'],
 }

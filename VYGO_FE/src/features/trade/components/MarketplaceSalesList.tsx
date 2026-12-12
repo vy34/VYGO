@@ -22,6 +22,8 @@ import type { SalesKind } from '../api/salesTypes'
 import '../styles/marketplace-sales-list.css'
 
 export default function MarketplaceSalesList({
+  purchaseItem,
+  onClearPurchase,
   work,
   onWork,
   columns,
@@ -42,6 +44,8 @@ export default function MarketplaceSalesList({
   onDates,
   onRefresh,
 }: {
+  purchaseItem?: string
+  onClearPurchase: () => void
   work: string
   onWork: (work: string) => void
   columns: SalesColumnFilters
@@ -73,6 +77,7 @@ export default function MarketplaceSalesList({
   const quote = kind === 'Quotation'
   const contract = kind === 'Contract'
   const filtered = !!(
+    purchaseItem ||
     work ||
     query ||
     state ||
@@ -86,6 +91,7 @@ export default function MarketplaceSalesList({
   const states = salesListStates(kind)
   const status = (doc: SalesListStatusInput) => salesListStatus(doc, vi, quote)
   function clear() {
+    onClearPurchase()
     onWork('')
     onColumns({ number: '', partner: '', destination: '' })
     onQuery('')
@@ -215,6 +221,11 @@ export default function MarketplaceSalesList({
           </div>
         )}
       </div>
+      {purchaseItem && (
+        <p>
+          {vi ? 'Mặt hàng' : 'Item'} · <strong>{purchaseItem}</strong>
+        </p>
+      )}
       {printError && <ToastNotice variant="error">{printError}</ToastNotice>}
       {addingKind && (
         <OrderSourceDialog

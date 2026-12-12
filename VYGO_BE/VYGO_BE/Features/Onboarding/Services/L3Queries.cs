@@ -35,7 +35,15 @@ public sealed partial class L3Service
             blockers.Add("L3_SCANNER_UNAVAILABLE");
         if (!StorageReady)
             blockers.Add("L3_PRODUCTION_STORAGE_REQUIRED");
-        return new(Enabled, PolicyApproved, Ready, blockers.ToArray(), Policy);
+        var activeApplication = await db.Set<L3Application>()
+            .AsNoTracking()
+            .Where(x => x.OwnerId == actor && Active.Contains(x.State))
+            .Select(x => new L3ActiveApplication(x.Id, x.State))
+            .SingleOrDefaultAsync(ct);
+        return new(Enabled, PolicyApproved, Ready, blockers.ToArray(), Policy)
+        {
+            ActiveApplication = activeApplication,
+        };
     }
 
     public async Task<L3Page> ListAsync(Guid actor, bool admin, int page, string? state, CancellationToken ct)
@@ -75,6 +83,17 @@ public sealed partial class L3Service
             .Take(20)
             .ToArrayAsync(ct);
         return new(rows, count, page, 20);
+    }
+
+    public async Task<int> PendingCountAsync(Guid actor, CancellationToken ct)
+    {
+        var reviewer = await security.HasAsync(actor, L3SecurityService.Reviewer, ct);
+        var approver = await security.HasAsync(actor, L3SecurityService.Approver, ct);
+        return await db.Set<L3Application>().CountAsync(
+            app => app.OwnerId != actor
+                && (reviewer && app.State == "Submitted" || approver && app.State == "ReadyForApproval"),
+            ct
+        );
     }
 
     private async Task<bool> CanRead(L3Application app, Guid actor, Guid session, CancellationToken ct)

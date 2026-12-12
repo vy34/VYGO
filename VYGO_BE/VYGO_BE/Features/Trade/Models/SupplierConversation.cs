@@ -5,6 +5,7 @@ public sealed class SupplierConversation
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid SellerProfileId { get; set; }
     public Guid BuyerId { get; set; }
+    public bool StartedFromBuyerRecommendation { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public long BuyerDeliveredThrough { get; set; }
     public long BuyerReadThrough { get; set; }

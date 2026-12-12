@@ -8,7 +8,11 @@ using VYGO.Api.Shared.Persistence;
 
 namespace VYGO.Api.Features.Onboarding.Services;
 
-public sealed partial class OnboardingService(VygoDbContext db, IConfiguration configuration, TimeProvider clock)
+public sealed partial class OnboardingService(
+    VygoDbContext db,
+    IConfiguration configuration,
+    TimeProvider clock
+)
     : IOnboardingService
 {
     private DateTimeOffset Now => clock.GetUtcNow();
@@ -152,7 +156,12 @@ public sealed partial class OnboardingService(VygoDbContext db, IConfiguration c
     )
     {
         var record = await DraftAsync(owner, role, request, ct);
-        // A draft edit never changes trust or the last submitted evidence snapshot.
+        if (role == "Seller" && record.Completed && CertificateLibraryIds(request.Draft) is { } library)
+        {
+            var pending = await PendingCertificateCases().Where(c => c.OwnerId == owner).ToListAsync(ct);
+            foreach (var current in pending)
+                WithdrawRemovedCertificates(current, library);
+        }
         record.DraftJson = request.Draft.GetRawText();
         record.UpdatedAt = Now;
         await Persist(ct);

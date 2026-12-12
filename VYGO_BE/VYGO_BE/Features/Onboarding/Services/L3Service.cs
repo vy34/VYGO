@@ -61,10 +61,10 @@ public sealed partial class L3Service(
 
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
-    private static void Require(bool condition, string code, int status = 400)
+    private static void Require(bool condition, string code, int status = 400, string? field = null)
     {
         if (!condition)
-            throw new OnboardingException(code, status);
+            throw new OnboardingException(code, status) { Field = field };
     }
 
     private void Event(L3Application app, Guid actor, string action, string details = "") =>

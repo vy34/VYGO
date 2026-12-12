@@ -4,7 +4,6 @@ import type { FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import type { AuthUser } from '../../auth/api/authApi'
-import { productEmailsApi } from '../../catalog/api/productEmailsApi'
 import { buyerReturnPath, readBuyerOnboarding, saveBuyerOnboarding } from '../model/buyerOnboarding'
 import type { BuyerProfile } from '../model/buyerOnboarding'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
@@ -39,10 +38,6 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
   const [submitError, setSubmitError] = useState('')
   const [saved] = useState(() => readBuyerOnboarding(user))
   const [profile, setProfile] = useState(saved.profile)
-  const [emailReady, setEmailReady] = useState(!saved.completed)
-  const [emailLoadError, setEmailLoadError] = useState(false)
-  const [emailAttempt, setEmailAttempt] = useState(0)
-  const emailChanged = useRef(false)
   const [step, setStep] = useState(saved.step)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmed, setConfirmed] = useState(false)
@@ -56,23 +51,6 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
     { profile, step, completed: false },
     !busy && (!saved.completed || editing),
   )
-
-  useEffect(() => {
-    if (!saved.completed || !editing) return
-    const controller = new AbortController()
-    void productEmailsApi
-      .settings(controller.signal)
-      .then((settings) => {
-        if (controller.signal.aborted) return
-        // The active subscription overrides old draft values, including a later unsubscribe by email.
-        if (!emailChanged.current) setProfile((current) => ({ ...current, productEmailOptIn: settings.enabled }))
-        setEmailReady(true)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setEmailLoadError(true)
-      })
-    return () => controller.abort()
-  }, [saved.completed, editing, emailAttempt])
 
   useEffect(() => {
     setStorageError(!saveBuyerOnboarding(user, { profile, step, completed: saved.completed }))
@@ -158,24 +136,9 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
       focusError({ confirm: '' })
       return
     }
-    if (!emailReady) {
-      setStep(1)
-      setSubmitError(
-        locale === 'vi'
-          ? 'Vui lòng tải lại lựa chọn nhận email trước khi hoàn tất.'
-          : 'Please reload your email preference before completing your profile.',
-      )
-      return
-    }
     setBusy(true)
     try {
-      await completeOnboarding(
-        user.id,
-        'Buyer',
-        { profile, step: 3, completed: false },
-        undefined,
-        !saved.completed || emailChanged.current ? { enabled: profile.productEmailOptIn, locale } : undefined,
-      )
+      await completeOnboarding(user.id, 'Buyer', { profile, step: 3, completed: false })
       saveBuyerOnboarding(user, { profile, step: 3, completed: true })
       void navigate('/buyer/matching', { replace: true, state: { onboardingComplete: 'Buyer' } })
     } catch (error) {
@@ -246,18 +209,7 @@ function BuyerOnboardingForm({ user }: { user: AuthUser }) {
                   profile={profile}
                   errors={errors}
                   copy={copy}
-                  locale={locale}
                   update={update}
-                  emailReady={emailReady}
-                  emailLoadError={emailLoadError}
-                  onEmailOptIn={(enabled) => {
-                    emailChanged.current = true
-                    update('productEmailOptIn', enabled)
-                  }}
-                  onRetryEmail={() => {
-                    setEmailLoadError(false)
-                    setEmailAttempt((value) => value + 1)
-                  }}
                 />
               )}
               {step === 2 && (

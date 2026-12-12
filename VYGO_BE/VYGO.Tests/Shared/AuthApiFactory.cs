@@ -64,6 +64,7 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>, IAsyncLifet
                         ,
                         ["BankHub:Enabled"] = "false",
                         ["ReminderEmail:Enabled"] = "false",
+                        ["ProductEmail:Enabled"] = "false",
                         // Background pre-translation is exercised explicitly via ContentTranslationWorker.RunOnceAsync.
                         ["Assistant:PretranslateContent"] = "false",
                         ["Documents:StoragePath"] = DocumentsPath,

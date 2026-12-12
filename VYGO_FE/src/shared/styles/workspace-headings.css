@@ -1,4 +1,4 @@
-/* One authoritative page-title style, matching the storefront (Gian hàng).
+/* One authoritative page-title style, matching the supplier profile page.
    The app root takes precedence over page-specific typography, including media queries. */
 :root {
   --vygo-page-title-color: #204d3c;

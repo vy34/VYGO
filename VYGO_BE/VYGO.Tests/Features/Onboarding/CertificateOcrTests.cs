@@ -73,6 +73,26 @@ public sealed class CertificateOcrTests
         Assert.Equal("VN-002", CertificateVerificationService.Extract("Số chứng nhận: VN-002")["number"]);
     }
 
+    [Fact]
+    public void ExtractsCertificateSubmissionFieldsAcrossLabelledRows()
+    {
+        var fields = CertificateVerificationService.Extract(
+            "Tên chứng nhận: USDA Organic\nSố chứng nhận\nUSDA-001\nTổ chức cấp:\nGreen Certification Ltd\nPhạm vi sản phẩm / thị trường: Organic rice\nNgày hết hạn: Không có"
+        );
+        Assert.Equal("USDA Organic", fields["name"]);
+        Assert.Equal("USDA-001", fields["number"]);
+        Assert.Equal("Green Certification Ltd", fields["issuer"]);
+        Assert.Equal("Organic rice", fields["scope"]);
+        Assert.Equal("true", fields["noExpiry"]);
+    }
+
+    [Theory]
+    [InlineData("Certificate name: USDA Organic")]
+    [InlineData("Expiry date: None\nExpiry date: 31/02/2028")]
+    [InlineData("Certificate has no expiry date\nIssue date: 15/10/2026 Expiry date: 15/10/2028")]
+    public void MissingOrConflictingExpiryDoesNotDeclareNoExpiry(string text) =>
+        Assert.False(CertificateVerificationService.Extract(text).ContainsKey("noExpiry"));
+
     [Theory]
     [InlineData("https://www.iafcertsearch.org/certification/123", true)]
     [InlineData("https://www.iafcertsearch.org.attacker.example/123", false)]

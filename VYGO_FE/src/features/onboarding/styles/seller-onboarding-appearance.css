@@ -447,7 +447,7 @@
   padding: 6px 8px;
 }
 
-.seller-onboarding .seller-certificate-dialog .certificate-form-content > .seller-actions {
+.seller-onboarding .seller-certificate-dialog :is(.certificate-form-content, .certificate-upload) > .seller-actions {
   z-index: 2;
   gap: 8px;
   margin: 0 calc(-1 * var(--certificate-padding));

@@ -42,6 +42,11 @@ export const supplierChatApi = {
     request<SupplierConversation>(path, { method: 'POST', body: { sellerId }, signal }),
   fromRfq: (rfqId: string, signal?: AbortSignal) =>
     request<SupplierConversation>(`${path}/from-rfq/${encodeURIComponent(rfqId)}`, { method: 'POST', signal }),
+  fromBuyerRecommendation: (buyerId: string, signal?: AbortSignal) =>
+    request<SupplierConversation>(`${path}/from-buyer-recommendation/${encodeURIComponent(buyerId)}`, {
+      method: 'POST',
+      signal,
+    }),
   list: (page: number, signal?: AbortSignal, search = '') =>
     request<SupplierConversationPage>(
       `${path}?${new URLSearchParams({ page: String(page), ...(search.trim() ? { search: search.trim() } : {}) })}`,
@@ -62,6 +67,10 @@ export const supplierChatApi = {
 }
 export function supplierChatError(error: unknown, vi: boolean) {
   if (error instanceof ApiError) {
+    if (error.code === 'BUYER_RECOMMENDATION_UNAVAILABLE')
+      return vi
+        ? 'Doanh nghiệp này hiện không nhận kết nối qua gợi ý.'
+        : 'This company is unavailable for suggested connections.'
     if (error.code === 'CONVERSATION_NOT_FOUND')
       return vi
         ? 'Không tìm thấy cuộc trao đổi hoặc bạn không có quyền truy cập.'

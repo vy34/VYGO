@@ -1,16 +1,23 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AuthUser } from '../../auth/api/authApi'
-import { popularCertificates, removeSellerFile, sellerDraftId } from '../model/sellerOnboarding'
+import {
+  popularCertificates,
+  removeSellerFile,
+  sellerDraftId,
+  sellerVerificationLevel,
+} from '../model/sellerOnboarding'
 import type { SellerAttachment, SellerCertificate, SellerOnboarding } from '../model/sellerOnboarding'
 import SellerCertificateDialog from './SellerCertificateDialog'
 import SellerCertificateCard from './SellerCertificateCard'
 import SellerFilePicker from './SellerFilePicker'
+import type { BusinessIdentity } from './BusinessDocumentCheck'
 import SellerVerificationSummary from './SellerVerificationSummary'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { sellerOnboardingMessages } from '../i18n/sellerOnboardingMessages'
 import { usePendingUploads } from '../model/uploadActivity'
+import { saveRemoteDraft } from '../api/onboardingApi'
 import '../styles/seller-onboarding.css'
 
 export default function SellerDocumentsFields({
@@ -18,6 +25,11 @@ export default function SellerDocumentsFields({
   draft,
   errors,
   onChange,
+  canSendCertificate,
+  onSendCertificate,
+  onSendLegalDocument,
+  onRemoveCertificate,
+  showDeclaration = true,
   onStorageError,
   busy = false,
 }: {
@@ -25,6 +37,11 @@ export default function SellerDocumentsFields({
   draft: SellerOnboarding
   errors: Record<string, string>
   onChange: (update: Partial<SellerOnboarding>) => void
+  canSendCertificate?: (certificate: SellerCertificate) => boolean
+  onSendCertificate?: (draft: SellerOnboarding, certificateId: string) => Promise<void>
+  onSendLegalDocument?: (draft: SellerOnboarding) => Promise<void>
+  onRemoveCertificate?: (certificate: SellerCertificate) => void
+  showDeclaration?: boolean
   onStorageError: () => void
   busy?: boolean
 }) {
@@ -33,6 +50,7 @@ export default function SellerDocumentsFields({
   const farmer = draft.company.businessType === 'farmer'
   const pendingUploads = usePendingUploads(user.id)
   const [certificateModal, setCertificateModal] = useState<SellerCertificate | null>(null)
+  const [addingCertificate, setAddingCertificate] = useState(false)
   const [certificateViewing, setCertificateViewing] = useState(false)
   const change = onChange
   const error = (key: string) =>
@@ -45,22 +63,41 @@ export default function SellerDocumentsFields({
     apply()
     if (old && old.id !== value?.id) await removeSellerFile(user.id, old)
   }
+  async function sendLegalDocument(file: SellerAttachment, identity: Partial<BusinessIdentity>) {
+    if (!onSendLegalDocument) return
+    const company = { ...draft.company }
+    for (const field of ['taxId', 'companyName', 'address'] as const) {
+      const value = identity[field]
+      if (!company[field].trim() && value) company[field] = value
+    }
+    const next = { ...draft, company, license: file }
+    await onSendLegalDocument({ ...next, requestedLevel: sellerVerificationLevel(next) })
+    if (draft.license && draft.license.id !== file.id) void removeSellerFile(user.id, draft.license)
+  }
   function addCertificate(name = '') {
     if (draft.certificates.length >= 30) return
+    setAddingCertificate(true)
     setCertificateViewing(false)
     setCertificateModal({ id: sellerDraftId(), name, number: '', issuer: '', scope: '', expiry: '', file: null })
   }
-  function saveCertificate(certificate: SellerCertificate) {
+  async function saveCertificate(certificate: SellerCertificate) {
     const previous = draft.certificates.find((item) => item.id === certificate.id)
-    change({
+    const update = {
       certificates: previous
         ? draft.certificates.map((item) => (item.id === certificate.id ? certificate : item))
         : [...draft.certificates, certificate],
       declaration: false,
-    })
+    }
+    const next = { ...draft, ...update }
+    if (onSendCertificate && canSendCertificate?.(certificate)) {
+      await onSendCertificate(next, certificate.id)
+    } else {
+      if (!previous) {
+        await saveRemoteDraft(user.id, 'Seller', { ...next, requestedLevel: sellerVerificationLevel(next) })
+      }
+      change(update)
+    }
     if (previous?.file && previous.file.id !== certificate.file?.id) void removeSellerFile(user.id, previous.file)
-    setCertificateModal(null)
-    setCertificateViewing(false)
   }
   return (
     <>
@@ -85,8 +122,10 @@ export default function SellerDocumentsFields({
             userId={user.id}
             value={draft.license}
             title={copy.requiredL1}
-            identity={draft.company}
-            verifyBusiness
+            onApplyBusinessIdentity={(identity) =>
+              change({ company: { ...draft.company, ...identity }, declaration: false })
+            }
+            onSubmitBusinessDocument={onSendLegalDocument && !farmer ? sendLegalDocument : undefined}
             onStorageError={onStorageError}
             onChange={(value) => {
               void replaceFile(draft.license, value, () => change({ license: value, declaration: false }))
@@ -135,13 +174,19 @@ export default function SellerDocumentsFields({
               index={index}
               onView={() => {
                 setCertificateModal(certificate)
+                setAddingCertificate(false)
                 setCertificateViewing(true)
               }}
               onEdit={() => {
                 setCertificateModal(certificate)
+                setAddingCertificate(false)
                 setCertificateViewing(false)
               }}
               onRemove={() => {
+                if (onRemoveCertificate) {
+                  onRemoveCertificate(certificate)
+                  return
+                }
                 change({
                   certificates: draft.certificates.filter((item) => item.id !== certificate.id),
                   declaration: false,
@@ -175,18 +220,22 @@ export default function SellerDocumentsFields({
           </div>
         </section>
         <SellerVerificationSummary draft={draft} />
-        <label className="seller-check seller-declaration">
-          <input
-            id="seller-declaration"
-            type="checkbox"
-            checked={draft.declaration}
-            aria-invalid={Boolean(errors.declaration)}
-            aria-describedby={errors.declaration ? 'seller-declaration-error' : undefined}
-            onChange={(e) => change({ declaration: e.target.checked })}
-          />
-          <span>{copy.declaration}</span>
-        </label>
-        {error('declaration')}
+        {showDeclaration && (
+          <>
+            <label className="seller-check seller-declaration">
+              <input
+                id="seller-declaration"
+                type="checkbox"
+                checked={draft.declaration}
+                aria-invalid={Boolean(errors.declaration)}
+                aria-describedby={errors.declaration ? 'seller-declaration-error' : undefined}
+                onChange={(e) => change({ declaration: e.target.checked })}
+              />
+              <span>{copy.declaration}</span>
+            </label>
+            {error('declaration')}
+          </>
+        )}
       </div>
       {certificateModal &&
         createPortal(
@@ -194,7 +243,7 @@ export default function SellerDocumentsFields({
             key={certificateModal.id}
             initial={certificateModal}
             userId={user.id}
-            editing={draft.certificates.some((certificate) => certificate.id === certificateModal.id)}
+            editing={!addingCertificate}
             viewing={certificateViewing}
             onClose={() => {
               setCertificateModal(null)
@@ -205,6 +254,8 @@ export default function SellerDocumentsFields({
               draft.certificates.length < 30 && !busy && pendingUploads === 0 ? () => addCertificate() : undefined
             }
             onSave={saveCertificate}
+            automaticUpload={addingCertificate}
+            saveLabel={onSendCertificate && canSendCertificate?.(certificateModal) ? copy.sendForReview : undefined}
             onStorageError={onStorageError}
           />,
           document.body,

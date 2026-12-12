@@ -18,6 +18,9 @@ public sealed class CertificateVerificationService(
     IVerificationSourceService sources
 ) : ICertificateVerificationService
 {
+    private const string ExpiryLabel =
+        @"valid until|expiry date|expiration date|date of expiry|hieu luc den|ngay het han";
+    private const string IssueLabel = @"date of issue|issue date|issued on|ngay cap";
     private static readonly SemaphoreSlim Workers = new(2, 2);
     private string StorageRoot =>
         Path.GetFullPath(
@@ -103,6 +106,15 @@ public sealed class CertificateVerificationService(
     {
         var aliases = new Dictionary<string, string[]>
         {
+            ["name"] =
+            [
+                "certificate name",
+                "certification name",
+                "certification standard",
+                "ten chung nhan",
+                "ten giay chung nhan",
+                "tieu chuan chung nhan",
+            ],
             ["number"] =
             [
                 "certificate number",
@@ -114,7 +126,15 @@ public sealed class CertificateVerificationService(
                 "ma chung nhan",
                 "ggn",
             ],
-            ["issuer"] = ["certification body", "issued by", "issuer", "to chuc chung nhan", "don vi cap"],
+            ["issuer"] =
+            [
+                "certification body",
+                "issued by",
+                "issuer",
+                "to chuc chung nhan",
+                "to chuc cap",
+                "don vi cap",
+            ],
             ["companyName"] =
             [
                 "company name",
@@ -136,7 +156,15 @@ public sealed class CertificateVerificationService(
                 "ten co so duoc chung nhan",
             ],
             ["address"] = ["site address", "registered address", "address", "dia chi co so", "dia chi"],
-            ["scope"] = ["scope of certification", "certification scope", "scope", "pham vi chung nhan", "pham vi"],
+            ["scope"] =
+            [
+                "scope of certification",
+                "certification scope",
+                "scope",
+                "pham vi chung nhan",
+                "pham vi san pham thi truong",
+                "pham vi",
+            ],
             ["expiry"] =
             [
                 "valid until",
@@ -149,7 +177,10 @@ public sealed class CertificateVerificationService(
         };
         var fields = new Dictionary<string, string>();
         var lines = Regex.Split(text, @"\r\n|\r|\n");
-        var knownLabels = aliases.Values.SelectMany(labels => labels).ToHashSet(StringComparer.Ordinal);
+        var knownLabels = aliases
+            .Values.SelectMany(labels => labels)
+            .Concat(IssueLabel.Split('|'))
+            .ToHashSet(StringComparer.Ordinal);
         // Only labelled values are suggestions. Ambiguous values remain absent for manual review.
         foreach (var (key, labels) in aliases)
         {
@@ -164,10 +195,9 @@ public sealed class CertificateVerificationService(
                 if (!labels.Contains(label))
                     continue;
                 var value = match.Success ? match.Groups[2].Value.Trim() : "";
-                if (value.Length == 0 && key == "companyName")
+                if (value.Length == 0 && key != "address")
                 {
-                    // PDF/OCR layouts often put the labelled company name on the next line.
-                    // Never cross a page or consume another field/section as the company name.
+                    // PDF/OCR layouts often put a labelled value on the next line.
                     for (var next = index + 1; next < Math.Min(lines.Length, index + 5); next++)
                     {
                         var candidate = lines[next].Trim();
@@ -196,20 +226,35 @@ public sealed class CertificateVerificationService(
         var expiry = ExtractExpiry(lines);
         if (expiry is not null)
             fields["expiry"] = expiry;
+        else if (ExplicitlyHasNoExpiry(lines))
+            fields["noExpiry"] = "true";
         return fields;
+    }
+
+    private static bool ExplicitlyHasNoExpiry(string[] lines)
+    {
+        var normalized = lines.Select(line => BusinessDocumentVerifier.Normalize(line)).ToArray();
+        var noExpiryValue = $@"^(?:{ExpiryLabel}) (?:no expiry(?: date)?|none|khong co|khong ghi|vo thoi han)$";
+        var expiryLines = normalized.Where(line => Regex.IsMatch(line, $@"^(?:{ExpiryLabel})\b")).ToArray();
+        if (expiryLines.Length > 0)
+            return expiryLines.All(line => Regex.IsMatch(line, noExpiryValue));
+        return normalized.Any(line =>
+            Regex.IsMatch(
+                line,
+                @"^(?:(?:this )?certificate has no expiry date|chung (?:chi|nhan) khong co ngay het han|(?:organic )?certification remains in effect until (?:it is )?surrendered suspended or revoked)$"
+            )
+        );
     }
 
     private static string? ExtractExpiry(string[] lines)
     {
         const string datePattern = @"(?<!\d)(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4})(?!\d)";
-        const string expiryLabel = @"valid until|expiry date|expiration date|date of expiry|hieu luc den|ngay het han";
-        const string issueLabel = @"date of issue|issue date|issued on|ngay cap";
         var candidates = new List<string>();
         for (var index = 0; index < lines.Length; index++)
         {
             var line = BusinessDocumentVerifier.Normalize(lines[index], preservePunctuation: true);
-            var labels = Regex.Matches(line, $@"\b(?:{expiryLabel}|{issueLabel})\b");
-            if (!labels.Any(label => Regex.IsMatch(label.Value, $@"^(?:{expiryLabel})$")))
+            var labels = Regex.Matches(line, $@"\b(?:{ExpiryLabel}|{IssueLabel})\b");
+            if (!labels.Any(label => Regex.IsMatch(label.Value, $@"^(?:{ExpiryLabel})$")))
                 continue;
             var dates = Regex.Matches(line, datePattern);
             if (dates.Count == 0)
@@ -234,7 +279,7 @@ public sealed class CertificateVerificationService(
             var inline = Regex.IsMatch(line, datePattern);
             for (var column = 0; column < labels.Count; column++)
             {
-                if (!Regex.IsMatch(labels[column].Value, $@"^(?:{expiryLabel})$"))
+                if (!Regex.IsMatch(labels[column].Value, $@"^(?:{ExpiryLabel})$"))
                     continue;
                 if (
                     inline
@@ -287,20 +332,26 @@ public sealed class CertificateVerificationService(
             .SingleOrDefault(cert => Text(cert, "id") == request.CertificateId);
         Require(certificate.ValueKind == JsonValueKind.Object, "CERTIFICATE_NOT_FOUND");
         var name = Text(certificate, "name");
-        Require(await sources.AllowedAsync(name, request.SourceUrl, ct), "CERTIFICATE_SOURCE_INVALID");
+        var sourceUrl = request.SourceUrl?.Trim() ?? "";
+        Require(sourceUrl.Length == 0 || await sources.AllowedAsync(name, sourceUrl, ct), "CERTIFICATE_SOURCE_INVALID");
         Require(
-            request.Outcome is "Verified" or "Mismatch" or "NotFound" or "LookupUnavailable",
+            request.Outcome is "Pending" or "Verified" or "Mismatch" or "NotFound" or "LookupUnavailable",
             "CERTIFICATE_REVIEW_INVALID"
         );
         Require(
             request.RegistryStatus is "Active" or "Suspended" or "Revoked" or "Expired" or "Unknown",
             "CERTIFICATE_REVIEW_INVALID"
         );
-        Require(request.Notes.Trim().Length >= 10, "CERTIFICATE_REVIEW_INVALID");
+        var notes = request.Notes?.Trim() ?? "";
+        Require(notes.Length == 0 || notes.Length >= 10, "CERTIFICATE_REVIEW_INVALID");
         var originalId = Text(certificate.GetProperty("file"), "id");
         var original = await OwnedFile(c.OwnerId, originalId, ct);
-        var evidence = await OwnedFile(admin, request.EvidenceFileId, ct);
-        Require(original.Sha256 != evidence.Sha256, "CERTIFICATE_SOURCE_EVIDENCE_REQUIRED");
+        PrivateAttachment? evidence = null;
+        if (!string.IsNullOrWhiteSpace(request.EvidenceFileId))
+        {
+            evidence = await OwnedFile(admin, request.EvidenceFileId.Trim(), ct);
+            Require(original.Sha256 != evidence.Sha256, "CERTIFICATE_SOURCE_EVIDENCE_REQUIRED");
+        }
         if (request.Outcome == "Verified")
         {
             Require(!CertificateVerificationPolicy.Source(name).RegistrationOnly, "REGISTRATION_NOT_CERTIFICATION");
@@ -342,7 +393,7 @@ public sealed class CertificateVerificationService(
                 original.Sha256,
                 request.Outcome,
                 "ManualOfficialSource",
-                request.SourceUrl.Trim(),
+                sourceUrl,
                 request.RecordId?.Trim() ?? "",
                 request.Number.Trim(),
                 request.Issuer.Trim(),
@@ -352,9 +403,11 @@ public sealed class CertificateVerificationService(
                 request.RegistryStatus,
                 request.ValidUntil,
                 request.SourceHasNoExpiry,
-                new($"{evidence.OwnerId}/{evidence.Id}", evidence.Name, evidence.Size, evidence.ContentType),
-                evidence.Sha256,
-                request.Notes.Trim(),
+                evidence is null
+                    ? null
+                    : new($"{evidence.OwnerId}/{evidence.Id}", evidence.Name, evidence.Size, evidence.ContentType),
+                evidence?.Sha256,
+                notes,
                 request.SourceChecked,
                 request.IdentityChecked,
                 request.ScopeChecked,

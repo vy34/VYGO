@@ -133,7 +133,12 @@ public sealed record L3Eligibility(
     bool IssuanceReady,
     string[] Blockers,
     L3Policy Policy
-);
+)
+{
+    public L3ActiveApplication? ActiveApplication { get; init; }
+}
+
+public sealed record L3ActiveApplication(Guid Id, string State);
 
 public sealed record L3EvidenceResponse(Guid Id, string Kind, string Name, string Type, long Size, string ScanState);
 

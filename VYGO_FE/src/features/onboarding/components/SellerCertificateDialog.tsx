@@ -3,13 +3,16 @@ import type { FormEvent, ReactNode } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
-import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 import { sellerOnboardingMessages } from '../i18n/sellerOnboardingMessages'
 import { removeSellerFile } from '../model/sellerOnboarding'
 import type { SellerAttachment, SellerCertificate } from '../model/sellerOnboarding'
 import SellerFilePicker from './SellerFilePicker'
 import { usePendingUploads } from '../model/uploadActivity'
 import CertificateOcrCheck from './CertificateOcrCheck'
+import SellerCertificateReadFields from './SellerCertificateReadFields'
+import { parseCalendarDate } from '../../../shared/i18n/calendarDate'
+import CertificateUpload from './CertificateUpload'
+import { onboardingError } from '../api/onboardingApi'
 
 type CertificateField = 'name' | 'number' | 'issuer' | 'scope' | 'expiry'
 
@@ -25,6 +28,8 @@ export default function SellerCertificateDialog({
   onEdit,
   onCreate,
   onSave,
+  automaticUpload = false,
+  saveLabel,
   onStorageError,
 }: {
   initial: SellerCertificate
@@ -34,7 +39,9 @@ export default function SellerCertificateDialog({
   onClose: () => void
   onEdit?: () => void
   onCreate?: () => void
-  onSave: (certificate: SellerCertificate) => void
+  onSave: (certificate: SellerCertificate) => void | Promise<void>
+  automaticUpload?: boolean
+  saveLabel?: string
   onStorageError: () => void
   status?: ReactNode
   filePreview?: ReactNode
@@ -45,6 +52,9 @@ export default function SellerCertificateDialog({
   const readOnly = viewing === true
   const dialog = useRef<HTMLDialogElement>(null)
   const [certificate, setCertificate] = useState(initial)
+  const [saving, setSaving] = useState(false)
+  const [uploadBusy, setUploadBusy] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [errors, setErrors] = useState<Partial<Record<CertificateField | 'file', string>>>({})
   const [ocrState, setOcrState] = useState<{ fileId: string; loading: boolean } | null>(null)
   const ocrLoading = !readOnly && !!certificate.file && (ocrState?.fileId !== certificate.file.id || ocrState.loading)
@@ -66,7 +76,7 @@ export default function SellerCertificateDialog({
     element?.showModal()
     return () => {
       element?.close()
-      document.body.style.overflow = overflow
+      if (document.body.style.overflow === 'hidden') document.body.style.overflow = overflow
       previous?.focus()
       for (const file of files) if (file.id !== kept.current) void removeSellerFile(userId, file)
     }
@@ -78,12 +88,12 @@ export default function SellerCertificateDialog({
   }
 
   function close() {
-    if (readOnly || !pendingUploads) onClose()
+    if (readOnly || (!pendingUploads && !saving && !uploadBusy)) onClose()
   }
 
-  function save(event: FormEvent) {
+  async function save(event: FormEvent) {
     event.preventDefault()
-    if (pendingUploads || ocrLoading) return
+    if (pendingUploads || ocrLoading || saving) return
     const invalid: typeof errors = {}
     for (const key of ['name', 'number', 'issuer', 'scope'] as const) {
       if (!certificate[key].trim()) invalid[key] = copy.required
@@ -98,15 +108,25 @@ export default function SellerCertificateDialog({
       else document.getElementById(`certificate-${initial.id}-${first}`)?.focus()
       return
     }
-    keptFile.current = certificate.file?.id ?? null
-    onSave({
-      ...certificate,
-      expiry: certificate.noExpiry ? '' : certificate.expiry,
-      name: certificate.name.trim(),
-      number: certificate.number.trim(),
-      issuer: certificate.issuer.trim(),
-      scope: certificate.scope.trim(),
-    })
+    setSaving(true)
+    setSaveError('')
+    try {
+      keptFile.current = certificate.file?.id ?? null
+      await onSave({
+        ...certificate,
+        expiry: certificate.noExpiry ? '' : certificate.expiry,
+        name: certificate.name.trim(),
+        number: certificate.number.trim(),
+        issuer: certificate.issuer.trim(),
+        scope: certificate.scope.trim(),
+      })
+      onClose()
+    } catch (error) {
+      keptFile.current = null
+      setSaveError(onboardingError(error, locale === 'vi'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -146,209 +166,219 @@ export default function SellerCertificateDialog({
           </div>
           {readOnly && status}
         </header>
-        <form
-          className={ocrLoading ? 'is-reading-ocr' : undefined}
-          aria-busy={ocrLoading}
-          onSubmit={(event) => {
-            event.stopPropagation()
-            if (readOnly) event.preventDefault()
-            else save(event)
-          }}
-          noValidate
-        >
-          <fieldset className="certificate-form-content" disabled={ocrLoading} inert={ocrLoading}>
-            {!readOnly && status && <div className="seller-certificate-review-status">{status}</div>}
-            <div className="seller-form-grid">
-              {(['name', 'number', 'issuer', 'scope'] as const).map((key) => {
-                const id = `certificate-${initial.id}-${key}`
-                return (
-                  <div
-                    key={key}
-                    className={`seller-field${key === 'name' || key === 'scope' ? ' seller-full' : ''}`}
-                    data-field-size={key === 'number' ? 'code' : 'text'}
-                  >
-                    <label htmlFor={id}>
-                      {key === 'name' ? copy.certificateName : copy[key]}
-                      {!readOnly && (
+        {automaticUpload && !readOnly ? (
+          <CertificateUpload
+            initial={initial}
+            userId={userId}
+            forReview={Boolean(saveLabel)}
+            onSave={onSave}
+            onClose={onClose}
+            onBusyChange={setUploadBusy}
+            onStorageError={onStorageError}
+          />
+        ) : (
+          <form
+            className={ocrLoading ? 'is-reading-ocr' : undefined}
+            aria-busy={ocrLoading || saving}
+            onSubmit={(event) => {
+              event.stopPropagation()
+              if (readOnly) event.preventDefault()
+              else void save(event)
+            }}
+            noValidate
+          >
+            <fieldset className="certificate-form-content" disabled={ocrLoading || saving} inert={ocrLoading}>
+              {!readOnly && status && <div className="seller-certificate-review-status">{status}</div>}
+              {readOnly ? (
+                <SellerCertificateReadFields certificate={certificate} />
+              ) : (
+                <div className="seller-form-grid">
+                  {(['name', 'number', 'issuer', 'scope'] as const).map((key) => {
+                    const id = `certificate-${initial.id}-${key}`
+                    return (
+                      <div
+                        key={key}
+                        className={`seller-field${key === 'name' || key === 'scope' ? ' seller-full' : ''}`}
+                        data-field-size={key === 'number' ? 'code' : 'text'}
+                      >
+                        <label htmlFor={id}>
+                          {key === 'name' ? copy.certificateName : copy[key]}
+                          <span className="form-required" aria-hidden="true">
+                            *
+                          </span>
+                        </label>
+                        <input
+                          id={id}
+                          type="text"
+                          maxLength={200}
+                          required
+                          value={certificate[key]}
+                          onChange={(event) => update(key, event.target.value)}
+                          aria-invalid={Boolean(errors[key])}
+                          aria-describedby={errors[key] ? `${id}-error` : undefined}
+                        />
+                        {errors[key] && (
+                          <span id={`${id}-error`} className="seller-error" role="alert">
+                            {errors[key]}
+                          </span>
+                        )}
+                      </div>
+                    )
+                  })}
+                  <div className="seller-field certificate-expiry-row">
+                    <label htmlFor={`certificate-${initial.id}-expiry`}>
+                      {copy.expiry}
+                      {!certificate.noExpiry && (
                         <span className="form-required" aria-hidden="true">
                           *
                         </span>
                       )}
                     </label>
-                    {readOnly ? (
-                      <output id={id} className="certificate-read-value">
-                        {certificate[key] || '—'}
-                      </output>
-                    ) : (
-                      <input
-                        id={id}
-                        type="text"
-                        maxLength={200}
-                        required={!readOnly}
-                        readOnly={readOnly}
-                        value={certificate[key]}
-                        onChange={(event) => update(key, event.target.value)}
-                        aria-invalid={Boolean(errors[key])}
-                        aria-describedby={errors[key] ? `${id}-error` : undefined}
-                      />
-                    )}
-                    {errors[key] && (
-                      <span id={`${id}-error`} className="seller-error" role="alert">
-                        {errors[key]}
+                    <div className="certificate-expiry-controls">
+                      <fieldset
+                        className="certificate-expiry-date"
+                        data-field-size="short"
+                        disabled={certificate.noExpiry === true}
+                      >
+                        <LocalizedDateInput
+                          id={`certificate-${initial.id}-expiry`}
+                          value={certificate.expiry}
+                          min={today}
+                          required={!certificate.noExpiry}
+                          invalid={Boolean(errors.expiry)}
+                          describedBy={errors.expiry ? `certificate-${initial.id}-expiry-error` : undefined}
+                          onChange={(value) => update('expiry', value)}
+                        />
+                      </fieldset>
+                      <label className="certificate-no-expiry">
+                        <input
+                          type="checkbox"
+                          checked={certificate.noExpiry === true}
+                          onChange={(event) => {
+                            update('noExpiry', event.target.checked)
+                            if (event.target.checked) update('expiry', '')
+                          }}
+                        />
+                        {locale === 'vi'
+                          ? 'Chứng chỉ không ghi ngày hết hạn (cần xác minh trạng thái nguồn)'
+                          : 'Certificate has no expiry date (source status must be verified)'}
+                      </label>
+                    </div>
+                    {errors.expiry && (
+                      <span id={`certificate-${initial.id}-expiry-error`} className="seller-error" role="alert">
+                        {errors.expiry}
                       </span>
                     )}
                   </div>
-                )
-              })}
-              <div className="seller-field certificate-expiry-row">
-                <label htmlFor={`certificate-${initial.id}-expiry`}>
-                  {copy.expiry}
-                  {!readOnly && !certificate.noExpiry && (
-                    <span className="form-required" aria-hidden="true">
-                      *
-                    </span>
-                  )}
-                </label>
-                {readOnly ? (
-                  <output
-                    id={`certificate-${initial.id}-expiry`}
-                    className="certificate-read-value"
-                    data-field-size={certificate.noExpiry ? 'text' : 'short'}
-                  >
-                    {certificate.noExpiry
-                      ? locale === 'vi'
-                        ? 'Không ghi ngày hết hạn'
-                        : 'No expiry stated'
-                      : formatCalendarDate(certificate.expiry, locale) || '—'}
-                  </output>
-                ) : (
-                  <div className="certificate-expiry-controls">
-                    <fieldset
-                      className="certificate-expiry-date"
-                      data-field-size="short"
-                      disabled={certificate.noExpiry === true}
-                    >
-                      <LocalizedDateInput
-                        id={`certificate-${initial.id}-expiry`}
-                        value={certificate.expiry}
-                        min={today}
-                        required={!certificate.noExpiry}
-                        invalid={Boolean(errors.expiry)}
-                        describedBy={errors.expiry ? `certificate-${initial.id}-expiry-error` : undefined}
-                        onChange={(value) => update('expiry', value)}
-                      />
-                    </fieldset>
-                    <label className="certificate-no-expiry">
-                      <input
-                        type="checkbox"
-                        checked={certificate.noExpiry === true}
-                        disabled={readOnly}
-                        onChange={(event) => {
-                          update('noExpiry', event.target.checked)
-                          if (event.target.checked) update('expiry', '')
-                        }}
-                      />
-                      {locale === 'vi'
-                        ? 'Chứng chỉ không ghi ngày hết hạn (cần xác minh trạng thái nguồn)'
-                        : 'Certificate has no expiry date (source status must be verified)'}
-                    </label>
-                  </div>
-                )}
-                {errors.expiry && (
-                  <span id={`certificate-${initial.id}-expiry-error`} className="seller-error" role="alert">
-                    {errors.expiry}
-                  </span>
-                )}
-              </div>
-            </div>
-            <section
-              className="seller-certificate-dialog-file"
-              data-field-size="standard"
-              aria-labelledby="seller-certificate-file-title"
-            >
-              <h3 id="seller-certificate-file-title">
-                {copy.certificateFile}
-                {!readOnly && ' *'}
-              </h3>
-              {readOnly ? (
-                <div className="seller-certificate-view-file">
-                  {filePreview ?? certificate.file?.name ?? copy.noFileSelected}
                 </div>
-              ) : (
-                <SellerFilePicker
-                  userId={userId}
-                  value={certificate.file}
-                  inline
-                  onStorageError={onStorageError}
-                  onChange={(value) => {
-                    if (value) temporaryFiles.current.push(value)
-                    update('file', value)
+              )}
+              <section
+                className="seller-certificate-dialog-file"
+                data-field-size="standard"
+                aria-labelledby="seller-certificate-file-title"
+              >
+                <h3 id="seller-certificate-file-title">
+                  {copy.certificateFile}
+                  {!readOnly && ' *'}
+                </h3>
+                {readOnly ? (
+                  <div className="seller-certificate-view-file">
+                    {filePreview ?? certificate.file?.name ?? copy.noFileSelected}
+                  </div>
+                ) : (
+                  <SellerFilePicker
+                    userId={userId}
+                    value={certificate.file}
+                    inline
+                    onStorageError={onStorageError}
+                    onChange={(value) => {
+                      if (value) temporaryFiles.current.push(value)
+                      update('file', value)
+                    }}
+                  />
+                )}
+                {errors.file && (
+                  <p className="seller-error" role="alert">
+                    {errors.file}
+                  </p>
+                )}
+              </section>
+              {!readOnly && certificate.file && (
+                <CertificateOcrCheck
+                  fileId={certificate.file.id}
+                  compact
+                  autoApply={certificate.file.id !== initial.file?.id}
+                  onLoadingChange={setOcrState}
+                  onApply={(fields) => {
+                    const expiry = parseCalendarDate(fields.expiry ?? '', 'en')
+                    const noExpiry = !expiry && fields.noExpiry === 'true'
+                    setCertificate((current) => ({
+                      ...current,
+                      name: fields.name?.trim().slice(0, 200) || current.name,
+                      number: fields.number?.trim().slice(0, 200) || current.number,
+                      issuer: fields.issuer?.trim().slice(0, 200) || current.issuer,
+                      scope: fields.scope?.trim().slice(0, 200) || current.scope,
+                      expiry: noExpiry ? '' : expiry || current.expiry,
+                      noExpiry: expiry || noExpiry ? noExpiry : current.noExpiry,
+                    }))
+                    setErrors({})
                   }}
                 />
               )}
-              {errors.file && (
+              {children}
+              {saveError && (
                 <p className="seller-error" role="alert">
-                  {errors.file}
+                  {saveError}
                 </p>
               )}
-            </section>
-            {!readOnly && certificate.file && (
-              <CertificateOcrCheck
-                fileId={certificate.file.id}
-                compact
-                onLoadingChange={setOcrState}
-                onApply={(fields) => {
-                  setCertificate((current) => ({
-                    ...current,
-                    number: fields.number ?? current.number,
-                    issuer: fields.issuer ?? current.issuer,
-                    scope: fields.scope ?? current.scope,
-                    expiry:
-                      !current.noExpiry && /^\d{4}-\d{2}-\d{2}$/.test(fields.expiry ?? '')
-                        ? fields.expiry
-                        : current.expiry,
-                  }))
-                  setErrors({})
-                }}
-              />
-            )}
-            {children}
-            <footer className="seller-actions">
-              {readOnly ? (
-                <>
-                  {onCreate && (
-                    <button type="button" className="seller-secondary" disabled={pendingUploads > 0} onClick={onCreate}>
-                      {copy.certificateNew}
-                    </button>
-                  )}
-                  {onEdit && (
-                    <button type="button" className="seller-secondary" disabled={pendingUploads > 0} onClick={onEdit}>
-                      {copy.certificateEdit}
-                    </button>
-                  )}
-                </>
-              ) : (
-                <button className="seller-primary" type="submit" disabled={pendingUploads > 0}>
-                  {pendingUploads ? copy.savingFile : copy.certificateSave}
+              <footer className="seller-actions">
+                {readOnly ? (
+                  <>
+                    {onCreate && (
+                      <button
+                        type="button"
+                        className="seller-secondary"
+                        disabled={pendingUploads > 0}
+                        onClick={onCreate}
+                      >
+                        {copy.certificateNew}
+                      </button>
+                    )}
+                    {onEdit && (
+                      <button type="button" className="seller-secondary" disabled={pendingUploads > 0} onClick={onEdit}>
+                        {copy.certificateEdit}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <button className="seller-primary" type="submit" disabled={pendingUploads > 0}>
+                    {saving
+                      ? saveLabel
+                        ? copy.certificateSubmitting
+                        : copy.certificateSavingDraft
+                      : pendingUploads
+                        ? copy.savingFile
+                        : (saveLabel ?? copy.certificateSave)}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="seller-secondary"
+                  disabled={!readOnly && pendingUploads > 0}
+                  onClick={close}
+                >
+                  {readOnly ? copy.close : copy.cancel}
                 </button>
-              )}
-              <button
-                type="button"
-                className="seller-secondary"
-                disabled={!readOnly && pendingUploads > 0}
-                onClick={close}
-              >
-                {readOnly ? copy.close : copy.cancel}
-              </button>
-            </footer>
-          </fieldset>
-          {ocrLoading && (
-            <div className="certificate-ocr-overlay" role="status" aria-live="polite">
-              <span className="certificate-ocr-loader" aria-hidden="true" />
-              <span>{locale === 'vi' ? 'Đang đọc OCR…' : 'Reading with OCR…'}</span>
-            </div>
-          )}
-        </form>
+              </footer>
+            </fieldset>
+            {ocrLoading && (
+              <div className="certificate-ocr-overlay" role="status" aria-live="polite">
+                <span className="certificate-ocr-loader" aria-hidden="true" />
+                <span>{locale === 'vi' ? 'Đang đọc OCR…' : 'Reading with OCR…'}</span>
+              </div>
+            )}
+          </form>
+        )}
       </dialog>
     </div>
   )

@@ -1,20 +1,32 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { NavLink, useLocation } from 'react-router'
+import { Link, matchPath, useLocation } from 'react-router'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import type { OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { tradeWorkspaceLabels } from '../i18n/workspaceMessages'
+import {
+  buyerWorkspaceGroups,
+  matchesWorkspaceTab,
+  sellerWorkspaceGroups,
+  type WorkspaceGroup,
+} from '../model/workspaceGroups'
 import '../styles/seller-navigation.css'
 
-const sellerSections: { path: string; icon: OverviewIconName; vi: string; en: string }[] = [
+type NavigationSection = {
+  path: string
+  icon: OverviewIconName
+  vi: string
+  en: string
+  tabs?: WorkspaceGroup['tabs']
+}
+
+const sellerSections: NavigationSection[] = [
   { path: '/seller', icon: 'grid', vi: 'Tổng quan', en: 'Overview' },
   { path: '/seller/calendar', icon: 'calendar', vi: 'Lịch thông minh', en: 'Smart Calendar' },
   { path: '/seller/products', icon: 'box', vi: 'Sản phẩm', en: 'Products' },
-  { path: '/seller/profile', icon: 'briefcase', vi: 'Gian hàng', en: 'Storefront' },
-  { path: '/seller/verification', icon: 'shield', vi: 'Xác minh', en: 'Verification' },
-  { path: '/seller/requests', icon: 'handshake', ...tradeWorkspaceLabels.sellerQuoteRequests },
-  { path: '/seller/opportunities', icon: 'handshake', ...tradeWorkspaceLabels.sellerOpportunities },
+  { path: sellerWorkspaceGroups.profile.tabs[0].path, icon: 'briefcase', ...sellerWorkspaceGroups.profile },
+  { path: sellerWorkspaceGroups.sales.tabs[0].path, icon: 'handshake', ...sellerWorkspaceGroups.sales },
   { path: '/seller/sales', icon: 'list', ...tradeWorkspaceLabels.sellerTransactions },
   { path: '/seller/messages', icon: 'chat', vi: 'Trao đổi', en: 'Messages' },
   { path: '/seller/commissions', icon: 'list', vi: 'Hoa hồng & đối soát', en: 'Commission & statements' },
@@ -25,12 +37,8 @@ const buyerSections: typeof sellerSections = [
   { path: '/buyer', icon: 'grid', vi: 'Tổng quan', en: 'Overview' },
   { path: '/buyer/calendar', icon: 'calendar', vi: 'Lịch thông minh', en: 'Smart Calendar' },
   { path: '/buyer/profile', icon: 'briefcase', vi: 'Công ty', en: 'Company' },
-  { path: '/buyer/needs', icon: 'request', ...tradeWorkspaceLabels.buyerNeeds },
-  { path: '/buyer/sourcing-requests', icon: 'request', ...tradeWorkspaceLabels.buyerSourcingPosts },
-  { path: '/buyer/matching', icon: 'search', ...tradeWorkspaceLabels.buyerMatching },
-  { path: '/buyer/requests', icon: 'handshake', ...tradeWorkspaceLabels.buyerQuoteRequests },
-  { path: '/buyer/sales', icon: 'list', ...tradeWorkspaceLabels.buyerTransactions },
-  { path: '/buyer/quote-comparison', icon: 'list', vi: 'So sánh báo giá', en: 'Compare quotations' },
+  { path: buyerWorkspaceGroups.sourcing.tabs[0].path, icon: 'search', ...buyerWorkspaceGroups.sourcing },
+  { path: buyerWorkspaceGroups.purchasing.tabs[0].path, icon: 'list', ...buyerWorkspaceGroups.purchasing },
   { path: '/buyer/messages', icon: 'chat', vi: 'Trao đổi', en: 'Messages' },
   { path: '/buyer/account', icon: 'list', vi: 'Tài khoản', en: 'Account' },
 ]
@@ -40,7 +48,6 @@ const adminSections: typeof sellerSections = [
   { path: '/admin/calendar', icon: 'calendar', vi: 'Lịch thông minh', en: 'Smart Calendar' },
   { path: '/admin/businesses', icon: 'briefcase', vi: 'Doanh nghiệp', en: 'Businesses' },
   { path: '/admin/verification', icon: 'shield', vi: 'Thẩm định hồ sơ', en: 'Verification reviews' },
-  { path: '/admin/verification-sources', icon: 'globe', vi: 'Nguồn xác minh', en: 'Verification sources' },
   { path: '/admin/orders', icon: 'request', vi: 'Đơn hàng trên sàn', en: 'Marketplace orders' },
   { path: '/admin/commissions', icon: 'list', vi: 'Hoa hồng & đối soát', en: 'Commission & statements' },
   { path: '/admin/account', icon: 'briefcase', vi: 'Tài khoản', en: 'Account' },
@@ -59,7 +66,8 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
   const vi = locale === 'vi'
   const seller = role === 'Seller'
   const sections = role === 'Admin' ? adminSections : seller ? sellerSections : buyerSections
-  const navigationId = `ss-${role.toLowerCase()}-navigation`
+  const workspace = role.toLowerCase()
+  const navigationId = `ss-${workspace}-navigation`
   const roleName =
     role === 'Admin'
       ? vi
@@ -180,17 +188,22 @@ export default function WorkspaceNavigation({ role }: { role: 'Buyer' | 'Seller'
         hidden={!open}
         aria-label={vi ? `Chức năng ${roleName}` : `${roleName} navigation`}
       >
-        {sections.map((section) => (
-          <NavLink
-            key={section.path}
-            to={section.path}
-            end={section.path === `/${role.toLowerCase()}`}
-            onClick={() => setOpenPath(null)}
-          >
-            <OverviewIcon name={section.icon} size={18} />
-            <span>{vi ? section.vi : section.en}</span>
-          </NavLink>
-        ))}
+        {sections.map((section) => {
+          const active = section.tabs
+            ? section.tabs.some((tab) => matchesWorkspaceTab(tab, pathname))
+            : matchPath({ path: section.path, end: section.path === `/${workspace}` }, pathname)
+          return (
+            <Link
+              key={section.path}
+              to={section.path}
+              aria-current={active ? 'page' : undefined}
+              onClick={() => setOpenPath(null)}
+            >
+              <OverviewIcon name={section.icon} size={18} />
+              <span>{section[locale]}</span>
+            </Link>
+          )
+        })}
       </nav>
     </aside>
   )

@@ -45,20 +45,7 @@ public sealed partial class OnboardingService
         VerificationCase? submitted = null;
         var trust = 0;
         if (role == "Buyer")
-        {
             ValidateBuyer(draft);
-            if (request.ProductEmailEnabled is { } enabled)
-            {
-                Require(request.ProductEmailLocale is "vi" or "en", "PRODUCT_EMAIL_LOCALE_INVALID");
-                await VYGO.Api.Features.Catalog.Services.ProductDigestService.ApplyConsentAsync(
-                    db,
-                    Now,
-                    owner,
-                    new(enabled, request.ProductEmailLocale!),
-                    ct
-                );
-            }
-        }
         else
         {
             var company = Obj(draft, "company");
@@ -284,17 +271,7 @@ public sealed partial class OnboardingService
                         RequestedLevel = 2,
                         SnapshotJson = draft.GetRawText(),
                         CreatedAt = Now,
-                        ValidUntil = certs
-                            .Select(c =>
-                                Flag(c, "noExpiry")
-                                    ? Now.AddDays(CertificateVerificationPolicy.ReviewFreshnessDays)
-                                    : DateTimeOffset.ParseExact(
-                                        Text(c, "expiry") + "T23:59:59+00:00",
-                                        "yyyy-MM-dd'T'HH:mm:sszzz",
-                                        CultureInfo.InvariantCulture
-                                    )
-                            )
-                            .Min(),
+                        ValidUntil = CertificateValidity(certs, Now),
                     };
                     db.VerificationCases.Add(submitted);
                 }
@@ -317,6 +294,24 @@ public sealed partial class OnboardingService
         await transaction.CommitAsync(ct);
         return new CompletionResponse(Map(record), trust, submitted is null ? null : Map(submitted));
     }
+
+    private static DateTimeOffset? CertificateValidity(JsonElement[] certificates, DateTimeOffset submittedAt) =>
+        certificates
+            .Select(c =>
+            {
+                if (Flag(c, "noExpiry"))
+                    return submittedAt.AddDays(CertificateVerificationPolicy.ReviewFreshnessDays);
+                return DateTimeOffset.TryParseExact(
+                    Text(c, "expiry") + "T23:59:59+00:00",
+                    "yyyy-MM-dd'T'HH:mm:sszzz",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var validUntil
+                )
+                    ? validUntil
+                    : (DateTimeOffset?)null;
+            })
+            .Min();
 
     private static void ValidateBuyer(JsonElement draft)
     {

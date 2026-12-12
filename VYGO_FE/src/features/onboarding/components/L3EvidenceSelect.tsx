@@ -5,6 +5,7 @@ import { l3ScanText } from '../model/l3Workspace'
 
 type Props = {
   kind: string
+  name?: string
   value: string | null
   evidence: L3Evidence[]
   onChange: (id: string | null) => void
@@ -19,6 +20,7 @@ type Props = {
 /** Chooses one uploaded evidence file of a kind, with an inline upload button when editable. */
 export default function L3EvidenceSelect({
   kind,
+  name,
   value,
   evidence,
   onChange,
@@ -30,6 +32,7 @@ export default function L3EvidenceSelect({
 }: Props) {
   const select = (
     <select
+      name={name}
       aria-label={kind === 'ReferenceCheck' ? (vi ? 'Bằng chứng xác nhận' : 'Confirmation evidence') : kind}
       data-field-size="standard"
       value={value ?? ''}

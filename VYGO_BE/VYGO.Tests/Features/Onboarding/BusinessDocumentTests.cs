@@ -63,6 +63,18 @@ public sealed class BusinessDocumentTests(AuthApiFactory factory)
         }
     }
 
+    private sealed class AiStub(BusinessAiReading? result) : IBusinessDocumentAi
+    {
+        public bool Enabled => true;
+        public List<int> Pages { get; } = [];
+
+        public Task<BusinessAiReading?> ReadAsync(string path, int page, CancellationToken ct)
+        {
+            Pages.Add(page);
+            return Task.FromResult(result);
+        }
+    }
+
     private sealed class WaitingRegistry : IBusinessRegistryLookup
     {
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -107,14 +119,16 @@ public sealed class BusinessDocumentTests(AuthApiFactory factory)
     private BusinessDocumentVerifier Verifier(
         IServiceProvider services,
         IDocumentOcr ocr,
-        IBusinessRegistryLookup registry
+        IBusinessRegistryLookup registry,
+        IBusinessDocumentAi? ai = null
     ) =>
         new(
             services.GetRequiredService<VygoDbContext>(),
             services.GetRequiredService<IConfiguration>(),
             ocr,
             registry,
-            TimeProvider.System
+            TimeProvider.System,
+            ai
         );
 
     [Theory]
@@ -158,24 +172,35 @@ public sealed class BusinessDocumentTests(AuthApiFactory factory)
         Assert.Equal(expected, result.Status);
         Assert.Equal(0, registry.Calls);
         Assert.Null(result.MatchPercent);
+        Assert.Equal(text, result.ExtractedText);
     }
 
     [Theory]
     [InlineData("LookupUnavailable")]
     [InlineData("NotFound")]
-    public async Task RegistryFailureNeverProducesVerifiedBadge(string status)
+    public async Task RegistryFailurePreservesOcrFields_AndAnExplicitRescanRefreshesTheReport(string status)
     {
         using var scope = factory.Services.CreateScope();
         var (owner, file) = await Upload(scope.ServiceProvider);
-        var result = await Verifier(
-                scope.ServiceProvider,
-                new OcrStub("Read", "MST: 0104429146"),
-                new RegistryStub(status)
-            )
-            .CheckAsync(owner, file, default);
+        var identity = new BusinessIdentity("0104429146", "CÔNG TY TNHH VIETTEL OVERSEAS", "Tầng 39, Hà Nội, Việt Nam");
+        var ocr = new OcrStub(
+            "Read",
+            $"MST: {identity.TaxId}\nTên doanh nghiệp: {identity.CompanyName}\nĐịa chỉ: {identity.Address}"
+        );
+        var verifier = Verifier(scope.ServiceProvider, ocr, new RegistryStub(status));
+        var result = await verifier.CheckAsync(owner, file, default);
         Assert.Equal(status, result.Status);
         Assert.Null(result.MatchPercent);
         Assert.Empty(result.Fields);
+        Assert.Equal(identity, result.DocumentIdentity);
+        Assert.Equal(result.CheckedAt, (await verifier.CheckAsync(owner, file, default)).CheckedAt);
+        Assert.Equal(1, ocr.Calls);
+
+        var recovered = Verifier(scope.ServiceProvider, ocr, new RegistryStub());
+        var rescanned = await recovered.CheckAsync(owner, file, default, rescan: true);
+        Assert.Equal("Matched", rescanned.Status);
+        Assert.Equal("Matched", (await recovered.CheckAsync(owner, file, default)).Status);
+        Assert.Equal(2, ocr.Calls);
     }
 
     [Fact]
@@ -236,6 +261,93 @@ public sealed class BusinessDocumentTests(AuthApiFactory factory)
     private const string LocTroiName = "CÔNG TY CP TẬP ĐOÀN LỘC TRỜI";
     private const string LocTroiAddress = "Số 23 Hà Hoàng Hổ, Phường Long Xuyên, Tỉnh An Giang, Việt Nam";
 
+    [Theory]
+    [InlineData("Số 23 Hà Hoàng Hổ, Phường Mỹ Xuyên, TP. Long Xuyên, tỉnh An Giang.", true)]
+    [InlineData("23 Hà Hoàng Hổ, P. Mỹ Xuyên, Thành phố Long Xuyên, An Giang, Việt Nam", true)]
+    [InlineData("Số 24 Hà Hoàng Hổ, Phường Mỹ Xuyên, TP. Long Xuyên, tỉnh An Giang.", false)]
+    [InlineData("Số 23/5 Hà Hoàng Hổ, Phường Mỹ Xuyên, TP. Long Xuyên, tỉnh An Giang.", false)]
+    [InlineData("Số 23 Hà Hoàng Hổ, Phường Bình Đức, TP. Long Xuyên, tỉnh An Giang.", false)]
+    [InlineData("Số 23 Trần Hưng Đạo, Phường Mỹ Xuyên, TP. Long Xuyên, tỉnh An Giang.", false)]
+    public async Task DeclaredAddressAcceptsTheVerifiedMyXuyenWardChange(string address, bool matches)
+    {
+        using var scope = factory.Services.CreateScope();
+        var (owner, file) = await Upload(scope.ServiceProvider);
+        var ocr = new OcrStub("Read", $"MST: 1600192619\nTên doanh nghiệp: {LocTroiName}\nĐịa chỉ: {LocTroiAddress}");
+        var verifier = Verifier(scope.ServiceProvider, ocr, new RegistryStub("NotFound"));
+        await verifier.CheckAsync(owner, file, default);
+
+        var result = await verifier.CheckAsync(owner, file, default, new("1600192619", LocTroiName, address));
+
+        Assert.Equal("NotFound", result.Status);
+        Assert.Equal(matches ? "Matched" : "Mismatch", result.Identity?.Status);
+        var addressField = Assert.Single(result.Identity!.Fields, field => field.Field == "address");
+        Assert.Equal(matches, addressField.Matches);
+        Assert.Equal(address, addressField.DeclaredValue);
+        Assert.Equal(LocTroiAddress, addressField.DocumentValue);
+        Assert.Equal(1, ocr.Calls);
+    }
+
+    [Fact]
+    public async Task AiRepairsIncompleteOcrOnTheIdentifiedPageAndReturnsQuotesEvenWhenRegistryHasNoRecord()
+    {
+        using var scope = factory.Services.CreateScope();
+        var (owner, file) = await Upload(scope.ServiceProvider);
+        var ocr = new OcrStub(
+            "Read",
+            "Trang bìa\n\f\nThông báo\n\f\nGIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\nMST: 1600192619\n"
+                + "Địa chỉ trụ sở chính: Số 23 Hà Hoang Ho, Phường Long Xuyên, Tinh An Giang, Việt Nam"
+        );
+        var evidence = new BusinessAiEvidence(3, "Mã số doanh nghiệp: 1600192619", LocTroiName, LocTroiAddress);
+        var ai = new AiStub(new(new("1600192619", LocTroiName, LocTroiAddress), evidence));
+        var registry = new RegistryStub("NotFound");
+        var verifier = Verifier(scope.ServiceProvider, ocr, registry, ai);
+
+        var result = await verifier.CheckAsync(owner, file, default);
+
+        Assert.Equal([3], ai.Pages);
+        Assert.Equal("1600192619", registry.TaxId);
+        Assert.Equal("NotFound", result.Status);
+        Assert.Equal(LocTroiName, result.DocumentIdentity?.CompanyName);
+        Assert.Equal(LocTroiAddress, result.DocumentIdentity?.Address);
+        Assert.Equal(evidence, result.AiEvidence);
+        Assert.Equal(evidence, (await verifier.CheckAsync(owner, file, default)).AiEvidence);
+        Assert.Single(ai.Pages);
+    }
+
+    [Theory]
+    [InlineData("MST: 1600192619\nTên doanh nghiệp: Đầy đủ\nĐịa chỉ: Phường Long Xuyên, Tỉnh An Giang")]
+    [InlineData("MST: 1600192619\nMST: 0104429146")]
+    [InlineData("Trang bìa\n\f\nMST: 1600192619")]
+    public async Task AiIsSkippedForCompleteOcrOrWhenAPageCannotBeSafelySelected(string text)
+    {
+        using var scope = factory.Services.CreateScope();
+        var (owner, file) = await Upload(scope.ServiceProvider);
+        var ai = new AiStub(null);
+        await Verifier(scope.ServiceProvider, new OcrStub("Read", text), new RegistryStub("NotFound"), ai)
+            .CheckAsync(owner, file, default);
+        Assert.Empty(ai.Pages);
+    }
+
+    [Theory]
+    [InlineData("0104429146", "Số 23 Hà Hoàng Hổ, Tỉnh An Giang", false)]
+    [InlineData("1600192619", "Số 24 Hà Hoàng Hổ, Tỉnh An Giang", true)]
+    public async Task AiDoesNotReplaceConflictingTaxIdOrHouseNumber(string aiTaxId, string aiAddress, bool useAiName)
+    {
+        using var scope = factory.Services.CreateScope();
+        var (owner, file) = await Upload(scope.ServiceProvider);
+        const string localAddress = "Số 23 Hà Hoang Ho, Tinh An Giang";
+        var ocr = new OcrStub("Read", $"MST: 1600192619\nĐịa chỉ: {localAddress}");
+        var ai = new AiStub(new(new(aiTaxId, LocTroiName, aiAddress), new(1, aiTaxId, LocTroiName, aiAddress)));
+        var result = await Verifier(scope.ServiceProvider, ocr, new RegistryStub("NotFound"), ai)
+            .CheckAsync(owner, file, default);
+
+        Assert.Equal([0], ai.Pages);
+        Assert.Equal("1600192619", result.TaxId);
+        Assert.Equal(localAddress, result.DocumentIdentity?.Address);
+        Assert.Equal(useAiName ? LocTroiName : "", result.DocumentIdentity?.CompanyName);
+        Assert.Null(result.AiEvidence?.Address);
+    }
+
     [Fact]
     public async Task DeclaredIdentityIsComparedSeparately_AndNeverCachedWithDocumentReport()
     {
@@ -269,6 +381,38 @@ public sealed class BusinessDocumentTests(AuthApiFactory factory)
         Assert.Null((await verifier.CheckAsync(owner, file, default)).Identity);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("\nGIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP được dẫn chiếu trong báo cáo")]
+    public async Task ReferenceSheetDoesNotBecomeRegistrationEvenWithValidRegistryFields(string reference)
+    {
+        using var scope = factory.Services.CreateScope();
+        var (owner, file) = await Upload(scope.ServiceProvider);
+        var text = "HỒ SƠ DOANH NGHIỆP    PHIẾU ĐỐI CHIẾU NGUỒN CÔNG KHAI\n"
+            + "PHIẾU ĐỐI CHIẾU THÔNG TIN\nĐĂNG KÝ DOANH NGHIỆP\n"
+            + "Mã số doanh nghiệp: 1602129605\nTên doanh nghiệp: CÔNG TY CP NÔNG SẢN LỘC TRỜI\n"
+            + $"Địa chỉ trụ sở chính: {LocTroiAddress}{reference}";
+        var registry = new RegistryStub();
+        var verifier = Verifier(scope.ServiceProvider, new OcrStub("Read", text), registry);
+        var result = await verifier.CheckAsync(owner, file, default, new("1600192619", LocTroiName, LocTroiAddress));
+
+        Assert.Equal(BusinessDocumentCheck.NotRegistrationDocument, result.Status);
+        Assert.Equal(0, registry.Calls);
+        Assert.Equal("1602129605", result.TaxId);
+        Assert.Equal(new BusinessIdentity("1602129605", "CÔNG TY CP NÔNG SẢN LỘC TRỜI", LocTroiAddress), result.DocumentIdentity);
+        Assert.Equal(text, result.ExtractedText);
+        Assert.Null(result.MatchPercent);
+        Assert.Empty(result.Fields);
+        Assert.Null(result.Identity);
+
+        var extraction = await verifier.CheckAsync(owner, file, default, extractOnly: true);
+        Assert.Equal("Read", extraction.Status);
+        Assert.Equal(result.DocumentIdentity, extraction.DocumentIdentity);
+        Assert.Equal(text, extraction.ExtractedText);
+        Assert.Empty(extraction.Fields);
+        Assert.Equal(0, registry.Calls);
+    }
+
     [Fact]
     public async Task CertificateOverridesBilingualCoverLetter_AndReadsColonlessSection()
     {
@@ -276,7 +420,7 @@ public sealed class BusinessDocumentTests(AuthApiFactory factory)
         var (owner, file) = await Upload(scope.ServiceProvider);
         var text =
             "THÔNG BÁO THAY ĐỔI GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\n"
-            + "MST: 1600192619\nTên tổ chức/Name of organization: Tên cũ\n"
+            + "PHIẾU ĐỐI CHIẾU THÔNG TIN\nMST: 1602129605\nTên tổ chức/Name of organization: Tên cũ\n"
             + "Địa chỉ/Address: 23 Hà Hoàng Hổ, phường Long Xuyên, tỉnh An Giang, Việt Nam/ 23 Ha Hoang Ho Street, LongXuyen Ward, An Giang Province, Vietnam\n\f\n"
             + "GIẤY CHỨNG NHẬN ĐĂNG KÝ DOANH NGHIỆP\nMã số doanh nghiệp: 1600192619\n"
             + "1. Tên công ty\nTên công ty viết bằng tiếng Việt: CÔNG TY CP TẬP ĐOÀN\nLỘC TRỜI\n"

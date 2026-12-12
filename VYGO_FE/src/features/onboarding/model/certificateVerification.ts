@@ -24,8 +24,8 @@ export type CertificateReview = CertificateStatus & {
   address: string
   scope: string
   registryStatus: string
-  evidenceFile: SellerAttachment
-  evidenceSha256: string
+  evidenceFile: SellerAttachment | null
+  evidenceSha256: string | null
   notes: string
   reviewerId: string
   sourceChecked: boolean
@@ -77,6 +77,7 @@ export function readCertificate(fileId: string) {
 
 export function certificateOutcome(outcome: string | undefined, vi: boolean) {
   const labels: Record<string, [string, string]> = {
+    Pending: ['Chờ xác minh', 'Awaiting verification'],
     Verified: ['Đã đối chiếu nguồn cấp', 'Source verified'],
     Mismatch: ['Thông tin không khớp', 'Information mismatch'],
     NotFound: ['Chưa tìm thấy trên nguồn tra cứu', 'Not found in source'],
@@ -100,24 +101,24 @@ export function certificateError(error: unknown, vi: boolean) {
       'The submission changed. Refresh before continuing.',
     ],
     CERTIFICATE_SOURCE_INVALID: [
-      'Dùng link HTTPS của đơn vị cấp. Mở “Quản lý nguồn xác minh” để thêm hoặc bật tên miền này.',
-      'Use the issuer’s HTTPS link. Open Verification sources to add or enable this domain.',
+      'Dùng đường dẫn HTTPS từ tên miền được chấp nhận cho chứng nhận này.',
+      'Use an HTTPS link from an approved domain for this certificate.',
     ],
     CERTIFICATE_NUMBER_MISMATCH: [
       'Số trên nguồn không khớp số đã nộp. Ghi kết quả “Không khớp” hoặc yêu cầu người bán bổ sung.',
       'The source number differs from the submission. Record a mismatch or request changes.',
     ],
     CERTIFICATE_NOT_ACTIVE: [
-      'Nguồn phải xác nhận đang có hiệu lực và có ngày hiệu lực trong tương lai.',
-      'The source must confirm active status and a future validity date.',
+      'Chọn trạng thái “Đang có hiệu lực” và nhập ngày hết hạn còn hiệu lực, hoặc xác nhận nguồn không quy định ngày hết hạn.',
+      'Select Active and enter a current expiry date, or confirm that the source specifies no expiry.',
     ],
     CERTIFICATE_CHECKLIST_REQUIRED: [
-      'Bổ sung bản ghi nguồn, thông tin đối chiếu và hoàn thành cả ba mục kiểm tra.',
-      'Complete source record details and all three checks.',
+      'Bổ sung thông tin đối chiếu và hoàn thành cả ba mục kiểm tra.',
+      'Complete the source review details and all three checks.',
     ],
     CERTIFICATE_SOURCE_EVIDENCE_REQUIRED: [
-      'Tải bằng chứng lấy từ nguồn tra cứu, khác với file người bán đã nộp.',
-      'Upload evidence from the source, distinct from the seller’s original file.',
+      'Tệp bằng chứng phải hợp lệ và khác tệp chứng chỉ người bán đã nộp.',
+      'The evidence file must be valid and distinct from the seller’s original certificate.',
     ],
     CERTIFICATE_VERIFICATION_REQUIRED: [
       'Mỗi chứng chỉ cần được xác minh riêng trong 30 ngày gần nhất và còn hiệu lực trước khi duyệt L2.',
@@ -131,7 +132,11 @@ export function certificateError(error: unknown, vi: boolean) {
       'Nội dung file không khớp bản đã lưu. Cần kiểm tra lại bằng chứng.',
       'The file no longer matches its saved hash. Review the evidence.',
     ],
-    FILE_MISSING: ['Không tìm thấy file bằng chứng. Vui lòng tải lại.', 'Evidence file is missing. Upload it again.'],
+    FILE_NOT_FOUND: ['Không tìm thấy tệp chứng chỉ gốc.', 'The original certificate file could not be found.'],
+    FILE_MISSING: [
+      'Không tìm thấy tệp chứng chỉ gốc hoặc tệp bằng chứng đã chọn.',
+      'The original certificate or the selected evidence file could not be found.',
+    ],
   }
   return (
     messages[error instanceof ApiError ? error.code : '']?.[vi ? 0 : 1] ??

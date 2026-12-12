@@ -69,7 +69,10 @@ export default function StorefrontVideo({
           </p>
         )}
         {youtubeUrl && (
-          <YouTubeVideo url={youtubeUrl} title={vi ? 'Video giới thiệu gian hàng' : 'Storefront introduction video'} />
+          <YouTubeVideo
+            url={youtubeUrl}
+            title={vi ? 'Video giới thiệu nhà cung cấp' : 'Supplier introduction video'}
+          />
         )}
         {assetId &&
           (current?.url ? (
@@ -80,7 +83,7 @@ export default function StorefrontVideo({
               controls
               playsInline
               preload="metadata"
-              aria-label={vi ? 'Video giới thiệu gian hàng' : 'Storefront introduction video'}
+              aria-label={vi ? 'Video giới thiệu nhà cung cấp' : 'Supplier introduction video'}
             />
           ) : current?.error ? (
             <ToastNotice variant="error">

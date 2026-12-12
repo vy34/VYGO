@@ -18,6 +18,7 @@ const reviewLabels: Record<string, [string, string]> = {
   Expired: ['Hết hiệu lực', 'Expired'],
   Revoked: ['Đã thu hồi', 'Revoked'],
   Superseded: ['Đã thay thế', 'Superseded'],
+  Withdrawn: ['Đã rút', 'Withdrawn'],
   Approve: ['Phê duyệt', 'Approved'],
   Reject: ['Từ chối', 'Rejected'],
   RequestChanges: ['Yêu cầu bổ sung', 'Changes requested'],

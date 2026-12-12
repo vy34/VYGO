@@ -1,6 +1,6 @@
 import '../../../shared/styles/page-titles.css'
 import { useEffect, useState } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import AccountEmailStatus from '../../auth/components/AccountEmailStatus'
 import { useAuth } from '../../auth/providers/AuthProvider'
 import { ApiError } from '../../../shared/api/client'
@@ -71,7 +71,14 @@ export function AdminOverview() {
 export function AdminVerification() {
   const { locale } = useLocale()
   const { user } = useAuth()
-  const [level, setLevel] = useState<'base' | 'l3'>('base')
+  const [params, setParams] = useSearchParams()
+  const level = params.get('tab') === 'l3' ? 'l3' : 'base'
+  const setLevel = (tab: 'base' | 'l3') => {
+    const next = new URLSearchParams(params)
+    if (tab === 'l3') next.set('tab', tab)
+    else next.delete('tab')
+    setParams(next)
+  }
   return (
     <div className="ss-verification admin-verification">
       <header className="verification-intro">

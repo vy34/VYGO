@@ -17,7 +17,7 @@ public sealed class ProductEmailRecipientService(
     ProductDigestService digests
 )
 {
-    private Task Lock(Guid buyer, CancellationToken ct)
+    internal static Task LockAsync(VygoDbContext db, Guid buyer, CancellationToken ct)
     {
         var resource = "VYGO.ProductEmailRecipient:" + buyer.ToString("N");
         return db.Database.ExecuteSqlInterpolatedAsync(
@@ -44,7 +44,7 @@ public sealed class ProductEmailRecipientService(
         )
             throw new ProductEmailRecipientException("EMAIL_INVALID");
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await Lock(buyer, ct);
+        await LockAsync(db, buyer, ct);
         var now = clock.GetUtcNow();
         var subscription = await db.Set<ProductEmailSubscription>().SingleOrDefaultAsync(s => s.BuyerId == buyer, ct);
         if (subscription == null)
@@ -107,7 +107,7 @@ public sealed class ProductEmailRecipientService(
     public async Task<ProductEmailSettings> ConfirmAsync(Guid buyer, string code, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await Lock(buyer, ct);
+        await LockAsync(db, buyer, ct);
         var subscription = await db.Set<ProductEmailSubscription>().SingleOrDefaultAsync(s => s.BuyerId == buyer, ct);
         var now = clock.GetUtcNow();
         if (
@@ -150,7 +150,7 @@ public sealed class ProductEmailRecipientService(
     public async Task<ProductEmailSettings> CancelAsync(Guid buyer, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await Lock(buyer, ct);
+        await LockAsync(db, buyer, ct);
         var subscription = await db.Set<ProductEmailSubscription>().SingleOrDefaultAsync(s => s.BuyerId == buyer, ct);
         if (subscription != null)
         {

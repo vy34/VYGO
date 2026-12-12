@@ -23,17 +23,18 @@ public sealed class L3SecurityService(VygoDbContext db, UserManager<ApplicationU
             select ur
         ).AnyAsync(ct);
 
-    public async Task<bool> HasAsync(Guid actor, string permission, CancellationToken ct) =>
-        await (
+    public IQueryable<Guid> AdminsWithPermission(string permission) =>
+        (
             from ur in db.UserRoles
             join r in db.Roles on ur.RoleId equals r.Id
-            where ur.UserId == actor && r.Name == "Admin"
-            select ur
-        ).AnyAsync(ct)
-        && await db.UserClaims.AnyAsync(
-            x => x.UserId == actor && x.ClaimType == "permission" && x.ClaimValue == permission,
-            ct
+            where r.Name == "Admin" && db.UserClaims.Any(
+                x => x.UserId == ur.UserId && x.ClaimType == "permission" && x.ClaimValue == permission
+            )
+            select ur.UserId
         );
+
+    public Task<bool> HasAsync(Guid actor, string permission, CancellationToken ct) =>
+        AdminsWithPermission(permission).AnyAsync(id => id == actor, ct);
 
     public async Task DemandAsync(Guid actor, Guid session, string permission, CancellationToken ct)
     {

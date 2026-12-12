@@ -44,7 +44,7 @@ export default function SellerVerificationSummary({ draft }: { draft: SellerOnbo
       <dl className="seller-verification-summary-counts">
         <div>
           <dt>{vi ? 'Giấy tờ pháp lý' : 'Legal documents'}</dt>
-          <dd>{String(draft.license ? 1 : 0).padStart(2, '0')}</dd>
+          <dd>{draft.license ? '01' : '00'}</dd>
         </div>
         <div>
           <dt>{vi ? 'Chứng nhận' : 'Certificates'}</dt>

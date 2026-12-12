@@ -1,4 +1,6 @@
-import type { L3Detail, L3Eligibility } from '../api/l3Api'
+import { l3Error } from '../api/l3Api'
+import type { L3Detail, L3Draft, L3Eligibility } from '../api/l3Api'
+import type { ApiError } from '../../../shared/api/client'
 
 /** Maximum size of one L3 evidence file. */
 export const L3_MAX_FILE_BYTES = 15 * 1024 * 1024
@@ -11,6 +13,54 @@ export const l3DraftEvidenceField = {
   Agreement: 'agreementId',
   DeliveryProof: 'deliveryProofId',
 } as const
+
+const l3SubmissionMessages: Partial<Record<keyof L3Draft, [string, string]>> = {
+  category: ['Chọn nhóm hàng đề nghị.', 'Select the requested category.'],
+  tradeType: ['Chọn loại giao dịch.', 'Select the trade type.'],
+  source: ['Chọn nguồn giao dịch.', 'Select the trade source.'],
+  orderId: ['Chọn đơn VYGO đã hoàn tất.', 'Select a completed VYGO order.'],
+  country: ['Chọn quốc gia phù hợp với loại giao dịch.', 'Select a country that matches the trade type.'],
+  tradeReference: [
+    'Nhập số tham chiếu giao dịch, tối thiểu 2 ký tự.',
+    'Enter at least 2 characters for the trade reference.',
+  ],
+  tradeDate: [
+    'Chọn ngày giao dịch hợp lệ trong thời hạn tiếp nhận L3.',
+    'Select a valid trade date within the L3 eligibility period.',
+  ],
+  scope: [
+    'Nhập ngành hàng hoặc phạm vi đề nghị, tối thiểu 10 ký tự.',
+    'Enter at least 10 characters for the product or requested scope.',
+  ],
+  partnerCompany: [
+    'Nhập tên pháp nhân đối tác, tối thiểu 2 ký tự.',
+    'Enter at least 2 characters for the partner’s legal name.',
+  ],
+  contactName: ['Nhập tên người liên hệ, tối thiểu 2 ký tự.', 'Enter at least 2 characters for the contact name.'],
+  contactRole: [
+    'Nhập chức vụ hoặc vai trò của người liên hệ, tối thiểu 2 ký tự.',
+    'Enter at least 2 characters for the contact’s role.',
+  ],
+  contactEmail: ['Nhập email công việc hợp lệ.', 'Enter a valid business email.'],
+  agreementId: ['Chọn hoặc tải lên hợp đồng / đơn mua hàng.', 'Select or upload an agreement / purchase order.'],
+  deliveryProofId: ['Chọn hoặc tải lên bằng chứng giao nhận.', 'Select or upload delivery evidence.'],
+  billOfLadingId: ['Chọn hoặc tải lên vận đơn (Bill of Lading).', 'Select or upload the bill of lading.'],
+  certificateOfOriginId: ['Chọn hoặc tải lên chứng nhận xuất xứ (C/O).', 'Select or upload the certificate of origin.'],
+  consent: [
+    'Xác nhận bạn có quyền cung cấp chứng từ và thông tin liên hệ.',
+    'Confirm you are authorized to provide the evidence and contact information.',
+  ],
+}
+
+export function l3SubmissionIssue(error: ApiError, vi: boolean) {
+  const field = Object.keys(error.errors).find((key) => Object.hasOwn(l3SubmissionMessages, key)) as
+    keyof L3Draft | undefined
+  if (!field) return null
+  const fieldMessage = ['L3_SUBMISSION_INCOMPLETE', 'L3_EVIDENCE_REQUIRED'].includes(error.code)
+    ? l3SubmissionMessages[field]?.[vi ? 0 : 1]
+    : undefined
+  return { field, message: fieldMessage ?? l3Error(error.code, vi) }
+}
 
 export function l3ScanText(state: string, vi: boolean) {
   if (state === 'Clean') return vi ? 'Đã quét sạch' : 'Scan passed'
@@ -56,8 +106,8 @@ export function l3EligibilityNotice(eligibility: L3Eligibility | null, vi: boole
     eligibility.blockers.includes('L3_SELLER_SUSPENDED')
   )
     return vi
-      ? 'Hồ sơ người bán chưa đủ điều kiện gửi L3. Kiểm tra trạng thái gian hàng của bạn.'
-      : 'Your seller profile is not eligible for L3 submission. Check your storefront status.'
+      ? 'Hồ sơ nhà cung cấp chưa đủ điều kiện gửi L3. Hãy kiểm tra trạng thái hồ sơ.'
+      : 'Your supplier profile is not eligible for L3 submission. Check its status.'
   return vi
     ? 'L3 chưa sẵn sàng thẩm định. Bạn có thể chuẩn bị và lưu hồ sơ nháp.'
     : 'L3 review is not yet available. You can prepare and save a draft.'

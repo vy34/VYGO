@@ -39,8 +39,8 @@ export type SellerSourcingPage = { hasPublishedProfile: boolean; items: Sourcing
 const base = '/api/v1/sourcing'
 
 export const sourcingApi = {
-  requests: (page: number, signal: AbortSignal) =>
-    request<BuyerSourcingPage>(`${base}/requests?page=${page}`, { signal }),
+  requests: (page: number, signal: AbortSignal, months = 0) =>
+    request<BuyerSourcingPage>(`${base}/requests?page=${page}${months ? `&months=${months}` : ''}`, { signal }),
   detail: (id: string, signal: AbortSignal) => request<BuyerSourcingDetail>(`${base}/requests/${id}`, { signal }),
   open: (body: OpenSourcingInput) => request<SourcingRequest>(`${base}/requests`, { method: 'POST', body }),
   close: (id: string) => request<SourcingRequest>(`${base}/requests/${id}/close`, { method: 'POST' }),
@@ -67,8 +67,8 @@ export function sourcingError(error: unknown, vi: boolean) {
             SOURCING_NOT_FOUND: ['Nhu cầu này không còn khả dụng.', 'This request is no longer available.'],
             SOURCING_CATEGORY_INVALID: ['Chọn lại ngành hàng.', 'Choose an available category.'],
             SOURCING_PROFILE_REQUIRED: [
-              'Công khai gian hàng trước khi gửi đề xuất.',
-              'Publish your storefront before submitting a proposal.',
+              'Công khai hồ sơ nhà cung cấp trước khi gửi đề xuất.',
+              'Publish your supplier profile before submitting a proposal.',
             ],
             SOURCING_INVALID: [
               'Kiểm tra lại tên mặt hàng, số lượng, nơi giao và mô tả.',

@@ -130,11 +130,14 @@ public sealed partial class CatalogService
             Require(seller.Status == SellerProfileStatus.Published, "STOREFRONT_NOT_PUBLISHED", 409);
             Ready(p);
         }
-        if (r.Published)
+        var firstPublication = r.Published && p.FirstPublishedAt is null;
+        if (firstPublication)
             await digests.EnqueueFirstPublicationAsync(p, ct);
         p.Status = r.Published ? ProductStatus.Published : ProductStatus.Draft;
         p.UpdatedAt = Now;
         await Persist(ct);
+        if (firstPublication)
+            productEmails.Notify();
         if (r.Published)
             translations.Notify();
         return Own(p);

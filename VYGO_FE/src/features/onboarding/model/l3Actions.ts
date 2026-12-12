@@ -20,6 +20,7 @@ export const emptyL3Review: L3Review = {
 /** Draft from the API with defaults for fields older applications may not have. */
 export const normalizedL3Draft = (value: L3Detail): L3Draft => ({
   ...value.draft,
+  country: value.state === 'Draft' && value.draft.tradeType === 'Domestic' ? 'VN' : value.draft.country,
   category: value.draft.category ?? '',
   tradeType: value.draft.tradeType ?? 'Export',
   source: value.draft.source ?? 'External',

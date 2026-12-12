@@ -219,6 +219,8 @@ public sealed record MatchingResponse(
 {
     public IReadOnlyList<string> Categories { get; init; } = [Category];
     public bool RequireVerifiedL3Scope { get; init; }
+    /// <summary>Suppliers matching the buyer's saved criteria before the membership limit is applied.</summary>
+    public int SavedCriteriaTotalCount { get; init; } = TotalCount;
 }
 
 public sealed class TradeException(string code, int status = 400) : Exception(code)
@@ -239,7 +241,7 @@ public sealed record RfqColumnFilters(
 
 public interface ITradeService
 {
-    Task<BuyerSourcingRequestPage> BuyerSourcingRequestsAsync(Guid buyer, int page, CancellationToken ct);
+    Task<BuyerSourcingRequestPage> BuyerSourcingRequestsAsync(Guid buyer, int page, int months, CancellationToken ct);
     Task<BuyerSourcingRequestDetail> BuyerSourcingDetailAsync(Guid buyer, Guid id, CancellationToken ct);
     Task<SourcingRequestSummary> OpenSourcingAsync(Guid buyer, OpenSourcingRequest request, CancellationToken ct);
     Task<SourcingRequestSummary> CloseSourcingAsync(Guid buyer, Guid id, CancellationToken ct);
@@ -255,7 +257,12 @@ public interface ITradeService
     Task<IReadOnlyList<MemberFollowUp>> UnquotedRfqFollowUpsAsync(Guid owner, CancellationToken ct);
     Task<MembershipResponse> MembershipAsync(Guid owner, CancellationToken ct);
     Task<MembershipResponse> ActivateAsync(Guid owner, ActivateMemberRequest request, CancellationToken ct);
-    Task<MatchingResponse> MatchAsync(Guid buyer, CancellationToken ct, bool? requireVerifiedL3Scope = null);
+    Task<MatchingResponse> MatchAsync(
+        Guid buyer,
+        CancellationToken ct,
+        bool? requireVerifiedL3Scope = null,
+        bool overview = false
+    );
     Task<RfqResponse> CreateAsync(Guid buyer, CreateRfqRequest request, CancellationToken ct);
     Task<RfqPage> ListAsync(
         Guid owner,

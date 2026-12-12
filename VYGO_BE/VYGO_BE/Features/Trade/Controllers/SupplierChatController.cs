@@ -35,6 +35,10 @@ public sealed class SupplierChatController(ISupplierChatService chat) : Controll
     public Task<IActionResult> Start(StartSupplierChatRequest request, CancellationToken ct) =>
         Run(() => chat.StartAsync(Actor, request.SellerId, ct));
 
+    [HttpPost("from-buyer-recommendation/{buyerId:guid}"), Authorize(Roles = UserRoles.Seller)]
+    public Task<IActionResult> StartFromBuyerRecommendation(Guid buyerId, CancellationToken ct) =>
+        Run(() => chat.StartFromBuyerRecommendationAsync(Actor, buyerId, ct));
+
     [HttpPost("from-rfq/{rfqId:guid}"), Authorize(Roles = UserRoles.Seller)]
     public Task<IActionResult> StartFromRfq(Guid rfqId, CancellationToken ct) =>
         Run(() => chat.StartFromRfqAsync(Actor, rfqId, ct));

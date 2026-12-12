@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -22,15 +23,18 @@ public sealed class L3Controller(L3Service l3) : ControllerBase
         }
         catch (OnboardingException ex)
         {
-            return StatusCode(
-                ex.Status,
-                new ProblemDetails
+            var problem = new ProblemDetails
+            {
+                Status = ex.Status,
+                Title = ex.Code,
+                Extensions = { ["errorCode"] = ex.Code, ["traceId"] = HttpContext.TraceIdentifier },
+            };
+            if (ex.Field is { } field)
+                problem.Extensions["errors"] = new Dictionary<string, string[]>
                 {
-                    Status = ex.Status,
-                    Title = ex.Code,
-                    Extensions = { ["errorCode"] = ex.Code, ["traceId"] = HttpContext.TraceIdentifier },
-                }
-            );
+                    [JsonNamingPolicy.CamelCase.ConvertName(field)] = [ex.Code],
+                };
+            return StatusCode(ex.Status, problem);
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
         {
@@ -51,6 +55,9 @@ public sealed class L3Controller(L3Service l3) : ControllerBase
         [FromQuery] string? state = null,
         CancellationToken ct = default
     ) => Run(() => l3.ListAsync(Actor, User.IsInRole("Admin"), page, state, ct));
+
+    [HttpGet("applications/pending-count"), Authorize(Roles = "Admin")]
+    public Task<IActionResult> PendingCount(CancellationToken ct) => Run(() => l3.PendingCountAsync(Actor, ct));
 
     [HttpGet("applications/{id:guid}")]
     public Task<IActionResult> Detail(Guid id, CancellationToken ct) =>

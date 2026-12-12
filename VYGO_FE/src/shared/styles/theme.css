@@ -1,5 +1,19 @@
 /* VYGO design tokens. Edit typography and UI colors here for the whole app. */
 @font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/be-vietnam-pro/BeVietnamPro-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/be-vietnam-pro/BeVietnamPro-SemiBold.ttf') format('truetype');
+}
+@font-face {
   font-family: 'VYGO Lora';
   font-style: normal;
   font-weight: 400 700;

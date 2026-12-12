@@ -69,7 +69,7 @@ export default function StorefrontCertificateEditor({
   const rows = library.map((c) => ({ certificate: c, state: certificateState(c, cases, now) }))
   const visible = rows.filter(
     (row) =>
-      (filter === 'all' || row.state === filter) &&
+      (filter === 'all' ? row.state !== 'withdrawn' : row.state === filter) &&
       [
         row.certificate.name + ' ' + row.certificate.number,
         row.certificate.issuer,
@@ -179,7 +179,9 @@ export default function StorefrontCertificateEditor({
         >
           {(['all', ...Object.keys(certificateStates)] as ('all' | CertificateState)[])
             .filter(
-              (key) => !['expired', 'revoked', 'superseded'].includes(key) || rows.some((row) => row.state === key),
+              (key) =>
+                !['expired', 'revoked', 'superseded', 'withdrawn'].includes(key) ||
+                rows.some((row) => row.state === key),
             )
             .map((key) => (
               <button
@@ -192,7 +194,9 @@ export default function StorefrontCertificateEditor({
                 }}
               >
                 {key === 'all' ? (vi ? 'Tất cả' : 'All') : certificateStates[key][vi ? 0 : 1]}
-                <span>{key === 'all' ? rows.length : rows.filter((row) => row.state === key).length}</span>
+                <span>
+                  {rows.filter((row) => (key === 'all' ? row.state !== 'withdrawn' : row.state === key)).length}
+                </span>
               </button>
             ))}
         </div>

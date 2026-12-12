@@ -48,7 +48,7 @@ export default function SupplierThreadHeader({ thread, partnerName, connected, p
       </div>
       <Link className="supplier-thread-profile" to={`/suppliers/${thread.sellerId}`}>
         <OverviewIcon name="briefcase" size={19} />
-        <span>{vi ? 'Gian hàng' : 'Storefront'}</span>
+        <span>{vi ? 'Hồ sơ nhà cung cấp' : 'Supplier profile'}</span>
       </Link>
     </header>
   )

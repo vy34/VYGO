@@ -26,14 +26,14 @@ public sealed partial class SalesService
         var start = new DateTimeOffset(localStart, zone.GetUtcOffset(localStart));
         var visible = VisibleDocuments(actor)
             .Where(d => d.Kind == "Order" && (buyer ? d.BuyerId == actor : d.BuyerId != actor));
-        var rows = await visible
+        var latest = visible.Where(d => !visible.Any(newer => newer.RootId == d.RootId && newer.Revision > d.Revision));
+        var rows = await latest
             .AsNoTracking()
             .Where(d =>
                 d.State != "Draft"
                 && d.State != "PendingApproval"
                 && d.CreatedAt >= start
                 && d.CreatedAt <= Now
-                && !visible.Any(newer => newer.RootId == d.RootId && newer.Revision > d.Revision)
             )
             .Select(d => new
             {
@@ -68,6 +68,16 @@ public sealed partial class SalesService
                 rows.Count(row => Status(row.State, row.CompletedAt) == status)
             ))
             .ToArray();
-        return new(monthly, statuses, rows.Length);
+        var latestPendingOrder = buyer
+            ? null
+            : await (
+                from order in latest.AsNoTracking()
+                where order.State == "AwaitingSeller" && order.BuyerPlacedOrder
+                from placement in order.Events
+                where placement.Action == "PlaceOrder"
+                orderby placement.CreatedAt descending, order.Id
+                select new PendingSellerOrder(order.Id, order.Number, order.BuyerName)
+            ).FirstOrDefaultAsync(ct);
+        return new(monthly, statuses, rows.Length) { LatestPendingOrder = latestPendingOrder };
     }
 }

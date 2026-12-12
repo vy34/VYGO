@@ -1,6 +1,6 @@
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
-import type { FormEvent, ReactNode, Ref } from 'react'
+import type { FormEvent, Ref } from 'react'
 import { verificationApi } from '../api/verificationApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
@@ -12,7 +12,6 @@ import CertificateOcrCheck from './CertificateOcrCheck'
 import SellerFilePicker from './SellerFilePicker'
 import { usePendingUploads } from '../model/uploadActivity'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
-import { Link } from 'react-router'
 import '../styles/certificate-review.css'
 
 type SourceFormHandle = { applyOcr: (fields: Record<string, string>) => void }
@@ -23,14 +22,12 @@ export default function CertificateReviewPanel({
   userId,
   admin,
   onSaved,
-  evidenceButton,
 }: {
   current: VerificationCase
   certificate: SellerCertificate
   userId: string
   admin: boolean
   onSaved: (next: VerificationCase) => void
-  evidenceButton: (file: SellerAttachment) => ReactNode
 }) {
   const { locale } = useLocale()
   const vi = locale === 'vi'
@@ -39,14 +36,15 @@ export default function CertificateReviewPanel({
   const [sourceError, setSourceError] = useState(false)
   const [sourceAttempt, setSourceAttempt] = useState(0)
   const sourceForm = useRef<SourceFormHandle>(null)
-  const editable =
-    admin && !!source && current.status === 'Submitted' && current.snapshot.license?.id.split('/')[0] !== userId
+  const canReview = admin && current.status === 'Submitted' && current.snapshot.license?.id.split('/')[0] !== userId
+  const editable = canReview && !!source
   useEffect(() => {
-    if (!admin) return
+    if (!canReview) return
     const controller = new AbortController()
     void verificationApi
       .certificateSource(certificate.name, controller.signal)
       .then((value) => {
+        if (controller.signal.aborted) return
         setSource(value)
         setSourceError(false)
       })
@@ -54,9 +52,10 @@ export default function CertificateReviewPanel({
         if (!controller.signal.aborted) setSourceError(true)
       })
     return () => controller.abort()
-  }, [admin, certificate.name, sourceAttempt])
-  const history = current.certificateReviews?.filter((r) => r.certificateId === certificate.id) ?? []
-  const latest = history.at(-1) ?? current.certificateStatuses?.find((r) => r.certificateId === certificate.id)
+  }, [canReview, certificate.name, sourceAttempt])
+  const latest =
+    current.certificateReviews?.filter((r) => r.certificateId === certificate.id).at(-1) ??
+    current.certificateStatuses?.find((r) => r.certificateId === certificate.id)
   const stale =
     latest?.outcome === 'Verified' &&
     (Date.parse(latest.checkedAt) < now - 30 * 86400_000 ||
@@ -85,53 +84,11 @@ export default function CertificateReviewPanel({
           onApply={editable ? (fields) => sourceForm.current?.applyOcr(fields) : undefined}
         />
       )}
-      {admin && source && (
-        <div className="certificate-source-guide">
-          <header>
-            <OverviewIcon name="search" size={18} />
-            <h5>{vi ? 'Đối chiếu nguồn cấp' : 'Check the issuer source'}</h5>
-          </header>
-          <strong>{vi && source.name === 'Issuing certification body' ? 'Đơn vị cấp chứng nhận' : source.name}</strong>
-          {source.lookupUrl && (
-            <a href={source.lookupUrl} target="_blank" rel="noopener noreferrer">
-              {vi ? 'Mở nguồn tra cứu chính thức' : 'Open official lookup'}
-              <OverviewIcon name="arrow" size={14} />
-            </a>
-          )}
-          <p>
-            {source.registrationOnly
-              ? vi
-                ? 'Đây là bằng chứng đăng ký cơ sở FDA; không đủ điều kiện làm chứng nhận cấp L2.'
-                : 'FDA facility registration is not eligible as certification for L2.'
-              : source.lookupUrl
-                ? vi
-                  ? 'Tra cứu số chứng chỉ, doanh nghiệp / cơ sở, đơn vị cấp, phạm vi và trạng thái. Lưu bản ghi nguồn hoặc ảnh chụp kết quả vào hồ sơ bên dưới.'
-                  : 'Check the certificate number, company / site, issuer, scope and status. Save the source record or screenshot below.'
-                : vi
-                  ? 'Tra cứu trực tiếp tại đơn vị cấp và lưu bằng chứng xác nhận vào hồ sơ bên dưới.'
-                  : 'Verify directly with the issuer and save its confirmation below.'}
-          </p>
-          <details className="certificate-source-help">
-            <summary>{vi ? 'Lưu ý khi tra cứu' : 'Lookup guidance'}</summary>
-            <small>
-              {!source.lookupUrl &&
-                (vi
-                  ? 'Tên miền nguồn riêng phải có trong cấu hình nguồn tin cậy. '
-                  : 'The issuer host must be configured as a trusted source. ')}
-              {vi
-                ? 'Admin thực hiện đối chiếu thủ công. Không tìm thấy hoặc lỗi tra cứu chưa phải kết luận chứng chỉ giả.'
-                : 'Admin performs the source review manually. A missing record or lookup failure does not establish fraud.'}
-            </small>
-          </details>
-          <Link to="/admin/verification-sources" target="_blank" rel="noopener noreferrer">
-            {vi ? 'Quản lý nguồn xác minh' : 'Manage verification sources'}
-            <OverviewIcon name="arrow" size={14} />
-          </Link>
-        </div>
-      )}
-      {admin && sourceError && (
+      {canReview && sourceError && (
         <ToastNotice variant="error">
-          {vi ? 'Chưa tải được hướng dẫn nguồn.' : 'Could not load source guidance.'}{' '}
+          {vi
+            ? 'Chưa tải được thông tin để mở biểu mẫu đối chiếu.'
+            : 'Could not load the information needed for the review form.'}{' '}
           <button type="button" onClick={() => setSourceAttempt((n) => n + 1)}>
             {vi ? 'Thử lại' : 'Retry'}
           </button>
@@ -146,70 +103,6 @@ export default function CertificateReviewPanel({
           userId={userId}
           onSaved={onSaved}
         />
-      )}
-      {admin && history.length > 0 && (
-        <details className="certificate-review-history">
-          <summary>
-            {vi ? 'Lịch sử đối chiếu và bằng chứng' : 'Source review history and evidence'} ({history.length})
-          </summary>
-          <ol>
-            {history.map((r) => (
-              <li key={r.id}>
-                <strong>{certificateOutcome(r.outcome, vi)}</strong> ·{' '}
-                <time dateTime={r.checkedAt}>{new Date(r.checkedAt).toLocaleString(locale)}</time>
-                <p>
-                  {vi ? 'Admin' : 'Reviewer'}: {r.reviewerId} ·{' '}
-                  {vi ? 'Đối chiếu thủ công nguồn chính thức' : 'Manual official source review'}
-                </p>
-                <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer">
-                  {r.sourceUrl}
-                </a>
-                <dl>
-                  <div>
-                    <dt>{vi ? 'Bản ghi / Số chứng chỉ' : 'Record / Number'}</dt>
-                    <dd>
-                      {r.recordId || (vi ? 'Không có mã riêng' : 'No separate record ID')} / {r.number}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{vi ? 'Đơn vị cấp' : 'Issuer'}</dt>
-                    <dd>{r.issuer}</dd>
-                  </div>
-                  <div>
-                    <dt>{vi ? 'Doanh nghiệp / Cơ sở' : 'Company / Site'}</dt>
-                    <dd>
-                      {r.companyName} · {r.address}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{vi ? 'Phạm vi' : 'Scope'}</dt>
-                    <dd>{r.scope}</dd>
-                  </div>
-                  <div>
-                    <dt>{vi ? 'Trạng thái nguồn / Hiệu lực đến' : 'Source status / Valid until'}</dt>
-                    <dd>
-                      {r.registryStatus} ·{' '}
-                      {r.sourceHasNoExpiry
-                        ? vi
-                          ? 'Không ghi ngày hết hạn · Kiểm tra lại trong 30 ngày'
-                          : 'No expiry date · Recheck within 30 days'
-                        : r.validUntil
-                          ? new Date(r.validUntil).toLocaleDateString(locale, { timeZone: 'UTC' })
-                          : '—'}
-                    </dd>
-                  </div>
-                </dl>
-                <p>{r.notes}</p>
-                {evidenceButton(r.evidenceFile)}
-                <small className="certificate-hash">
-                  SHA-256: {r.fileSha256}
-                  <br />
-                  {vi ? 'Bằng chứng nguồn' : 'Source evidence'}: {r.evidenceSha256}
-                </small>
-              </li>
-            ))}
-          </ol>
-        </details>
       )}
     </div>
   )
@@ -235,7 +128,6 @@ function CertificateSourceForm({
   const id = useId()
   const [form, setForm] = useState({
     outcome: source.registrationOnly ? 'LookupUnavailable' : 'Verified',
-    sourceUrl: '',
     recordId: '',
     number: '',
     issuer: '',
@@ -291,7 +183,6 @@ function CertificateSourceForm({
   }))
   const labels: Record<string, string> = vi
     ? {
-        sourceUrl: 'Link nguồn xác nhận',
         recordId: 'Mã bản ghi (nếu có)',
         number: 'Số chứng chỉ',
         issuer: 'Đơn vị cấp',
@@ -302,7 +193,6 @@ function CertificateSourceForm({
         notes: 'Ghi chú đối chiếu',
       }
     : {
-        sourceUrl: 'Verification source link',
         recordId: 'Record ID (if available)',
         number: 'Number in source',
         issuer: 'Issuer in source',
@@ -315,33 +205,47 @@ function CertificateSourceForm({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy || pendingUploads) return
-    if (
-      !evidence ||
-      !form.sourceUrl.trim() ||
-      form.notes.trim().length < 10 ||
-      (verified &&
-        (checks.some((c) => !c) ||
-          ['number', 'issuer', 'companyName', 'address', 'scope'].some(
-            (key) => !form[key as keyof typeof form].trim(),
-          ) ||
-          (!sourceHasNoExpiry && !form.validUntil) ||
-          form.registryStatus !== 'Active'))
-    ) {
-      setError(
-        vi
-          ? 'Bổ sung URL nguồn, file bằng chứng và ghi chú ít nhất 10 ký tự. Kết quả đã xác minh cần đủ dữ liệu nguồn, hiệu lực và ba mục kiểm tra.'
-          : 'Add the source URL, evidence file and at least 10 characters of notes. Verified results require complete source details, active validity and all three checks.',
-      )
+    const notes = form.notes.trim()
+    if (notes.length > 0 && notes.length < 10) {
+      setError(vi ? 'Nếu nhập ghi chú, hãy viết ít nhất 10 ký tự.' : 'If you enter notes, use at least 10 characters.')
       return
+    }
+    if (verified) {
+      const incomplete = (['number', 'issuer', 'companyName', 'address', 'scope'] as const).filter(
+        (field) => form[field].trim().length < (field === 'number' ? 1 : 2),
+      )
+      const issues: string[] = []
+      if (incomplete.length) {
+        const fields = incomplete.map((field) => labels[field]).join(', ')
+        issues.push(vi ? `Bổ sung thông tin ở các ô ${fields}.` : `Complete these fields: ${fields}.`)
+      }
+      if (form.registryStatus !== 'Active') {
+        issues.push(vi ? 'Chọn “Đang có hiệu lực” ở ô Trạng thái trên nguồn.' : 'Select Active as the source status.')
+      }
+      if (!sourceHasNoExpiry && (!form.validUntil || form.validUntil < today)) {
+        issues.push(
+          vi
+            ? 'Nhập ngày Hiệu lực đến hợp lệ, hoặc đánh dấu không có ngày hết hạn nếu nguồn xác nhận điều đó.'
+            : 'Enter a valid expiry date, or select no expiry if the source confirms it.',
+        )
+      }
+      if (checks.some((checked) => !checked)) {
+        issues.push(vi ? 'Hoàn thành cả ba mục kiểm tra.' : 'Complete all three checks.')
+      }
+      if (issues.length) {
+        setError(issues.join(' '))
+        return
+      }
     }
     setBusy(true)
     setError('')
     try {
       const next = await verificationApi.reviewCertificate(current.id, {
         ...form,
+        notes,
         expectedVersion: current.version,
         certificateId: certificate.id,
-        evidenceFileId: evidence.id,
+        evidenceFileId: evidence?.id,
         validUntil: !sourceHasNoExpiry && form.validUntil ? `${form.validUntil}T23:59:59+00:00` : null,
         sourceHasNoExpiry,
         sourceChecked: checks[0],
@@ -366,8 +270,8 @@ function CertificateSourceForm({
           <OverviewIcon name="check" size={16} />
           <span>
             {vi
-              ? 'Đã điền gợi ý OCR vào các ô trống; giữ nguyên nội dung đã nhập. Kiểm tra lại với nguồn cấp, bổ sung URL và bằng chứng trước khi lưu.'
-              : 'OCR suggestions filled empty fields; existing entries were preserved. Check the issuer source and add its URL and evidence before saving.'}
+              ? 'Đã điền gợi ý OCR vào các ô trống. Kiểm tra lại với nguồn cấp trước khi lưu.'
+              : 'OCR suggestions filled empty fields. Check the issuer source before saving.'}
           </span>
         </p>
       )}
@@ -386,26 +290,14 @@ function CertificateSourceForm({
               value={form.outcome}
               onChange={(e) => setForm((v) => ({ ...v, outcome: e.target.value }))}
             >
-              {['Verified', 'Mismatch', 'NotFound', 'LookupUnavailable'].map((value) => (
+              {['Pending', 'Verified', 'Mismatch', 'NotFound', 'LookupUnavailable'].map((value) => (
                 <option key={value} value={value} disabled={value === 'Verified' && source.registrationOnly}>
                   {certificateOutcome(value, vi)}
                 </option>
               ))}
             </select>
           </div>
-          {(
-            [
-              'sourceUrl',
-              'recordId',
-              'number',
-              'issuer',
-              'companyName',
-              'address',
-              'scope',
-              'validUntil',
-              'notes',
-            ] as const
-          )
+          {(['recordId', 'number', 'issuer', 'companyName', 'address', 'scope', 'validUntil', 'notes'] as const)
             .filter((key) => key !== 'validUntil' || !sourceHasNoExpiry)
             .map((key) => (
               <div
@@ -417,7 +309,7 @@ function CertificateSourceForm({
               >
                 <label htmlFor={`${id}-${key}`}>
                   {labels[key]}
-                  {key !== 'recordId' && (key === 'sourceUrl' || key === 'notes' || verified) && (
+                  {verified && key !== 'recordId' && key !== 'notes' && (
                     <span className="form-required" aria-hidden="true">
                       {' '}
                       *
@@ -443,19 +335,10 @@ function CertificateSourceForm({
                 ) : (
                   <input
                     id={`${id}-${key}`}
-                    type={key === 'sourceUrl' ? 'url' : 'text'}
-                    aria-describedby={key === 'sourceUrl' ? `${id}-${key}-hint` : undefined}
-                    maxLength={key === 'sourceUrl' ? 2000 : key === 'address' ? 500 : 200}
+                    maxLength={key === 'address' ? 500 : 200}
                     value={form[key]}
                     onChange={(e) => setForm((v) => ({ ...v, [key]: e.target.value }))}
                   />
-                )}
-                {key === 'sourceUrl' && (
-                  <small className="certificate-source-field-hint" id={`${id}-${key}-hint`}>
-                    {vi
-                      ? 'Link kết quả tra cứu; nếu không có, dùng website chính thức của đơn vị cấp và đính kèm bằng chứng xác nhận.'
-                      : 'Link to the lookup result; if unavailable, use the issuer’s official website and attach its confirmation.'}
-                  </small>
                 )}
               </div>
             ))}
@@ -501,13 +384,7 @@ function CertificateSourceForm({
             </select>
           </div>
           <div className="certificate-source-file" data-field-size="standard">
-            <strong>
-              {vi ? 'Bằng chứng nguồn' : 'Source evidence'}
-              <span className="form-required" aria-hidden="true">
-                {' '}
-                *
-              </span>
-            </strong>
+            <strong>{vi ? 'Bằng chứng nguồn' : 'Source evidence'}</strong>
             <div className="certificate-source-file-picker">
               <SellerFilePicker
                 userId={userId}
@@ -543,16 +420,14 @@ function CertificateSourceForm({
               </label>
             ))}
           </div>
-          {error && <ToastNotice variant="error">{error}</ToastNotice>}
+          {error && (
+            <p className="onboarding-submit-error" role="alert">
+              {error}
+            </p>
+          )}
           <div className="certificate-source-actions">
             <button type="submit" disabled={busy || pendingUploads > 0}>
-              {busy || pendingUploads
-                ? vi
-                  ? 'Đang lưu…'
-                  : 'Saving…'
-                : vi
-                  ? 'Lưu kết quả và bằng chứng'
-                  : 'Save review and evidence'}
+              {busy || pendingUploads ? (vi ? 'Đang lưu…' : 'Saving…') : vi ? 'Lưu kết quả' : 'Save review'}
             </button>
           </div>
         </fieldset>

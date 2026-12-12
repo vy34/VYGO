@@ -45,7 +45,7 @@ public sealed partial class CatalogTests
         var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
         var clock = new DigestClock();
         var service = Digests(db, clock);
-        await service.BuildDailyAsync(default);
+        await service.BuildQueuedAsync(default);
         var oldDigest = await db.Set<ProductEmailDigest>().SingleAsync(d => d.BuyerId == buyer.Owner);
         var original = await client.GetFromJsonAsync<ProductEmailSettings>("/api/v1/product-emails");
         var oldToken = await db.Set<ProductEmailSubscription>()
@@ -81,8 +81,7 @@ public sealed partial class CatalogTests
             (await guest.PostAsync($"/api/v1/product-emails/unsubscribe/{oldToken}", null)).StatusCode
         );
         await Publish(sellerClient, await Create(sellerClient));
-        clock.Now = clock.Now.AddDays(1);
-        await service.BuildDailyAsync(default);
+        await service.BuildQueuedAsync(default);
         await service.SendDueAsync(sender, default);
         Assert.Contains(
             await db.Set<ProductEmailDigest>().AsNoTracking().Where(d => d.BuyerId == buyer.Owner).ToListAsync(),

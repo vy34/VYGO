@@ -27,6 +27,7 @@ export type L3Eligibility = {
   issuanceReady: boolean
   blockers: string[]
   policy: L3Policy
+  activeApplication?: Pick<L3Row, 'id' | 'state'> | null
 }
 export type L3Review = {
   identityResult?: string
@@ -93,6 +94,7 @@ export const l3Api = {
   orders: (page: number, signal?: AbortSignal) => request<L3OrderPage>(`${base}/orders?page=${page}`, { signal }),
   eligibility: (signal?: AbortSignal) => request<L3Eligibility>(`${base}/eligibility`, { signal }),
   list: (page: number, signal?: AbortSignal) => request<L3Page>(`${base}/applications?page=${page}`, { signal }),
+  pendingCount: (signal?: AbortSignal) => request<number>(`${base}/applications/pending-count`, { signal }),
   detail: (id: string) => request<L3Detail>(`${base}/applications/${id}`),
   act: (id: string | null, action: string, body: unknown) =>
     request<L3Detail>(id ? `${base}/applications/${id}/${action}` : `${base}/applications`, { method: 'POST', body }),
@@ -144,7 +146,7 @@ const errors: Record<string, [string, string]> = {
   ],
   L3_DISABLED: ['Luồng L3 đang tắt.', 'L3 applications are disabled.'],
   L3_SELLER_PROFILE_REQUIRED: ['Hoàn tất hồ sơ Seller trước khi gửi L3.', 'Complete your seller profile first.'],
-  L3_SELLER_SUSPENDED: ['Gian hàng đang bị đình chỉ.', 'The storefront is suspended.'],
+  L3_SELLER_SUSPENDED: ['Hồ sơ nhà cung cấp đang bị đình chỉ.', 'The supplier profile is suspended.'],
   L3_VALID_L1_L2_REQUIRED: [
     'Cần L1 và L2 còn hiệu lực của cùng chủ thể.',
     'Valid L1 and L2 approvals for the same entity are required.',
@@ -195,8 +197,8 @@ const errors: Record<string, [string, string]> = {
     'The application changed. Keep your entries and reload to compare before retrying.',
   ],
   L3_ACTIVE_APPLICATION_EXISTS: [
-    'Bạn đã có hồ sơ L3 đang xử lý. Mở hồ sơ trong danh sách.',
-    'An active L3 application already exists. Open it from the list.',
+    'Bạn đã có hồ sơ L3 đang xử lý. Làm mới hồ sơ để mở lại.',
+    'An active L3 application already exists. Refresh submissions to open it.',
   ],
   L3_SUBMISSION_INCOMPLETE: [
     'Điền đủ nhóm hàng, giao dịch, quốc gia, đối tác, người tham chiếu và xác nhận quyền cung cấp dữ liệu.',

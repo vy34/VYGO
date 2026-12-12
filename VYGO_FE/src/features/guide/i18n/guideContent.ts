@@ -40,7 +40,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
           'Gửi biểu mẫu đăng ký. Nếu có thông báo lỗi dưới ô nhập, sửa thông tin được chỉ ra rồi gửi lại. Nếu email đã được dùng, chuyển sang Đăng nhập.',
           'Hoàn thành các bước thiết lập: giới thiệu đơn vị, sản phẩm chính, giấy tờ và kiểm tra thông tin. Xác nhận tính chính xác trước khi hoàn tất.',
         ],
-        tip: 'Chuẩn bị sẵn thông tin liên hệ, địa chỉ, mã số thuế nếu áp dụng và ảnh giấy tờ rõ nét. Hoàn tất thiết lập chưa tự công khai gian hàng.',
+        tip: 'Chuẩn bị sẵn thông tin liên hệ, địa chỉ, mã số thuế nếu áp dụng và ảnh giấy tờ rõ nét. Hoàn tất thiết lập chưa tự công khai hồ sơ nhà cung cấp.',
         href: '/register?role=Seller',
         link: 'Mở trang đăng ký',
       },
@@ -51,8 +51,8 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
         intro: 'Sau khi đăng nhập và hoàn tất thiết lập, đây là nơi bạn quản lý hoạt động bán hàng.',
         actions: [
           'Mở Khu vực của tôi. Trên màn hình hẹp, bấm biểu tượng mầm cây để mở menu chức năng.',
-          'Vào Gian hàng để sửa hồ sơ công khai; vào Sản phẩm để quản lý từng mặt hàng; vào Xác minh để xem kết quả thẩm định.',
-          'Vào Yêu cầu báo giá từ khách để xem các yêu cầu gửi trực tiếp cho bạn. Ở mục Nhu cầu từ người mua, bạn có thể tìm bài đăng đang nhận đề xuất.',
+          'Trong Hồ sơ & xác minh, dùng tab Hồ sơ nhà cung cấp để sửa thông tin công khai và tab Xác minh để xem kết quả thẩm định. Vào Sản phẩm để quản lý từng mặt hàng.',
+          'Vào Cơ hội bán hàng để xem Yêu cầu báo giá đến, Nhu cầu tìm nguồn và Khách hàng tiềm năng. Yêu cầu báo giá đến là các yêu cầu gửi trực tiếp cho bạn.',
           'Dùng Đơn bán & báo giá để quản lý chứng từ giao dịch và Trao đổi để nhắn tin. Khi thao tác trên bảng, chọn một dòng trước khi bấm Xem hoặc Sửa.',
         ],
         tip: 'Nút bị mờ thường cần bạn chọn một dòng hoặc chờ trạng thái phù hợp. Khi lưu, luôn kiểm tra thông báo thành công trước khi rời trang.',
@@ -61,7 +61,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Gửi giấy tờ để xác minh',
-        location: 'Khu vực người bán → Xác minh',
+        location: 'Khu vực người bán → Hồ sơ & xác minh → Xác minh',
         icon: 'shield',
         intro: 'Giấy tờ giúp người mua hiểu danh tính đơn vị và phạm vi chứng nhận đã được kiểm tra.',
         actions: [
@@ -75,19 +75,19 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
         link: 'Mở hồ sơ xác minh',
       },
       {
-        title: 'Hoàn thiện và công khai gian hàng',
-        location: 'Khu vực người bán → Gian hàng',
+        title: 'Hoàn thiện và công khai hồ sơ nhà cung cấp',
+        location: 'Khu vực người bán → Hồ sơ & xác minh → Hồ sơ nhà cung cấp',
         icon: 'sprout',
-        intro: 'Gian hàng là hồ sơ giới thiệu đơn vị mà người mua xem trước khi kết nối với bạn.',
+        intro: 'Người mua xem hồ sơ nhà cung cấp để tìm hiểu về đơn vị của bạn trước khi liên hệ.',
         actions: [
-          'Mở Gian hàng và kiểm tra tên hiển thị, địa phương, phần giới thiệu, nhóm nông sản và thị trường hướng đến.',
-          'Bổ sung ảnh đại diện, ảnh bìa và các nội dung phù hợp về năng lực, kinh nghiệm, điều kiện đặt hàng và liên hệ.',
-          'Kiểm tra mô tả, ảnh và thông tin liên hệ. Chỉ khai năng lực, chứng nhận và thị trường đúng với thực tế của đơn vị.',
-          'Chọn tùy chọn công khai hồ sơ khi đã sẵn sàng, rồi lưu. Kiểm tra thông báo lưu và xem lại gian hàng trên danh sách Nhà cung cấp.',
+          'Kiểm tra tên hiển thị, địa phương và mô tả trong Thông tin chung. Cập nhật địa chỉ, người phụ trách và kênh liên lạc trong Liên hệ.',
+          'Chọn ảnh đại diện ở đầu hồ sơ. Thêm ảnh bìa, ảnh thực tế và video trong Ảnh & video.',
+          'Chọn nhóm nông sản và khai năng lực trong Cung ứng. Chọn thị trường hướng đến, khai thị trường đã phục vụ và điều kiện đặt hàng trong Thị trường & hợp tác.',
+          'Chọn tùy chọn công khai hồ sơ khi đã sẵn sàng, rồi lưu. Kiểm tra thông báo lưu và xem lại hồ sơ trong danh sách Nhà cung cấp.',
         ],
-        tip: 'Muốn tiếp tục chuẩn bị riêng, để hồ sơ ở trạng thái chưa công khai. Sản phẩm chỉ hiển thị với người mua khi gian hàng cũng đã công khai.',
+        tip: 'Muốn tiếp tục chuẩn bị riêng, để hồ sơ ở trạng thái chưa công khai. Sản phẩm chỉ hiển thị với người mua khi hồ sơ nhà cung cấp cũng đã công khai.',
         href: '/seller/profile',
-        link: 'Chỉnh sửa gian hàng',
+        link: 'Chỉnh sửa hồ sơ',
       },
       {
         title: 'Thêm sản phẩm đầu tiên',
@@ -100,17 +100,17 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
           'Lưu sản phẩm rồi kiểm tra lại dòng vừa tạo. Bản nháp dùng để chuẩn bị nội dung và chưa xuất hiện công khai.',
           'Chọn dòng sản phẩm, bấm Công khai khi thông tin đã đủ. Dùng Xem để kiểm tra trang sản phẩm; chọn Sửa khi cần cập nhật hoặc ẩn khi ngừng giới thiệu.',
         ],
-        tip: 'Nếu chưa công khai được, kiểm tra gian hàng trước. Giá tham khảo giúp khách hình dung mức giá; báo giá giao dịch còn phụ thuộc số lượng và điều kiện cụ thể.',
+        tip: 'Nếu chưa công khai được, kiểm tra hồ sơ nhà cung cấp trước. Giá tham khảo giúp khách hình dung mức giá; báo giá giao dịch còn phụ thuộc số lượng và điều kiện cụ thể.',
         href: '/seller/products',
         link: 'Mở quản lý sản phẩm',
       },
       {
         title: 'Đọc và phản hồi yêu cầu mua hàng',
-        location: 'Khu vực người bán → Yêu cầu báo giá từ khách',
+        location: 'Khu vực người bán → Cơ hội bán hàng → Yêu cầu báo giá đến',
         icon: 'request',
         intro: 'Đọc kỹ yêu cầu của người mua trước khi lập báo giá để giảm việc hỏi lại hoặc điều chỉnh.',
         actions: [
-          'Mở Yêu cầu báo giá từ khách. Tìm theo số phiếu, đối tác hoặc tiêu đề. Dùng bộ lọc trạng thái và thời gian khi danh sách có nhiều phiếu.',
+          'Trong Cơ hội bán hàng, mở Yêu cầu báo giá đến. Tìm theo số phiếu, đối tác hoặc tiêu đề. Dùng bộ lọc trạng thái và thời gian khi danh sách có nhiều phiếu.',
           'Chọn yêu cầu và bấm Xem. Đọc từng dòng hàng, số lượng, quy cách, nơi nhận, ngày cần hàng và hạn phản hồi.',
           'Kiểm tra điều kiện thanh toán, giao hàng, yêu cầu chất lượng và tệp đính kèm. Bấm Trao đổi nếu còn điểm cần làm rõ với người mua.',
           'Khi yêu cầu còn cho phép phản hồi và bạn có thể đáp ứng, chọn Lập báo giá. Dữ liệu từ RFQ giúp bạn chuẩn bị báo giá cho đúng nhu cầu.',
@@ -174,8 +174,8 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
         actions: [
           'Mở Khu vực của tôi sau khi đăng nhập. Nếu menu đang thu gọn, bấm biểu tượng mầm cây để mở các mục chức năng.',
           'Vào Công ty để xem hồ sơ, người liên hệ và thông tin giao nhận. Chọn Chỉnh sửa thông tin khi cần cập nhật.',
-          'Tiêu chí mua hàng lưu thông tin dùng để gợi ý Nhà cung cấp phù hợp. Vào Bài đăng tìm nguồn để đăng nhu cầu và nhận đề xuất. Yêu cầu báo giá của tôi lưu bản nháp và các yêu cầu đã gửi.',
-          'Dùng Đơn mua & báo giá để theo dõi giao dịch và Trao đổi để nhắn tin. Trong bảng danh sách, chọn một dòng rồi bấm Xem để đọc chi tiết.',
+          'Trong Tìm nguồn hàng, cập nhật Tiêu chí mua hàng để nhận gợi ý Nhà cung cấp phù hợp. Dùng Bài đăng tìm nguồn để đăng nhu cầu và nhận đề xuất.',
+          'Vào Mua hàng để xem yêu cầu đã gửi, so sánh báo giá và theo dõi đơn mua. Dùng Trao đổi để nhắn tin. Trong bảng danh sách, chọn một dòng rồi bấm Xem để đọc chi tiết.',
         ],
         tip: 'RFQ là viết tắt của yêu cầu báo giá: bạn mô tả hàng cần mua, nhà cung cấp phản hồi bằng giá và điều kiện đề xuất.',
         href: '/buyer',
@@ -183,7 +183,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Khai nhu cầu tìm nguồn hàng',
-        location: 'Khu vực người mua → Tiêu chí mua hàng',
+        location: 'Khu vực người mua → Tìm nguồn hàng → Tiêu chí mua hàng',
         icon: 'request',
         intro: 'Nhu cầu càng rõ, bạn càng dễ tìm nhà cung cấp phù hợp và nhận phản hồi đúng trọng tâm.',
         actions: [
@@ -205,7 +205,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
           'Mở Nhà cung cấp, nhập tên cần tìm hoặc lọc theo nhóm hàng, địa phương, thị trường và cấp xác minh.',
           'Mở hồ sơ của đơn vị quan tâm. Đọc Giới thiệu, Nông sản, Năng lực và Kinh nghiệm để đối chiếu khả năng đáp ứng.',
           'Trong Xác minh, xem phạm vi đã kiểm tra và thông tin chứng nhận. Mở sản phẩm để đọc quy cách, lượng đặt tối thiểu và giá tham khảo nếu có.',
-          'Dùng Trao đổi để hỏi thêm hoặc Yêu cầu báo giá để bắt đầu RFQ. Bạn cũng có thể vào Nhà cung cấp phù hợp trong khu vực người mua để xem gợi ý theo nhu cầu.',
+          'Dùng Trao đổi để hỏi thêm hoặc Yêu cầu báo giá để bắt đầu RFQ. Trong khu vực người mua, vào Tìm nguồn hàng → Nhà cung cấp phù hợp để xem gợi ý theo nhu cầu.',
         ],
         tip: 'Giá hiển thị là giá tham khảo; hãy yêu cầu báo giá theo số lượng, nơi giao và điều kiện của bạn. Không có kết quả tìm kiếm thì bỏ bớt bộ lọc.',
         href: '/suppliers',
@@ -217,7 +217,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
         icon: 'handshake',
         intro: 'Một RFQ đầy đủ giúp nhà cung cấp tính giá và chuẩn bị điều kiện giao dịch sát với nhu cầu.',
         actions: [
-          'Bấm Yêu cầu báo giá trên hồ sơ nhà cung cấp. Bạn cũng có thể vào Yêu cầu báo giá của tôi, bấm Mới và chọn nhà cung cấp trong biểu mẫu.',
+          'Bấm Yêu cầu báo giá trên hồ sơ nhà cung cấp. Bạn cũng có thể vào Mua hàng → Yêu cầu báo giá của tôi, bấm Mới và chọn nhà cung cấp trong biểu mẫu.',
           'Điền tiêu đề, từng dòng hàng, quy cách, số lượng và đơn vị. Kiểm tra tiền tệ, nơi nhận, thời gian cần hàng và hạn phản hồi.',
           'Bổ sung yêu cầu đóng gói, thanh toán, chất lượng hoặc kiểm nghiệm. Đính kèm tài liệu nếu cần: PDF, PNG hoặc JPEG, tối đa 5 MB mỗi tệp và 10 tệp.',
           'Đọc lại toàn bộ, đánh dấu xác nhận đã kiểm tra rồi bấm Gửi yêu cầu. Vào Yêu cầu báo giá của tôi để xem số phiếu, trạng thái và phản hồi.',
@@ -228,7 +228,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Xem và kiểm tra báo giá',
-        location: 'Khu vực người mua → Đơn mua & báo giá',
+        location: 'Khu vực người mua → Mua hàng → Đơn mua & báo giá',
         icon: 'document',
         intro: 'Đối chiếu báo giá với yêu cầu đã gửi trước khi chuyển sang đặt hàng.',
         actions: [
@@ -243,7 +243,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Theo dõi giao hàng và thanh toán',
-        location: 'Khu vực người mua → Đơn mua & báo giá',
+        location: 'Khu vực người mua → Mua hàng → Đơn mua & báo giá',
         icon: 'box',
         intro: 'Mở đúng đơn hàng để theo dõi tiến độ và đối chiếu những gì hai bên đã thực hiện.',
         actions: [
@@ -279,7 +279,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       ],
       [
         'Tôi đã lưu nhưng sản phẩm chưa xuất hiện?',
-        'Kiểm tra gian hàng đã công khai chưa, rồi kiểm tra trạng thái từng sản phẩm. Sản phẩm ở bản nháp hoặc thuộc gian hàng chưa công khai sẽ chưa hiển thị với người mua.',
+        'Kiểm tra hồ sơ nhà cung cấp đã công khai chưa, rồi kiểm tra trạng thái từng sản phẩm. Sản phẩm ở bản nháp hoặc thuộc hồ sơ chưa công khai sẽ chưa hiển thị với người mua.',
       ],
       [
         'RFQ, báo giá và đơn hàng khác nhau thế nào?',
@@ -295,7 +295,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       ],
       [
         'Tôi sửa nhu cầu hoặc thông tin công ty ở đâu?',
-        'Người mua vào Công ty → Chỉnh sửa thông tin hoặc Tiêu chí mua hàng → Chỉnh sửa nhu cầu. Người bán sửa nội dung công khai trong Gian hàng, sản phẩm trong Sản phẩm và giấy tờ trong Xác minh → Cập nhật giấy tờ.',
+        'Người mua vào Công ty → Chỉnh sửa thông tin hoặc Tìm nguồn hàng → Tiêu chí mua hàng → Chỉnh sửa nhu cầu. Trong Hồ sơ & xác minh, người bán sửa nội dung công khai ở tab Hồ sơ nhà cung cấp và cập nhật giấy tờ ở tab Xác minh. Dùng Sản phẩm để chỉnh sửa mặt hàng.',
       ],
       [
         'Tìm kiếm không có kết quả thì làm gì?',
@@ -325,7 +325,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
           'Submit the form. Correct any highlighted fields; if the email is already registered, use Sign in.',
           'Complete business details, your main product, documents and the final review. Confirm accuracy before finishing.',
         ],
-        tip: 'Have your contact details, address, tax ID where applicable and readable document images ready. Completing setup does not publish your storefront.',
+        tip: 'Have your contact details, address, tax ID where applicable and readable document images ready. Completing setup does not publish your supplier profile.',
         href: '/register?role=Seller',
         link: 'Open registration',
       },
@@ -336,8 +336,8 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
         intro: 'After signing in and completing setup, manage your selling activity from this workspace.',
         actions: [
           'Open My workspace. On a narrow screen, select the sprout icon to expand the navigation.',
-          'Use Storefront for your public profile, Products for individual listings and Verification for review results.',
-          'Open Incoming quote requests to see requests sent directly to you. Open Buyer sourcing requests to find posts that are accepting proposals.',
+          'Under Profile & verification, use Supplier profile to edit public information and Verification for review results. Use Products for individual listings.',
+          'Open Sales opportunities to find Incoming quote requests, Buyer sourcing requests and Potential customers. Incoming quote requests are sent directly to you.',
           'Use Sales orders & quotes for transaction documents and Messages for conversations. Select a table row before choosing View or Edit.',
         ],
         tip: 'A disabled action may require a selected row or an eligible document status. Check the save confirmation before leaving a form.',
@@ -346,7 +346,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Submit verification documents',
-        location: 'Seller workspace → Verification',
+        location: 'Seller workspace → Profile & verification → Verification',
         icon: 'shield',
         intro: 'Documents help buyers understand your business identity and the scope of reviewed certificates.',
         actions: [
@@ -360,19 +360,19 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
         link: 'Open verification',
       },
       {
-        title: 'Complete and publish your storefront',
-        location: 'Seller workspace → Storefront',
+        title: 'Complete and publish your supplier profile',
+        location: 'Seller workspace → Profile & verification → Supplier profile',
         icon: 'sprout',
-        intro: 'Your storefront introduces your business to buyers before they contact you.',
+        intro: 'Buyers can use your supplier profile to learn about your business before contacting you.',
         actions: [
-          'Open Storefront and review the display name, location, introduction, product categories and target markets.',
-          'Add a profile image, cover and relevant details about capacity, experience, ordering terms and contacts.',
-          'Review images, descriptions and contact details. Declare only the capabilities, certificates and markets that apply to your business.',
+          'Review your display name, location and introduction in Overview. Update your address, contact person and contact details in Contact.',
+          'Choose your profile picture at the top of the profile. Add a cover, business photos and a video in Photos & video.',
+          'Select product categories and describe your capacity in Supply. Add target markets, markets served and ordering terms in Markets & terms.',
           'Enable profile publication when ready and save. Check the save confirmation and review your listing in Suppliers.',
         ],
-        tip: 'Leave the profile unpublished while preparing it. Products can appear publicly only when the storefront is also published.',
+        tip: 'Leave the profile unpublished while preparing it. Products can appear publicly only when the supplier profile is also published.',
         href: '/seller/profile',
-        link: 'Edit storefront',
+        link: 'Edit profile',
       },
       {
         title: 'Add your first product',
@@ -385,17 +385,17 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
           'Save and review the new row. A draft is for preparing content and is not publicly listed.',
           'Select the product row and choose Publish when ready. Use View to review the listing, Edit to update it or hide it when you stop offering it.',
         ],
-        tip: 'If publication is unavailable, check your storefront first. Reference prices are indicative; transaction quotes depend on quantities and specific terms.',
+        tip: 'If publication is unavailable, check your supplier profile first. Reference prices are indicative; transaction quotes depend on quantities and specific terms.',
         href: '/seller/products',
         link: 'Manage products',
       },
       {
         title: 'Read and respond to buyer requests',
-        location: 'Seller workspace → Incoming quote requests',
+        location: 'Seller workspace → Sales opportunities → Incoming quote requests',
         icon: 'request',
         intro: 'Read the full request before quoting to reduce follow-up questions and revisions.',
         actions: [
-          'Open Incoming quote requests. Search by number, counterparty or subject, and filter by status and date when needed.',
+          'Under Sales opportunities, open Incoming quote requests. Search by number, counterparty or subject, and filter by status and date when needed.',
           'Select a request and choose View. Check each item, quantity, specifications, destination, required date and response deadline.',
           'Read payment, delivery and quality requirements and any attachments. Use Chat to clarify missing information.',
           'When the request permits a response and you can supply the goods, choose Create quotation to prepare a quote from the RFQ.',
@@ -459,8 +459,8 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
         actions: [
           'Open My workspace after signing in. Select the sprout icon if navigation is collapsed.',
           'Use Company to review business, contact and delivery details. Select Edit information when updates are needed.',
-          'Sourcing criteria stores the requirements used for Supplier matches. Use Sourcing posts to publish a need and receive proposals. My quote requests lists drafts and sent requests.',
-          'Use Purchase orders & quotes to track transactions and Messages for conversations. Select a table row and choose View to read its details.',
+          'Under Sourcing, update Sourcing criteria to get Supplier matches. Use Sourcing posts to publish a need and receive proposals.',
+          'Open Purchasing to review requests, compare quotations and track orders. Use Messages for conversations. Select a table row and choose View to read its details.',
         ],
         tip: 'RFQ means request for quotation: you describe the goods you need and a supplier responds with proposed prices and terms.',
         href: '/buyer',
@@ -468,7 +468,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Describe your sourcing needs',
-        location: 'Buyer workspace → Sourcing criteria',
+        location: 'Buyer workspace → Sourcing → Sourcing criteria',
         icon: 'request',
         intro: 'Clear requirements make it easier to find suitable suppliers and receive relevant responses.',
         actions: [
@@ -490,7 +490,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
           'Open Suppliers, search by name or filter by category, location, target market and verification level.',
           'Open a supplier profile and read About, Products, Capabilities and Experience to assess suitability.',
           'Under Verification, review the checked scope and certificate information. Open products to inspect specifications, minimum quantities and any reference prices.',
-          'Use Message supplier to ask questions or Request a quote to start an RFQ. You can also open Supplier matches in your buyer workspace for suggestions based on your needs.',
+          'Use Message supplier to ask questions or Request a quote to start an RFQ. In your buyer workspace, open Sourcing → Supplier matches for suggestions based on your needs.',
         ],
         tip: 'Displayed prices are indicative. Request a quotation for your quantities, destination and terms. Remove filters if your search returns no results.',
         href: '/suppliers',
@@ -502,7 +502,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
         icon: 'handshake',
         intro: 'A complete RFQ gives the supplier enough information to propose prices and transaction terms.',
         actions: [
-          'Select Request a quote on a supplier profile. You can also open My quote requests, select New and choose a supplier in the form.',
+          'Select Request a quote on a supplier profile. You can also open Purchasing → My quote requests, select New and choose a supplier in the form.',
           'Enter a subject, item lines, specifications, quantities and units. Check currency, destination, required date and response deadline.',
           'Add packaging, payment, quality or testing requirements. Attach PDF, PNG or JPEG files if needed: up to 5 MB per file and 10 files.',
           'Review the entire request, tick the review confirmation and select Send request. Return to My quote requests to check the number, status and response.',
@@ -513,7 +513,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Review a supplier quotation',
-        location: 'Buyer workspace → Purchase orders & quotes',
+        location: 'Buyer workspace → Purchasing → Purchase orders & quotes',
         icon: 'document',
         intro: 'Compare the quotation with your request before placing an order.',
         actions: [
@@ -528,7 +528,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Track delivery and payment',
-        location: 'Buyer workspace → Purchase orders & quotes',
+        location: 'Buyer workspace → Purchasing → Purchase orders & quotes',
         icon: 'box',
         intro: 'Open the correct order to track progress and reconcile what both parties have completed.',
         actions: [
@@ -564,7 +564,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       ],
       [
         'Why is my saved product not public?',
-        'Check that both the storefront and individual product are published. Draft products and products belonging to an unpublished storefront are not visible to buyers.',
+        'Check that both the supplier profile and individual product are published. Draft products and products belonging to an unpublished supplier profile are not visible to buyers.',
       ],
       [
         'How do RFQs, quotations and orders differ?',
@@ -580,7 +580,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       ],
       [
         'Where can I edit company details or sourcing needs?',
-        'Buyers can use Company → Edit information or Sourcing criteria → Edit sourcing needs. Sellers update public details in Storefront, listings in Products and documents in Verification → Update documents.',
+        'Buyers can use Company → Edit information or Sourcing → Sourcing criteria → Edit sourcing needs. Under Profile & verification, sellers edit public details in Supplier profile and update documents in Verification. Use Products to edit listings.',
       ],
       [
         'What if a search returns no results?',

@@ -14,7 +14,8 @@ public sealed partial class TradeService
     public async Task<MatchingResponse> MatchAsync(
         Guid buyer,
         CancellationToken ct,
-        bool? requireVerifiedL3Scope = null
+        bool? requireVerifiedL3Scope = null,
+        bool overview = false
     )
     {
         await onboarding.ExpireAsync(ct);
@@ -30,7 +31,10 @@ public sealed partial class TradeService
         );
         static string Text(JsonElement e, string key) =>
             e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : "";
-        var categories = BuyerCategoryPolicy.Read(p);
+        var savedCategories = BuyerCategoryPolicy.Read(p);
+        var categories = overview
+            ? savedCategories.Union(await recommendations.PurchasedCategoriesAsync(buyer, ct)).ToArray()
+            : savedCategories;
         Require(
             categories.Length > 0 && int.TryParse(Text(p, "verificationLevel"), out _),
             "BUYER_ONBOARDING_REQUIRED",
@@ -42,23 +46,25 @@ public sealed partial class TradeService
             requireVerifiedL3Scope
             ?? (p.TryGetProperty("requireVerifiedL3Scope", out var strict) && strict.ValueKind == JsonValueKind.True);
         var membership = await MembershipAsync(buyer, ct);
-        var sellers = await db
+        var eligibleSellers = db
             .SellerProfiles.AsNoTracking()
-            .Include(x => x.Categories)
-            .Include(x => x.Markets)
             .Where(x =>
                 x.Status == SellerProfileStatus.Published
                 && x.OwnerUserId != buyer
                 && x.TrustLevel >= level
-                && (
-                    x.Categories.Any(c => categories.Contains(c.CategoryCode))
-                    || db.Products.Any(product =>
-                        product.SellerProfileId == x.Id
-                        && product.Status == ProductStatus.Published
-                        && categories.Contains(product.CategoryCode)
-                    )
+            );
+        IQueryable<SellerProfile> Candidates(string[] categoryCodes, bool includeDeclared) =>
+            eligibleSellers.Where(x =>
+                (includeDeclared && x.Categories.Any(c => categoryCodes.Contains(c.CategoryCode)))
+                || db.Products.Any(product =>
+                    product.SellerProfileId == x.Id
+                    && product.Status == ProductStatus.Published
+                    && categoryCodes.Contains(product.CategoryCode)
                 )
-            )
+            );
+        var sellers = await Candidates(categories, includeDeclared: !overview)
+            .Include(x => x.Categories)
+            .Include(x => x.Markets)
             .ToListAsync(ct);
         var ids = sellers.Select(x => x.Id).ToArray();
         var ownerIds = sellers.Select(x => x.OwnerUserId).ToArray();
@@ -77,15 +83,14 @@ public sealed partial class TradeService
                 && categories.Contains(x.CategoryCode)
             )
             .ToListAsync(ct);
-        var grants = await db
+        var activeGrants = db
             .VerificationCases.AsNoTracking()
             .Where(x =>
-                ids.Contains(x.SellerProfileId)
-                && x.RequestedLevel >= 2
+                x.RequestedLevel >= 2
                 && x.Status == "Approved"
                 && (x.ValidUntil == null || x.ValidUntil > Now)
-            )
-            .ToListAsync(ct);
+            );
+        var grants = await activeGrants.Where(x => ids.Contains(x.SellerProfileId)).ToListAsync(ct);
         var country = Text(p, "country");
         var eu = new[]
         {
@@ -151,7 +156,7 @@ public sealed partial class TradeService
             {
                 var reasons = categories
                     .Where(category =>
-                        s.Categories.Any(c => c.CategoryCode == category)
+                        !overview && s.Categories.Any(c => c.CategoryCode == category)
                         || products.Any(product => product.SellerProfileId == s.Id && product.CategoryCode == category)
                     )
                     .Select(category => new MatchReason("Category", category))
@@ -264,7 +269,7 @@ public sealed partial class TradeService
                     warnings
                 )
                 {
-                    AvatarDataUrl = s.AvatarDataUrl,
+                    AvatarDataUrl = overview ? null : s.AvatarDataUrl,
                     L3Match = l3Match,
                     ActiveL3ScopeCount = grants.Count(g => g.SellerProfileId == s.Id && g.RequestedLevel == 3),
                 };
@@ -276,12 +281,37 @@ public sealed partial class TradeService
             .ThenByDescending(x => x.Score)
             .ThenBy(x => x.SellerId)
             .ToArray();
-        Event(buyer, membership.AdvancedMatching ? "AdvancedMatchingViewed" : "BasicMatchingViewed");
-        await Save(ct);
+        if (!overview)
+        {
+            Event(buyer, membership.AdvancedMatching ? "AdvancedMatchingViewed" : "BasicMatchingViewed");
+            await Save(ct);
+        }
+        var savedCriteriaTotal = matches.Length;
+        if (overview)
+        {
+            var savedCandidates = Candidates(savedCategories, includeDeclared: true);
+            if (strictScope)
+            {
+                var savedGrants = await activeGrants
+                    .Where(g => g.RequestedLevel == 3 && savedCandidates.Any(s => s.Id == g.SellerProfileId))
+                    .Select(g => new { g.SellerProfileId, g.SnapshotJson })
+                    .ToArrayAsync(ct);
+                savedCriteriaTotal = savedGrants
+                    .Where(g => L3ScopePolicy.Matches(g.SnapshotJson, savedCategories, l3Destination))
+                    .Select(g => g.SellerProfileId)
+                    .Distinct()
+                    .Count();
+            }
+            else
+            {
+                savedCriteriaTotal = await savedCandidates.CountAsync(ct);
+            }
+        }
+        var limit = overview ? 3 : membership.MatchingLimit;
         return new(
-            matches.Take(membership.MatchingLimit).ToArray(),
+            matches.Take(limit).ToArray(),
             matches.Length,
-            membership.MatchingLimit,
+            limit,
             membership.AdvancedMatching,
             "2026-11-26-l3-scope-preference",
             categories[0],
@@ -290,6 +320,7 @@ public sealed partial class TradeService
         {
             Categories = categories,
             RequireVerifiedL3Scope = strictScope,
+            SavedCriteriaTotalCount = savedCriteriaTotal,
         };
     }
 }

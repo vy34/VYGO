@@ -139,7 +139,6 @@ export function completeOnboarding(
   role: OnboardingRole,
   draft: unknown,
   selectedCertificateIds?: string[],
-  productEmails?: { enabled: boolean; locale: 'vi' | 'en' },
 ) {
   return enqueue(owner, role, async () => {
     requireOwner(owner)
@@ -150,10 +149,8 @@ export function completeOnboarding(
         confirmed: true,
         expectedVersion: versions.get(key(owner, role)),
         selectedCertificateIds,
-        productEmailEnabled: productEmails?.enabled,
-        productEmailLocale: productEmails?.locale,
       },
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(role === 'Seller' ? 120_000 : 60_000),
     })
     versions.set(key(owner, role), response.onboarding.version)
     try {

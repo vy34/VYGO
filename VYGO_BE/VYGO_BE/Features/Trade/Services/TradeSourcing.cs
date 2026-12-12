@@ -56,11 +56,22 @@ public sealed partial class TradeService
             }
         );
 
-    public async Task<BuyerSourcingRequestPage> BuyerSourcingRequestsAsync(Guid buyer, int page, CancellationToken ct)
+    public async Task<BuyerSourcingRequestPage> BuyerSourcingRequestsAsync(
+        Guid buyer,
+        int page,
+        int months,
+        CancellationToken ct
+    )
     {
         Require(page is >= 1 and <= 10000, "PAGE_INVALID");
+        Require(months is 0 or 6 or 12, "FILTER_INVALID");
         var query = BuyerSourcingRequests(buyer).AsNoTracking();
         var openId = await query.Where(r => r.ClosedAt == null).Select(r => (Guid?)r.Id).SingleOrDefaultAsync(ct);
+        if (months != 0)
+        {
+            var start = TradeReportingPeriod.StartOfMonths(Now, months);
+            query = query.Where(r => r.CreatedAt >= start);
+        }
         var total = await query.CountAsync(ct);
         var rows = await query
             .OrderByDescending(r => r.ClosedAt == null)

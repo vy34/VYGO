@@ -55,11 +55,13 @@ try {
   await writeFile(fixture, '%PDF-1.4\n% browser fixture\n%%EOF')
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
     if(location.protocol!=='http:'&&location.protocol!=='https:')return;
+    if(!localStorage.getItem('vygo.locale'))localStorage.setItem('vygo.locale','vi');
     const original=fetch.bind(window),json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
     const role=localStorage.getItem('l3-role')||'seller', user={id:role,displayName:'L3 QA',companyName:'VYGO L3 QA',email:role+'@example.test',roles:[role==='seller'?'Seller':role==='buyer'?'Buyer':'Admin']};
     const current=()=>JSON.parse(localStorage.getItem('l3-application')||'null');
     const persist=a=>localStorage.setItem('l3-application',JSON.stringify(a));
-    function detail(a){a=structuredClone(a);a.allowedActions=role==='seller'?(a.state==='Draft'?['Save','Submit','Withdraw']:a.state==='ChangesRequested'?['Revise','Withdraw']:[]):a.state==='UnderReview'&&(role==='reviewer'||role==='admin')?['SaveReview','Review','RequestChanges','Reject']:a.state==='ReadyForApproval'&&(role==='approver'||role==='admin')?[...(a.issuanceReady?['Approve']:[]),'RequestChanges','Reject']:a.state==='Approved'&&(role==='approver'||role==='admin')?['Revoke']:[];if(role==='seller'){a.review=null;a.evidence=a.evidence.filter(f=>f.kind!=='ReferenceCheck')}return a}
+    const history=a=>({...a,id:'app-history',state:'Revoked'});
+    function detail(a){a=structuredClone(a);a.allowedActions=role==='seller'?(a.state==='Draft'?['Save','Submit','Withdraw']:a.state==='ChangesRequested'?['Revise','Withdraw']:a.state==='Revoked'?['Revise']:[]):a.state==='UnderReview'&&(role==='reviewer'||role==='admin')?['SaveReview','Review','RequestChanges','Reject']:a.state==='ReadyForApproval'&&(role==='approver'||role==='admin')?[...(a.issuanceReady?['Approve']:[]),'RequestChanges','Reject']:a.state==='Approved'&&(role==='approver'||role==='admin')?['Revoke']:[];if(role==='seller'){a.review=null;a.evidence=a.evidence.filter(f=>f.kind!=='ReferenceCheck')}return a}
     window.fetch=async(input,init={})=>{
       const path=new URL(typeof input==='string'?input:input.url,location.origin).pathname;
       if(!path.startsWith('/api/'))return original(input,init);
@@ -68,22 +70,35 @@ try {
       if(path==='/api/v1/onboarding')return json([{role:role==='seller'?'Seller':role==='buyer'?'Buyer':'Admin',completed:true,version:'1',draft:role==='buyer'?{profile:{category:'coffee',categories:['coffee'],country:'DE',verificationLevel:'3',requireVerifiedL3Scope:false},step:3,completed:true}:{}}]);
       if(path==='/api/v1/seller/profile')return json({profile:{trustLevel:2}});
       if(path==='/api/v1/auth/l3-mfa')return json({enabled:true,recent:true,reviewer:role==='reviewer'||role==='admin',approver:role==='approver'||role==='admin'});
-      if(path.endsWith('/l3/eligibility'))return json({enabled:true,policyApproved:true,issuanceReady:true,blockers:[],policy:{version:'qa-l3',tradeAgeMonths:24,referenceAgeDays:90,grantMonths:12}});
+      if(path.endsWith('/l3/eligibility')){
+        const a=current();
+        const activeApplication=a&&['Draft','Submitted','UnderReview','ReadyForApproval','ChangesRequested'].includes(a.state)?{id:a.id,state:a.state}:null;
+        return json({enabled:true,policyApproved:true,issuanceReady:true,blockers:[],activeApplication,policy:{version:'qa-l3',tradeAgeMonths:24,referenceAgeDays:90,grantMonths:12}});
+      }
       if(path.endsWith('/l3/orders'))return json({items:[{id:'order-qa',number:'ORD-QA',buyerName:'Domestic buyer',destination:'VN',completedAt:'2026-11-20T00:00:00Z'}],totalCount:1,page:1,pageSize:20});
       if(path.endsWith('/l3/applications')){
         if(init.method==='POST'){
           const a={id:'app-qa',companyName:'VYGO L3 QA',revision:1,issuanceReady:true,state:'Draft',version:'1',draft:{category:'',tradeType:'Export',source:'External',orderId:null,agreementId:null,deliveryProofId:null,partnerCompany:'',country:'',contactName:'',contactRole:'',contactEmail:'',partnerWebsite:'',tradeReference:'',tradeDate:null,scope:'',billOfLadingId:null,certificateOfOriginId:null,consent:false},policy:null,review:null,reviewerId:null,approverId:null,validUntil:null,evidence:[],events:[],updatedAt:new Date().toISOString()};persist(a);return json(detail(a));
         }
-        const a=current();return json({items:a?[a]:[],page:1,pageSize:20,totalCount:a?1:0});
+        const a=current();
+        if(a&&localStorage.getItem('l3-history-page'))return json({items:[history(a)],page:1,pageSize:20,totalCount:21});
+        return json({items:a?[a]:[],page:1,pageSize:20,totalCount:a?1:0});
       }
       if(path.includes('/l3/applications/')){
         const a=current();
+        if(path.endsWith('/app-history/Revise'))return json({errorCode:'L3_ACTIVE_APPLICATION_EXISTS'},409);
+        if(path.endsWith('/app-history'))return json(detail(history(a)));
         if(init.body instanceof FormData){const f=init.body.get('file'),kind=init.body.get('kind'),e={id:crypto.randomUUID(),kind,name:f.name,type:'application/pdf',size:f.size,scanState:'Clean'};a.evidence.push(e);persist(a);return json(e)}
         if(!init.method||init.method==='GET')return json(detail(a));
         const action=path.split('/').pop(),body=JSON.parse(init.body);
         if(action==='Approve'){const keys=JSON.parse(localStorage.getItem('l3-approve-keys')||'[]');keys.push(body.requestKey);localStorage.setItem('l3-approve-keys',JSON.stringify(keys));if(keys.length===1)return json({errorCode:'REQUEST_FAILED'},503)}
         if(action==='Save')a.draft=body.draft;
-        if(action==='Submit')a.state='Submitted';
+        if(action==='Submit'){
+          if(!a.draft.category)return json({errorCode:'L3_SUBMISSION_INCOMPLETE',errors:{category:['L3_SUBMISSION_INCOMPLETE']}},400);
+          if(!a.draft.billOfLadingId)return json({errorCode:'L3_EVIDENCE_REQUIRED',errors:{billOfLadingId:['L3_EVIDENCE_REQUIRED']}},400);
+          if(!a.draft.consent)return json({errorCode:'L3_SUBMISSION_INCOMPLETE',errors:{consent:['L3_SUBMISSION_INCOMPLETE']}},400);
+          a.state='Submitted';
+        }
         if(action==='Claim'){a.state='UnderReview';a.reviewerId=user.id}
         if(action==='SaveReview')a.review=body.review;
         if(action==='Review'){a.state='ReadyForApproval';a.review=body.review}
@@ -91,7 +106,14 @@ try {
         if(action==='Revoke')a.state='Revoked';
         a.version=String(Number(a.version)+1);a.events.push({action,details:body.reason||'',createdAt:new Date().toISOString()});persist(a);return json(detail(a));
       }
-      if(path.includes('/onboarding/')&&path.endsWith('/verification'))return json([]);
+      if(path.includes('/onboarding/')&&path.endsWith('/verification')){
+        if(role!=='seller'||!localStorage.getItem('l3-timeline'))return json([]);
+        const base={sellerProfileId:'seller',companyName:'VYGO L3 QA',status:'Revoked',snapshot:{company:{taxId:'',address:''},certificates:[]},validUntil:null,version:'1',decisions:[]};
+        return json([
+          {...base,id:'case-l2',requestedLevel:2,createdAt:'2026-12-11T02:59:55Z'},
+          {...base,id:'case-l1',requestedLevel:1,createdAt:'2026-12-11T03:00:05Z'},
+        ]);
+      }
       if(path==='/api/v1/membership')return json({plan:'Free',demo:false,validUntil:null,rfqUsed:0,rfqLimit:5,matchingLimit:5,advancedMatching:false,period:'2026-11'});
       if(path==='/api/v1/matching'){
         const url=new URL(typeof input==='string'?input:input.url,location.origin),strict=url.searchParams.get('requireVerifiedL3Scope')==='true';
@@ -130,7 +152,42 @@ try {
     await send('DOM.setFileInputFiles',{nodeId:found.nodeIds[index],files:[fixture]})
     await new Promise(resolve=>setTimeout(resolve,150))
   }
+  async function expectSubmissionIssue(field, message) {
+    await button('Gửi thẩm định')
+    const notice = '.vygo-notice-dialog[open]'
+    await waitFor(`document.querySelector(${JSON.stringify(notice)})`)
+    assert.equal(await evaluate(`document.querySelector(${JSON.stringify(notice + ' .vygo-notice-body')}).textContent.trim()`),message)
+    await evaluate(`document.querySelector(${JSON.stringify(notice + ' button')}).click()`)
+    assert.equal(await evaluate(`document.activeElement.name`),field)
+    assert.ok(await evaluate(`(() => { const bounds = document.activeElement.getBoundingClientRect(); return bounds.top >= 0 && bounds.bottom <= innerHeight })()`))
+    assert.equal(await evaluate(`JSON.parse(localStorage.getItem('l3-application')).state`),'Draft')
+  }
   await navigate('seller');await button('Tạo hồ sơ L3');await waitFor(`document.querySelector('.l3-detail')`)
+  await evaluate(`(() => {
+    const application = JSON.parse(localStorage.getItem('l3-application'));
+    application.updatedAt = '2026-12-11T03:00:00Z';
+    localStorage.setItem('l3-application', JSON.stringify(application));
+    localStorage.setItem('l3-timeline','1');
+  })()`)
+  await navigate('seller')
+  await waitFor(`document.querySelectorAll('.verification-list button').length === 3`)
+  const timeline = await evaluate(`[...document.querySelectorAll('.verification-list button')].map(row => ({
+    level: row.querySelector('.verification-entry-level').textContent,
+    time: row.querySelector('time').textContent,
+  }))`)
+  assert.deepEqual(timeline.map(row => row.level), ['L1', 'L3', 'L2'])
+  assert.ok(timeline.every(row => /\d{2}:\d{2}:\d{2}/.test(row.time)))
+  await evaluate(`localStorage.removeItem('l3-timeline');localStorage.setItem('l3-history-page','1')`)
+  await navigate('seller')
+  await button('Mở bản nháp L3')
+  await waitFor(`document.querySelector('.l3-detail .verification-case-state.is-draft')`)
+  await button('Xem hồ sơ')
+  await waitFor(`document.querySelector('.l3-detail .verification-case-state.is-revoked')`)
+  await button('Tạo bản bổ sung / gia hạn')
+  await waitFor(`document.querySelector('.l3-detail .verification-case-state.is-draft') && document.body.innerText.includes('Đã mở bản nháp L3 đang có.')`)
+  assert.equal(await evaluate(`document.querySelector('dialog[open][role=alertdialog]')!==null`),false)
+  await evaluate(`localStorage.removeItem('l3-history-page')`)
+  await expectSubmissionIssue('category','Chọn nhóm hàng đề nghị.')
   await fill('Loại giao dịch','Domestic','select');await fill('Nguồn giao dịch','VYGO','select')
   await waitFor(`Array.from(document.querySelectorAll('.l3-detail option')).some(o=>o.value==='order-qa')`)
   await fill('Đơn VYGO đã hoàn tất','order-qa','select')
@@ -145,7 +202,9 @@ try {
   assert.equal(await evaluate(`document.querySelector('.l3-detail input[type=date]').disabled`),false)
   assert.equal(await evaluate(`document.querySelector('.l3-detail input[type=date]').value`),'')
   await fill('Tên pháp nhân','EU Partner GmbH');await fill('Nhóm hàng đề nghị','coffee','select');await fill('Quốc gia giao dịch','DE','select');await fill('Số tham chiếu','EXPORT-001');await fill('Ngày giao dịch','2026-11-01');await fill('Ngành hàng','Coffee exports to Germany');await fill('Người liên hệ','Buyer Reference');await fill('Chức vụ','Purchasing Director');await fill('Email công việc','buyer@example.test')
+  await expectSubmissionIssue('billOfLadingId','Chọn hoặc tải lên vận đơn (Bill of Lading).')
   await upload(0);await upload(1)
+  await expectSubmissionIssue('consent','Xác nhận bạn có quyền cung cấp chứng từ và thông tin liên hệ.')
   await evaluate(`document.querySelector('.l3-check input').click()`)
   await button('Lưu nháp');await waitFor(`document.querySelector('.vygo-toast[role=status]')?.textContent.includes('Đã lưu')`)
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('l3-application')).draft.country`),'DE')

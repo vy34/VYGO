@@ -115,7 +115,7 @@ export default function PublicStorefrontSections({
                 controls
                 playsInline
                 preload="metadata"
-                aria-label={vi ? 'Video giới thiệu gian hàng' : 'Storefront introduction video'}
+                aria-label={vi ? 'Video giới thiệu nhà cung cấp' : 'Supplier introduction video'}
               />
             )}
           </div>

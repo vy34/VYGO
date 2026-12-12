@@ -18,8 +18,20 @@ public sealed record BusinessDocumentCheck(
     string? SourceUrl,
     IReadOnlyList<BusinessFieldComparison> Fields,
     BusinessIdentity? DocumentIdentity = null,
-    BusinessIdentityComparison? Identity = null
-);
+    BusinessIdentityComparison? Identity = null,
+    BusinessAiEvidence? AiEvidence = null,
+    string? ExtractedText = null
+)
+{
+    public const string NotRegistrationDocument = "NotRegistrationDocument";
+
+    public bool HasConfirmedIdentityMismatch =>
+        Identity?.Fields.Any(field =>
+            field.Matches == false
+            && (field.Field is "taxId" or "companyName")
+            && Fields.Any(registry => registry.Field == field.Field && registry.Matches == true)
+        ) == true;
+}
 
 public sealed record BusinessIdentity(
     [StringLength(30)] string TaxId,
@@ -31,11 +43,21 @@ public sealed record BusinessIdentityField(string Field, string? DeclaredValue, 
 
 public sealed record BusinessIdentityComparison(string Status, IReadOnlyList<BusinessIdentityField> Fields);
 
+public sealed record BusinessAiEvidence(int Page, string? TaxId, string? CompanyName, string? Address);
+
+public sealed record BusinessAiReading(BusinessIdentity Identity, BusinessAiEvidence Evidence);
+
 public sealed record BusinessDocumentProgress(string Stage);
 
 public interface IDocumentOcr
 {
     Task<DocumentOcrResult> ReadAsync(string privatePath, CancellationToken ct);
+}
+
+public interface IBusinessDocumentAi
+{
+    bool Enabled { get; }
+    Task<BusinessAiReading?> ReadAsync(string privatePath, int page, CancellationToken ct);
 }
 
 public interface IBusinessRegistryLookup
@@ -49,7 +71,9 @@ public interface IBusinessDocumentVerifier
         Guid owner,
         Guid attachmentId,
         CancellationToken ct,
-        BusinessIdentity? identity = null
+        BusinessIdentity? identity = null,
+        bool rescan = false,
+        bool extractOnly = false
     );
     Task<BusinessDocumentProgress> ProgressAsync(Guid owner, Guid attachmentId, CancellationToken ct);
 }

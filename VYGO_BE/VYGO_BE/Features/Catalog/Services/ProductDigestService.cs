@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using VYGO.Api.Features.Auth.Models;
 using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Catalog.Models;
 using VYGO.Api.Features.Onboarding.Services;
@@ -16,6 +17,13 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
     private DateTimeOffset Now => clock.GetUtcNow();
     private IQueryable<Product> Visible =>
         db.Products.Where(x => x.Status == ProductStatus.Published && x.Seller.Status == SellerProfileStatus.Published);
+
+    private IQueryable<ApplicationUser> AvailableBuyers() =>
+        from buyer in db.Users.AsNoTracking()
+        join userRole in db.UserRoles on buyer.Id equals userRole.UserId
+        join role in db.Roles on userRole.RoleId equals role.Id
+        where !buyer.BusinessSuspended && role.NormalizedName == "BUYER"
+        select buyer;
 
     private async Task<Dictionary<Guid, HashSet<string>>> Interests(Guid[] buyers, CancellationToken ct)
     {
@@ -106,52 +114,10 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
             ?? await db.Users.Where(u => u.Id == buyer).Select(u => u.Email).SingleOrDefaultAsync(ct);
         return new(subscription?.Enabled ?? false, subscription?.Locale ?? "vi", interests[buyer].Order().ToArray())
         {
-            SendHourVietnam = configuration.GetValue("ProductEmail:SendHourVietnam", 9),
             Recipient = email,
             PendingRecipient = subscription?.PendingRecipient,
             VerificationExpiresAt = subscription?.RecipientCodeExpiresAt,
         };
-    }
-
-    public async Task<ProductEmailSettings> SaveSettingsAsync(
-        Guid buyer,
-        SaveProductEmailSettings request,
-        CancellationToken ct
-    )
-    {
-        if (request.Locale is not ("vi" or "en"))
-            throw new ArgumentException("LOCALE_INVALID");
-        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        await ApplyConsentAsync(db, Now, buyer, request, ct);
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return await SettingsAsync(buyer, ct);
-    }
-
-    // The caller owns the transaction and persists this together with the completed onboarding record.
-    internal static async Task ApplyConsentAsync(
-        VygoDbContext db,
-        DateTimeOffset now,
-        Guid buyer,
-        SaveProductEmailSettings request,
-        CancellationToken ct
-    )
-    {
-        var subscription = await db.Set<ProductEmailSubscription>().SingleOrDefaultAsync(x => x.BuyerId == buyer, ct);
-        if (subscription is null)
-        {
-            subscription = new() { BuyerId = buyer, UnsubscribeToken = Token() };
-            db.Add(subscription);
-        }
-        if (subscription.Enabled != request.Enabled)
-        {
-            // Re-enabling starts a new consent period; an old email cannot revoke new consent.
-            subscription.UnsubscribeToken = Token();
-            await CancelQueuedAsync(db, buyer, ct);
-        }
-        subscription.Enabled = request.Enabled;
-        subscription.Locale = request.Locale;
-        subscription.UpdatedAt = now;
     }
 
     internal static string Token() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
@@ -160,20 +126,29 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
     {
         if (token.Length != 64)
             return false;
+        var subscriptions = db.Set<ProductEmailSubscription>();
+        var buyer = await subscriptions
+            .Where(x => x.UnsubscribeToken == token)
+            .Select(x => (Guid?)x.BuyerId)
+            .SingleOrDefaultAsync(ct);
+        if (buyer is null)
+            return false;
+
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var subscription = await db.Set<ProductEmailSubscription>()
-            .SingleOrDefaultAsync(x => x.UnsubscribeToken == token, ct);
+        await ProductEmailRecipientService.LockAsync(db, buyer.Value, ct);
+        var subscription = await subscriptions.SingleOrDefaultAsync(
+            x => x.BuyerId == buyer.Value && x.UnsubscribeToken == token,
+            ct
+        );
         if (subscription is null)
             return false;
         subscription.Enabled = false;
         subscription.UpdatedAt = Now;
-        await CancelQueuedAsync(subscription.BuyerId, ct);
+        await CancelQueuedAsync(db, subscription.BuyerId, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return true;
     }
-
-    private Task CancelQueuedAsync(Guid buyer, CancellationToken ct) => CancelQueuedAsync(db, buyer, ct);
 
     internal static async Task CancelQueuedAsync(VygoDbContext db, Guid buyer, CancellationToken ct)
     {
@@ -191,15 +166,13 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
         if (product.FirstPublishedAt != null)
             return;
         product.FirstPublishedAt = Now;
-        var buyerRole = await db.Roles.Where(x => x.NormalizedName == "BUYER").Select(x => x.Id).SingleAsync(ct);
-        var buyers = await db.Set<ProductEmailSubscription>()
+        var buyers = await AvailableBuyers()
             .Where(x =>
-                x.Enabled
-                && x.PendingRecipient == null
-                && x.BuyerId != product.Seller.OwnerUserId
-                && db.UserRoles.Any(r => r.UserId == x.BuyerId && r.RoleId == buyerRole)
+                x.Id != product.Seller.OwnerUserId
+                && db.Set<ProductEmailSubscription>()
+                    .Any(s => s.BuyerId == x.Id && s.Enabled && s.PendingRecipient == null)
             )
-            .Select(x => x.BuyerId)
+            .Select(x => x.Id)
             .ToArrayAsync(ct);
         // Bound SQL IN clauses for large subscriber lists.
         foreach (var chunk in buyers.Chunk(500))
@@ -222,6 +195,8 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
             .AsNoTracking()
             .Where(x => x.BuyerId == buyer)
             .OrderByDescending(x => x.Day)
+            .ThenByDescending(x => x.FirstAttemptAt ?? x.NextAttemptAt)
+            .ThenByDescending(x => x.Id)
             .Take(20)
             .Select(x => new ProductEmailHistory(
                 x.Id,
@@ -237,32 +212,21 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
     public static DateOnly LocalDay(DateTimeOffset now) =>
         DateOnly.FromDateTime(now.ToOffset(TimeSpan.FromHours(7)).DateTime);
 
-    public static DateTimeOffset DailyCutoff(DateOnly day, int hour) =>
-        new(day.ToDateTime(new TimeOnly(hour, 0)), TimeSpan.FromHours(7));
-
-    public async Task BuildDailyAsync(CancellationToken ct)
+    public async Task<bool> BuildQueuedAsync(CancellationToken ct)
     {
+        const int buyerLimit = 100;
+        const int productLimit = 100;
         var now = Now;
         var day = LocalDay(now);
-        var cutoff = DailyCutoff(day, configuration.GetValue("ProductEmail:SendHourVietnam", 9));
-        if (now < cutoff)
-            return;
-        var midnight = DailyCutoff(day, 0);
-        var buyers = await db.Set<ProductDigestItem>()
-            .Where(x =>
-                x.State == "Pending"
-                && x.DigestId == null
-                && x.CreatedAt < midnight
-                && !db.Set<ProductEmailDigest>()
-                    .Any(d =>
-                        d.BuyerId == x.BuyerId
-                        && (d.Day == day || d.State == "Pending" || d.State == "Retry" || d.SentAt >= midnight)
-                    )
-            )
-            .Select(x => x.BuyerId)
-            .Distinct()
-            .Take(200)
+        var queued = db.Set<ProductDigestItem>().Where(x => x.State == "Pending" && x.DigestId == null);
+        var buyers = await queued
+            .GroupBy(x => x.BuyerId)
+            .OrderBy(group => group.Min(x => x.CreatedAt))
+            .ThenBy(group => group.Key)
+            .Select(group => group.Key)
+            .Take(buyerLimit)
             .ToArrayAsync(ct);
+        var mayHaveMore = buyers.Length == buyerLimit;
         foreach (var buyer in buyers)
         {
             var subscription = await db.Set<ProductEmailSubscription>()
@@ -270,15 +234,23 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
                 .SingleOrDefaultAsync(x => x.BuyerId == buyer && x.Enabled, ct);
             if (subscription is null || subscription.PendingRecipient != null)
             {
-                await CancelQueuedAsync(buyer, ct);
+                await CancelQueuedAsync(db, buyer, ct);
                 continue;
             }
-            var items = await db.Set<ProductDigestItem>()
-                .Where(x => x.BuyerId == buyer && x.State == "Pending" && x.DigestId == null && x.CreatedAt < midnight)
+            var items = await queued
+                .Where(x => x.BuyerId == buyer)
                 .OrderBy(x => x.CreatedAt)
                 .ThenBy(x => x.Id)
-                .Take(100)
+                .Take(productLimit)
                 .ToListAsync(ct);
+            mayHaveMore |= items.Count == productLimit;
+            var email =
+                subscription.Recipient ?? await db.Users.Where(x => x.Id == buyer).Select(x => x.Email).SingleAsync(ct);
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                await CancelQueuedAsync(db, buyer, ct);
+                continue;
+            }
             var ids = items.Select(x => x.ProductId).ToArray();
             var products = await Visible
                 .AsNoTracking()
@@ -287,9 +259,7 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
                 .ToListAsync(ct);
             foreach (var item in items.Where(x => products.All(p => p.Id != x.ProductId)))
                 item.State = "Cancelled";
-            var email =
-                subscription.Recipient ?? await db.Users.Where(x => x.Id == buyer).Select(x => x.Email).SingleAsync(ct);
-            if (products.Count == 0 || string.IsNullOrWhiteSpace(email))
+            if (products.Count == 0)
             {
                 await db.SaveChangesAsync(ct);
                 continue;
@@ -308,14 +278,17 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
                 item.DigestId = digest.Id;
             await db.SaveChangesAsync(ct);
         }
+        return mayHaveMore;
     }
 
-    public async Task SendDueAsync(IProductDigestSender sender, CancellationToken ct)
+    public async Task<bool> SendDueAsync(IProductDigestSender sender, CancellationToken ct)
     {
+        const int limit = 100;
         var due = await db.Set<ProductEmailDigest>()
             .Where(x => (x.State == "Pending" || x.State == "Retry") && x.NextAttemptAt <= Now)
             .OrderBy(x => x.NextAttemptAt)
-            .Take(100)
+            .ThenBy(x => x.Id)
+            .Take(limit)
             .ToListAsync(ct);
         foreach (var digest in due)
         {
@@ -336,15 +309,18 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
                 var subscription = await db.Set<ProductEmailSubscription>()
                     .AsNoTracking()
                     .SingleOrDefaultAsync(x => x.BuyerId == digest.BuyerId, ct);
-                var email =
-                    subscription?.Recipient
-                    ?? await db.Users.Where(x => x.Id == digest.BuyerId).Select(x => x.Email).SingleOrDefaultAsync(ct);
+                var buyer = await AvailableBuyers()
+                    .Where(x => x.Id == digest.BuyerId)
+                    .Select(x => new { x.Email })
+                    .SingleOrDefaultAsync(ct);
+                var email = subscription?.Recipient ?? buyer?.Email;
                 var items = await db.Set<ProductDigestItem>().Where(x => x.DigestId == digest.Id).ToListAsync(ct);
                 var ids = items.Select(x => x.ProductId).ToArray();
                 var visible = await Visible.CountAsync(x => ids.Contains(x.Id), ct);
                 // Never alter a request after an ambiguous attempt: that would invalidate the provider's idempotency key.
                 if (
-                    subscription?.Enabled != true
+                    buyer is null
+                    || subscription?.Enabled != true
                     || subscription.PendingRecipient != null
                     || subscription.UnsubscribeToken != digest.SubscriptionToken
                     || email != digest.Recipient
@@ -406,5 +382,6 @@ public sealed class ProductDigestService(VygoDbContext db, TimeProvider clock, I
                 await db.Database.CloseConnectionAsync();
             }
         }
+        return due.Count == limit;
     }
 }

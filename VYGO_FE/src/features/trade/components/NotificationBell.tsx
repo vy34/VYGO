@@ -142,9 +142,14 @@ export default function NotificationBell() {
       openChat({ conversationId: n.conversationId })
       return
     }
-    if (n.title.startsWith('L3 · Gia hạn phạm vi / Renew scope')) {
+    if (n.title.startsWith('L3Approved · ') || n.title.startsWith('L3 · Gia hạn phạm vi / Renew scope')) {
       panel.current?.hidePopover()
       void navigate('/seller/verification?tab=l3')
+      return
+    }
+    if (n.title.startsWith('L3Submitted · ')) {
+      panel.current?.hidePopover()
+      void navigate('/admin/verification?tab=l3')
       return
     }
     const workspace =

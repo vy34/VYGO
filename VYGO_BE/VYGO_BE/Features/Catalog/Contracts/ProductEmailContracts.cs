@@ -4,13 +4,10 @@ namespace VYGO.Api.Features.Catalog.Contracts;
 
 public sealed record ProductEmailSettings(bool Enabled, string Locale, string[] Categories)
 {
-    public int SendHourVietnam { get; init; } = 9;
     public string? Recipient { get; init; }
     public string? PendingRecipient { get; init; }
     public DateTimeOffset? VerificationExpiresAt { get; init; }
 }
-
-public sealed record SaveProductEmailSettings(bool Enabled, string Locale);
 
 public sealed record ProductEmailHistory(
     Guid Id,

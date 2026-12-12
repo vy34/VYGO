@@ -70,7 +70,7 @@ export const plansMessages = {
     faqTitle: 'Một vài điều cần biết',
     descriptions: {
       seller: [
-        'Giới thiệu nông sản và xây dựng gian hàng với những công cụ nền tảng.',
+        'Giới thiệu nông sản và xây dựng hồ sơ nhà cung cấp với những công cụ nền tảng.',
         'Chủ động tìm khách đang cần mặt hàng bạn cung ứng.',
       ],
       buyer: [
@@ -81,7 +81,7 @@ export const plansMessages = {
     benefits: {
       seller: [
         [
-          'Tạo gian hàng và đăng sản phẩm',
+          'Tạo hồ sơ nhà cung cấp và đăng sản phẩm',
           'Nộp bằng chứng và theo dõi hồ sơ xác minh',
           'Nhận yêu cầu báo giá và gửi báo giá cho bên mua',
           'Xem phạm vi và thời hạn xác minh',
@@ -111,7 +111,7 @@ export const plansMessages = {
     },
     comparison: {
       seller: [
-        'Hồ sơ gian hàng và danh mục sản phẩm',
+        'Hồ sơ nhà cung cấp và danh mục sản phẩm',
         'Nộp và theo dõi hồ sơ xác minh',
         'Hạn mức sử dụng tính năng',
         'Matching nâng cao và lý do phù hợp',
@@ -222,7 +222,7 @@ export const plansMessages = {
     faqTitle: 'A few things to know',
     descriptions: {
       seller: [
-        'Showcase your produce and build a storefront with foundational tools.',
+        'Showcase your produce and create a supplier profile with foundational tools.',
         'Find buyers actively looking for products you supply.',
       ],
       buyer: [
@@ -233,7 +233,7 @@ export const plansMessages = {
     benefits: {
       seller: [
         [
-          'Create a storefront and publish products',
+          'Create a supplier profile and publish products',
           'Submit evidence and track verification',
           'Receive RFQs and send quotations to buyers',
           'See verification scope and validity',
@@ -263,7 +263,7 @@ export const plansMessages = {
     },
     comparison: {
       seller: [
-        'Storefront profile and product catalog',
+        'Supplier profile and product catalog',
         'Document submission and verification tracking',
         'Feature usage limits',
         'Advanced matching with reasons',

@@ -40,6 +40,8 @@ try {
   async function wait(expression) { for (let i = 0; i < 100; i++) { if (await evaluate(expression)) return; await new Promise(r => setTimeout(r, 100)) } throw Error(`Failed ${expression}: ${await evaluate('document.body.innerText.slice(-1800)')}`) }
   function fixtures() {
     localStorage.setItem('vygo.locale', sessionStorage.getItem('qa-locale') || 'vi')
+    const free = sessionStorage.getItem('qa-plan') === 'Free'
+    const limit = free ? 5 : 20
     const realFetch = window.fetch.bind(window)
     const user = { id: 'matching-list', displayName: 'Demo Buyer', email: 'buyer@example.test', roles: ['Buyer'] }
     window.fetch = async (input, options) => {
@@ -49,10 +51,17 @@ try {
       if (path.endsWith('/auth/csrf')) data = { token: 'mock' }
       else if (path.endsWith('/auth/refresh')) data = { accessToken: 'mock', expiresAt: '2099-01-01', user }
       else if (path === '/api/v1/onboarding') data = [{ role: 'Buyer', completed: true, version: '1', draft: { completed: true, profile: { categories: ['coffee'] } } }]
-      else if (path === '/api/v1/membership') data = { plan: 'MemberDemo', demo: true, rfqUsed: 0, rfqLimit: 30, period: '2026-11', matchingLimit: 20 }
+      else if (path === '/api/v1/membership') data = { plan: free ? 'Free' : 'MemberDemo', demo: !free, rfqUsed: 0, rfqLimit: 30, period: '2026-11', matchingLimit: limit }
+      else if (path === '/api/v1/marketplace/operations/notices') data = []
+      else if (path === '/api/v1/matching/overview') data = { items: [], totalCount: 16, savedCriteriaTotalCount: 12 }
+      else if (path === '/api/v1/rfqs') data = { items: [], totalCount: 0 }
+      else if (path === '/api/v1/sales/buyer-order-activity') data = { months: [], statuses: [], total: 0 }
+      else if (path === '/api/v1/sales/work-attention') data = { payments: [], shipments: [] }
+      else if (path === '/api/v1/sales/buyer-performance') data = { money: [], sourcing: { requests: 0, quoted: 0, ordered: 0, medianResponseHours: null }, topPurchases: [], topSuppliers: [], suppliers: 0, repeatSuppliers: 0 }
+      else if (path === '/api/v1/sourcing/requests') data = { items: [], openRequestId: null }
       else if (path === '/api/v1/matching') {
         window.qaMatchingRequests = (window.qaMatchingRequests || 0) + 1
-        data = { items: Array.from({length:12}, (_,i) => ({ sellerId: `supplier-${i+1}`, name: i === 0 ? 'CÔNG TY CP TẬP ĐOÀN LỘC TRỜI' : `DOANH NGHIỆP NÔNG SẢN ${i+1}`, province: i % 2 ? 'Đồng Tháp' : 'An Giang', trustLevel: 1, reasons: [{code:'Category',value:'coffee'},{code:'Category',value:'rice'},{code:'Category',value:'fruit'},{code:'Category',value:'cashew'},{code:'Trust',value:'L1'},{code:'MemberPriority',value:''},{code:'Market',value:'VN'},{code:'Quantity',value:'1 tons'}], warnings:['CategorySelfDeclared','NotExportEligibility'] })), totalCount:12, limit:20, advanced:true, categories:['coffee','rice','fruit','cashew'], minimumLevel:1 }
+        data = { items: Array.from({length:Math.min(12,limit)}, (_,i) => ({ sellerId: `supplier-${i+1}`, name: i === 0 ? 'CÔNG TY CP TẬP ĐOÀN LỘC TRỜI' : `DOANH NGHIỆP NÔNG SẢN ${i+1}`, province: i % 2 ? 'Đồng Tháp' : 'An Giang', trustLevel: 1, reasons: [{code:'Category',value:'coffee'},{code:'Category',value:'rice'},{code:'Category',value:'fruit'},{code:'Category',value:'cashew'},{code:'Trust',value:'L1'},{code:'MemberPriority',value:''},{code:'Market',value:'VN'},{code:'Quantity',value:'1 tons'}], warnings:['CategorySelfDeclared','NotExportEligibility'] })), totalCount:12, limit, advanced:!free, categories:['coffee','rice','fruit','cashew'], minimumLevel:1 }
       }
       return new Response(JSON.stringify(data), { status:200, headers:{'Content-Type':'application/json'} })
     }
@@ -68,6 +77,7 @@ try {
     await evaluate(`(() => {const e=document.querySelector('.matching-search input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(value)}); e.dispatchEvent(new Event('input',{bubbles:true}));})()`)
   }
   await navigate()
+  assert.ok(await evaluate(`document.querySelector('.matching-search').nextElementSibling.matches('.matching-results-header')`))
   assert.equal(await evaluate(`document.querySelectorAll('.matching-reason-details[open]').length`),0)
   assert.ok(await evaluate(`document.querySelector('.matching-pagination').textContent.includes('1–5')`))
   await evaluate(`document.querySelector('.matching-pagination button[aria-label="Trang 3"]').click()`)
@@ -101,11 +111,19 @@ try {
   }
   await evaluate(`document.querySelector('.matching-pagination button[aria-label="Trang 2"]').click()`)
   await wait(`document.querySelector('.matching-pagination').textContent.includes('6–10')`)
-  await evaluate(`document.querySelector('.matching-toolbar button').click()`)
+  await evaluate(`document.querySelector('.matching-scope-filter input').click()`)
   await wait(`window.qaMatchingRequests===2 && document.querySelector('.matching-pagination')?.textContent.includes('1–5')`)
   await evaluate(`sessionStorage.setItem('qa-locale','en')`)
   await navigate()
   assert.equal(await evaluate(`document.querySelector('.matching-heading h1').textContent`),'Supplier matches')
+  await evaluate(`sessionStorage.setItem('qa-locale','vi');sessionStorage.setItem('qa-plan','Free')`)
+  await navigate()
+  await wait(`document.querySelector('.matching-count')?.textContent.includes('Tìm thấy 12 nhà cung cấp phù hợp · Gói hiện tại cho xem 5 gợi ý')`)
+  assert.equal(await evaluate(`document.querySelectorAll('.matching-card').length`), 5)
+  await search('loc troi')
+  await wait(`document.querySelector('.matching-count')?.textContent.includes('Tìm thấy 1 nhà cung cấp phù hợp · Tìm trong 5 gợi ý có thể xem')`)
+  await send('Page.navigate', {url:'http://127.0.0.1:15208/buyer'})
+  await wait(`document.querySelector('.customer-funnel a[href="/buyer/matching"] strong')?.textContent === '12'`)
   assert.equal(errors.length,0,JSON.stringify(errors))
-  console.log('PASS: 12 suppliers / 3 pages, last page, accent-insensitive name/location search, no-results reset, collapsed/expanded reasons and warnings, RFQ link, refresh resets pagination, VI/EN, 320/390/768/1440px without overflow or runtime exceptions. Isolated fixtures only.')
+  console.log('PASS: matching totals and limits, 12 suppliers / 3 pages, last page, accent-insensitive search, no-results reset, reasons and warnings, RFQ link, L3 filter, VI/EN, 320/390/768/1440px. Isolated fixtures only.')
 } finally {socket?.close();chrome.kill();server.close()}

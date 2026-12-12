@@ -62,8 +62,8 @@ export default function VerificationReviewForm({
     if (action === 'Approve' && !certificatesReady) {
       setError(
         vi
-          ? 'Hoàn thành đối chiếu nguồn và lưu bằng chứng cho từng chứng chỉ trước khi duyệt L2.'
-          : 'Verify the source and save evidence for every certificate before approving L2.',
+          ? 'Hoàn thành đối chiếu nguồn cho từng chứng chỉ trước khi duyệt L2.'
+          : 'Complete the source review for each certificate before approving L2.',
       )
       return
     }
@@ -196,7 +196,7 @@ export default function VerificationReviewForm({
               required
               minLength={10}
               rows={3}
-              placeholder={vi ? 'Link tra cứu, đơn vị cấp và kết quả đối chiếu…' : 'Lookup URL, issuer and findings…'}
+              placeholder={vi ? 'Đơn vị cấp và kết quả đối chiếu…' : 'Issuer and review findings…'}
               onChange={(e) => setSources(e.target.value)}
             />
             <small>{vi ? 'Ghi chú nội bộ, tối thiểu 10 ký tự.' : 'Internal notes, at least 10 characters.'}</small>
@@ -205,8 +205,8 @@ export default function VerificationReviewForm({
         {action === 'Approve' && !certificatesReady && (
           <p role="status">
             {vi
-              ? 'L2 chờ kết quả đối chiếu có bằng chứng cho tất cả chứng chỉ. Kết quả kiểm tra cần được ghi trong 30 ngày gần nhất và còn hiệu lực.'
-              : 'L2 requires evidence-backed source reviews for all certificates, checked within the last 30 days and still valid.'}
+              ? 'Để duyệt L2, mọi chứng chỉ cần được đối chiếu trong 30 ngày gần nhất và còn hiệu lực.'
+              : 'L2 requires every certificate to have a source review from the last 30 days and to still be valid.'}
           </p>
         )}
         {error && <ToastNotice variant="error">{error}</ToastNotice>}
