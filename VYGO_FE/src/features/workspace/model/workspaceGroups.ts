@@ -1,4 +1,5 @@
 import { matchPath } from 'react-router'
+import { buyerSalesPaths } from '../../trade/model/buyerSalesPaths'
 import { tradeWorkspaceLabels } from '../i18n/workspaceMessages'
 
 export type WorkspaceTab = {
@@ -28,13 +29,15 @@ export const buyerWorkspaceGroups = {
     vi: 'Mua hàng',
     en: 'Purchasing',
     tabs: [
+      { path: buyerSalesPaths.Order, ...tradeWorkspaceLabels.buyerOrders },
+      { path: buyerSalesPaths.Quotation, ...tradeWorkspaceLabels.buyerQuotations },
+      { path: buyerSalesPaths.Contract, ...tradeWorkspaceLabels.buyerContracts },
       {
         path: '/buyer/requests',
         relatedPaths: ['/buyer/rfqs/new', '/buyer/samples'],
         ...tradeWorkspaceLabels.buyerQuoteRequests,
       },
       { path: '/buyer/quote-comparison', vi: 'So sánh báo giá', en: 'Compare quotations' },
-      { path: '/buyer/sales', ...tradeWorkspaceLabels.buyerTransactions },
     ],
   },
 } satisfies Record<string, WorkspaceGroup>

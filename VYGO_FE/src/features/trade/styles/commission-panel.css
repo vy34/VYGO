@@ -73,47 +73,69 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.order-commission > .order-commission-basis {
-  margin: 12px 0 20px;
-  color: var(--vygo-muted);
-  font-size: 13px;
-  line-height: 1.6;
+.sales-action-dialog.commission-policy-dialog > .sales-action-box {
+  box-shadow: none;
 }
-.order-commission .order-commission-details {
-  margin: 0 0 16px;
-  padding: 0 16px;
-  border: 1px solid var(--sales-border);
-  border-radius: 10px;
-  background: var(--vygo-trade-paper);
+.sales-action-dialog.commission-policy-dialog .sales-action-box form > label:not(.sales-check) {
+  padding-block: 12px;
 }
-.order-commission-details > summary {
-  padding: 14px 0;
-  color: var(--vygo-brand);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.order-commission-details > .sales-case {
-  margin-top: 0;
+@media (width > 600px) {
+  .commission-policy-dialog [data-field-size] > input {
+    width: min(100%, var(--vygo-field-width));
+    padding-inline: 4px;
+    border: 0;
+    border-bottom: 1px solid var(--vygo-form-line);
+    border-radius: 0 0 5px 5px;
+    background: transparent;
+  }
 }
 .order-commission-policies {
-  margin: 20px 0;
+  max-width: 640px;
+  margin: 16px 0 4px;
 }
-.order-commission-policies > h4 {
-  margin: 0 0 12px;
+.order-commission-policies > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+.order-commission-policies h4 {
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
 }
-.order-commission-policies > .sales-case {
-  margin: 0 0 12px;
+.order-commission-policies p {
+  margin: 0;
 }
-.order-commission > .order-commission-zero {
-  padding: 12px 16px;
-  border-left: 3px solid var(--vygo-brand);
-  background: var(--vygo-trade-soft);
-  color: var(--vygo-ink);
+.order-commission-policy + .order-commission-policy {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sales-border);
+}
+.order-commission-policy-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+.order-commission .order-commission-policy-details {
+  max-width: min(100%, var(--vygo-field-width-text));
+  margin: 0;
+}
+.order-commission-policy-details > summary {
+  color: var(--vygo-brand);
   font-size: 13px;
-  line-height: 1.6;
+  cursor: pointer;
+}
+.order-commission-policy .order-commission-policy-terms {
+  margin-top: 4px;
+  color: var(--vygo-muted);
+  white-space: pre-wrap;
+}
+.order-commission-policy button {
+  margin-top: 8px;
 }
 .order-commission-history {
   min-width: 0;

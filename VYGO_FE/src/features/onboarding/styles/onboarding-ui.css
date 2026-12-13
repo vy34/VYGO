@@ -845,6 +845,9 @@
   gap: 24px;
   margin-top: 20px;
 }
+.verification-history-detail {
+  scroll-margin-block-start: 1rem;
+}
 .verification-overview {
   padding: 20px;
   border: 1px solid var(--vygo-line);

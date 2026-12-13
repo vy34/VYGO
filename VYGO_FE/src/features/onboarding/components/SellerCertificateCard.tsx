@@ -10,6 +10,7 @@ export default function SellerCertificateCard({
   userId,
   certificate,
   index,
+  approved = false,
   onView,
   onEdit,
   onRemove,
@@ -17,6 +18,7 @@ export default function SellerCertificateCard({
   userId: string
   certificate: SellerCertificate
   index: number
+  approved?: boolean
   onView: () => void
   onEdit: () => void
   onRemove: () => void
@@ -31,7 +33,7 @@ export default function SellerCertificateCard({
   })
   const name = certificate.name || `${copy.certificateName} ${index + 1}`
   const expiry = formatCalendarDate(certificate.expiry, locale)
-  const expired = !!expiry && certificate.expiry < today
+  const expired = !approved && !!expiry && certificate.expiry < today
   const complete = !!(
     certificate.name.trim() &&
     certificate.number.trim() &&
@@ -41,18 +43,22 @@ export default function SellerCertificateCard({
     (expiry || certificate.noExpiry) &&
     !missing
   )
-  const state = expired ? 'expired' : complete ? 'pending' : 'incomplete'
-  const stateLabel = expired
+  const state = approved ? 'current' : expired ? 'expired' : complete ? 'pending' : 'incomplete'
+  const stateLabel = approved
     ? vi
-      ? 'Hết hạn theo khai báo'
-      : 'Declared expired'
-    : complete
+      ? 'Đã cấp L2'
+      : 'L2 granted'
+    : expired
       ? vi
-        ? 'Chờ xác minh'
-        : 'Awaiting verification'
-      : vi
-        ? 'Chưa đủ thông tin'
-        : 'Incomplete'
+        ? 'Hết hạn theo khai báo'
+        : 'Declared expired'
+      : complete
+        ? vi
+          ? 'Chờ xác minh'
+          : 'Awaiting verification'
+        : vi
+          ? 'Chưa đủ thông tin'
+          : 'Incomplete'
   const file = certificate.file
 
   return (
@@ -74,15 +80,17 @@ export default function SellerCertificateCard({
         >
           <OverviewIcon name="eye" size={18} />
         </button>
-        <button
-          type="button"
-          className="seller-icon-button seller-certificate-remove"
-          onClick={onRemove}
-          aria-label={`${copy.remove}: ${name}`}
-          title={copy.remove}
-        >
-          <OverviewIcon name="trash" size={18} />
-        </button>
+        {!approved && (
+          <button
+            type="button"
+            className="seller-icon-button seller-certificate-remove"
+            onClick={onRemove}
+            aria-label={`${copy.remove}: ${name}`}
+            title={copy.remove}
+          >
+            <OverviewIcon name="trash" size={18} />
+          </button>
+        )}
       </div>
       <p className={`seller-certificate-validity${expired ? ' is-expired' : ''}`}>
         <span>
@@ -100,7 +108,7 @@ export default function SellerCertificateCard({
           )}
         </span>
       </p>
-      {(!file || missing) && (
+      {!approved && (!file || missing) && (
         <button type="button" className="seller-certificate-file-link" onClick={onEdit}>
           {missing ? copy.fileMissing : copy.selectFile}
         </button>

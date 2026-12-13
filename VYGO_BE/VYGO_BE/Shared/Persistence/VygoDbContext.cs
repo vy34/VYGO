@@ -56,6 +56,7 @@ public sealed class VygoDbContext(DbContextOptions<VygoDbContext> options)
         builder.ConfigureProductDigests();
         builder.ConfigureTrade();
         builder.ConfigureSales();
+        builder.ConfigureOrderPush();
         builder.ConfigureCalendar();
         VYGO.Api.Features.Banking.Persistence.BankingConfiguration.ConfigureBanking(builder);
         builder.ConfigureEInvoices();

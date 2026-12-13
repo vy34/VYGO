@@ -50,11 +50,17 @@
   :root {
     --vygo-mobile-control-height: 46px;
     --vygo-mobile-control-radius: 10px;
+    --vygo-text-base: var(--vygo-text-md);
+    --vygo-text-input: var(--vygo-text-md);
+    --vygo-weight-semibold: 500;
+    --vygo-weight-bold: 600;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
-  /* Record forms: label above, control full width, boxed, 16px text (no iOS zoom on focus).
+  /* Record forms: label above, control full width, boxed.
      Named data-field-size widths still apply on larger screens; a phone column is too narrow for them. */
-  #root
+  :is(#root, dialog.commission-policy-dialog)
     :is(
       .buyer-field,
       .seller-field,
@@ -105,7 +111,9 @@
     line-height: 1.4;
     justify-self: stretch;
   }
-  #root :is(.buyer-field, .seller-field, .form-field, [data-field-size]) > textarea {
+  :is(#root, dialog.commission-policy-dialog)
+    :is(.buyer-field, .seller-field, .form-field, [data-field-size])
+    > textarea {
     min-height: 96px;
   }
   /* Composite controls: the wrapper takes the full row, the inner input keeps its trailing buttons clear. */
@@ -146,6 +154,8 @@
   }
   #root :is(.buyer-field, .seller-field, .form-field) > label {
     padding-block: 0;
+    font-weight: var(--vygo-weight-normal);
+    overflow-wrap: anywhere;
   }
   /* Code lookups draw their box on the wrapper; the inner input and control stay borderless. */
   #root :is(.buyer-field, [data-field-size]) .buyer-code-lookup {
@@ -184,7 +194,7 @@
     width: 100%;
   }
   /* Shared focus and error states for the controls above. */
-  #root
+  :is(#root, dialog.commission-policy-dialog)
     :is(
       .buyer-field,
       .seller-field,
@@ -222,12 +232,15 @@
     outline-offset: 0;
   }
 
-  /* Any text control, dialogs included: 16px so iOS Safari does not zoom the page on focus.
-     !important on purpose: feature dialogs (rfq-form.css) set 15px with #root rules, and this is the one
-     declaration every phone control must share. */
+  /* Keep editable text at the same size in forms, lookups and dialogs. */
   body
-    :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']), select, textarea) {
-    font-size: max(var(--vygo-text-input), 1em) !important;
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
+      select,
+      textarea
+    ):not(:disabled) {
+    font-size: var(--vygo-text-input) !important;
+    font-weight: var(--vygo-weight-normal);
   }
 
   /* Swipeable tab rows: whole labels, snap to a tab, and a fade that hints at more tabs. */

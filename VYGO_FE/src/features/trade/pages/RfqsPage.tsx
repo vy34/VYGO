@@ -15,6 +15,7 @@ import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateIn
 import { parseCalendarDate } from '../../../shared/i18n/calendarDate'
 import RfqCreateForm from '../components/RfqCreateForm'
 import RfqDocument from '../components/RfqDocument'
+import { buyerSalesPaths } from '../model/buyerSalesPaths'
 import '../styles/sales.css'
 import '../styles/rfq-document.css'
 import '../styles/rfq-form.css'
@@ -464,7 +465,7 @@ export default function RfqsPage({
                       {!samples && (
                         <td>
                           {r.quotationId ? (
-                            <Link to={`/${r.isBuyer ? 'buyer' : 'seller'}/sales/${r.quotationId}`}>
+                            <Link to={`${r.isBuyer ? buyerSalesPaths.Quotation : '/seller/sales'}/${r.quotationId}`}>
                               {quotationProgress(r, vi)}
                             </Link>
                           ) : (

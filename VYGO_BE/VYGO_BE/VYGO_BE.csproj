@@ -13,6 +13,7 @@
         <Content Update="Data\company-logos\**\*" CopyToOutputDirectory="PreserveNewest" />
         <PackageReference Include="Anthropic" Version="13.16.0" />
         <PackageReference Include="Azure.Storage.Blobs" Version="12.25.1" />
+        <PackageReference Include="FirebaseAdmin" Version="3.7.1" />
         <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.22" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.22" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.22" />

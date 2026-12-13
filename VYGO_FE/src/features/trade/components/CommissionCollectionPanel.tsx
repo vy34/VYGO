@@ -66,11 +66,14 @@ export default function CommissionCollectionPanel({
         <>
           {admin && data.canBlock && (
             <p>
-              {vi ? 'Đơn đủ điều kiện chặn: ' : 'Orders eligible for restriction: '}
+              {vi
+                ? 'Có thể tạm chặn người bán nhận đơn mới vì các đơn dưới đây vẫn còn nợ hoa hồng sau 7 ngày kể từ khi hai bên xác nhận hoàn thành giao dịch. '
+                : 'The seller may be temporarily blocked from receiving new orders because commission is still outstanding on the following orders seven days after both parties confirmed completion. '}
               {data.orders
                 .filter((order) => !order.paymentPending && order.day >= 8)
-                .map((order) => `${order.number} (${vi ? 'ngày' : 'day'} ${order.day})`)
+                .map((order) => `${order.number} (${vi ? 'ngày thứ' : 'day'} ${order.day})`)
                 .join(', ')}
+              .
             </p>
           )}
           {data.blocked && (

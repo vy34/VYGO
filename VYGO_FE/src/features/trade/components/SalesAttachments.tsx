@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 
 export type PendingSalesFile = { id: string; file: File; shared: boolean }
@@ -20,6 +20,7 @@ export default function SalesAttachments({
   onRemoveSaved,
   onDownload,
   required = false,
+  evidenceError,
 }: {
   vi: boolean
   files: SalesFile[]
@@ -36,15 +37,17 @@ export default function SalesAttachments({
   onRemoveSaved: (file: SalesFile) => void
   onDownload: (file: SalesFile) => void
   required?: boolean
+  evidenceError?: string
 }) {
   const picker = useRef<HTMLInputElement>(null)
+  const evidenceErrorId = useId()
   const count = files.length + pending.length
   const size = (bytes?: number) =>
     bytes
       ? `${new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { maximumFractionDigits: 1 }).format(bytes / (bytes >= 1_000_000 ? 1_000_000 : 1000))} ${bytes >= 1_000_000 ? 'MB' : 'KB'}`
       : ''
   return (
-    <div className="sales-tab-content rfq-attachments sales-attachments">
+    <div className="sales-tab-content rfq-attachments sales-attachments" data-sales-field="evidence">
       <header className="sales-attachments-heading">
         <h4>{vi ? 'Tệp đính kèm' : 'Attachments'}</h4>
         <span>
@@ -78,6 +81,7 @@ export default function SalesAttachments({
             <button
               type="button"
               data-add-sales-file
+              aria-describedby={evidenceError ? evidenceErrorId : undefined}
               disabled={busy || files.length + pending.length >= 10}
               onClick={() => picker.current?.click()}
             >
@@ -87,6 +91,11 @@ export default function SalesAttachments({
           </>
         )}
       </div>
+      {evidenceError && (
+        <p id={evidenceErrorId} className="field-error" role="alert" tabIndex={-1}>
+          {evidenceError}
+        </p>
+      )}
       {canAdd && !required && (
         <label className="sales-check sales-attachment-sharing">
           <input

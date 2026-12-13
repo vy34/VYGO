@@ -104,6 +104,8 @@ export type ShipmentCancellationSupport = {
   awaitingResponse: boolean
   response: string | null
   respondedAt: string | null
+  sellerRespondBy?: string | null
+  outcome?: string | null
 }
 export type OrderTask = {
   detail?: string | null

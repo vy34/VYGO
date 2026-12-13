@@ -67,7 +67,25 @@ public sealed record MarketplaceOrderDetail(
 )
 {
     public ShipmentCancellationSupportResponse? ShipmentCancellationSupport { get; init; }
+    public MarketplaceOrderTerms? Terms { get; init; }
+    public IReadOnlyList<MarketplaceLinePrice> LinePrices { get; init; } = [];
 }
+
+public sealed record MarketplaceOrderTerms(
+    DateOnly? DeliveryOn,
+    string Destination,
+    string DeliveryMethod,
+    string Incoterm,
+    string IncotermPlace,
+    string PaymentTerms,
+    string Notes,
+    decimal Net,
+    decimal Tax,
+    decimal Fee,
+    decimal DocumentDiscount
+);
+
+public sealed record MarketplaceLinePrice(Guid LineId, decimal UnitPrice, decimal TaxRate, decimal Total);
 
 public sealed class ShipmentCancellationSupportReply
 {

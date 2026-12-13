@@ -37,7 +37,8 @@ export function marketplaceOrderStatusLabel(order: MarketplaceOrder, vi: boolean
 }
 
 export function marketplaceOrderProgressLabel(order: MarketplaceOrder, vi: boolean) {
-  if (order.shipmentCancellationNeedsSupport) return vi ? 'Chờ VYGO hỗ trợ hủy' : 'Awaiting VYGO cancellation support'
+  if (order.shipmentCancellationNeedsSupport)
+    return vi ? 'Chờ VYGO nhắc bên bán' : 'Awaiting VYGO’s reminder to the seller'
 
   const status = marketplaceOrderStatus(order)
   if (status === 'PendingConfirmation') {

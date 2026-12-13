@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import OverviewIcon, { type OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { rfqStatus, type RfqPage } from '../../trade/api/tradeApi'
+import { buyerSalesPaths } from '../../trade/model/buyerSalesPaths'
 import type { OrderActivity } from '../api/workspaceApi'
 import { tradeWorkspaceLabels } from '../i18n/workspaceMessages'
 import OrderActivityCharts from './OrderActivityCharts'
@@ -139,8 +140,12 @@ export function WorkspaceTransactionCard({
         </Link>
       ) : (
         <>
-          <Link to="/buyer/sales" className="workspace-overview-transaction-link">
-            <span>{tradeWorkspaceLabels.buyerTransactions[locale]}</span>
+          <Link to={buyerSalesPaths.Order} className="workspace-overview-transaction-link">
+            <span>{tradeWorkspaceLabels.buyerOrders[locale]}</span>
+            <OverviewIcon name="arrow" size={15} />
+          </Link>
+          <Link to={buyerSalesPaths.Quotation} className="workspace-overview-transaction-link">
+            <span>{tradeWorkspaceLabels.buyerQuotations[locale]}</span>
             <OverviewIcon name="arrow" size={15} />
           </Link>
           <Link to={requestsPath} className="workspace-overview-transaction-link">

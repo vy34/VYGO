@@ -121,6 +121,7 @@ public static class DependencyInjection
             VYGO.Api.Features.Trade.Services.SalesService
         >();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.NoticeRetentionService>();
+        services.AddHostedService<VYGO.Api.Features.Trade.Services.MobileNoticePushWorker>();
         services.AddHostedService<VYGO.Api.Features.Trade.Services.PaymentScheduleReminderWorker>();
         services.AddScoped<VYGO.Api.Features.Trade.Services.TradeDeadlineReminders>();
         services.AddScoped<VYGO.Api.Features.Trade.Services.ScheduledReminderService>();

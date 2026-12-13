@@ -1,24 +1,20 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
-import { useAuth } from '../../auth/providers/AuthProvider'
-import { localWall } from '../../calendar/calendarDates'
-import { useSupplierChat } from '../providers/SupplierChatProvider'
+import { useLocation } from 'react-router'
 import { useChatRealtime } from './SupplierChatRealtime'
 import { notificationDetails, notificationText } from '../model/notificationText'
 import type { MarketplaceNotice } from '../model/notificationText'
 import { marketplaceApi } from '../api/marketplaceApi'
 import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
+import { useOpenMarketplaceNotice } from './useOpenMarketplaceNotice'
 import '../styles/notification-bell.css'
 
 export default function NotificationBell() {
-  const { openChat } = useSupplierChat()
-  const { user } = useAuth()
+  const navigateToNotice = useOpenMarketplaceNotice()
   const { revision: chatRevision } = useChatRealtime()
   const { locale } = useLocale()
   const vi = locale === 'vi'
   const location = useLocation()
-  const navigate = useNavigate()
   const id = useId()
   const panel = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -125,58 +121,8 @@ export default function NotificationBell() {
   }
   async function openNotice(n: MarketplaceNotice) {
     if (!n.readAt && !(await update(() => marketplaceApi.markNoticeRead(n.id)))) return
-    if (n.calendarEventId && n.calendarOn) {
-      const current = location.pathname.split('/')[1]
-      const role = user?.roles.find((value) => value.toLowerCase() === current) ?? user?.roles[0]
-      const workspace = role?.toLowerCase() ?? 'buyer'
-      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-      const date = n.calendarStartsAt ? localWall(n.calendarStartsAt, zone).slice(0, 10) : n.calendarOn
-      panel.current?.hidePopover()
-      void navigate(
-        `/${workspace}/calendar?${new URLSearchParams({ event: n.calendarEventId, on: n.calendarOn, date })}`,
-      )
-      return
-    }
-    if (n.conversationId) {
-      panel.current?.hidePopover()
-      openChat({ conversationId: n.conversationId })
-      return
-    }
-    if (n.title.startsWith('L3Approved · ') || n.title.startsWith('L3 · Gia hạn phạm vi / Renew scope')) {
-      panel.current?.hidePopover()
-      void navigate('/seller/verification?tab=l3')
-      return
-    }
-    if (n.title.startsWith('L3Submitted · ')) {
-      panel.current?.hidePopover()
-      void navigate('/admin/verification?tab=l3')
-      return
-    }
-    const workspace =
-      n.isBuyer === true
-        ? 'buyer'
-        : n.isBuyer === false
-          ? 'seller'
-          : user?.roles.includes('Seller')
-            ? 'seller'
-            : 'buyer'
-    const target = n.sourcingRequestId
-      ? `${workspace === 'buyer' ? '/buyer/sourcing-requests' : '/seller/opportunities'}?request=${n.sourcingRequestId}`
-      : user?.roles.includes('Admin') && !n.rfqId
-        ? n.documentId
-          ? `/admin/orders/${n.documentId}`
-          : n.title.includes('Overdue debt escalated')
-            ? '/admin/commissions?tab=debts'
-            : '/admin/commissions'
-        : n.conversationId
-          ? `/${workspace}/messages/${n.conversationId}`
-          : n.rfqId
-            ? `/${workspace}/requests/${n.rfqId}`
-            : n.documentId
-              ? `/${workspace}/sales/${n.documentId}`
-              : '/seller/commissions'
     panel.current?.hidePopover()
-    void navigate(target)
+    navigateToNotice(n)
   }
 
   return (

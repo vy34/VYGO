@@ -1,8 +1,10 @@
 package vn.vygo.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -10,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.webkit.CookieManager;
 import android.webkit.MimeTypeMap;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -20,6 +23,13 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.messaging.FirebaseMessaging;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,14 +38,17 @@ import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final int SELECT_FILES = 1;
+    private static final int ALLOW_NOTIFICATIONS = 2;
     private final Uri webOrigin = Uri.parse(BuildConfig.WEB_ORIGIN);
     private WebView webView;
     private ValueCallback<Uri[]> fileSelection;
+    private JavaScriptReplyProxy notificationPermissionReply;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
+        CookieManager.getInstance().setAcceptCookie(true);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -43,6 +56,8 @@ public final class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         webView.setWebViewClient(new AppWebViewClient());
+        enableSessionPersistence();
+        enableNotifications();
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -71,9 +86,77 @@ public final class MainActivity extends Activity {
             });
         }
         setContentView(content);
-        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
+        if (!openNotification(getIntent()) && (savedInstanceState == null || webView.restoreState(savedInstanceState) == null)) {
             webView.loadUrl(BuildConfig.WEB_ORIGIN + "/");
         }
+    }
+
+    private void enableSessionPersistence() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+        WebViewCompat.addWebMessageListener(webView, "VYGO_SESSION", Collections.singleton(BuildConfig.WEB_ORIGIN),
+                (view, message, sourceOrigin, isMainFrame, reply) -> {
+                    if (isMainFrame && "persist".equals(message.getData())) CookieManager.getInstance().flush();
+                });
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        CookieManager.getInstance().flush();
+    }
+
+    private void enableNotifications() {
+        if (FirebaseApp.getApps(this).isEmpty() || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+        NotificationMessagingService.createChannel(this);
+        WebViewCompat.addWebMessageListener(webView, "VYGO_ORDER_PUSH", Collections.singleton(BuildConfig.WEB_ORIGIN),
+                (view, message, sourceOrigin, isMainFrame, reply) -> {
+                    if (!isMainFrame || !"register".equals(message.getData())) return;
+                    if (NotificationMessagingService.canNotify(this)) {
+                        replyWithRegistrationToken(reply);
+                    } else if (Build.VERSION.SDK_INT >= 33 && notificationPermissionReply == null
+                            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            && !getPreferences(MODE_PRIVATE).getBoolean("order_notification_permission_requested", false)) {
+                        notificationPermissionReply = reply;
+                        getPreferences(MODE_PRIVATE).edit().putBoolean("order_notification_permission_requested", true).apply();
+                        requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, ALLOW_NOTIFICATIONS);
+                    }
+                });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != ALLOW_NOTIFICATIONS) return;
+        JavaScriptReplyProxy reply = notificationPermissionReply;
+        notificationPermissionReply = null;
+        if (reply != null && NotificationMessagingService.canNotify(this)) replyWithRegistrationToken(reply);
+    }
+
+    private void replyWithRegistrationToken(JavaScriptReplyProxy reply) {
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(this, reply::postMessage);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openNotification(intent);
+    }
+
+    private boolean openNotification(Intent intent) {
+        String notice = intent.getStringExtra(NotificationMessagingService.NOTICE_ID);
+        String order = intent.getStringExtra(NotificationMessagingService.ORDER_ID);
+        intent.removeExtra(NotificationMessagingService.NOTICE_ID);
+        intent.removeExtra(NotificationMessagingService.ORDER_ID);
+        if (NotificationMessagingService.isId(notice)) {
+            webView.loadUrl(BuildConfig.WEB_ORIGIN + "/notifications/" + notice);
+            return true;
+        }
+        if (NotificationMessagingService.isId(order)) {
+            webView.loadUrl(BuildConfig.WEB_ORIGIN + "/seller/sales/" + order);
+            return true;
+        }
+        return false;
     }
 
     @Override

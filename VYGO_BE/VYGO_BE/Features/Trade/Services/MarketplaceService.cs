@@ -98,6 +98,7 @@ public sealed partial class SalesService : IMarketplaceService
             );
         }
         var supportQueue = ShipmentCancellationSupportQueue();
+        var awaitingSupport = ShipmentCancellationSupportQueue(awaitingVYGO: true);
         var activeOrders = query.Where(x => x.CompletedAt == null && (x.State == "Accepted" || x.State == "Closed"));
         var openCases = db.Set<SalesCase>().Where(c => c.State != "Resolved");
         if (
@@ -177,7 +178,7 @@ public sealed partial class SalesService : IMarketplaceService
                 ),
                 Active = active,
                 OpenCase = active && order.CompletedAt == null && openCases.Any(c => c.OrderId == order.Id),
-                NeedsShipmentSupport = supportQueue.Contains(order.Id),
+                NeedsShipmentSupport = awaitingSupport.Contains(order.Id),
                 CancelledForOverdue = order.State == "Cancelled"
                     && order.Events.Any(e => e.Action == "PaymentOverdueCancelled"),
                 CommissionCharge = completedForSeller
@@ -304,6 +305,22 @@ public sealed partial class SalesService : IMarketplaceService
         )
         {
             ShipmentCancellationSupport = ShipmentCancellationSupport(order!),
+            Terms = new(
+                order!.RequestedDeliveryOn ?? order.QuotedDeliveryOn ?? order.NeededOn,
+                order.Destination,
+                order.DeliveryMethod,
+                order.Incoterm,
+                order.IncotermPlace,
+                order.PaymentTerms,
+                order.Notes,
+                order.Lines.Sum(x => x.Net),
+                order.Lines.Sum(x => x.Tax),
+                order.Fee,
+                order.DocumentDiscount
+            ),
+            LinePrices = order
+                .Lines.Select(x => new MarketplaceLinePrice(x.Id, x.UnitPrice, x.TaxRate, x.Total))
+                .ToArray(),
         };
     }
 }

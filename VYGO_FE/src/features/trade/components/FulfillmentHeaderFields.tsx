@@ -12,6 +12,7 @@ type Props = {
   shipmentDate: { value: string; today: string; onChange: (value: string) => void }
   update: <K extends keyof SalesInput>(key: K, value: SalesInput[K]) => void
   field: (label: string, key: keyof SalesInput, type?: string, size?: string) => ReactNode
+  paymentDateError?: string
 }
 
 /** Header fields for delivery, payment, advance, refund, return and inspection documents. */
@@ -24,6 +25,7 @@ export default function FulfillmentHeaderFields({
   shipmentDate,
   update,
   field,
+  paymentDateError,
 }: Props) {
   return (
     <>
@@ -46,14 +48,21 @@ export default function FulfillmentHeaderFields({
       {isCash(currentKind) && (
         <>
           {field(vi ? 'Số tiền' : 'Amount', 'paidAmount', 'number', 'short')}
-          <label data-field-size="short">
+          <label data-field-size="short" data-sales-field="paymentDate" htmlFor="cash-payment-date">
             <span>{vi ? 'Ngày chuyển / nhận tiền' : 'Transfer / receipt date'}</span>
             <LocalizedDateInput
               id="cash-payment-date"
               value={input.paymentDate ?? ''}
               dayFirst
+              invalid={!!paymentDateError}
+              describedBy={paymentDateError ? 'cash-payment-date-error' : undefined}
               onChange={(value) => update('paymentDate', value || null)}
             />
+            {paymentDateError && (
+              <small id="cash-payment-date-error" className="field-error sales-field-error" role="alert">
+                {paymentDateError}
+              </small>
+            )}
           </label>
           {field(vi ? 'Mã giao dịch ngân hàng' : 'Bank transaction reference', 'externalReference', 'text', 'code')}
           {(!doc?.isBuyer || currentKind === 'Refund' || currentKind === 'Advance') &&

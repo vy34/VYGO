@@ -316,6 +316,35 @@ try {
   console.log('PASS Certificate upload: incomplete OCR stays open, retry reuses the filled certificate, and automatic submission reaches the admin queue before the dialog closes')
   await waitFor('document.querySelector(".verification-document-fields > .seller-actions .seller-secondary:not(:disabled)")')
   await click('.verification-document-fields > .seller-actions .seller-secondary')
+  await evaluate(`(() => {
+    const user = JSON.parse(sessionStorage.qaUser);
+    const key = 'qa.remote.' + user.id;
+    const records = JSON.parse(localStorage.getItem(key));
+    const seller = records.find(record => record.role === 'Seller');
+    seller.draft.certificates = seller.draft.certificates.filter(certificate => certificate.name !== 'USDA Organic');
+    localStorage.setItem(key, JSON.stringify(records));
+    const cases = JSON.parse(localStorage.getItem('qa.cases'));
+    cases.find(record => record.id === ${JSON.stringify(sentCertificate.id)}).status = 'Approved';
+    localStorage.setItem('qa.cases', JSON.stringify(cases));
+    localStorage.setItem('qa.trust.' + user.id, '3');
+  })()`)
+  await reload()
+  await waitFor('document.querySelector(".verification-update-action")')
+  await click('.verification-update-action')
+  const approvedCard = '.seller-certificate-card[aria-label="USDA Organic"]'
+  await waitFor(`document.querySelector(${JSON.stringify(approvedCard)})?.textContent.includes('Đã cấp L2')`)
+  await waitFor('document.querySelector(".seller-verification-summary-title")?.textContent === "L3 · Đã cấp"')
+  assert.equal(await evaluate(`document.querySelectorAll(${JSON.stringify(approvedCard)}).length`), 1)
+  assert.equal(await evaluate('document.querySelector(".seller-certificate-suggestions button:nth-child(3)").disabled'), true)
+  assert.equal(await evaluate(`!!document.querySelector(${JSON.stringify(`${approvedCard} .seller-certificate-remove`)})`), false)
+  await click(`${approvedCard} .seller-certificate-preview`)
+  await waitFor('document.querySelector(".seller-certificate-dialog[open]")')
+  assert.equal(await evaluate('document.querySelectorAll(".seller-certificate-dialog .seller-actions button").length'), 2)
+  await click('.seller-certificate-dialog .seller-actions .seller-secondary:last-child')
+  assert.equal(await evaluate('qaRequests.filter(r=>r.path.endsWith("/onboarding/Seller") && r.method==="PUT").length'), 0)
+  await click('.verification-document-fields > .seller-actions .seller-secondary')
+  await evaluate('localStorage.removeItem("qa.trust."+JSON.parse(sessionStorage.qaUser).id)')
+  console.log('PASS Document editor shows the granted L2 certificate and L3 level without rewriting the draft')
   await evaluate(`localStorage.setItem("qa.cases",${JSON.stringify(originalCases)})`)
   await screenshot(1440,'onboarding-v2-seller-workspace-1440')
   await evaluate('localStorage.removeItem("vygo.seller-onboarding.v1."+JSON.parse(sessionStorage.qaUser).id)')

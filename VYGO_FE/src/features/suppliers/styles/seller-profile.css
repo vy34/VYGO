@@ -414,6 +414,23 @@
     border-top: 1px solid var(--sp-line);
   }
 }
+@media (max-width: 600px) {
+  .sp-editor .sp-section-heading {
+    margin-bottom: 14px;
+  }
+  .sp-editor .sp-section-heading h2 {
+    font-size: var(--vygo-text-md);
+    font-weight: var(--vygo-weight-medium);
+    letter-spacing: normal;
+  }
+  .sp-panel-navigation button[aria-pressed='true'] {
+    font-weight: var(--vygo-weight-medium);
+  }
+  #root .sp-editor #storefront-address {
+    min-height: var(--vygo-mobile-control-height);
+    field-sizing: content;
+  }
+}
 @media (max-width: 520px) {
   .sp-panel-navigation {
     display: grid;
@@ -423,9 +440,11 @@
   .sp-panel-navigation button {
     min-height: 44px;
     padding-inline: 4px;
+    overflow-wrap: anywhere;
   }
   .sp-editor .sp-section {
     min-height: 0;
+    padding-inline: 12px;
   }
   .sp-storefront-summary {
     margin-bottom: 20px;

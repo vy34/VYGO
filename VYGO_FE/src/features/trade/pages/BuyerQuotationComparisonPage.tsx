@@ -12,6 +12,7 @@ import {
 } from '../api/memberToolsApi'
 import { salesError, stateLabel } from '../model/salesLabels'
 import { unitLabel } from '../model/salesDraft'
+import { buyerSalesPaths } from '../model/buyerSalesPaths'
 import { paymentScheduleDescription } from '../model/paymentSchedule'
 import { quotationDeliveryDescription, shipmentResponseDeadlineLabel } from '../model/shipmentDeadline'
 import MemberToolsAccess from '../components/MemberToolsAccess'
@@ -118,7 +119,7 @@ function QuotationComparison({ data, vi }: { data: MemberQuotationComparison[]; 
             {data.map(({ quotation }) => (
               <th scope="col" key={quotation.id}>
                 <span>{quotation.sellerName}</span>
-                <Link to={`/buyer/sales/${quotation.id}`}>
+                <Link to={`${buyerSalesPaths.Quotation}/${quotation.id}`}>
                   {quotation.number || (vi ? 'Mở báo giá' : 'Open quotation')}
                 </Link>
               </th>
@@ -338,7 +339,7 @@ export default function BuyerQuotationComparisonPage() {
                           />
                         </td>
                         <td>
-                          <Link to={`/buyer/sales/${quote.id}`}>
+                          <Link to={`${buyerSalesPaths.Quotation}/${quote.id}`}>
                             {quote.number || (vi ? 'Mở báo giá' : 'Open quotation')}
                           </Link>
                           {quote.requestSubject && <small>{quote.requestSubject}</small>}

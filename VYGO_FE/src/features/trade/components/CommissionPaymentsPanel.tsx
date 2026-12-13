@@ -22,6 +22,7 @@ export default function CommissionPaymentsPanel({
   sellerId,
   admin = false,
   vi,
+  hideEmpty = false,
   refreshKey = 0,
   onChanged,
   autoPay = false,
@@ -34,6 +35,7 @@ export default function CommissionPaymentsPanel({
   sellerId?: string
   admin?: boolean
   vi: boolean
+  hideEmpty?: boolean
   refreshKey?: number
   onChanged?: () => void
   autoPay?: boolean
@@ -149,6 +151,8 @@ export default function CommissionPaymentsPanel({
       setBusy(false)
     }
   }
+  if (hideEmpty && !loading && !error && rows.length === 0) return null
+
   const paymentRecord = (payment: CommissionPayment, expanded = false) => (
     <details className="commission-payment-record" key={payment.id} open={expanded || payment.state === 'Pending'}>
       <summary>

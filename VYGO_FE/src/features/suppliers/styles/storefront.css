@@ -882,6 +882,20 @@ iframe.storefront-video {
 .sp-multi-lookup .buyer-code-popup li {
   grid-template-columns: minmax(0, 1fr) 16px;
 }
+@media (max-width: 600px) {
+  .sp-multi-selected {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .sp-multi-selected > span {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sp-multi-selected button {
+    flex-shrink: 0;
+  }
+}
 .sp-certificate-intro {
   text-align: center;
   padding: 22px 16px;

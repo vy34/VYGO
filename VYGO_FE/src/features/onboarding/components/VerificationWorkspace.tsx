@@ -5,7 +5,8 @@ import VerificationEmptyState from './VerificationEmptyState'
 import VerificationCaseList from './VerificationCaseList'
 import { statusText, verificationStatusLabel } from '../model/verificationStatus'
 import '../../../shared/styles/page-titles.css'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useSearchParams } from 'react-router'
 import type { ReactNode } from 'react'
 import SellerDocumentsEditor from './SellerDocumentsEditor'
@@ -56,6 +57,7 @@ export default function VerificationWorkspace({
   const [adminTab, setAdminTab] = useState<'pending' | 'history'>('pending')
   const [historyCompany, setHistoryCompany] = useState('')
   const [historySearch, setHistorySearch] = useState('')
+  const historyDetailRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState(admin ? 'Submitted' : 'all')
   useEffect(() => {
     if (l3?.selectedId) {
@@ -125,6 +127,7 @@ export default function VerificationWorkspace({
         <SellerDocumentsEditor
           key={user.id}
           user={user}
+          trustLevel={trustLevel}
           onClose={() => {
             setEditingDocuments(false)
             onDocumentsClose?.()
@@ -297,11 +300,20 @@ export default function VerificationWorkspace({
             setHistoryCompany('')
             setSelected('')
           }}
-          onSelect={setSelected}
+          onSelect={(id) => {
+            flushSync(() => setSelected(id))
+            historyDetailRef.current?.scrollIntoView({
+              block: 'start',
+              behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+            })
+          }}
         />
       )}
       {(showL3 || ((state === 'ready' || visibleL3.length > 0) && (current || visibleL3.length > 0))) && (
-        <div className={`verification-layout${isHistory ? ' verification-history-detail' : ''}`}>
+        <div
+          className={`verification-layout${isHistory ? ' verification-history-detail' : ''}`}
+          ref={isHistory ? historyDetailRef : undefined}
+        >
           {!isHistory && (
             <VerificationCaseList
               visible={visible}

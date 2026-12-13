@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import LocalizedDateInput from '../../../shared/components/forms/LocalizedDateInput'
 import { formatCalendarDate } from '../../../shared/i18n/calendarDate'
 import type { SalesInput } from '../api/salesTypes'
+import type { CashFieldIssue } from '../model/salesSaveValidation'
 
 type Options = {
   input: SalesInput | null
@@ -9,6 +10,7 @@ type Options = {
   quotationDialog: boolean
   readOnlyQuotation: boolean
   quotationErrors: Record<string, string>
+  cashIssue: CashFieldIssue | null
   update: <K extends keyof SalesInput>(key: K, value: SalesInput[K]) => void
 }
 
@@ -22,6 +24,7 @@ export function salesFieldKit({
   quotationDialog,
   readOnlyQuotation,
   quotationErrors,
+  cashIssue,
   update,
 }: Options) {
   function quoteControl(key: string, children: ReactNode, required = true) {
@@ -42,6 +45,10 @@ export function salesFieldKit({
     const deliveryDate = key === 'neededOn' || key === 'shipByOn' || key === 'quotedDeliveryOn'
     const dateId = deliveryDate ? `sales-delivery-${key}` : undefined
     const value = String(input?.[key] ?? '')
+    const issue = cashIssue?.key === key ? cashIssue : null
+    const errorId = issue && `sales-field-error-${key}`
+    const refundRequired =
+      input?.kind === 'Refund' && ['paidAmount', 'notes', 'externalReference', 'issuer'].includes(key)
     const readOnly =
       lockedPrice &&
       [
@@ -56,8 +63,16 @@ export function salesFieldKit({
         'feeTaxRate',
       ].includes(key)
     return (
-      <label data-field-size={size} htmlFor={dateId} className={deliveryDate ? 'sales-delivery-date' : undefined}>
-        <span>{label}</span>
+      <label
+        data-field-size={size}
+        data-sales-field={issue?.key}
+        htmlFor={dateId}
+        className={deliveryDate ? 'sales-delivery-date' : undefined}
+      >
+        <span>
+          {label}
+          {refundRequired && <span aria-hidden="true"> *</span>}
+        </span>
         {quoteControl(
           key,
           deliveryDate && !readOnly ? (
@@ -72,6 +87,10 @@ export function salesFieldKit({
               id={dateId}
               type={deliveryDate ? 'text' : type}
               readOnly={readOnly}
+              aria-label={issue ? label : undefined}
+              aria-required={refundRequired || undefined}
+              aria-invalid={issue ? true : undefined}
+              aria-describedby={errorId || undefined}
               value={deliveryDate ? formatCalendarDate(value, 'vi') : value}
               onChange={(e) =>
                 update(
@@ -89,6 +108,11 @@ export function salesFieldKit({
           ),
           ['destination', 'shipByOn', 'quotedDeliveryOn', 'deliveryLeadDays'].includes(key) ||
             (key === 'incotermPlace' && !!input?.incoterm),
+        )}
+        {issue && (
+          <small id={errorId || undefined} className="field-error sales-field-error" role="alert">
+            {issue.message}
+          </small>
         )}
       </label>
     )

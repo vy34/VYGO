@@ -70,8 +70,15 @@ try {
       else if (path === '/api/v1/products/rice') data = sessionStorage.getItem('qa-empty') ? { ...product, content: undefined } : product
       else if (path === '/api/v1/suppliers/supplier') data = seller
       else if (path === '/api/v1/suppliers/filters') data = { categories: seller.categories, markets: seller.markets, provinces: ['An Giang'], sellerTypes: [], trustLevels: [] }
-      else if (path === '/api/v1/seller/products/rice') { window.qaSaved = JSON.parse(options.body); data = { product: { ...product, ...window.qaSaved }, status: 'Published', imageId: null, version: '2' } }
-      else if (path === '/api/v1/seller/products') data = { items: [{ product, status: 'Published', imageId: null, version: '1' }], page: 1, totalCount: 1, totalPages: 1, sellerStatus: 'Published' }
+      else if (path === '/api/v1/seller/products/rice') { window.qaSaved = JSON.parse(options.body); data = { product: { ...product, ...window.qaSaved }, status: 'Published', visibility: 'Public', imageId: null, version: '2' } }
+      else if (path === '/api/v1/seller/products') {
+        const items = [
+          { product, status: 'Published', visibility: 'Public', imageId: null, version: '1' },
+          { product: { ...product, id: 'hidden', nameVi: 'Gạo đã ẩn' }, status: 'Draft', visibility: 'Hidden', imageId: null, version: '1' },
+          { product: { ...product, id: 'draft', nameVi: 'Gạo bản nháp' }, status: 'Draft', visibility: 'Unpublished', imageId: null, version: '1' },
+        ].filter(item => !url.searchParams.has('status') || item.visibility === url.searchParams.get('status'))
+        data = { items, page: 1, totalCount: items.length, totalPages: 1, sellerStatus: 'Published' }
+      }
       else if (path === '/api/v1/products/rice/reviews' && options.method === 'POST') { window.qaReview = JSON.parse(options.body); data = review }
       else if (path.endsWith('/review/reply')) { window.qaReply = JSON.parse(options.body); data = { ...review, sellerReply: window.qaReply.message } }
       else if (path === '/api/v1/products/rice/reviews') data = sessionStorage.getItem('qa-empty') ? { items: [], totalCount: 0, totalPages: 0, page: 1, average: null, quality: null, delivery: null, communication: null } : { items: [review], totalCount: 1, totalPages: 1, page: 1, average: 4.7, quality: 5, delivery: 4, communication: 5 }
@@ -83,13 +90,41 @@ try {
       else if (path === '/api/v1/rfqs') data = { items: [rfq], totalCount: 1, totalPages: 1, page: 1 }
       else if (path.endsWith('/membership')) data = { plan: 'Free', demo: false, rfqUsed: 0, rfqLimit: 3, matchingLimit: 5 }
       else if (path.endsWith('/onboarding/verification')) data = []
+      else if (path === '/api/v1/marketplace/operations/notices' || path.endsWith('/onboarding/review-notices')) data = []
       return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
     }
   }
   await send('Runtime.enable'); await send('Page.enable')
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${fixtures.toString()})()` })
+  const visibilityOnly = process.argv.includes('--seller-visibility-only')
+  const initialSession = visibilityOnly ? "sessionStorage.setItem('qa-role', 'Seller');" : ''
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `${initialSession}(${fixtures.toString()})()` })
   let navigation = 0
   const navigate = async path => { const url = new URL(path, 'http://127.0.0.1:15193'); url.searchParams.set('_qa', String(++navigation)); await send('Page.navigate', { url: url.href }) }
+  async function checkSellerVisibility() {
+    await navigate('/seller/products')
+    await wait("document.querySelectorAll('.seller-products-visibility').length === 3")
+    assert.deepEqual(await evaluate("[...document.querySelectorAll('.seller-products-table thead tr:first-child th')].slice(-2).map(heading => heading.textContent.trim())"), ['Ngày cập nhật', 'Trạng thái'])
+    assert.ok(await evaluate("[...document.querySelectorAll('.seller-products-visibility')].every(badge => badge.closest('td') === badge.closest('tr').lastElementChild && getComputedStyle(badge, '::before').width === '5px' && getComputedStyle(badge).borderTopWidth === '0px')"))
+    await evaluate(`(() => { const select = document.querySelector('.seller-products-column-filters select[aria-label="Tìm: Trạng thái"]'); select.value = 'Hidden'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`)
+    await wait("document.querySelectorAll('.seller-products-visibility').length === 1 && document.querySelector('.seller-products-visibility').dataset.visibility === 'Hidden'")
+    await navigate('/seller/products')
+    await wait("document.querySelectorAll('.seller-products-visibility').length === 3")
+    for (const width of [1440, 375, 320]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 960, deviceScaleFactor: 1, mobile: width < 600 })
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('.seller-products-visibility')].filter(badge => badge.offsetWidth > 0).map(badge => badge.dataset.visibility)"), ['Public', 'Hidden', 'Unpublished'])
+      assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'))
+    }
+    assert.deepEqual(await evaluate("[...document.querySelectorAll('.seller-products-visibility')].map(badge => badge.textContent.trim())"), ['Đang công khai', 'Đang ẩn', 'Chưa công khai'])
+    await evaluate("document.querySelector('.seller-products-toolbar button[aria-haspopup=dialog]').click()")
+    await evaluate(`(() => { const select = document.querySelector('#seller-products-search-status'); select.value = 'Hidden'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`)
+    await evaluate("document.querySelector('.seller-products-search-dialog form').requestSubmit()")
+    await wait("document.querySelectorAll('.seller-products-visibility').length === 1 && document.querySelector('.seller-products-visibility').textContent.trim() === 'Đang ẩn'")
+    console.log('PASS Seller product visibility labels at 1440/375/320px and Hidden filter')
+  }
+  if (visibilityOnly) {
+    await checkSellerVisibility()
+    assert.equal(errors.length, 0, JSON.stringify(errors))
+  } else {
   await navigate('/products/rice'); await wait("!!document.querySelector('.product-certificates') && !!document.querySelector('.product-review')")
   await wait("document.querySelector('.product-gallery-frame img')?.naturalWidth > 0")
   assert.equal(await evaluate("document.querySelectorAll('.product-section-nav [role=tab]').length"), 4)
@@ -171,4 +206,5 @@ try {
   assert.equal(await evaluate('window.qaSaved.content.certificates[0].scope'), 'Lô LOT-01')
   assert.equal(errors.length, 0, JSON.stringify(errors))
   console.log('PASS: one visible tab panel, no scroll jumps, keyboard navigation, review deep links and preserved review drafts; all tabs in VI/EN at 1440/768/375/320px; gallery and zoom; review submission; sample RFQ; completion action; seller editor layout and save payload.')
+  }
 } finally { socket?.close(); chrome.kill(); server.close() }

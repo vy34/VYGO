@@ -18,7 +18,7 @@ type Field = {
   hintEn?: string
   size?: 'text' | 'standard' | 'short' | 'code'
   type?: string
-  multiline?: boolean
+  rows?: number
   max?: number
 }
 const general: Field[] = [
@@ -31,6 +31,7 @@ const contact: Field[] = [
     key: 'address',
     vi: 'Địa chỉ công khai',
     en: 'Public address',
+    rows: 2,
     max: 500,
     hintVi: 'Địa chỉ đã lưu được dùng để đối chiếu khi cập nhật giấy tờ.',
     hintEn: 'The saved address is used for comparison when you update your documents.',
@@ -51,17 +52,17 @@ const supply: Field[] = [
     type: 'number',
     size: 'short',
   },
-  { key: 'growingRegions', vi: 'Vùng nguyên liệu', en: 'Growing regions', multiline: true },
-  { key: 'harvestCalendar', vi: 'Mùa vụ & lịch thu hoạch', en: 'Harvest calendar', multiline: true },
+  { key: 'growingRegions', vi: 'Vùng nguyên liệu', en: 'Growing regions', rows: 3 },
+  { key: 'harvestCalendar', vi: 'Mùa vụ & lịch thu hoạch', en: 'Harvest calendar', rows: 3 },
   {
     key: 'facilities',
     vi: 'Nhà máy, kho & địa điểm',
     en: 'Factories, warehouses & locations',
-    multiline: true,
+    rows: 3,
     hintVi: 'Nêu địa chỉ cơ sở, hoạt động sản xuất, sức chứa kho và thiết bị chính.',
     hintEn: 'Include facility locations, production activities, warehouse capacity and key equipment.',
   },
-  { key: 'packaging', vi: 'Quy cách đóng gói', en: 'Packaging', multiline: true },
+  { key: 'packaging', vi: 'Quy cách đóng gói', en: 'Packaging', rows: 3 },
   { key: 'leadTime', vi: 'Thời gian chuẩn bị hàng', en: 'Order lead time', max: 500 },
 ]
 const policies: Field[] = [
@@ -73,9 +74,9 @@ const policies: Field[] = [
     hintVi: 'Ghi rõ nhóm hàng và đơn vị; ví dụ: gạo từ 5 tấn/đơn.',
     hintEn: 'Include product group and unit, e.g. rice from 5 tons per order.',
   },
-  { key: 'delivery', vi: 'Giao nhận', en: 'Delivery', multiline: true },
-  { key: 'payment', vi: 'Thanh toán', en: 'Payment', multiline: true },
-  { key: 'returns', vi: 'Xử lý khiếu nại & đổi trả', en: 'Claims & returns', multiline: true },
+  { key: 'delivery', vi: 'Giao nhận', en: 'Delivery', rows: 3 },
+  { key: 'payment', vi: 'Thanh toán', en: 'Payment', rows: 3 },
+  { key: 'returns', vi: 'Xử lý khiếu nại & đổi trả', en: 'Claims & returns', rows: 3 },
 ]
 
 export function StorefrontFields({
@@ -127,8 +128,14 @@ export function StorefrontFields({
             <label htmlFor={id}>{vi ? field.vi : field.en}</label>
             {field.key === 'languages' ? (
               <StorefrontLanguageLookup id={id} value={content.languages} vi={vi} onChange={set} />
-            ) : field.multiline ? (
-              <textarea id={id} value={value ?? ''} rows={3} maxLength={1000} onChange={(e) => set(e.target.value)} />
+            ) : field.rows ? (
+              <textarea
+                id={id}
+                value={value ?? ''}
+                rows={field.rows}
+                maxLength={field.max ?? 1000}
+                onChange={(e) => set(e.target.value)}
+              />
             ) : (
               <input
                 id={id}

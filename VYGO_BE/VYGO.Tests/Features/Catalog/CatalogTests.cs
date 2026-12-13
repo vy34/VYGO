@@ -196,6 +196,7 @@ public sealed partial class CatalogTests(AuthApiFactory factory)
         var item = await Create(client);
         using var guest = factory.NewClient();
         Assert.Equal("Draft", item.Status);
+        Assert.Equal("Unpublished", item.Visibility);
         Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync($"/api/v1/products/{item.Product.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await Publish(client, item)).StatusCode);
         var update = new SaveSellerProfileRequest
@@ -211,11 +212,44 @@ public sealed partial class CatalogTests(AuthApiFactory factory)
         var storefront = await client.PutAsJsonAsync("/api/v1/seller/profile", update);
         Assert.Equal(HttpStatusCode.OK, storefront.StatusCode);
         var published = (await (await Publish(client, item)).Content.ReadFromJsonAsync<OwnProductResponse>())!;
+        Assert.Equal("Public", published.Visibility);
+        var publicItems = (await client.GetFromJsonAsync<OwnProductPage>("/api/v1/seller/products?status=Public"))!;
+        Assert.Equal(item.Product.Id, Assert.Single(publicItems.Items).Product.Id);
         var publicJson = await guest.GetStringAsync($"/api/v1/products/{item.Product.Id}");
         Assert.DoesNotContain("ownerId", publicJson);
         Assert.DoesNotContain("imageId", publicJson);
         Assert.DoesNotContain("version", publicJson, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(HttpStatusCode.OK, (await Publish(client, published, false)).StatusCode);
+        var draft = await Create(client, Body("Cà phê bản nháp"));
+        var storefrontVersion = (await storefront.Content.ReadFromJsonAsync<SellerProfileResponse>())!.Version;
+        var hideStorefront = await client.PutAsJsonAsync(
+            "/api/v1/seller/profile",
+            new
+            {
+                update.DisplayName,
+                update.Province,
+                update.SellerType,
+                update.DescriptionVi,
+                update.Categories,
+                isPublished = false,
+                expectedVersion = storefrontVersion,
+            }
+        );
+        Assert.Equal(HttpStatusCode.OK, hideStorefront.StatusCode);
+        var storefrontHidden = (await client.GetFromJsonAsync<OwnProductPage>("/api/v1/seller/products?status=Hidden"))!;
+        var storefrontHiddenItem = Assert.Single(storefrontHidden.Items);
+        Assert.Equal("Published", storefrontHiddenItem.Status);
+        Assert.Equal("Hidden", storefrontHiddenItem.Visibility);
+        Assert.Empty((await client.GetFromJsonAsync<OwnProductPage>("/api/v1/seller/products?status=Public"))!.Items);
+
+        var hiddenResponse = await Publish(client, published, false);
+        Assert.Equal(HttpStatusCode.OK, hiddenResponse.StatusCode);
+        var hidden = (await hiddenResponse.Content.ReadFromJsonAsync<OwnProductResponse>())!;
+        Assert.Equal("Draft", hidden.Status);
+        Assert.Equal("Hidden", hidden.Visibility);
+        var hiddenItems = (await client.GetFromJsonAsync<OwnProductPage>("/api/v1/seller/products?status=Hidden"))!;
+        Assert.Equal(item.Product.Id, Assert.Single(hiddenItems.Items).Product.Id);
+        var unpublishedItems = (await client.GetFromJsonAsync<OwnProductPage>("/api/v1/seller/products?status=Unpublished"))!;
+        Assert.Equal(draft.Product.Id, Assert.Single(unpublishedItems.Items).Product.Id);
         Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync($"/api/v1/products/{item.Product.Id}")).StatusCode);
     }
 

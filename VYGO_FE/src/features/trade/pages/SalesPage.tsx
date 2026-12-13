@@ -60,11 +60,13 @@ import ContractSourceReference from '../components/ContractSourceReference'
 import QuotationSummary from '../components/QuotationSummary'
 import { SalesCashEditingNotice, SalesCashSummary } from '../components/SalesCashDetails'
 import { defaultValidityDates, draft, dayTime, registerKind } from '../model/salesDraft'
+import { buyerSalesPaths, type BuyerSalesRegister } from '../model/buyerSalesPaths'
 import { mergeQuotationDraft } from '../model/salesPrefill'
 import { initialOrderTab, salesDocumentTabs } from '../model/salesDocumentTabs'
 import { defaultActionMessage, isDeliveryPaymentBlocked, visibleDocumentActions } from '../model/salesActions'
 import { attachmentSelectionError } from '../model/attachmentRules'
-import { salesDateIssue } from '../model/salesSaveValidation'
+import { refundFieldIssue, salesDateIssue } from '../model/salesSaveValidation'
+import type { CashFieldIssue } from '../model/salesSaveValidation'
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
 import { useSalesDocumentRefresh } from '../hooks/useSalesDocumentRefresh'
 import { useQuotationFieldAria, useStickyDocumentHeader } from '../hooks/useSalesFormLayout'
@@ -75,7 +77,13 @@ import '../styles/rfq-form.css'
 import '../styles/quotation-form.css'
 import '../styles/order-detail.css'
 
-export default function SalesPage() {
+const buyerRegisterLabels = {
+  Order: tradeWorkspaceLabels.buyerOrders,
+  Contract: tradeWorkspaceLabels.buyerContracts,
+  Quotation: tradeWorkspaceLabels.buyerQuotations,
+}
+
+export default function SalesPage({ buyerRegister = 'Order' }: { buyerRegister?: BuyerSalesRegister }) {
   const routeLocation = useLocation()
   const { openChat } = useSupplierChat()
   const { id } = useParams()
@@ -84,12 +92,14 @@ export default function SalesPage() {
   const { locale } = useLocale()
   const vi = locale === 'vi'
   const seller = routeLocation.pathname.startsWith('/seller/')
-  const base = seller ? '/seller/sales' : '/buyer/sales'
-  const transactionsLabel = seller ? tradeWorkspaceLabels.sellerTransactions : tradeWorkspaceLabels.buyerTransactions
+  const base = seller ? '/seller/sales' : buyerSalesPaths.Order
+  const registerBase = seller ? base : buyerSalesPaths[buyerRegister]
+  const transactionsLabel = seller ? tradeWorkspaceLabels.sellerTransactions : buyerRegisterLabels[buyerRegister]
   const navigate = useNavigate()
   const [columns, setColumns] = useState({ number: '', partner: '', destination: '' })
   const [work, setWork] = useState(() => (seller && params.get('work') === 'Commission' ? 'Commission' : ''))
-  const [kind, setKind] = useState('Order')
+  const [sellerKind, setSellerKind] = useState('Order')
+  const kind = seller ? sellerKind : buyerRegister
   const purchase = useMemo<BuyerPurchaseFilter | undefined>(() => {
     const purchaseItem = params.get('purchaseItem')?.trim()
     if (seller || kind !== 'Order' || !purchaseItem) return undefined
@@ -149,30 +159,41 @@ export default function SalesPage() {
   const [quotationDrafting, setQuotationDrafting] = useState(false)
   const [quotationErrors, setQuotationErrors] = useState<Record<string, string>>({})
   const [validationNotice, setValidationNotice] = useState<{ key: string; message: string } | null>(null)
+  const [cashIssue, setCashIssue] = useState<CashFieldIssue | null>(null)
   const documentForm = useRef<HTMLFormElement>(null)
-  const [evidenceFocus, setEvidenceFocus] = useState(0)
   useLayoutEffect(() => {
-    if (!evidenceFocus || tab !== 'files') return
-    const control = documentForm.current?.querySelector<HTMLButtonElement>('[data-add-sales-file]')
-    control?.focus()
-    control?.scrollIntoView({ block: 'nearest' })
-  }, [evidenceFocus, tab])
+    if (!cashIssue || busy) return
+    const field = documentForm.current?.querySelector<HTMLElement>(`[data-sales-field="${cashIssue.key}"]`)
+    const alert = field?.querySelector<HTMLElement>('[role="alert"]')
+    const control =
+      field?.querySelector<HTMLElement>(
+        'input:not([hidden], [aria-hidden="true"], :disabled), button[data-add-sales-file]:enabled',
+      ) ?? alert
+    alert?.scrollIntoView({ block: 'center', inline: 'nearest' })
+    control?.focus({ preventScroll: true })
+  }, [cashIssue, busy])
+  function showCashIssue(issue: CashFieldIssue) {
+    setError('')
+    if (issue.key === 'notes') setTab('notes')
+    if (issue.key === 'evidence') setTab('files')
+    setCashIssue(issue)
+  }
   function requireEvidence() {
     setAction('')
-    setTab('files')
-    setError('')
-    setValidationNotice({
+    showCashIssue({
       key: 'evidence',
       message: vi
-        ? 'Bắt buộc đính kèm minh chứng chuyển / nhận tiền trước khi gửi phiếu. Vui lòng thêm tệp tại mục Minh chứng thanh toán.'
-        : 'Attach evidence of the transfer or receipt of funds before sending. Add a file under Payment proof.',
+        ? 'Thêm minh chứng chuyển / nhận tiền trước khi gửi phiếu.'
+        : 'Add proof of the transfer or receipt of funds before sending.',
     })
   }
   const [draftDate] = useState(() => new Date())
   const [reservedNumber, setReservedNumber] = useState('')
   const [rfqChangeId, setRfqChangeId] = useState('')
   const numberKeys = useRef(new Map<string, string>())
-  const [validityDates, setValidityDates] = useState(() => (purchase ? { from: '', to: '' } : defaultValidityDates()))
+  const [validityDates, setValidityDates] = useState(() =>
+    purchase || buyerRegister === 'Contract' ? { from: '', to: '' } : defaultValidityDates(),
+  )
   const [parties, setParties] = useState({ buyer: '', seller: '' })
   const command = useRef({ body: '', key: randomUuid() })
   const viRef = useRef(vi)
@@ -227,6 +248,7 @@ export default function SalesPage() {
     setUploadingFile('')
     const c = new AbortController()
     setError('')
+    setCashIssue(null)
     setDoc(null)
     setOrderDeliveryDate('')
     setOrderDeliveryError('')
@@ -239,15 +261,34 @@ export default function SalesPage() {
     setReservedNumber('')
     const load = async () => {
       if (newKind === 'Invoice' || newKind === 'Credit' || kind === 'Invoice' || kind === 'Credit') {
-        setKind('Order')
-        void navigate(base, { replace: true })
+        setSellerKind('Order')
+        void navigate(registerBase, { replace: true })
+        return
+      }
+      if (!seller && !id && (newKind === 'Quotation' || newKind === 'Contract') && buyerRegister !== newKind) {
+        void navigate(
+          { pathname: buyerSalesPaths[newKind], search: routeLocation.search, hash: routeLocation.hash },
+          { replace: true, state: routeLocation.state },
+        )
         return
       }
       if (id) {
         const value = await salesApi.get(id, c.signal)
         if (c.signal.aborted) return
         if (value.kind === 'Invoice' || value.kind === 'Credit') {
-          void navigate(base, { replace: true })
+          void navigate(registerBase, { replace: true })
+          return
+        }
+        const documentRegister = registerKind(value.kind)
+        if (!seller && buyerRegister !== documentRegister) {
+          void navigate(
+            {
+              pathname: `${buyerSalesPaths[documentRegister]}/${value.id}`,
+              search: routeLocation.search,
+              hash: routeLocation.hash,
+            },
+            { replace: true, state: routeLocation.state },
+          )
           return
         }
         setDoc(value)
@@ -400,10 +441,12 @@ export default function SalesPage() {
     pendingSaved.current = null
     setQuotationErrors({})
     setValidationNotice(null)
+    setCashIssue(null)
     setDeadlineInvalid(false)
   }
   const update = <K extends keyof SalesInput>(key: K, value: SalesInput[K]) => {
     if (readOnlyQuotation) return
+    if (cashIssue?.key === key) setCashIssue(null)
     if (key === 'incoterm' && value !== input?.incoterm) setSeparateDapPlace(false)
     setInput((current) => (current ? changeIncotermLocation(current, { [key]: value }, separateDapPlace) : current))
     setQuotationErrors((current) => {
@@ -512,6 +555,11 @@ export default function SalesPage() {
       requireEvidence()
       return
     }
+    const refundIssue = refundFieldIssue(input, vi)
+    if (refundIssue) {
+      showCashIssue(refundIssue)
+      return
+    }
     if (sendQuotation && !sendConsent) return
     if (directNewQuotation && !input.rfqId) {
       setError(vi ? 'Chọn RFQ nguồn để lập báo giá.' : 'Choose a source RFQ to create the quotation.')
@@ -528,6 +576,7 @@ export default function SalesPage() {
     }
     setBusy(true)
     setError('')
+    setCashIssue(null)
     let submitting = false
     try {
       const fingerprint = JSON.stringify(input)
@@ -580,7 +629,7 @@ export default function SalesPage() {
       setInput(null)
       setDoc(value)
       if (value.kind === 'Order') setTab('lines')
-      if (value.id !== id) void navigate(`${base}/${value.id}`)
+      if (value.id !== id) void navigate(`${seller ? base : buyerSalesPaths[registerKind(value.kind)]}/${value.id}`)
     } catch (e) {
       if (pendingSaved.current) {
         try {
@@ -591,6 +640,14 @@ export default function SalesPage() {
         } catch {
           /* Retain the saved ID and upload keys so the next attempt can safely resume. */
         }
+      }
+      const code = e instanceof ApiError ? e.code : undefined
+      if (code === 'PAYMENT_EVIDENCE_REQUIRED') requireEvidence()
+      else if (input.kind === 'Refund' && code === 'REFUND_EXCEEDS_PAYMENT') {
+        showCashIssue({ key: 'paidAmount', message: salesError(e, vi) })
+      } else if (input.kind === 'Refund' && code === 'PAYMENT_DATE_INVALID') {
+        showCashIssue({ key: 'paymentDate', message: salesError(e, vi) })
+      } else if (pendingSaved.current) {
         if (!submitting) setTab('files')
         setError(
           (vi
@@ -598,7 +655,6 @@ export default function SalesPage() {
             : 'Submission is incomplete. Your input is preserved; submit again to retry. ') + salesError(e, vi),
         )
       } else setError(salesError(e, vi))
-      if (e instanceof ApiError && e.code === 'PAYMENT_EVIDENCE_REQUIRED') requireEvidence()
     } finally {
       setUploadingFile('')
       setBusy(false)
@@ -622,6 +678,7 @@ export default function SalesPage() {
           const updated = await salesApi.get(doc.id)
           setDoc(updated)
         }
+        if (cashIssue?.key === 'evidence') setCashIssue(null)
       } catch (reason) {
         setError(salesError(reason, vi))
       } finally {
@@ -642,6 +699,7 @@ export default function SalesPage() {
         shared: isCash(input?.kind ?? doc?.kind ?? kind) || !!doc?.isBuyer || shared,
       })),
     ])
+    if (cashIssue?.key === 'evidence') setCashIssue(null)
     setError('')
   }
   async function removeAttachment(file: { id: string }) {
@@ -879,6 +937,7 @@ export default function SalesPage() {
     quotationDialog,
     readOnlyQuotation,
     quotationErrors,
+    cashIssue,
     update,
   })
   function checkQuotation(value: SalesInput, invalidDeadline = editing && deadlineInvalid) {
@@ -896,11 +955,6 @@ export default function SalesPage() {
     const key = validationNotice?.key
     setValidationNotice(null)
     if (!key) return
-    if (key === 'evidence') {
-      setTab('files')
-      setEvidenceFocus((value) => value + 1)
-      return
-    }
     if (key === 'order-ship-by' || key === 'order-requested-delivery') {
       requestAnimationFrame(() => document.getElementById(key)?.focus())
       return
@@ -937,9 +991,9 @@ export default function SalesPage() {
   }
   function closeQuotation() {
     requestLeave(() => {
-      setKind(registerKind(currentKind))
+      if (seller) setSellerKind(registerKind(currentKind))
       void navigate(
-        quotationDialog && rfqId ? `${base.replace('/sales', '/requests')}/${encodeURIComponent(rfqId)}` : base,
+        quotationDialog && rfqId ? `${base.replace('/sales', '/requests')}/${encodeURIComponent(rfqId)}` : registerBase,
       )
     })
   }
@@ -1012,21 +1066,22 @@ export default function SalesPage() {
           {transactionsLabel[locale]}
         </h1>
       </header>
-      <SalesNavigation
-        selected={(id || isNew ? currentKind : kind) as SalesKind}
-        seller={seller}
-        vi={vi}
-        onSelect={(selectedKind) =>
-          requestLeave(() => {
-            setKind(registerKind(selectedKind))
-            setState('')
-            setQuery('')
-            setValidityDates(selectedKind === 'Contract' ? { from: '', to: '' } : defaultValidityDates())
-            setPage(1)
-            void navigate(base)
-          })
-        }
-      />
+      {seller && (
+        <SalesNavigation
+          selected={(id || isNew ? currentKind : kind) as SalesKind}
+          vi={vi}
+          onSelect={(selectedKind) =>
+            requestLeave(() => {
+              setSellerKind(registerKind(selectedKind))
+              setState('')
+              setQuery('')
+              setValidityDates(selectedKind === 'Contract' ? { from: '', to: '' } : defaultValidityDates())
+              setPage(1)
+              void navigate(base)
+            })
+          }
+        />
+      )}
       {error && !documentDialog && !awaitingDocument && (
         <ToastNotice variant="error">
           {error}
@@ -1050,16 +1105,16 @@ export default function SalesPage() {
           error={error}
           vi={vi}
           onClose={() => {
-            void navigate(base)
+            void navigate(registerBase)
           }}
           onDismissError={() => {
             setError('')
-            if (newKind && salesKinds.includes(newKind)) {
-              setKind(registerKind(newKind))
+            if (seller && newKind && salesKinds.includes(newKind)) {
+              setSellerKind(registerKind(newKind))
               setValidityDates(newKind === 'Contract' ? { from: '', to: '' } : defaultValidityDates())
               setPage(1)
             }
-            void navigate(base, { replace: true })
+            void navigate(registerBase, { replace: true })
           }}
           onRetry={() => setAttempt((value) => value + 1)}
         />
@@ -1101,7 +1156,7 @@ export default function SalesPage() {
               currentKind={currentKind}
               documentDialog={documentDialog}
               editing={editing}
-              base={base}
+              base={registerBase}
               vi={vi}
               locale={locale}
               busy={busy}
@@ -1176,6 +1231,7 @@ export default function SalesPage() {
                           }}
                           update={update}
                           field={field}
+                          paymentDateError={cashIssue?.key === 'paymentDate' ? cashIssue.message : undefined}
                         />
                       ) : (
                         <DocumentHeaderFields
@@ -1322,11 +1378,13 @@ export default function SalesPage() {
                     showFormControls={showFormControls}
                     quotationDialog={quotationDialog}
                     field={field}
+                    refund={currentKind === 'Refund'}
                   />
                 )}
                 {tab === 'files' && (
                   <SalesAttachments
                     required={isCash(currentKind)}
+                    evidenceError={cashIssue?.key === 'evidence' ? cashIssue.message : undefined}
                     vi={vi}
                     files={(doc && !isNew) || pendingSaved.current ? (doc?.files ?? []) : []}
                     pending={pendingFiles}
@@ -1448,9 +1506,9 @@ export default function SalesPage() {
                   onCancel={() =>
                     requestLeave(() => {
                       if (isNew) {
-                        setKind(registerKind(currentKind))
-                        void navigate(base)
-                      } else if (editRequested && doc) void navigate(`${base}/${doc.id}`, { replace: true })
+                        if (seller) setSellerKind(registerKind(currentKind))
+                        void navigate(registerBase)
+                      } else if (editRequested && doc) void navigate(`${registerBase}/${doc.id}`, { replace: true })
                     })
                   }
                 />
@@ -1537,7 +1595,7 @@ export default function SalesPage() {
             kind={kind as SalesKind}
             seller={seller}
             vi={vi}
-            base={base}
+            base={registerBase}
             query={query}
             state={state}
             page={page}
