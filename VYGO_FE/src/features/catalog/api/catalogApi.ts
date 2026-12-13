@@ -36,6 +36,7 @@ export type Product = {
 export type OwnProduct = {
   product: Product
   status: 'Draft' | 'Published'
+  visibility: 'Public' | 'Hidden' | 'Unpublished'
   version: string
   imageId: string | null
   imported: boolean

@@ -55,23 +55,31 @@ try {
       hasSentQuotation: true, quotationId: 'quotation-qa', allowedActions: sessionStorage.getItem('closed') ? ['Copy'] : user().id === 'buyer' ? ['Message', 'Amend', 'Close', 'Copy'] : ['Message'] })
     const original = fetch.bind(window)
     window.fetch = async (input, init = {}) => {
-      const p = new URL(typeof input === 'string' ? input : input.url, location.origin).pathname
+      const url = new URL(typeof input === 'string' ? input : input.url, location.origin)
+      const p = url.pathname
       if (!p.startsWith('/api/')) return original(input, init)
       if (p.endsWith('/csrf')) return json({ token: 'qa' })
       if (p.endsWith('/refresh')) return json({ accessToken: 'qa', expiresAt: '2099-01-01', user: user() })
       if (p === '/api/v1/onboarding') return json([{ role: user().roles[0], completed: true, version: '1', draft: { step: 3, profile: { companyName: 'QA Buyer', country: 'VN', category: 'coffee', quantity: '1', unit: 'tons', frequency: 'monthly', verificationLevel: '0' } } }])
       if (p.endsWith('/notices')) return json([])
       if (p === '/api/v1/sales/team') return json([])
-      if (p === '/api/v1/sales/documents/quotation-cancelled') return json({
-        id: 'quotation-cancelled', organizationId: 'seller', buyerId: 'buyer', rfqId: 'rfq-qa', rootId: 'quotation-cancelled',
-        kind: 'Quotation', number: 'QUO-CANCELLED', revision: 1, state: 'Cancelled', version: '1', isBuyer: false,
+      if (p === '/api/v1/sales/documents/register') {
+        const kind = url.searchParams.get('kind')
+        const id = { Order: 'order-qa', Contract: 'contract-qa', Quotation: 'quotation-qa' }[kind]
+        const items = id ? [{ id, kind, number: id, state: 'Cancelled', isBuyer: true, createdAt: new Date().toISOString(), currency: 'VND', total: 1000 }] : []
+        return json({ items, page: 1, totalPages: 1, totalCount: items.length })
+      }
+      if (p === '/api/v1/sales/documents/quotation-cancelled' || p === '/api/v1/sales/documents/quotation-qa') return json({
+        id: p.split('/').at(-1), organizationId: 'seller', buyerId: 'buyer', rfqId: 'rfq-qa', rootId: p.split('/').at(-1),
+        kind: 'Quotation', number: 'QUO-CANCELLED', revision: 1, state: 'Cancelled', version: '1', isBuyer: user().id === 'buyer',
         buyerName: 'QA Buyer', sellerName: 'QA Seller', market: 'Domestic', currency: 'VND', destination: 'Warehouse',
         paymentTerms: 'Cash', packaging: '', notes: '', internalNotes: '', externalReference: '', issuer: '', incoterm: '', incotermPlace: '',
         validUntil: '2099-01-01T00:00:00Z', neededOn: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
         documentDiscount: 0, fee: 0, feeTaxRate: 0, total: 1000, paidAmount: 0, paid: 0, approvals: [], holds: [], files: [], events: [],
         approvalMode: 'Any', allowedActions: ['Message', 'Revise'],
-        lines: [{ id: 'line', name: 'Coffee', unit: 'tons', quantity: 1, unitPrice: 1000, discountRate: 0, discount: 0,
-          taxTreatment: 'NotDeclared', taxRate: 0, tax: 0, net: 1000, total: 1000, specifications: '' }],
+        lines: [{ id: 'line', name: 'Cà phê Robusta rang mộc nguyên hạt, vụ thu hoạch Tây Nguyên', unit: 'tons', quantity: 1, unitPrice: 1000, discountRate: 0, discount: 0,
+          taxTreatment: 'NotDeclared', taxRate: 0, tax: 0, net: 1000, total: 1000,
+          specifications: 'Đóng trong bao có lớp lót, mỗi bao 25 kg và ghi rõ mã lô sản xuất' }],
       })
       if (p === '/api/v1/rfqs') return json({ items: [record()], page: 1, totalPages: 1, totalCount: 1 })
       if (p === '/api/v1/rfqs/rfq-qa/actions') {
@@ -88,10 +96,12 @@ try {
   await wait(`!!document.querySelector('.rfq-view-actions')`)
   // Use the app's default language consistently for exact button assertions.
   await evaluate(`localStorage.setItem('vygo.locale', 'vi')`)
+  const pageStart = await evaluate(`performance.timeOrigin`)
   await send('Page.reload')
+  await wait(`performance.timeOrigin !== ${pageStart} && !!document.querySelector('.rfq-form-dialog-content .sales-notice a')`)
   await wait(`document.body.innerText.includes('Ngừng nhận báo giá')`)
   assert.ok(await evaluate(`document.body.innerText.includes('Đã nhận báo giá')`))
-  assert.equal(await evaluate(`document.querySelector('.rfq-form-dialog-content .sales-notice a').getAttribute('href')`), '/buyer/sales/quotation-qa')
+  assert.equal(await evaluate(`document.querySelector('.rfq-form-dialog-content .sales-notice a').getAttribute('href')`), '/buyer/quotations/quotation-qa')
   await button('.rfq-view-actions button', 'Đóng cửa sổ')
   await wait(`!document.querySelector('.rfq-form-dialog')`)
   assert.equal(await evaluate(`sessionStorage.getItem('closePayload')`), null)
@@ -104,8 +114,9 @@ try {
   assert.equal(await evaluate(`sessionStorage.getItem('closePayload')`), null)
   await button('.rfq-view-actions button', 'Ngừng nhận báo giá')
   await button('.vygo-confirm-dialog button', 'Ngừng nhận báo giá')
-  await wait(`!!document.querySelector('.sales-error')`)
+  await wait(`!!document.querySelector('.vygo-notice-dialog[open]')`)
   const first = await evaluate(`JSON.parse(sessionStorage.getItem('closePayload'))`)
+  await button('.vygo-notice-dialog button', 'Đã hiểu')
   await button('.rfq-view-actions button', 'Ngừng nhận báo giá')
   await button('.vygo-confirm-dialog button', 'Ngừng nhận báo giá')
   await wait(`document.body.innerText.includes('Đã đóng yêu cầu')`)
@@ -118,6 +129,37 @@ try {
     const shot = await send('Page.captureScreenshot', { format: 'png' })
     await writeFile(new URL(`buyer-closed-${width}.png`, artifacts), Buffer.from(shot.data, 'base64'))
   }
+  await button('.rfq-view-actions button', 'Đóng cửa sổ')
+  await wait(`!document.querySelector('.rfq-form-dialog')`)
+  for (const [path, id, title] of [
+    ['/buyer/sales', 'order-qa', 'Đơn mua'],
+    ['/buyer/contracts', 'contract-qa', 'Hợp đồng'],
+    ['/buyer/quotations', 'quotation-qa', 'Báo giá nhận được'],
+  ]) {
+    await evaluate(`document.querySelector('.ss-section-tabs a[href="${path}"]').click()`)
+    await wait(`!!document.querySelector('.marketplace-sales-list a[href="${path}/${id}"]')`)
+    assert.equal(await evaluate(`document.querySelector('.ss-section-tabs a[aria-current="page"]').getAttribute('href')`), path)
+    assert.equal(await evaluate(`document.querySelector('.sales-heading h1').textContent`), title)
+    assert.equal(await evaluate(`document.querySelector('.sales-navigation')`), null)
+    assert.ok(await evaluate(`document.documentElement.scrollWidth <= innerWidth`))
+  }
+  await send('Page.navigate', { url: origin + '/buyer/sales/quotation-qa?tab=lines' })
+  await wait(`location.pathname === '/buyer/quotations/quotation-qa' && !!document.querySelector('.quotation-document')`)
+  assert.equal(await evaluate(`location.search`), '?tab=lines')
+  assert.ok(await evaluate(`(() => {
+    const header = document.querySelector('.quotation-header')
+    return header.scrollWidth === header.clientWidth
+  })()`), 'Mobile quotation header fits without horizontal scrolling')
+  assert.ok(await evaluate(`(() => {
+    const values = Array.from(document.querySelectorAll('.sales-line-read-value'))
+    return values.length === 2 && values.every(value => {
+      const text = document.createRange()
+      text.selectNodeContents(value)
+      return text.getClientRects().length > 1 && value.scrollWidth === value.clientWidth
+    })
+  })()`), 'Long item names and specifications wrap inside mobile quotation cards')
+  await evaluate(`document.querySelector('.quotation-form-dialog .rfq-form-dialog-actions button').click()`)
+  await wait(`location.pathname === '/buyer/quotations' && !!document.querySelector('.marketplace-sales-list')`)
   await evaluate(`sessionStorage.setItem('role', 'seller'); sessionStorage.removeItem('closed')`)
   await send('Page.navigate', { url: origin + '/seller/requests/rfq-qa' })
   await wait(`!!document.querySelector('.rfq-view-actions')`)
@@ -129,6 +171,6 @@ try {
   assert.equal(await evaluate(`document.querySelectorAll('.quotation-document .sales-toolbar button').length`), 0, 'Cancelled document hides actions even if an older API returns them')
   assert.equal(await evaluate(`document.querySelectorAll('.quotation-document input:enabled, .quotation-document select:enabled, .quotation-document textarea:enabled').length`), 0)
   assert.equal(exceptions.length, 0, JSON.stringify(exceptions))
-  console.log('PASS RFQ progress and cancelled quotation: buyer/seller, existing quotation links, dismiss vs close, confirmation/cancel, error/retry, request key reuse, responsive screenshots, cancelled document has no actions, zero JS exceptions')
+  console.log('PASS RFQ progress, separate buyer registers, quotation deep links and return navigation, cancelled quotation, zero JS exceptions')
   await send('Browser.close')
 } finally { socket?.close(); if (chrome.exitCode === null) chrome.kill() }

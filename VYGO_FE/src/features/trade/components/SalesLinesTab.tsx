@@ -167,6 +167,7 @@ export default function SalesLinesTab({
                     {i + 1}
                   </td>
                   <td>
+                    {readOnlyQuotation && <span className="sales-line-read-value">{l.name}</span>}
                     {showFormControls ? (
                       <>
                         {quoteControl(
@@ -303,6 +304,7 @@ export default function SalesLinesTab({
                       </td>
                     ))}
                   <td className="sales-specifications">
+                    {readOnlyQuotation && <span className="sales-line-read-value">{l.specifications}</span>}
                     {showFormControls ? (
                       <input
                         aria-label={vi ? 'Quy cách' : 'Specifications'}

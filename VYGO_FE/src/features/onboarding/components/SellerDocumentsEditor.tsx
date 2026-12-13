@@ -23,11 +23,13 @@ import { canSubmitDocumentCertificate, submitSellerDocuments } from '../model/do
 
 export default function SellerDocumentsEditor({
   user,
+  trustLevel,
   onClose,
   onSubmitted,
   onCertificatesChanged,
 }: {
   user: AuthUser
+  trustLevel: number
   onClose: () => void
   onSubmitted: () => void
   onCertificatesChanged: (removedId: string) => void
@@ -37,20 +39,28 @@ export default function SellerDocumentsEditor({
   const copy = sellerOnboardingMessages[locale]
   const [owner] = useState(user)
   const [stored, setDraft] = useState(() => readSellerOnboarding(user))
+  const [hasLocalChanges, setHasLocalChanges] = useState(false)
   const draft = { ...stored, requestedLevel: sellerVerificationLevel(stored) }
   const [storageError, setStorageError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [removingCertificate, setRemovingCertificate] = useState(false)
   const [removeError, setRemoveError] = useState('')
   const [cases, setCases] = useState<VerificationCase[]>([])
+  const approvedCertificates = new Map<string, SellerCertificate>()
+  for (const record of cases) {
+    if (record.requestedLevel !== 2 || record.status !== 'Approved') continue
+    for (const certificate of record.snapshot.certificates) {
+      if (!approvedCertificates.has(certificate.id)) approvedCertificates.set(certificate.id, certificate)
+    }
+  }
   const [caseState, setCaseState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [caseAttempt, setCaseAttempt] = useState(0)
   const [openedAt] = useState(() => Date.now())
   const uploads = usePendingUploads(user.id)
   const processing = busy || removingCertificate
   const canSendLegal = !!draft.license && draft.company.businessType !== 'farmer'
-  const remoteSave = useOnboardingSave(user.id, 'Seller', draft, !processing)
-  const closingDisabled = processing || uploads > 0 || remoteSave.status === 'saving'
+  const remoteSave = useOnboardingSave(user.id, 'Seller', draft, hasLocalChanges && !processing)
+  const closingDisabled = processing || uploads > 0 || (hasLocalChanges && remoteSave.status === 'saving')
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -92,6 +102,7 @@ export default function SellerDocumentsEditor({
 
   function documentsSubmitted(saved: SellerOnboarding) {
     setDraft(saved)
+    setHasLocalChanges(false)
     setCaseAttempt((value) => value + 1)
     onSubmitted()
   }
@@ -110,6 +121,7 @@ export default function SellerDocumentsEditor({
       const result = await saveRemoteDraft(user.id, 'Seller', updated)
       const saved = { ...(result.draft as SellerOnboarding), completed: result.completed }
       setDraft(saved)
+      setHasLocalChanges(false)
       if (!saveSellerOnboarding(user, saved)) setStorageError(true)
       setCaseAttempt((value) => value + 1)
       onCertificatesChanged(certificate.id)
@@ -125,6 +137,7 @@ export default function SellerDocumentsEditor({
   function change(update: Partial<SellerOnboarding>) {
     const next = { ...draft, ...update }
     setDraft(next)
+    setHasLocalChanges(true)
     if (!saveSellerOnboarding(user, next)) setStorageError(true)
   }
 
@@ -166,7 +179,7 @@ export default function SellerDocumentsEditor({
             <OverviewIcon name="close" size={20} />
           </button>
         </div>
-        <OnboardingSaveStatus {...remoteSave} />
+        {hasLocalChanges && <OnboardingSaveStatus {...remoteSave} />}
         {storageError && <ToastNotice variant="warning">{copy.storageError}</ToastNotice>}
         {busy && (
           <p className="seller-warning" role="status">
@@ -209,6 +222,8 @@ export default function SellerDocumentsEditor({
               <SellerDocumentsFields
                 user={user}
                 draft={draft}
+                approvedCertificates={approvedCertificates}
+                trustLevel={trustLevel}
                 errors={{}}
                 onChange={change}
                 onRemoveCertificate={(certificate) => void removeCertificate(certificate)}

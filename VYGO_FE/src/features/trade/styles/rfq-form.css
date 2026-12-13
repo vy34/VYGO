@@ -555,10 +555,21 @@
     max-height: calc(100dvh - 16px);
   }
   .rfq-form-dialog-heading {
-    padding: 10px 14px;
+    gap: 8px;
+    padding: 6px 12px;
   }
-  .rfq-form-dialog-heading h2 {
-    font-size: 16px;
+  .rfq-form-dialog-heading > svg {
+    flex-shrink: 0;
+  }
+  .rfq-form-dialog .rfq-form-dialog-heading h2 {
+    min-width: 0;
+    font-size: var(--vygo-text-md);
+    font-weight: var(--vygo-weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .rfq-form-dialog .rfq-form-dialog-actions > button {
+    min-width: 44px;
+    min-height: 44px;
   }
   .rfq-form-dialog .sales-header-fields > :is(label, div),
   .rfq-form-dialog .rfq-terms-fields > label,
@@ -654,9 +665,15 @@
   #root .rfq-form-dialog :is(.is-editing, .rfq-document-editor:not(.is-readonly)) .sales-header-fields {
     row-gap: 12px;
   }
-  .rfq-form-dialog .sales-tabs button {
+  .sales-page.rfq-form-dialog .sales-tabs > button {
     flex-shrink: 0;
+    padding-inline: 10px;
+    font-size: var(--vygo-text-xs);
+    font-weight: var(--vygo-weight-normal);
     white-space: nowrap;
+  }
+  .sales-page.rfq-form-dialog .sales-tabs > button[aria-selected='true'] {
+    font-weight: var(--vygo-weight-medium);
   }
   .rfq-form-dialog .rfq-view-actions {
     flex-direction: row;
@@ -671,6 +688,10 @@
     min-height: 40px;
     padding-inline: 12px;
   }
+}
+
+.sales-line-read-value {
+  display: none;
 }
 
 /* Phones, read-only documents: header, items and term tabs read as details lists (name left,
@@ -694,12 +715,12 @@
       .sales-tab-content > label:not(.sales-check)
     ) {
     display: grid;
-    grid-template-columns: minmax(96px, 36%) minmax(0, 1fr);
+    grid-template-columns: minmax(80px, 32%) minmax(0, 1fr);
     align-items: center;
     gap: 12px;
-    min-height: 44px;
+    min-height: 36px;
     margin: 0;
-    padding: 8px 0;
+    padding: 6px 0;
     border-bottom: 1px solid var(--vygo-form-line);
   }
   #root
@@ -723,9 +744,10 @@
     height: auto;
     clip-path: none;
     color: var(--vygo-muted);
-    font-size: 13px;
+    font-size: var(--vygo-text-xs);
     line-height: 1.35;
     white-space: normal;
+    overflow-wrap: anywhere;
   }
   #root
     .rfq-form-dialog
@@ -753,8 +775,8 @@
     background: transparent;
     box-shadow: none;
     color: var(--vygo-ink);
-    font-size: 15px;
-    font-weight: 500;
+    font-size: var(--vygo-text-sm);
+    font-weight: var(--vygo-weight-normal);
     line-height: 1.4;
     text-overflow: ellipsis;
     appearance: none;
@@ -771,13 +793,13 @@
     > :is(button, .localized-date-picker, .localized-datetime-picker) {
     display: none;
   }
-  /* Exchange rate and similar paired controls stay on one line. */
+  /* The currency and rate controls have their own grid with shrinkable columns. */
   #root
     .rfq-form-dialog
     :is(.is-readonly, .quotation-document:not(.is-editing))
     .sales-header-fields
     > :is(label, div)
-    > :is(div, span):not(:first-child) {
+    > :is(div, span):not(:first-child, .quotation-currency-rate) {
     display: flex;
     gap: 8px;
     min-width: 0;
@@ -813,8 +835,16 @@
     display: none;
   }
   #root .rfq-form-dialog .quotation-document:not(.is-editing) .sales-grid td {
-    font-size: 15px;
-    font-weight: 500;
+    font-size: var(--vygo-text-sm);
+    font-weight: var(--vygo-weight-normal);
+  }
+  #root .rfq-form-dialog .sales-grid td > .sales-line-read-value {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #root .rfq-form-dialog .sales-grid td > .sales-line-read-value ~ :is(.quotation-control, input) {
+    display: none;
   }
 }
 

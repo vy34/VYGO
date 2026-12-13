@@ -1,37 +1,57 @@
 import { useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { randomUuid } from '../../../shared/lib/randomUuid'
 import ToastNotice from '../../../shared/components/notifications/ToastNotice'
 import { marketplaceApi } from '../api/marketplaceApi'
+import type { MarketplaceOrderDetail } from '../api/marketplaceApi'
 import type { ShipmentCancellationSupport } from '../api/salesOrderTypes'
-import { salesError } from '../model/salesLabels'
+import { actionLabel, salesError } from '../model/salesLabels'
 
 export default function ShipmentCancellationSupportPanel({
   orderId,
   support,
+  lines,
   vi,
   onReply,
 }: {
   orderId: string
   support: ShipmentCancellationSupport
+  lines: MarketplaceOrderDetail['lines']
   vi: boolean
   onReply: (support: ShipmentCancellationSupport) => void
 }) {
-  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const command = useRef({ message: '', key: '' })
-  const submittedMessage = message.trim()
-  async function reply(event: FormEvent) {
-    event.preventDefault()
-    if (busy || !support.awaitingResponse || submittedMessage.length < 3) return
-    if (command.current.message !== submittedMessage) command.current = { message: submittedMessage, key: randomUuid() }
+  const command = useRef<{ message: string; key: string } | null>(null)
+  const quantity = new Intl.NumberFormat(vi ? 'vi-VN' : 'en-GB', { maximumFractionDigits: 6 })
+  const remaining = lines.filter((line) => line.ordered > line.shipped + line.closed)
+  const showReason =
+    !support.outcome && Boolean(support.reason) && Boolean(support.awaitingResponse || support.response)
+  const showRemaining = support.sellerRespondBy && remaining.length > 0
+  const status = support.outcome
+    ? cancellationOutcomeLabel(support.outcome, vi)
+    : support.awaitingResponse
+      ? vi
+        ? 'Bên bán chưa trả lời'
+        : 'Seller has yet to respond'
+      : support.response
+        ? vi
+          ? 'Chờ bên bán trả lời'
+          : 'Waiting for the seller’s reply'
+        : vi
+          ? 'Yêu cầu hỗ trợ đã kết thúc'
+          : 'Support request ended'
+  async function reply() {
+    if (busy || !support.awaitingResponse) return
+    const reminder = (command.current ??= {
+      message: vi
+        ? 'VYGO đề nghị bên bán mở đơn hàng và xác nhận hoặc từ chối yêu cầu hủy phần chưa giao của bên mua.'
+        : 'VYGO asks the seller to open the order and either confirm or decline the buyer’s cancellation request for unshipped goods.',
+      key: randomUuid(),
+    })
     setBusy(true)
     setError('')
     try {
-      onReply(
-        await marketplaceApi.replyToShipmentCancellation(orderId, support.id, submittedMessage, command.current.key),
-      )
+      onReply(await marketplaceApi.replyToShipmentCancellation(orderId, support.id, reminder.message, reminder.key))
     } catch (cause) {
       setError(salesError(cause, vi))
     } finally {
@@ -41,42 +61,59 @@ export default function ShipmentCancellationSupportPanel({
 
   return (
     <section
-      className="sales-tab-content"
-      aria-label={vi ? 'Hỗ trợ yêu cầu hủy phần chưa giao' : 'Cancellation support'}
+      className="sales-tab-content shipment-cancellation-support"
+      aria-label={vi ? 'Theo dõi yêu cầu hủy phần chưa giao' : 'Track cancellation of unshipped goods'}
     >
-      <h3>{vi ? 'Hỗ trợ yêu cầu hủy phần chưa giao' : 'Cancellation support'}</h3>
-      <p>
-        {vi ? 'Bên mua gửi yêu cầu lúc' : 'Buyer requested support at'}{' '}
-        <time dateTime={support.requestedAt}>
-          {new Date(support.requestedAt).toLocaleString(vi ? 'vi-VN' : 'en-GB')}
-        </time>
-      </p>
-      <p>{support.reason}</p>
-      {error && <ToastNotice variant="error">{error}</ToastNotice>}
-      {support.awaitingResponse ? (
-        <form className="sales-action-box" onSubmit={reply}>
-          <label data-field-size="text">
-            <span>{vi ? 'Phản hồi cho bên mua và bên bán' : 'Reply to the buyer and seller'}</span>
-            <textarea
-              required
-              minLength={3}
-              maxLength={3000}
-              rows={3}
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-            />
-          </label>
-          <button type="submit" data-tone="primary" disabled={busy || submittedMessage.length < 3}>
-            {vi ? 'Gửi phản hồi' : 'Send response'}
+      <header className="shipment-cancellation-heading">
+        <div>
+          <h3>{vi ? 'Yêu cầu hủy phần chưa giao' : 'Cancellation of unshipped goods'}</h3>
+          <p role="status">{status}</p>
+        </div>
+        {support.awaitingResponse && (
+          <button type="button" data-tone="primary" disabled={busy} onClick={() => void reply()}>
+            {busy ? (vi ? 'Đang gửi…' : 'Sending…') : vi ? 'Nhắc bên bán' : 'Remind seller'}
           </button>
-        </form>
-      ) : support.response ? (
-        <p>
-          <strong>{vi ? 'Phản hồi của VYGO' : 'VYGO’s response'}</strong> · {support.response}
-        </p>
-      ) : (
-        <p>{vi ? 'Yêu cầu hỗ trợ đã kết thúc.' : 'This support request has ended.'}</p>
+        )}
+      </header>
+      {error && <ToastNotice variant="error">{error}</ToastNotice>}
+      {(showReason || showRemaining) && (
+        <div className="shipment-cancellation-facts">
+          {showReason && (
+            <div>
+              <h4>{vi ? 'Lý do hủy' : 'Reason for cancellation'}</h4>
+              <p className="shipment-cancellation-note">{support.reason}</p>
+            </div>
+          )}
+          {showRemaining && (
+            <div>
+              <h4>{vi ? 'Hàng chưa giao' : 'Unshipped goods'}</h4>
+              <ul className="shipment-cancellation-quantities">
+                {remaining.map((line) => (
+                  <li key={line.lineId}>
+                    <span>{line.name}</span>
+                    <strong>
+                      {quantity.format(line.ordered - line.shipped - line.closed)} {line.unit}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       )}
     </section>
   )
+}
+
+function cancellationOutcomeLabel(outcome: string, vi: boolean) {
+  switch (outcome) {
+    case 'ClosedFrom':
+      return vi ? 'Đã đóng phần chưa giao' : 'Unshipped quantities closed'
+    case 'RejectShipmentCancellation':
+      return vi ? 'Bên bán đã từ chối hủy' : 'Seller declined cancellation'
+    case 'WithdrawShipmentCancellation':
+      return vi ? 'Bên mua đã rút yêu cầu hủy' : 'Buyer withdrew the cancellation request'
+    default:
+      return actionLabel(outcome, vi, 'Order')
+  }
 }

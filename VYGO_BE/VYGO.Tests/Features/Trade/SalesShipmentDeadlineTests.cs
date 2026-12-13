@@ -300,9 +300,10 @@ public sealed partial class SalesWorkflowTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ShipmentCancellation_After48HoursBuyerCanEscalate(bool sellerClosesBeforeReply)
+    [InlineData("ConfirmBeforeReply")]
+    [InlineData("ConfirmAfterReply")]
+    [InlineData("RejectAfterReply")]
+    public async Task ShipmentCancellation_After48HoursBuyerCanEscalate(string sellerDecision)
     {
         var f = await Seed();
         var admin = await Admin();
@@ -352,6 +353,7 @@ public sealed partial class SalesWorkflowTests
         var support = order.Operations!.ShipmentCancellationSupport!;
         Assert.True(support.AwaitingResponse);
         Assert.Equal(request.Reason, support.Reason);
+        Assert.Equal(ready.Operations.ShipmentCancellation.RespondBy, support.SellerRespondBy);
         Assert.DoesNotContain("EscalateShipmentCancellation", order.AllowedActions);
         var queue = await Market(s =>
             s.OrdersAsync(admin, order.Number, "ShipmentCancellationNeedsSupport", 1, default)
@@ -369,11 +371,12 @@ public sealed partial class SalesWorkflowTests
             RequestKey = Guid.NewGuid(),
             Message = "Please confirm the outstanding goods with the buyer.",
         };
-        if (sellerClosesBeforeReply)
+        if (sellerDecision == "ConfirmBeforeReply")
         {
             order = await Act(f.Seller, await Call(s => s.GetAsync(f.Seller, order.Id, default)), "Close");
             Assert.Equal("Closed", order.State);
             Assert.False(order.Operations!.ShipmentCancellationSupport!.AwaitingResponse);
+            Assert.Equal("ClosedFrom", order.Operations.ShipmentCancellationSupport.Outcome);
             Assert.Null(order.Operations.DeliveryTiming?.ShipmentCancellationRespondBy);
             Assert.Empty(
                 (
@@ -396,23 +399,35 @@ public sealed partial class SalesWorkflowTests
         Assert.Equal(result, await Market(s => s.RespondToShipmentCancellationAsync(admin, order.Id, reply, default)));
         Assert.False(result.AwaitingResponse);
         Assert.Equal(reply.Message, result.Response);
-        Assert.Empty(
-            (
-                await Market(s => s.OrdersAsync(admin, order.Number, "ShipmentCancellationNeedsSupport", 1, default))
-            ).Items
+        Assert.Null(result.Outcome);
+        queue = await Market(s => s.OrdersAsync(admin, order.Number, "ShipmentCancellationNeedsSupport", 1, default));
+        Assert.False(Assert.Single(queue.Items).ShipmentCancellationNeedsSupport);
+        Assert.Single(
+            await Ops(s => s.NoticesAsync(f.Seller, null, default)),
+            n => n.DocumentId == order.Id && n.Title.Contains("ShipmentCancellationResponseReminder")
+        );
+        Assert.Single(
+            await Ops(s => s.NoticesAsync(f.Buyer, null, default)),
+            n => n.DocumentId == order.Id && n.Title.Contains("ShipmentCancellationSupportResponded")
         );
         foreach (var participant in new[] { f.Buyer, f.Seller })
         {
             var view = await Call(s => s.GetAsync(participant, order.Id, default));
             Assert.Equal(reply.Message, view.Operations!.ShipmentCancellationSupport!.Response);
             Assert.NotNull(view.Operations.ShipmentCancellation);
-            Assert.Single(
-                await Ops(s => s.NoticesAsync(participant, null, default)),
-                n => n.DocumentId == order.Id && n.Title.Contains("ShipmentCancellationSupportResponded")
-            );
         }
-        order = await Act(f.Seller, await Call(s => s.GetAsync(f.Seller, order.Id, default)), "Close");
-        Assert.Equal("Closed", order.State);
+        var sellerRejects = sellerDecision == "RejectAfterReply";
+        order = await Act(
+            f.Seller,
+            await Call(s => s.GetAsync(f.Seller, order.Id, default)),
+            sellerRejects ? "RejectShipmentCancellation" : "Close"
+        );
+        Assert.Equal(sellerRejects ? "Accepted" : "Closed", order.State);
+        var resolved = (await Market(s => s.OrderAsync(admin, order.Id, default))).ShipmentCancellationSupport!;
+        Assert.Equal(sellerRejects ? "RejectShipmentCancellation" : "ClosedFrom", resolved.Outcome);
+        Assert.Equal(reply.Message, resolved.Response);
+        queue = await Market(s => s.OrdersAsync(admin, order.Number, "ShipmentCancellationNeedsSupport", 1, default));
+        Assert.Empty(queue.Items);
     }
 
     [Fact]

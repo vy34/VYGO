@@ -239,12 +239,16 @@ public sealed partial class CatalogTests
         Assert.Equal("Sent", digest.State);
         using var payload = JsonDocument.Parse(calls[0].Payload);
         var html = payload.RootElement.GetProperty("html").GetString();
-        Assert.Equal("VYGO | 2 new products", payload.RootElement.GetProperty("subject").GetString());
+        Assert.Equal("VYGO | New product update", payload.RootElement.GetProperty("subject").GetString());
+        Assert.Contains("Dear VYGO Member,", html);
+        Assert.Contains("2 new products in the categories relevant to your business", html);
         Assert.Contains("Vietnamese coffee", html);
         Assert.Contains("Reference price: 45,000 VND/kg", html);
         Assert.Contains("Contact the supplier for a quote", html);
         Assert.Contains("/products/", html);
-        Assert.Contains("View product", html);
+        Assert.Contains("View product details", html);
+        Assert.Contains("Thank you for choosing VYGO.", html);
+        Assert.Contains("Kind regards,<br><strong>The VYGO team</strong>", html);
         Assert.Contains("Unsubscribe", html);
         Assert.DoesNotContain("<img", html);
         var history = (
@@ -280,17 +284,24 @@ public sealed partial class CatalogTests
         var productUrl = $"https://vygo.example/products/{product.Product.Id}";
         var unsubscribe = $"https://api.vygo.example/api/v1/product-emails/unsubscribe/{digest.SubscriptionToken}";
 
-        Assert.Equal("VYGO | 1 sản phẩm mới", payload.RootElement.GetProperty("subject").GetString());
+        Assert.Equal("VYGO | Thông báo sản phẩm mới", payload.RootElement.GetProperty("subject").GetString());
         Assert.Contains("<html lang=\"vi\">", html);
-        Assert.Contains("Cà phê &amp; cacao", html);
+        Assert.Contains("Kính gửi Quý Doanh nghiệp,", html);
+        Assert.Contains("VYGO trân trọng giới thiệu 1 sản phẩm mới thuộc nhóm hàng Quý Doanh nghiệp quan tâm.", html);
+        Assert.Contains(">Cà phê &amp; cacao</strong>", html);
         Assert.Contains($"Nhà cung cấp: {profile.Profile.DisplayName}", html);
         Assert.Contains("Số lượng tối thiểu: 1,5 tấn", html);
         Assert.Contains("Giá tham khảo: 45.000 VND/tấn", html);
-        Assert.Contains($"href=\"{productUrl}\">Xem sản phẩm", html);
+        Assert.Contains($"href=\"{productUrl}\">Xem chi tiết sản phẩm", html);
+        const string thanks = "Xin chân thành cảm ơn Quý Doanh nghiệp đã tin tưởng và đồng hành cùng VYGO.";
+        Assert.Contains(thanks, html);
+        Assert.Contains("Trân trọng,<br><strong>Đội ngũ VYGO</strong>", html);
         Assert.Contains($"href=\"{unsubscribe}\"", html);
+        Assert.StartsWith("Kính gửi Quý Doanh nghiệp,\n\n", text);
         Assert.Contains($"{name}\nNhà cung cấp: {profile.Profile.DisplayName}\nSố lượng tối thiểu: 1,5 tấn", text);
         Assert.Contains("Giá tham khảo: 45.000 VND/tấn", text);
-        Assert.Contains($"Xem sản phẩm: {productUrl}", text);
+        Assert.Contains($"Xem chi tiết sản phẩm: {productUrl}", text);
+        Assert.Contains($"{thanks}\n\nTrân trọng,\nĐội ngũ VYGO", text);
         Assert.Contains($"Hủy đăng ký nhận email: {unsubscribe}", text);
         Assert.Equal($"<{unsubscribe}>", headers.GetProperty("List-Unsubscribe").GetString());
         Assert.Equal("List-Unsubscribe=One-Click", headers.GetProperty("List-Unsubscribe-Post").GetString());

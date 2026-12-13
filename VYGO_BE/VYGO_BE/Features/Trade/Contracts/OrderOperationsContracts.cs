@@ -52,7 +52,11 @@ public sealed record ShipmentCancellationSupportResponse(
     bool AwaitingResponse,
     string? Response,
     DateTimeOffset? RespondedAt
-);
+)
+{
+    public DateTimeOffset? SellerRespondBy { get; init; }
+    public string? Outcome { get; init; }
+}
 
 public sealed record ShipmentRecord(DateOnly ShippedOn, DateOnly? AgreedShipByOn)
 {

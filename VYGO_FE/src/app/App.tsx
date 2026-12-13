@@ -6,6 +6,8 @@ import { LocaleProvider, useLocale } from '../shared/i18n/LocaleProvider'
 import Layout from './layout/Layout'
 import RouteErrorBoundary from './RouteErrorBoundary'
 import WorkspaceTabs from '../features/workspace/components/WorkspaceTabs'
+import MarketplaceNoticeLink from '../features/trade/components/MarketplaceNoticeLink'
+import { buyerSalesPaths } from '../features/trade/model/buyerSalesPaths'
 import { buyerWorkspaceGroups, sellerWorkspaceGroups } from '../features/workspace/model/workspaceGroups'
 import { NotificationProvider } from '../shared/components/notifications/ToastNotice'
 import * as Pages from './lazyPages'
@@ -59,6 +61,7 @@ export default function App() {
                 <Route path="reset-password" element={<Navigate to="/forgot-password" replace />} />
                 <Route element={<ProtectedRoute />}>
                   <Route path="account" element={<AccountRedirect />} />
+                  <Route path="notifications/:id" element={<MarketplaceNoticeLink />} />
                 </Route>
                 <Route element={<ProtectedRoute role="Buyer" />}>
                   <Route path="buyer" element={deferred(<Pages.BuyerWorkspace />)}>
@@ -76,8 +79,18 @@ export default function App() {
                       <Route path="requests" element={deferred(<Pages.RfqsPage workspace="buyer" />)} />
                       <Route path="requests/:id" element={deferred(<Pages.RfqsPage workspace="buyer" />)} />
                       <Route path="rfqs/new" element={deferred(<Pages.NewRfqPage />)} />
-                      <Route path="sales" element={deferred(<Pages.SalesPage />)} />
-                      <Route path="sales/:id" element={deferred(<Pages.SalesPage />)} />
+                      <Route
+                        path={`${buyerSalesPaths.Order}/:id?`}
+                        element={deferred(<Pages.SalesPage key="orders" />)}
+                      />
+                      <Route
+                        path={`${buyerSalesPaths.Contract}/:id?`}
+                        element={deferred(<Pages.SalesPage key="contracts" buyerRegister="Contract" />)}
+                      />
+                      <Route
+                        path={`${buyerSalesPaths.Quotation}/:id?`}
+                        element={deferred(<Pages.SalesPage key="quotations" buyerRegister="Quotation" />)}
+                      />
                       <Route path="quote-comparison" element={deferred(<Pages.BuyerQuotationComparisonPage />)} />
                       <Route
                         path="samples"

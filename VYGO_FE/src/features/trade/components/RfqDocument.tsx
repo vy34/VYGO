@@ -6,6 +6,7 @@ import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { tradeApi, tradeError, quotationProgress } from '../api/tradeApi'
 import { useSupplierChat } from '../providers/SupplierChatProvider'
 import type { Rfq } from '../api/tradeApi'
+import { buyerSalesPaths } from '../model/buyerSalesPaths'
 import OverviewIcon from '../../../shared/components/icons/OverviewIcon'
 import ConfirmDialog from '../../../shared/components/dialogs/ConfirmDialog'
 import RfqEditor from './RfqEditor'
@@ -80,7 +81,7 @@ export default function RfqDocument({
             <>
               {' '}
               ·{' '}
-              <Link to={`/${value.isBuyer ? 'buyer' : 'seller'}/sales/${value.quotationId}`}>
+              <Link to={`${value.isBuyer ? buyerSalesPaths.Quotation : '/seller/sales'}/${value.quotationId}`}>
                 {vi ? 'Xem báo giá' : 'View quotation'}
               </Link>
             </>

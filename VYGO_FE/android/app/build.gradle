@@ -12,6 +12,22 @@ if (!(origin.scheme in ['http', 'https']) || origin.host == null || origin.userI
 }
 def webOrigin = "${origin.scheme}://${origin.rawAuthority}"
 
+// Firebase reads these resources when the matching Android app has been registered.
+def configureFirebase = { buildType, String packageName ->
+    def configurations = [file("src/${buildType.name}/google-services.json"), file('google-services.json')]
+    def json = new groovy.json.JsonSlurper()
+    for (def configuration in configurations.findAll { it.isFile() }) {
+        def config = json.parse(configuration)
+        def client = config.client.find { it.client_info.android_client_info.package_name == packageName }
+        if (client == null) continue
+        buildType.resValue 'string', 'google_app_id', client.client_info.mobilesdk_app_id
+        buildType.resValue 'string', 'gcm_defaultSenderId', config.project_info.project_number
+        buildType.resValue 'string', 'project_id', config.project_info.project_id
+        buildType.resValue 'string', 'google_api_key', client.api_key.first().current_key
+        break
+    }
+}
+
 android {
     namespace 'vn.vygo.app'
     compileSdk 35
@@ -20,14 +36,18 @@ android {
         applicationId 'vn.vygo.app'
         minSdk 24
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 3
+        versionName '0.1.2'
         buildConfigField 'String', 'WEB_ORIGIN', "\"${webOrigin}\""
     }
 
     buildTypes {
         debug {
             applicationIdSuffix '.debug'
+            configureFirebase(delegate, 'vn.vygo.app.debug')
+        }
+        release {
+            configureFirebase(delegate, 'vn.vygo.app')
         }
     }
 
@@ -41,6 +61,11 @@ android {
     }
 
     sourceSets.main.assets.srcDir(frontend.dir('dist'))
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'com.google.firebase:firebase-messaging:25.0.1'
 }
 
 def buildWeb = tasks.register('buildWeb', Exec) {

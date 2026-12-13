@@ -170,15 +170,27 @@ public sealed partial class CatalogService(
         OwnProductFilters? filters = null
     )
     {
-        Require(page is >= 1 and <= 10000 && (status is null or "" or "Draft" or "Published"), "FILTER_INVALID");
+        Require(
+            page is >= 1 and <= 10000
+                && (status is null or "" or "Draft" or "Published" or "Public" or "Hidden" or "Unpublished"),
+            "FILTER_INVALID"
+        );
         await onboarding.ExpireAsync(ct);
         var seller = await Seller(owner, ct);
         var query = db.Products.AsNoTracking().Where(p => p.SellerProfileId == seller.Id);
-        if (!string.IsNullOrEmpty(status))
+        var storefrontPublic = seller.Status == SellerProfileStatus.Published;
+        query = status switch
         {
-            var parsed = Enum.Parse<ProductStatus>(status);
-            query = query.Where(p => p.Status == parsed);
-        }
+            "Draft" => query.Where(p => p.Status == ProductStatus.Draft),
+            "Published" => query.Where(p => p.Status == ProductStatus.Published),
+            "Public" => query.Where(p => storefrontPublic && p.Status == ProductStatus.Published),
+            "Hidden" => query.Where(p =>
+                (p.Status == ProductStatus.Published && !storefrontPublic)
+                || (p.Status == ProductStatus.Draft && p.FirstPublishedAt != null)
+            ),
+            "Unpublished" => query.Where(p => p.Status == ProductStatus.Draft && p.FirstPublishedAt == null),
+            _ => query,
+        };
         if (!string.IsNullOrWhiteSpace(filters?.Name))
         {
             var name = filters.Name.Trim();

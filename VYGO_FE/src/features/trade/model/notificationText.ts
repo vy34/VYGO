@@ -75,6 +75,10 @@ const actions: Record<string, [string, string]> = {
     'Buyer requests VYGO support for cancellation',
   ],
   ShipmentCancellationSupportResponded: ['VYGO đã phản hồi yêu cầu hỗ trợ', 'VYGO replied to the support request'],
+  ShipmentCancellationResponseReminder: [
+    'VYGO nhắc phản hồi yêu cầu hủy phần chưa giao',
+    'VYGO asks you to respond to the cancellation request for unshipped goods',
+  ],
   Reopen: ['Đã mở lại', 'Reopened'],
   FinalizeRequested: ['Đề nghị xác nhận hoàn tất', 'Completion confirmation requested'],
   Completed: ['Giao dịch đã hoàn tất', 'Transaction completed'],

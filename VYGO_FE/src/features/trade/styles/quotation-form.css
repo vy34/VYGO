@@ -227,6 +227,13 @@
 .quotation-form-dialog [data-quotation-field] {
   scroll-margin-top: calc(var(--quotation-header-height, 0px) + var(--quotation-tabs-height, 0px) + 8px);
 }
+.quotation-form-dialog .sales-field-error {
+  grid-column: -2 / -1;
+  margin: 0;
+}
+.quotation-form-dialog .payment-document input[aria-invalid='true'] {
+  border-color: var(--vygo-error);
+}
 .quotation-form-dialog .sales-line-tools {
   padding: 8px 24px;
   background: var(--rfq-form-surface);

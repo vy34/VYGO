@@ -1,4 +1,5 @@
 import type { OverviewIconName } from '../../../shared/components/icons/OverviewIcon'
+import { buyerSalesPaths } from '../../trade/model/buyerSalesPaths'
 
 export type GuideChapter = {
   title: string
@@ -228,22 +229,22 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Xem và kiểm tra báo giá',
-        location: 'Khu vực người mua → Mua hàng → Đơn mua & báo giá',
+        location: 'Khu vực người mua → Mua hàng → Báo giá nhận được',
         icon: 'document',
         intro: 'Đối chiếu báo giá với yêu cầu đã gửi trước khi chuyển sang đặt hàng.',
         actions: [
-          'Mở RFQ và dùng Xem báo giá khi đã có phản hồi. Bạn cũng có thể tìm chứng từ liên quan trong Đơn mua & báo giá.',
+          'Mở RFQ và dùng Xem báo giá khi đã có phản hồi. Bạn cũng có thể tìm chứng từ liên quan trong Báo giá nhận được.',
           'Kiểm tra tên hàng, quy cách, số lượng, đơn vị tính, đơn giá, tiền tệ, tổng tiền và hiệu lực báo giá.',
           'Đọc kỹ điều kiện thanh toán, đóng gói, địa điểm và phương thức giao hàng. Dùng Trao đổi để làm rõ điểm khác với nhu cầu ban đầu.',
           'Khi báo giá phù hợp và còn cho phép, dùng Đặt hàng từ báo giá. Đọc lại nội dung đơn hàng và hoàn thành bước xác nhận mà hệ thống yêu cầu.',
         ],
         tip: 'Gửi RFQ chưa tạo đơn hàng. Báo giá có thời hạn riêng; nếu nội dung hoặc thời hạn không còn phù hợp, trao đổi để có báo giá cập nhật.',
-        href: '/buyer/sales',
-        link: 'Mở báo giá và đơn hàng',
+        href: buyerSalesPaths.Quotation,
+        link: 'Mở báo giá nhận được',
       },
       {
         title: 'Theo dõi giao hàng và thanh toán',
-        location: 'Khu vực người mua → Mua hàng → Đơn mua & báo giá',
+        location: 'Khu vực người mua → Mua hàng → Đơn mua',
         icon: 'box',
         intro: 'Mở đúng đơn hàng để theo dõi tiến độ và đối chiếu những gì hai bên đã thực hiện.',
         actions: [
@@ -253,7 +254,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
           'Nếu có sai lệch, mở Trao đổi với người bán, nêu số đơn và nội dung cần xử lý. Theo dõi cập nhật trên chứng từ cho đến khi đủ điều kiện hoàn tất.',
         ],
         tip: 'Ghi nhận thanh toán trên web là cập nhật chứng từ; không có nghĩa tiền tự được chuyển. Chỉ xác nhận trạng thái khi bạn đã kiểm tra thực tế.',
-        href: '/buyer/sales',
+        href: buyerSalesPaths.Order,
         link: 'Theo dõi đơn hàng',
       },
       {
@@ -513,22 +514,22 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
       },
       {
         title: 'Review a supplier quotation',
-        location: 'Buyer workspace → Purchasing → Purchase orders & quotes',
+        location: 'Buyer workspace → Purchasing → Received quotations',
         icon: 'document',
         intro: 'Compare the quotation with your request before placing an order.',
         actions: [
-          'Open the RFQ and choose View quotation when available. You can also find the related document in Purchase orders & quotes.',
+          'Open the RFQ and choose View quotation when available. You can also find the related document in Received quotations.',
           'Check product names, specifications, quantities, units, prices, currency, totals and quotation validity.',
           'Read payment terms, packaging, delivery place and method. Use Messages to clarify anything that differs from your original needs.',
           'When suitable and allowed, choose Place order from quote. Review the order details and complete the confirmation steps requested by the system.',
         ],
         tip: 'Sending an RFQ does not create an order. Quotations have their own validity; ask for an updated quote if its content or expiry is no longer suitable.',
-        href: '/buyer/sales',
-        link: 'Open quotes and orders',
+        href: buyerSalesPaths.Quotation,
+        link: 'Open received quotations',
       },
       {
         title: 'Track delivery and payment',
-        location: 'Buyer workspace → Purchasing → Purchase orders & quotes',
+        location: 'Buyer workspace → Purchasing → Purchase orders',
         icon: 'box',
         intro: 'Open the correct order to track progress and reconcile what both parties have completed.',
         actions: [
@@ -538,7 +539,7 @@ export const guideContent: Record<'vi' | 'en', GuideCopy> = {
           'For discrepancies, message the seller with the order number and issue. Follow document updates until the order is eligible for completion.',
         ],
         tip: 'Recording a payment updates transaction records; it does not automatically transfer money. Confirm statuses only after checking the actual transaction.',
-        href: '/buyer/sales',
+        href: buyerSalesPaths.Order,
         link: 'Track orders',
       },
       {

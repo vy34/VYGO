@@ -20,6 +20,8 @@ public sealed class MarketplaceNotice
     public string Title { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReadAt { get; set; }
+    public DateTimeOffset? MobilePushNextAttemptAt { get; set; }
+    public DateTimeOffset? MobilePushCompletedAt { get; set; }
 }
 
 public sealed class MarketplaceFeeStatement

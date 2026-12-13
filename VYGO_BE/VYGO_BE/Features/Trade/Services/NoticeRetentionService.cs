@@ -22,11 +22,13 @@ public sealed class NoticeRetentionService(IServiceScopeFactory scopes, ILogger<
             try
             {
                 using var scope = scopes.CreateScope();
-                await PurgeAsync(
-                    scope.ServiceProvider.GetRequiredService<VygoDbContext>(),
-                    DateTimeOffset.UtcNow,
-                    stoppingToken
-                );
+                var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+                var now = DateTimeOffset.UtcNow;
+                await PurgeAsync(db, now, stoppingToken);
+                await db.Set<OrderPush>().Where(x => x.CreatedAt <= now.AddDays(-1)).ExecuteDeleteAsync(stoppingToken);
+                await db.Set<OrderPushDevice>()
+                    .Where(x => db.AuthSessions.Any(s => s.Id == x.SessionId && (s.RevokedAt != null || s.ExpiresAt <= now)))
+                    .ExecuteDeleteAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

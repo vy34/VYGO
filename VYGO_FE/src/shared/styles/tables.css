@@ -295,6 +295,7 @@
     table:where(:not(dialog *, [role='dialog'] *))
     :is(
       .marketplace-sales-status,
+      .seller-products-visibility,
       .order-status-badge,
       .sales-state,
       .ab-status,
@@ -318,6 +319,7 @@
     table:where(:not(dialog *, [role='dialog'] *))
     :is(
       .marketplace-sales-status,
+      .seller-products-visibility,
       .order-status-badge,
       .sales-state,
       .ab-status,

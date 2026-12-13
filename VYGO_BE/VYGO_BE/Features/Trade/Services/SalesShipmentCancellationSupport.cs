@@ -8,12 +8,15 @@ public sealed partial class SalesService
 {
     private const string ShipmentCancellationEscalated = "ShipmentCancellationEscalated";
     private const string ShipmentCancellationSupportResponded = "ShipmentCancellationSupportResponded";
+    private const string ShipmentCancellationResponseReminder = "ShipmentCancellationResponseReminder";
     private static readonly string[] ShipmentCancellationSupportEndActions =
     [
-        ShipmentCancellationSupportResponded,
         "ClosedFrom",
-        "PaymentOverdueCancelled",
+        "RejectShipmentCancellation",
         "WithdrawShipmentCancellation",
+        DeliveryDateAgreed,
+        "PaymentOverdueCancelled",
+        "Completed",
     ];
 
     private static DateTimeOffset ShipmentCancellationRespondBy(SalesEvent request) => request.CreatedAt.AddHours(48);
@@ -29,8 +32,25 @@ public sealed partial class SalesService
                 e.CreatedAt >= request.CreatedAt && ShipmentCancellationSupportEndActions.Contains(e.Action)
             )
             .MinBy(e => e.CreatedAt);
-        var reply = outcome?.Action == ShipmentCancellationSupportResponded ? outcome : null;
-        return new(request.Id, request.Message, request.CreatedAt, outcome == null, reply?.Message, reply?.CreatedAt);
+        var reply = order.Events.Where(e =>
+                e.Action == ShipmentCancellationSupportResponded
+                && e.CreatedAt >= request.CreatedAt
+                && (outcome == null || e.CreatedAt <= outcome.CreatedAt)
+            )
+            .MinBy(e => e.CreatedAt);
+        var cancellation = outcome == null ? PendingShipmentCancellation(order) : null;
+        return new(
+            request.Id,
+            request.Message,
+            request.CreatedAt,
+            outcome == null && reply == null,
+            reply?.Message,
+            reply?.CreatedAt
+        )
+        {
+            Outcome = outcome?.Action,
+            SellerRespondBy = cancellation == null ? null : ShipmentCancellationRespondBy(cancellation),
+        };
     }
 
     private static bool CanEscalateShipmentCancellation(SalesDocument order, SalesEvent request)
@@ -41,7 +61,7 @@ public sealed partial class SalesService
         return support == null || (!support.AwaitingResponse && support.RequestedAt < request.CreatedAt);
     }
 
-    private IQueryable<Guid> ShipmentCancellationSupportQueue() =>
+    private IQueryable<Guid> ShipmentCancellationSupportQueue(bool awaitingVYGO = false) =>
         db.Set<SalesEvent>()
             .Where(request =>
                 request.Action == ShipmentCancellationEscalated
@@ -49,7 +69,8 @@ public sealed partial class SalesService
                     .Any(e =>
                         e.DocumentId == request.DocumentId
                         && e.CreatedAt >= request.CreatedAt
-                        && ShipmentCancellationSupportEndActions.Contains(e.Action)
+                        && (ShipmentCancellationSupportEndActions.Contains(e.Action)
+                            || awaitingVYGO && e.Action == ShipmentCancellationSupportResponded)
                     )
             )
             .Select(request => request.DocumentId);
@@ -112,7 +133,7 @@ public sealed partial class SalesService
         Event(order!, admin, ShipmentCancellationSupportResponded, request.Message.Trim());
         Remember(admin, request.RequestKey, payload, id);
         if (admin != order!.BuyerId && admin != order.OrganizationId && order.OrganizationId != order.BuyerId)
-            Notice(order.OrganizationId, id, "Order " + ShipmentCancellationSupportResponded + " · " + order.Number);
+            Notice(order.OrganizationId, id, "Order " + ShipmentCancellationResponseReminder + " · " + order.Number);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         var saved = await db.Set<SalesDocument>()

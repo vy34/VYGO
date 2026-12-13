@@ -23,6 +23,8 @@ import '../styles/seller-onboarding.css'
 export default function SellerDocumentsFields({
   user,
   draft,
+  approvedCertificates,
+  trustLevel,
   errors,
   onChange,
   canSendCertificate,
@@ -35,6 +37,8 @@ export default function SellerDocumentsFields({
 }: {
   user: AuthUser
   draft: SellerOnboarding
+  approvedCertificates?: ReadonlyMap<string, SellerCertificate>
+  trustLevel?: number
   errors: Record<string, string>
   onChange: (update: Partial<SellerOnboarding>) => void
   canSendCertificate?: (certificate: SellerCertificate) => boolean
@@ -47,11 +51,15 @@ export default function SellerDocumentsFields({
 }) {
   const { locale } = useLocale()
   const copy = sellerOnboardingMessages[locale]
+  const documents = new Map(draft.certificates.map((certificate) => [certificate.id, certificate]))
+  for (const [id, certificate] of approvedCertificates ?? []) documents.set(id, certificate)
+  const certificates = [...documents.values()]
   const farmer = draft.company.businessType === 'farmer'
   const pendingUploads = usePendingUploads(user.id)
   const [certificateModal, setCertificateModal] = useState<SellerCertificate | null>(null)
   const [addingCertificate, setAddingCertificate] = useState(false)
   const [certificateViewing, setCertificateViewing] = useState(false)
+  const viewingApproved = certificateModal !== null && approvedCertificates?.has(certificateModal.id)
   const change = onChange
   const error = (key: string) =>
     errors[key] && (
@@ -148,7 +156,10 @@ export default function SellerDocumentsFields({
                 <button
                   type="button"
                   key={name}
-                  disabled={draft.certificates.length >= 30 || draft.certificates.some((c) => c.name === name)}
+                  disabled={
+                    draft.certificates.length >= 30 ||
+                    certificates.some((c) => c.name.trim().toLowerCase() === name.toLowerCase())
+                  }
                   onClick={() => addCertificate(name)}
                 >
                   <OverviewIcon name="plus" size={14} />
@@ -166,12 +177,13 @@ export default function SellerDocumentsFields({
               </button>
             </div>
           </div>
-          {draft.certificates.map((certificate, index) => (
+          {certificates.map((certificate, index) => (
             <SellerCertificateCard
               key={certificate.id}
               userId={user.id}
               certificate={certificate}
               index={index}
+              approved={approvedCertificates?.has(certificate.id)}
               onView={() => {
                 setCertificateModal(certificate)
                 setAddingCertificate(false)
@@ -219,7 +231,7 @@ export default function SellerDocumentsFields({
             ))}
           </div>
         </section>
-        <SellerVerificationSummary draft={draft} />
+        <SellerVerificationSummary draft={{ ...draft, certificates }} trustLevel={trustLevel} />
         {showDeclaration && (
           <>
             <label className="seller-check seller-declaration">
@@ -249,7 +261,7 @@ export default function SellerDocumentsFields({
               setCertificateModal(null)
               setCertificateViewing(false)
             }}
-            onEdit={() => setCertificateViewing(false)}
+            onEdit={viewingApproved ? undefined : () => setCertificateViewing(false)}
             onCreate={
               draft.certificates.length < 30 && !busy && pendingUploads === 0 ? () => addCertificate() : undefined
             }

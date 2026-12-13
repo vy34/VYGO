@@ -2,12 +2,19 @@ import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import type { SellerOnboarding } from '../model/sellerOnboarding'
 import { sellerVerificationLevel } from '../model/sellerOnboarding'
 
-export default function SellerVerificationSummary({ draft }: { draft: SellerOnboarding }) {
+export default function SellerVerificationSummary({
+  draft,
+  trustLevel = 0,
+}: {
+  draft: SellerOnboarding
+  trustLevel?: number
+}) {
   const { locale } = useLocale()
   const vi = locale === 'vi'
   const certificateFiles = draft.certificates.filter((certificate) => certificate.file).length
+  const granted = trustLevel > 0
   const level = sellerVerificationLevel(draft)
-  const title =
+  const estimatedTitle =
     level === '2'
       ? vi
         ? 'L2 · Dự kiến'
@@ -31,15 +38,20 @@ export default function SellerVerificationSummary({ draft }: { draft: SellerOnbo
         : vi
           ? 'Có thể hoàn tất ngay và bổ sung giấy tờ sau.'
           : 'Complete now and add documents later.'
+  const label = granted
+    ? (vi ? 'Cấp xác minh hiện tại' : 'Current verification level')
+    : (vi ? 'Cấp độ hồ sơ dự kiến' : 'Estimated profile level')
   return (
-    <aside className="seller-verification-summary" aria-label={vi ? 'Cấp độ hồ sơ dự kiến' : 'Estimated profile level'}>
+    <aside className="seller-verification-summary" aria-label={label}>
       <span className="seller-verification-summary-seal" aria-hidden="true">
-        L{level}
+        L{granted ? trustLevel : level}
       </span>
       <div className="seller-verification-summary-copy">
         <span className="seller-verification-summary-label">{vi ? 'Dấu ấn tin cậy' : 'A mark of trust'}</span>
-        <div className="seller-verification-summary-title">{title}</div>
-        <p>{note}</p>
+        <div className="seller-verification-summary-title">
+          {granted ? `L${trustLevel} · ${vi ? 'Đã cấp' : 'Granted'}` : estimatedTitle}
+        </div>
+        {!granted && <p>{note}</p>}
       </div>
       <dl className="seller-verification-summary-counts">
         <div>

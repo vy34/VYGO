@@ -3,6 +3,33 @@ import { shipmentToday } from './shipmentDeadline'
 
 export type SalesSaveIssue = { key: string; message: string; tab?: string }
 
+export type CashFieldIssue = {
+  key: 'notes' | 'externalReference' | 'issuer' | 'paidAmount' | 'paymentDate' | 'evidence'
+  message: string
+}
+
+export function refundFieldIssue(input: SalesInput, vi: boolean): CashFieldIssue | null {
+  if (input.kind !== 'Refund') return null
+  if (input.paidAmount <= 0)
+    return { key: 'paidAmount', message: vi ? 'Nhập số tiền hoàn lớn hơn 0.' : 'Enter a refund amount greater than 0.' }
+  if (input.notes.trim().length < 3)
+    return {
+      key: 'notes',
+      message: vi ? 'Nhập lý do hoàn tiền ít nhất 3 ký tự.' : 'Enter a refund reason of at least 3 characters.',
+    }
+  if (!input.externalReference.trim())
+    return {
+      key: 'externalReference',
+      message: vi ? 'Nhập mã giao dịch ngân hàng.' : 'Enter the bank transaction reference.',
+    }
+  if (!input.issuer.trim())
+    return {
+      key: 'issuer',
+      message: vi ? 'Nhập ngân hàng hoặc nguồn xác nhận.' : 'Enter the bank or confirmation source.',
+    }
+  return null
+}
+
 function contractDateMessage(input: SalesInput, vi: boolean) {
   if (!input.effectiveFrom) return vi ? 'Nhập ngày hiệu lực hợp đồng.' : 'Enter the contract effective date.'
   if (!input.effectiveUntil) return vi ? 'Nhập ngày hết hiệu lực hợp đồng.' : 'Enter the contract expiry date.'

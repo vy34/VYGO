@@ -7,16 +7,26 @@ type Props = {
   readOnlyQuotation: boolean
   showFormControls: boolean
   quotationDialog: boolean
+  refund: boolean
   field: (label: string, key: keyof SalesInput, type?: string, size?: string) => ReactNode
 }
 
 /** Shared and internal notes of a sales document. */
-export default function SalesNotesTab({ vi, doc, readOnlyQuotation, showFormControls, quotationDialog, field }: Props) {
+export default function SalesNotesTab({
+  vi,
+  doc,
+  readOnlyQuotation,
+  showFormControls,
+  quotationDialog,
+  refund,
+  field,
+}: Props) {
+  const notesLabel = refund ? (vi ? 'Lý do hoàn tiền' : 'Refund reason') : vi ? 'Ghi chú gửi đối tác' : 'Shared notes'
   return (
     <fieldset disabled={readOnlyQuotation} className="sales-tab-content sales-control-group">
       {showFormControls ? (
         <>
-          {field(vi ? 'Ghi chú gửi đối tác' : 'Shared notes', 'notes', 'text', 'text')}
+          {field(notesLabel, 'notes', 'text', 'text')}
           {!doc?.isBuyer && field(vi ? 'Ghi chú nội bộ' : 'Internal notes', 'internalNotes', 'text', 'text')}
           {quotationDialog && (
             <>

@@ -1,5 +1,10 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using VYGO.Api.Features.Auth.Models;
+using VYGO.Api.Features.Trade.Controllers;
 using VYGO.Api.Features.Trade.Models;
 using VYGO.Api.Features.Trade.Services;
 using VYGO.Api.Shared.Persistence;
@@ -100,7 +105,10 @@ public sealed partial class SalesWorkflowTests
         Assert.True(sent.IsBuyer);
         var order = await Create(f.Buyer, Input(f.Rfq, quote, "Order"));
         Assert.Empty(await Ops(s => s.NoticesAsync(f.Seller, null, default)));
-        order = await Act(f.Buyer, order, "PlaceOrder");
+        var orderDraft = order;
+        var placeKey = Guid.NewGuid();
+        order = await Act(f.Buyer, orderDraft, "PlaceOrder", key: placeKey);
+        await Act(f.Buyer, orderDraft, "PlaceOrder", key: placeKey);
         var placed = Assert.Single(
             await Ops(s => s.NoticesAsync(f.Seller, null, default)),
             n => n.DocumentId == order.Id
@@ -122,6 +130,68 @@ public sealed partial class SalesWorkflowTests
             await Ops(s => s.NoticesAsync(f.Buyer, null, default)),
             n => n.DocumentId == cash.Id && n.Title.Contains("Confirm")
         );
+    }
+
+    [Fact]
+    public async Task MobilePush_UsesTheSameNoticesAndSkipsHistoryAndCompletedDeliveries()
+    {
+        var f = await Seed();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
+        var seller = await db.Users.SingleAsync(x => x.Id == f.Seller);
+        seller.SecurityStamp = Guid.NewGuid().ToString();
+        var now = DateTimeOffset.UtcNow;
+        var session = new AuthSession
+        {
+            UserId = seller.Id,
+            SecurityStamp = seller.SecurityStamp,
+            CreatedAt = now.AddMinutes(-5),
+            ExpiresAt = now.AddDays(1),
+        };
+        db.Add(session);
+        var device = new OrderPushDevice
+        {
+            SessionId = session.Id,
+            Token = Guid.NewGuid().ToString(),
+            RegisteredAt = now.AddMinutes(-2),
+        };
+        db.Add(device);
+        var quote = new MarketplaceNotice { UserId = seller.Id, RfqId = f.Rfq, Title = "RFQ Submit", CreatedAt = now };
+        var payment = new MarketplaceNotice { UserId = seller.Id, Title = "Đã thanh toán / Payment received", CreatedAt = now };
+        db.AddRange(
+            quote,
+            payment,
+            new MarketplaceNotice { UserId = f.Buyer, Title = "Order ConfirmOrder", CreatedAt = now },
+            new MarketplaceNotice { UserId = seller.Id, Title = "Old notice", CreatedAt = now.AddMinutes(-3) },
+            new MarketplaceNotice { UserId = seller.Id, Title = "Delivered", CreatedAt = now, MobilePushCompletedAt = now },
+            new MarketplaceNotice { UserId = seller.Id, Title = "Claimed", CreatedAt = now, MobilePushNextAttemptAt = now.AddMinutes(2) }
+        );
+        await db.SaveChangesAsync();
+
+        var controller = new MobilePushController(db, TimeProvider.System)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity([
+                        new Claim("sub", seller.Id.ToString()),
+                        new Claim("sid", session.Id.ToString()),
+                    ])),
+                },
+            },
+        };
+        Assert.IsType<NoContentResult>(await controller.Register(new(device.Token, "en"), default));
+        var registered = await db.Set<OrderPushDevice>().AsNoTracking().SingleAsync(x => x.Token == device.Token);
+        Assert.Equal(device.RegisteredAt, registered.RegisteredAt);
+        Assert.Equal("en", registered.Locale);
+
+        var pending = MobileNoticePushWorker.PendingNotices(db, now).Where(x => x.UserId == seller.Id || x.UserId == f.Buyer);
+        Assert.Equal(new[] { quote.Id, payment.Id }.Order(), (await pending.Select(x => x.Id).ToArrayAsync()).Order());
+        var claimed = pending.Where(x => x.Id == quote.Id);
+        Assert.Equal(1, await claimed.ExecuteUpdateAsync(set => set.SetProperty(x => x.MobilePushNextAttemptAt, now.AddMinutes(2))));
+        Assert.Equal(0, await claimed.ExecuteUpdateAsync(set => set.SetProperty(x => x.MobilePushNextAttemptAt, now.AddMinutes(2))));
+        Assert.Equal(payment.Id, await pending.Select(x => x.Id).SingleAsync());
     }
 
     [Fact]

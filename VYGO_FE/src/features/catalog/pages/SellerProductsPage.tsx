@@ -20,6 +20,8 @@ import '../styles/seller-products.css'
 export default function SellerProductsPage() {
   const { locale } = useLocale()
   const t = catalogMessages[locale]
+  const visibilityLabels = { Public: t.published, Hidden: t.productHidden, Unpublished: t.productUnpublished }
+  const visibilityOptions = Object.entries(visibilityLabels)
   const [params, setParams] = useSearchParams()
   const [result, setResult] = useState<OwnProductPage | null>(null)
   const [filters, setFilters] = useState<SupplierFilters | null>(null)
@@ -72,6 +74,7 @@ export default function SellerProductsPage() {
     { key: 'referencePrice', label: t.reference, type: 'number' },
     { key: 'monthlyCapacity', label: t.capacity, type: 'number' },
     { key: 'updatedDate', label: locale === 'vi' ? 'Ngày cập nhật' : 'Last updated', type: 'date' },
+    { key: 'status', label: labels.status, type: 'status' },
   ]
   function filterColumn(key: string, value: string) {
     setSelection('')
@@ -126,7 +129,7 @@ export default function SellerProductsPage() {
     }
   }
   const locked = result?.sellerStatus === 'Suspended'
-  const hasFilters = params.has('status') || columnFilters.some((column) => params.has(column.key))
+  const hasFilters = columnFilters.some((column) => params.has(column.key))
   function changePage(page: number) {
     setSelection('')
     setParams((previous) => {
@@ -232,7 +235,8 @@ export default function SellerProductsPage() {
               aria-haspopup="dialog"
               disabled={!!busy}
               onClick={() => {
-                setSearchStatus(params.get('status') ?? '')
+                const status = params.get('status')
+                setSearchStatus(status === 'Published' ? 'Public' : status === 'Draft' ? 'Unpublished' : (status ?? ''))
                 searchDialog.current?.showModal()
               }}
             >
@@ -308,18 +312,24 @@ export default function SellerProductsPage() {
                   {columnFilters.map((column) => (
                     <td key={column.key}>
                       <div className="seller-products-column-input">
-                        {column.type === 'category' ? (
+                        {column.type === 'status' || column.type === 'category' ? (
                           <select
                             aria-label={`${labels.search}: ${column.label}`}
                             value={params.get(column.key) ?? ''}
                             onChange={(event) => filterColumn(column.key, event.target.value)}
                           >
                             <option value="">{t.all}</option>
-                            {filters?.categories.map((category) => (
-                              <option key={category.code} value={category.code}>
-                                {tagName(category, locale)}
-                              </option>
-                            ))}
+                            {column.type === 'status'
+                              ? visibilityOptions.map(([value, label]) => (
+                                  <option key={value} value={value}>
+                                    {label}
+                                  </option>
+                                ))
+                              : filters?.categories.map((category) => (
+                                  <option key={category.code} value={category.code}>
+                                    {tagName(category, locale)}
+                                  </option>
+                                ))}
                           </select>
                         ) : column.type === 'date' ? (
                           <ProductDateFilter
@@ -400,6 +410,11 @@ export default function SellerProductsPage() {
                           {dateFormat.format(new Date(item.product.updatedAt))}
                         </time>
                       </td>
+                      <td>
+                        <span className="seller-products-visibility" data-visibility={item.visibility}>
+                          {visibilityLabels[item.visibility]}
+                        </span>
+                      </td>
                     </tr>
                   ))}
               </tbody>
@@ -456,11 +471,9 @@ export default function SellerProductsPage() {
           {state === 'ready' && result && result.items.length === 0 && (
             <div className="directory-empty">
               <OverviewIcon name="sprout" size={45} />
-              <h2>
-                {params.has('status') || columnFilters.some((column) => params.has(column.key)) ? t.empty : t.ownEmpty}
-              </h2>
+              <h2>{hasFilters ? t.empty : t.ownEmpty}</h2>
               <p>{t.ownEmptyText}</p>
-              {params.has('status') || columnFilters.some((column) => params.has(column.key)) ? (
+              {hasFilters ? (
                 <button className="button" onClick={() => setParams({})}>
                   {t.clear}
                 </button>
@@ -512,11 +525,8 @@ export default function SellerProductsPage() {
               value={searchStatus}
               onChange={(event) => setSearchStatus(event.target.value)}
             >
-              {[
-                ['', t.all],
-                ['Draft', t.draft],
-                ['Published', t.published],
-              ].map(([value, text]) => (
+              <option value="">{t.all}</option>
+              {visibilityOptions.map(([value, text]) => (
                 <option key={value} value={value}>
                   {text}
                 </option>
@@ -542,7 +552,7 @@ export default function SellerProductsPage() {
           onReload={reload}
           onSave={() => {
             setState('loading')
-            if (!editor.item) setParams({ status: 'Draft' })
+            if (!editor.item) setParams({ status: 'Unpublished' })
             setEditor(null)
             setNotice('saved')
             setAttempt((a) => a + 1)

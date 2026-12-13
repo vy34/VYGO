@@ -183,8 +183,4 @@ textarea {
     --vygo-title-card: var(--vygo-text-lead);
     --vygo-title-aside: var(--vygo-text-xl);
   }
-  /* Keep text inputs at 16px on small screens to avoid browser auto-zoom. */
-  :is(.app-shell, .buyer-onboarding) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-    font-size: var(--vygo-text-input);
-  }
 }

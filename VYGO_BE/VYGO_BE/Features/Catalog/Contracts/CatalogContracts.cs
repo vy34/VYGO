@@ -140,7 +140,8 @@ public sealed record OwnProductResponse(
     string Status,
     string Version,
     Guid? ImageId,
-    bool Imported
+    bool Imported,
+    string Visibility
 );
 
 public sealed record ProductPage(

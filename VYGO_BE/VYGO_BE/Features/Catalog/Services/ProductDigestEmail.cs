@@ -34,19 +34,21 @@ internal static class ProductDigestEmail
         var culture = CultureInfo.GetCultureInfo(vi ? "vi-VN" : "en-US");
         var count = products.Count;
         var newProducts = vi ? $"{count} sản phẩm mới" : $"{count} new {(count == 1 ? "product" : "products")}";
-        var subject = $"VYGO | {newProducts}";
-        var greeting = vi ? "Chào bạn," : "Hello,";
+        var subject = vi ? "VYGO | Thông báo sản phẩm mới" : "VYGO | New product update";
+        var greeting = vi ? "Kính gửi Quý Doanh nghiệp," : "Dear VYGO Member,";
         var intro = vi
-            ? $"VYGO gửi bạn {newProducts} thuộc nhóm hàng bạn quan tâm."
-            : $"VYGO found {newProducts} in the categories you source.";
+            ? $"VYGO trân trọng giới thiệu {newProducts} thuộc nhóm hàng Quý Doanh nghiệp quan tâm."
+            : $"We are pleased to share {newProducts} in the categories relevant to your business.";
         var supplier = vi ? "Nhà cung cấp" : "Supplier";
         var minimum = vi ? "Số lượng tối thiểu" : "Minimum order";
         var referencePrice = vi ? "Giá tham khảo" : "Reference price";
         var requestQuote = vi ? "Liên hệ để nhận báo giá" : "Contact the supplier for a quote";
-        var view = vi ? "Xem sản phẩm" : "View product";
-        var footer = vi
-            ? "Bạn nhận email này vì sản phẩm phù hợp với nhu cầu mua hàng của bạn trên VYGO."
-            : "You received this email because the product matches your sourcing interests on VYGO.";
+        var view = vi ? "Xem chi tiết sản phẩm" : "View product details";
+        var thanks = vi
+            ? "Xin chân thành cảm ơn Quý Doanh nghiệp đã tin tưởng và đồng hành cùng VYGO."
+            : "Thank you for choosing VYGO.";
+        var closing = vi ? "Trân trọng," : "Kind regards,";
+        var signature = vi ? "Đội ngũ VYGO" : "The VYGO team";
         var optOut = vi ? "Hủy đăng ký nhận email" : "Unsubscribe";
 
         var listings = products
@@ -57,15 +59,12 @@ internal static class ProductDigestEmail
                 var details = new List<string> { $"{supplier}: {p.Seller.DisplayName}" };
                 if (unit.Length > 0)
                     details.Add($"{minimum}: {p.MinQuantity.ToString("#,##0.###", culture)} {unit}");
-                if (p.ReferencePrice is { } price)
-                {
-                    var perUnit = unit.Length > 0 ? $"/{unit}" : "";
-                    details.Add($"{referencePrice}: {price.ToString("#,##0.##", culture)} {p.Currency}{perUnit}");
-                }
-                else
-                {
-                    details.Add(requestQuote);
-                }
+                var perUnit = unit.Length > 0 ? $"/{unit}" : "";
+                details.Add(
+                    p.ReferencePrice is { } price
+                        ? $"{referencePrice}: {price.ToString("#,##0.##", culture)} {p.Currency}{perUnit}"
+                        : requestQuote
+                );
                 return (
                     Name: !vi && !string.IsNullOrWhiteSpace(p.NameEn) ? p.NameEn : p.NameVi,
                     Details: details,
@@ -76,14 +75,20 @@ internal static class ProductDigestEmail
         var productHtml = string.Join(
             "\n",
             listings.Select(p =>
-                $"""
-                <p style="margin:0 0 18px;"><strong>{Html.Encode(p.Name)}</strong><br>
-                {string.Join("<br>\n", p.Details.Select(Html.Encode))}<br>
-                <a href="{Html.Encode(p.Url)}">{view}</a></p>
-                """
-            )
+            {
+                var name = Html.Encode(p.Name);
+                var url = Html.Encode(p.Url);
+                var details = string.Join("<br>\n", p.Details.Select(Html.Encode));
+                return $"""
+                <p style="margin:0 0 18px;">
+                  <strong style="font-size:16px;">{name}</strong><br>
+                  {details}<br>
+                  <a style="color:#185b45; text-decoration:underline;" href="{url}">{view}</a>
+                </p>
+                """;
+            })
         );
-        var unsubscribeLink = $"""<a href="{Html.Encode(unsubscribe)}">{optOut}</a>""";
+        var optOutUrl = Html.Encode(unsubscribe);
         var html = $"""
             <!doctype html>
             <html lang="{(vi ? "vi" : "en")}">
@@ -92,12 +97,16 @@ internal static class ProductDigestEmail
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>{subject}</title>
             </head>
-            <body>
-              <div style="max-width:640px; padding:8px; font:16px/1.55 Arial,sans-serif; word-wrap:break-word;">
-                <p style="margin:0 0 16px;">{greeting}</p>
-                <p style="margin:0 0 16px;">{intro}</p>
+            <body style="margin:0;">
+              <div style="max-width:560px; padding:12px; font:15px/1.55 Arial,sans-serif; color:#262b28; word-wrap:break-word; overflow-wrap:anywhere;">
+                <p style="margin:0 0 12px;">{greeting}</p>
+                <p style="margin:0 0 18px;">{intro}</p>
                 {productHtml}
-                <p style="margin:20px 0 0; font-size:13px;">{footer}<br>{unsubscribeLink}</p>
+                <p style="margin:0 0 12px;">{thanks}</p>
+                <p style="margin:0 0 18px;">{closing}<br><strong>{signature}</strong></p>
+                <p style="margin:0; font-size:12px;">
+                  <a style="color:#58625c; text-decoration:underline;" href="{optOutUrl}">{optOut}</a>
+                </p>
               </div>
             </body>
             </html>
@@ -113,7 +122,7 @@ internal static class ProductDigestEmail
                 to = new[] { email },
                 subject,
                 html,
-                text = $"{greeting}\n\n{intro}\n\n{productText}\n\n{footer}\n{optOut}: {unsubscribe}",
+                text = $"{greeting}\n\n{intro}\n\n{productText}\n\n{thanks}\n\n{closing}\n{signature}\n\n{optOut}: {unsubscribe}",
                 headers = new Dictionary<string, string>
                 {
                     ["List-Unsubscribe"] = $"<{unsubscribe}>",

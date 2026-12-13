@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { ApiError, setAccessToken, setAuthHandlers } from '../../../shared/api/client'
 import { authApi, needsEmailVerification } from '../api/authApi'
 import type { AuthSession, AuthUser } from '../api/authApi'
+import { registerAndroidNotificationPush } from '../api/androidNotificationPush'
+import { useLocale } from '../../../shared/i18n/LocaleProvider'
 import { hydrateOnboarding, setOnboardingAccount } from '../../onboarding/api/onboardingApi'
 
 type AuthContextValue = {
@@ -18,7 +20,13 @@ type AuthContextValue = {
 }
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+function persistAndroidSession() {
+  const { VYGO_SESSION } = window as Window & { VYGO_SESSION?: { postMessage(message: string): void } }
+  VYGO_SESSION?.postMessage('persist')
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { locale } = useLocale()
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [bootstrapError, setBootstrapError] = useState(false)
@@ -26,6 +34,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [onboardingOwner, setOnboardingOwner] = useState<string | null>(null)
   const [onboardingError, setOnboardingError] = useState(false)
   const awaitingEmailVerification = user !== null && needsEmailVerification(user)
+  const notificationUserId = !awaitingEmailVerification ? user?.id : null
+  useEffect(() => {
+    if (notificationUserId) return registerAndroidNotificationPush(locale)
+  }, [notificationUserId, locale])
   useEffect(() => {
     if (!user || awaitingEmailVerification) {
       setOnboardingOwner(null)
@@ -46,12 +58,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Refresh tokens do not reload or overwrite an in-progress form.
   }, [user?.id, awaitingEmailVerification, attempt])
   const acceptSession = useCallback((session: AuthSession) => {
+    persistAndroidSession()
     setOnboardingAccount(session.user.id)
     setAccessToken(session.accessToken)
     setUser(session.user)
     setBootstrapError(false)
   }, [])
   const clear = useCallback(() => {
+    persistAndroidSession()
     setOnboardingAccount(null)
     setAccessToken(null)
     setUser(null)

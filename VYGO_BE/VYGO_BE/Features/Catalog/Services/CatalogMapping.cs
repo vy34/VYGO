@@ -4,6 +4,7 @@ using VYGO.Api.Features.Assistant.Services;
 using VYGO.Api.Features.Catalog.Contracts;
 using VYGO.Api.Features.Catalog.Models;
 using VYGO.Api.Features.Suppliers.Contracts;
+using VYGO.Api.Features.Suppliers.Models;
 using VYGO.Api.Features.Suppliers.Services;
 
 namespace VYGO.Api.Features.Catalog.Services;
@@ -73,6 +74,9 @@ public sealed partial class CatalogService
             p.Status.ToString(),
             Convert.ToBase64String(p.RowVersion),
             p.ImageId,
-            p.OnboardingProductId is not null
+            p.OnboardingProductId is not null,
+            p.Status == ProductStatus.Published && p.Seller.Status == SellerProfileStatus.Published
+                ? "Public"
+                : p.Status == ProductStatus.Published || p.FirstPublishedAt.HasValue ? "Hidden" : "Unpublished"
         );
 }

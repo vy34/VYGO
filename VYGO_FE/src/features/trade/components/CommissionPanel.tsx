@@ -8,6 +8,7 @@ import { salesError } from '../model/salesLabels'
 import '../styles/commission-panel.css'
 import CommissionPaymentsPanel from './CommissionPaymentsPanel'
 import CommissionCollectionPanel from './CommissionCollectionPanel'
+import SalesActionDialog from './SalesActionDialog'
 
 export default function CommissionPanel({
   orderId,
@@ -39,6 +40,7 @@ export default function CommissionPanel({
   const [retry, setRetry] = useState(0)
   const [rate, setRate] = useState('')
   const [terms, setTerms] = useState('')
+  const [proposalOpen, setProposalOpen] = useState(false)
   const key = useRef({ body: '', key: randomUuid() })
   useEffect(() => {
     const c = new AbortController()
@@ -77,9 +79,19 @@ export default function CommissionPanel({
   }
   const money = (n: number) =>
     new Intl.NumberFormat(vi ? 'vi' : 'en', { style: 'currency', currency: fee?.currency ?? 'VND' }).format(n)
+  const proposalTerms = terms.trim()
+  const canPropose = rate !== '' && proposalTerms.length >= 3
+
+  function closeProposal() {
+    setProposalOpen(false)
+    setError('')
+    setRate('')
+    setTerms('')
+  }
+
   return (
     <section className="sales-tab-content commission-panel order-commission">
-      {error && (
+      {error && !proposalOpen && (
         <ToastNotice variant="error">
           {error}
           <button type="button" onClick={() => setRetry((x) => x + 1)}>
@@ -90,12 +102,12 @@ export default function CommissionPanel({
       {!fee && !error && <p role="status">{vi ? 'Đang tải thông tin hoa hồng…' : 'Loading commission details…'}</p>}
       {fee && (
         <>
-          <CommissionCollectionPanel sellerId={sellerId} admin={admin} vi={vi} refreshKey={retry} />
-          {(completionRequired || fee.orderCompleted) && (
+          {!admin && <CommissionCollectionPanel sellerId={sellerId} admin={false} vi={vi} refreshKey={retry} />}
+          {(completionRequired || fee.orderCompleted) && (fee.rate == null || fee.outstanding > 0) && (
             <p className="commission-completion-notice" role="status">
               {vi
-                ? 'Hai bên đã hoàn thành giao dịch. Đơn hàng chỉ được tất toán khi có chính sách hoa hồng và VYGO xác nhận đã thu đủ. Gửi minh chứng hoặc thanh toán một phần chưa được coi là tất toán.'
-                : 'Both parties have completed the trade. Settlement requires an assigned commission policy and VYGO confirmation of full payment. Submitting proof or paying partially does not settle the order.'}
+                ? 'Tất toán đơn hàng cần có chính sách hoa hồng và xác nhận đã thu đủ phí từ VYGO.'
+                : 'Settling the order requires a commission policy and VYGO confirmation of full payment.'}
             </p>
           )}
           <div className="order-commission-overview">
@@ -136,15 +148,6 @@ export default function CommissionPanel({
               </dl>
             </section>
           </div>
-          <p className="order-commission-basis">
-            {fee.orderCompleted
-              ? vi
-                ? 'Hoa hồng được tính trên thực thu sau hoàn khi hai bên đã hoàn thành giao dịch. Tiền cọc được tính trong tổng thực thu, không tính thêm lần nữa. Chính sách 0% hoặc hoa hồng bằng 0 không yêu cầu chuyển tiền.'
-                : 'Commission is based on net receipts after trade completion. Deposits are included once. A 0% policy or zero commission requires no transfer.'
-              : vi
-                ? 'Hai bên chưa hoàn thành giao dịch nên chưa phát sinh hoa hồng phải trả. Tiền cọc và các khoản nhận trước chưa được tính phí; hoa hồng chỉ ghi nhận sau khi hai bên xác nhận hoàn thành giao dịch.'
-                : 'Commission accrues after both parties confirm trade completion. Deposits and advance receipts do not accrue fees beforehand.'}
-          </p>
           {fee.orderCompleted && (
             <CommissionPaymentsPanel
               key={orderId}
@@ -155,6 +158,7 @@ export default function CommissionPanel({
               sellerId={sellerId}
               admin={admin}
               vi={vi}
+              hideEmpty={admin}
               refreshKey={retry}
               autoPay={autoPay}
               onAutoPayHandled={onAutoPayHandled}
@@ -164,36 +168,45 @@ export default function CommissionPanel({
               }}
             />
           )}
-          {fee.orderCompleted && fee.rate != null && fee.rate > 0 && fee.actualCollected === 0 && fee.charge === 0 && (
-            <p className="order-commission-zero">
-              {vi
-                ? 'Thực thu sau hoàn bằng 0 nên không phát sinh hoa hồng.'
-                : 'Net receipts are zero, so no commission has accrued.'}
-            </p>
-          )}
-          {fee.rate == null && (
-            <p className="sales-notice">
-              {vi
-                ? 'Chưa áp dụng tỷ lệ cho đơn, chưa ghi nhận phí. Đây không phải miễn phí. Seller cần chấp nhận chính sách.'
-                : 'No order rate or fees assigned. This does not mean free commission. Seller acceptance is required.'}
-            </p>
-          )}
           <section className="order-commission-policies">
-            <h4>{vi ? 'Chính sách hoa hồng' : 'Commission policies'}</h4>
+            <header>
+              <h4>{vi ? 'Chính sách hoa hồng' : 'Commission policies'}</h4>
+              {admin && (
+                <button
+                  type="button"
+                  data-tone="primary"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setError('')
+                    setProposalOpen(true)
+                  }}
+                >
+                  {vi ? 'Đề xuất mới' : 'New proposal'}
+                </button>
+              )}
+            </header>
             {policies.length === 0 && <p>{vi ? 'Chưa có chính sách.' : 'No policies.'}</p>}
             {policies.map((p) => (
-              <div className="sales-case" key={p.id}>
-                <strong>
-                  {p.rate}% ·{' '}
-                  {p.acceptedAt
-                    ? vi
-                      ? 'Seller đã chấp nhận'
-                      : 'Seller accepted'
-                    : vi
-                      ? 'Chờ Seller chấp nhận'
-                      : 'Awaiting seller acceptance'}
-                </strong>
-                <p>{p.terms}</p>
+              <div className="order-commission-policy" key={p.id}>
+                <div className="order-commission-policy-summary">
+                  <p>
+                    <strong>{p.rate}%</strong> ·{' '}
+                    {p.acceptedAt
+                      ? vi
+                        ? 'Đã chấp nhận'
+                        : 'Seller accepted'
+                      : vi
+                        ? 'Chờ chấp nhận'
+                        : 'Awaiting seller acceptance'}
+                  </p>
+                  {admin && p.terms && (
+                    <details className="order-commission-policy-details">
+                      <summary>{vi ? 'Điều khoản' : 'Terms'}</summary>
+                      <p className="order-commission-policy-terms">{p.terms}</p>
+                    </details>
+                  )}
+                </div>
+                {!admin && p.terms && <p className="order-commission-policy-terms">{p.terms}</p>}
                 {!admin && !p.acceptedAt && (
                   <button
                     type="button"
@@ -237,42 +250,67 @@ export default function CommissionPanel({
               {vi ? 'Áp dụng chính sách cho đơn' : 'Apply accepted policy to order'}
             </button>
           )}
-          {admin && (
-            <details className="order-commission-details">
-              <summary>{vi ? 'Đề xuất chính sách mới cho Seller' : 'Propose seller commission policy'}</summary>
-              <p>
-                {vi
-                  ? 'Đơn đã có chính sách giữ nguyên tỷ lệ. Chính sách mới cần Seller chấp nhận.'
-                  : 'Existing order rates stay fixed. New policies require seller acceptance.'}
-              </p>
-              <label data-field-size="short">
-                <span>{vi ? 'Tỷ lệ (%)' : 'Rate (%)'}</span>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.000001"
-                  value={rate}
-                  onChange={(e) => setRate(e.target.value)}
-                />
-              </label>
-              <label data-field-size="text">
-                <span>{vi ? 'Điều khoản phí sàn' : 'Commission terms'}</span>
-                <textarea maxLength={3000} value={terms} onChange={(e) => setTerms(e.target.value)} />
-              </label>
-              <button
-                type="button"
-                data-tone="primary"
-                disabled={busy || rate === '' || terms.trim().length < 3}
-                onClick={() =>
-                  void run({ propose: sellerId, admin, rate, terms }, () =>
-                    marketplaceApi.proposeCommissionPolicy(admin, { sellerId, rate: Number(rate), terms }),
-                  )
-                }
-              >
-                {vi ? 'Đề xuất chính sách' : 'Propose policy'}
-              </button>
-            </details>
+          {admin && proposalOpen && (
+            <SalesActionDialog
+              modal
+              className="commission-policy-dialog"
+              label={vi ? 'Đề xuất chính sách hoa hồng' : 'Propose commission policy'}
+              busy={busy}
+              onClose={closeProposal}
+            >
+              <div className="sales-action-box">
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    if (!canPropose) return
+                    const proposal = { sellerId, rate: Number(rate), terms: proposalTerms }
+                    void run({ propose: proposal, admin }, async () => {
+                      await marketplaceApi.proposeCommissionPolicy(admin, proposal)
+                      closeProposal()
+                    })
+                  }}
+                >
+                  {error && (
+                    <p className="field-error" role="alert">
+                      {error}
+                    </p>
+                  )}
+                  <label data-field-size="short">
+                    <span>{vi ? 'Tỷ lệ hoa hồng (%)' : 'Commission rate (%)'}</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      required
+                      min="0"
+                      max="100"
+                      step="0.000001"
+                      value={rate}
+                      disabled={busy}
+                      onChange={(e) => setRate(e.target.value)}
+                    />
+                  </label>
+                  <label data-field-size="text">
+                    <span>{vi ? 'Điều khoản' : 'Commission terms'}</span>
+                    <textarea
+                      required
+                      minLength={3}
+                      maxLength={3000}
+                      value={terms}
+                      disabled={busy}
+                      onChange={(e) => setTerms(e.target.value)}
+                    />
+                  </label>
+                  <footer className="sales-action-footer">
+                    <button type="button" disabled={busy} onClick={closeProposal}>
+                      {vi ? 'Hủy' : 'Cancel'}
+                    </button>
+                    <button type="submit" data-tone="primary" disabled={busy || !canPropose}>
+                      {busy ? (vi ? 'Đang gửi…' : 'Sending…') : vi ? 'Gửi đề xuất' : 'Send proposal'}
+                    </button>
+                  </footer>
+                </form>
+              </div>
+            </SalesActionDialog>
           )}
 
           <section className="order-commission-history">
@@ -311,6 +349,7 @@ export default function CommissionPanel({
               </div>
             )}
           </section>
+          {admin && <CommissionCollectionPanel sellerId={sellerId} admin vi={vi} refreshKey={retry} />}
         </>
       )}
     </section>

@@ -223,6 +223,9 @@ export default function MarketplaceOperationsPage() {
           )}
         </section>
       )}
+      {seller && tab === 'statements' && (
+        <FeeStatementsPanel key={`statements-${seller}`} seller={seller} admin={admin} vi={vi} refreshKey={retry} />
+      )}
       {admin && seller && (
         <CommissionCollectionPanel
           key={`collection-${seller}`}
@@ -231,9 +234,6 @@ export default function MarketplaceOperationsPage() {
           vi={vi}
           refreshKey={retry}
         />
-      )}
-      {seller && tab === 'statements' && (
-        <FeeStatementsPanel key={`statements-${seller}`} seller={seller} admin={admin} vi={vi} refreshKey={retry} />
       )}
     </section>
   )

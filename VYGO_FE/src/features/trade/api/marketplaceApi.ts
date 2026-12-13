@@ -105,6 +105,22 @@ export type MarketplaceOrderDetail = {
   outstanding: number
   hasOpenCase: boolean
   shipmentCancellationSupport?: ShipmentCancellationSupport | null
+  terms?: MarketplaceOrderTerms | null
+  linePrices?: { lineId: string; unitPrice: number; taxRate: number; total: number }[]
+}
+
+export type MarketplaceOrderTerms = {
+  deliveryOn: string | null
+  destination: string
+  deliveryMethod: string
+  incoterm: string
+  incotermPlace: string
+  paymentTerms: string
+  notes: string
+  net: number
+  tax: number
+  fee: number
+  documentDiscount: number
 }
 
 export type MarketplaceOrderFilters = { number: string; seller: string; buyer: string; state?: string; page: number }
@@ -156,7 +172,8 @@ export const marketplaceApi = {
 
   // Notifications
   notices: (signal?: AbortSignal) => request<MarketplaceNotice[]>(notices, { signal }),
-  markNoticeRead: (noticeId: string) => request<MarketplaceNotice[]>(`${notices}/${noticeId}/read`, { method: 'POST' }),
+  markNoticeRead: (noticeId: string, signal?: AbortSignal) =>
+    request<MarketplaceNotice[]>(`${notices}/${noticeId}/read`, { method: 'POST', signal }),
   markAllNoticesRead: () => request<MarketplaceNotice[]>(`${notices}/read-all`, { method: 'POST' }),
   deleteNotice: (noticeId: string) => request<MarketplaceNotice[]>(`${notices}/${noticeId}`, { method: 'DELETE' }),
 
