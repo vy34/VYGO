@@ -130,7 +130,7 @@ export type SalesDoc = {
   paymentDate?: string | null
   goodsReceivedOn?: string | null
   guidance?: OrderGuidance | null
-  paymentSource?: 'UserRecorded' | 'SePayBankHub' | null
+  paymentSource?: 'UserRecorded' | 'SePayBankHub' | 'SePayWebhooks' | null
   canAddAttachments?: boolean
   effectiveFrom?: string | null
   effectiveUntil?: string | null

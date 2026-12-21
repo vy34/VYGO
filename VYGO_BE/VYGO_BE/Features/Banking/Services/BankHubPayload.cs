@@ -89,7 +89,13 @@ public static partial class BankHubPayload
             || amount != decimal.Truncate(amount)
         )
             throw new TradeException("BANK_PAYLOAD_INVALID", 400);
-        var code = Text(json, "payment_code").Trim().ToUpperInvariant();
+        return new(id, account, number, direction, amount, content,
+            ReadPaymentCode(Text(json, "payment_code"), content), Date(Text(json, "transaction_date")));
+    }
+
+    internal static string? ReadPaymentCode(string paymentCode, string content)
+    {
+        var code = paymentCode.Trim().ToUpperInvariant();
         var explicitMatch = PaymentCodes().Match(code);
         if (explicitMatch.Success && explicitMatch.Length == code.Length)
             code = CanonicalCode(explicitMatch);
@@ -99,16 +105,7 @@ public static partial class BankHubPayload
             code = matches[0];
         if (matches.Length > 1 || code.Length > 0 && matches.Any(m => m != code))
             code = "AMBIGUOUS";
-        return new(
-            id,
-            account,
-            number,
-            direction,
-            amount,
-            content,
-            code.Length == 0 ? null : code,
-            Date(Text(json, "transaction_date"))
-        );
+        return code.Length == 0 ? null : code;
     }
 
     private static string CanonicalCode(Match match) =>

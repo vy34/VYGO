@@ -49,17 +49,22 @@ public sealed partial class SalesService
     public async Task<BankPaymentContext> BankPaymentsAsync(Guid actor, Guid id, bool enabled, CancellationToken ct)
     {
         var order = await BankOrder(actor, id, ct);
-        if (!enabled)
+        var liveAccount = webhooks?.AccountXid(order.OrganizationId);
+        if (!enabled && liveAccount == null)
             return new(false, false, []);
         var docs = await OrderDocuments(order, ct);
         var money = await OrderMoney(order, ct, documents: docs);
         var schedule = PaymentScheduleCalculator.Calculate(order, docs, Progress(order, docs), money, Now);
+        if (liveAccount != null && order.CompletedAt == null && schedule.Active && money.Outstanding > 0)
+            await bankAccounts!.SyncOrderAccountAsync(order.OrganizationId, ct);
         var verifiedAfter = Now.AddMinutes(-10);
         var accounts = await db.Set<SellerBankAccount>()
             .Where(x =>
                 x.SellerId == order.OrganizationId
                 && x.Status == "Active"
                 && x.VerifiedAt > verifiedAfter
+                && (liveAccount != null ? x.BankAccountXid == liveAccount
+                    : !x.BankAccountXid.StartsWith(SePayWebhookSettings.AccountPrefix))
                 && !db.Set<BankCompany>().Any(c => c.SellerId == x.SellerId && c.IsPlatform)
             )
             .ToArrayAsync(ct);
@@ -139,12 +144,15 @@ public sealed partial class SalesService
             money.Outstanding - money.DeclaredPending
         );
         Need(amount > 0 && amount <= 1000000000000000m, "BANK_PAYMENT_UNAVAILABLE");
+        var liveAccount = webhooks?.AccountXid(order.OrganizationId);
         var bank = await db.Set<SellerBankAccount>()
             .SingleOrDefaultAsync(
                 x =>
                     x.SellerId == order.OrganizationId
                     && x.IsDefault
                     && x.Status == "Active"
+                    && (liveAccount != null ? x.BankAccountXid == liveAccount
+                        : !x.BankAccountXid.StartsWith(SePayWebhookSettings.AccountPrefix))
                     && !db.Set<BankCompany>().Any(c => c.SellerId == x.SellerId && c.IsPlatform),
                 ct
             );
@@ -165,7 +173,8 @@ public sealed partial class SalesService
                 && x.ExpiresAt > Now
             )
             .SingleOrDefaultAsync(ct);
-        if (current != null && current.BankAccountId != bank!.Id)
+        if (current != null && (current.BankAccountId != bank!.Id
+            || current.AccountNumber != bank.AccountNumber || current.BankBin != bank.BankBin))
         {
             current.Status = "Superseded";
             current = null;
@@ -215,7 +224,8 @@ public sealed partial class SalesService
                 : line.Trigger == "EachReceipt" ? $"dot {lineNumber} {installment.Label}"
                 : line.AmountType == "Balance" ? "phan con lai"
                 : $"dot {lineNumber}";
-            current.TransferMemo = BankHubPayload.PlainText($"Thanh toan {description} don hang {order.Number}");
+            current.TransferMemo = liveAccount != null ? current.PaymentCode
+                : BankHubPayload.PlainText($"Thanh toan {description} don hang {order.Number}");
         }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -224,13 +234,14 @@ public sealed partial class SalesService
 
     // The inbox, allocation, ordinary sales receipt, fee synchronization and outbox commit together.
     // Use the SAME lock as all manual sales commands, so concurrent manual receipts cannot over-allocate.
-    public async Task<bool> ProcessBankInboxAsync(CancellationToken ct, Guid? inboxId = null)
+    public async Task<bool> ProcessBankInboxAsync(CancellationToken ct, Guid? inboxId = null, BankCredit? verifiedWebhook = null)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await Lock(ct);
+        var eventType = verifiedWebhook == null ? "Ipn" : SePayWebhookSettings.InboxEvent;
         var inbox = await db.Set<BankWebhookInbox>()
             .Where(x =>
-                x.EventType == "Ipn"
+                x.EventType == eventType
                 && x.Status == "Received"
                 && x.NextAttemptAt <= Now
                 && (inboxId == null || x.Id == inboxId)
@@ -240,13 +251,15 @@ public sealed partial class SalesService
         if (inbox == null)
             return false;
         using var json = JsonDocument.Parse(inbox.Payload);
-        var credit = BankHubPayload.Parse(json.RootElement);
+        var credit = verifiedWebhook ?? BankHubPayload.Parse(json.RootElement);
+        var provider = verifiedWebhook == null ? "SePayBankHub" : SePayWebhookSettings.Provider;
         var duplicate = await db.Set<BankTransaction>()
-            .AnyAsync(x => x.Provider == "SePayBankHub" && x.TransactionId == credit.Id, ct);
+            .AnyAsync(x => x.Provider == provider && x.TransactionId == credit.Id, ct);
         if (!duplicate)
         {
             var bankTx = new BankTransaction
             {
+                Provider = provider,
                 TransactionId = credit.Id,
                 BankAccountXid = credit.AccountXid,
                 AccountNumber = credit.AccountNumber,
@@ -313,6 +326,11 @@ public sealed partial class SalesService
         t.PaymentRequestId = r.Id;
         if (r.Purpose == "Commission")
         {
+            if (t.Provider == SePayWebhookSettings.Provider)
+            {
+                Review("BANK_ACCOUNT_MISMATCH");
+                return;
+            }
             await ReconcileCommissionCredit(t, credit, r, ct);
             return;
         }
@@ -420,7 +438,7 @@ public sealed partial class SalesService
             Total = 0,
             PaymentDate = PaymentScheduleCalculator.Date(credit.OccurredAt, ScheduleTerms(order)),
             ExternalReference = credit.Id,
-            Issuer = "SePay Bank Hub",
+            Issuer = t.Provider == SePayWebhookSettings.Provider ? "SePay Webhooks" : "SePay Bank Hub",
             CreatedAt = Now,
             UpdatedAt = Now,
             PaymentApplicationsJson = JsonSerializer.Serialize(

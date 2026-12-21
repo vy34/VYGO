@@ -53,7 +53,29 @@ Migration `20261123080223_AddReadableBankTransferMemo` thêm cột nội dung v�
 
 SQL Server bảo vệ số tiền chính xác bằng `decimal(19,0)`, các unique index, foreign key và check constraint. Đối soát ngân hàng dùng cùng transaction lock `VYGO:SalesWorkflow` với phiếu thu thủ công; cấp yêu cầu lấy thêm lock banking để không tranh chấp với đổi/hủy tài khoản. Không có API xóa dữ liệu tài chính.
 
-## Cấu hình để bật
+## SePay Webhooks Live cho tiền hàng
+
+VYGO có thể nhận chuyển khoản thật của nhiều Seller bằng SePay Webhooks Live. Mỗi Seller có một tài khoản nhận mặc định do quản trị viên cấu hình trên backend. Seller liên kết tài khoản chính trong **Live** tại `my.sepay.vn`. SePay API v2 xác minh trạng thái, số tài khoản và ngân hàng trước khi VYGO cấp QR. Luồng này phục vụ tiền hàng VND và sử dụng tài khoản nhận trực tiếp có hỗ trợ báo tiền vào, ví dụ MBBank.
+
+1. Seller liên kết ngân hàng trên dashboard SePay Live. Tạo API Token tại **Cấu hình Công ty → API Access**. SePay API v2 dùng token này để đọc tài khoản và giao dịch. Tra UUID của tài khoản từ `GET https://userapi.sepay.vn/v2/bank-accounts`.
+2. Quản trị viên đối chiếu tài khoản với Seller. Dùng **ID người dùng Seller trong VYGO**. Có thể xem trường `user.id` trong phản hồi `POST /api/v1/auth/login` ở tab Network của trình duyệt khi Seller đăng nhập. Thêm các biến dưới đây vào cấu hình của backend chạy IIS. Lặp ba biến theo Seller cho mỗi đơn vị. Lưu token và khóa webhook ở cấu hình máy chủ.
+
+   ```text
+   SePayWebhooks__Enabled=true
+   SePayWebhooks__Sellers__<SELLER_USER_ID>__BankAccountId=<UUID tài khoản SePay API v2>
+   SePayWebhooks__Sellers__<SELLER_USER_ID>__ApiToken=<API Token v2 của SePay Live>
+   SePayWebhooks__Sellers__<SELLER_USER_ID>__WebhookApiKey=<khóa riêng của webhook Seller>
+   ```
+
+3. Deploy frontend và backend. Khi IIS đang chạy Bank Hub Sandbox, đặt `BankHub__Enabled=false` trên site thu tiền thật rồi recycle application pool. Luồng Webhooks Live của Seller có cấu hình dùng tài khoản đã xác minh từ API v2, kể cả Seller từng mở Hosted Link Sandbox. Cấu hình này dùng các bảng thanh toán hiện có.
+4. Tại SePay Live, tạo webhook HTTPS `https://vygo.id.vn/api/webhooks/sepay/transactions/<SELLER_USER_ID>`. Chọn **Tiền vào**, đúng tài khoản, JSON, xác thực **API Key**, dùng cùng khóa ở bước 2 và bật gửi lại khi lỗi. Chọn gửi mọi giao dịch tiền vào của tài khoản để VYGO đọc mã từ nội dung chuyển khoản.
+5. Đăng nhập Seller và mở **Ngân hàng nhận tiền** để kiểm tra tài khoản hiện **Đang kết nối** và **Mặc định**. Đăng nhập Buyer, mở QR của đợt cọc và chuyển khoản nhỏ theo QR. Kiểm tra app ngân hàng báo thành công, SePay gửi IPN và VYGO tự ghi một phiếu thu với nguồn `SePay Webhooks`.
+
+Webhook được lưu trước khi trả HTTP 200. VYGO tra lại giao dịch từ API v2 Live theo tài khoản, số tiền, thời điểm và mã tham chiếu ngân hàng, sau đó dùng UUID của giao dịch đã xác minh để ghi nhận đúng một lần. Nếu màn hình còn chờ sau khi chuyển tiền, xem lịch sử webhook trên SePay và gửi lại giao dịch đó khi cần. Sự kiện không tra được sẽ xuất hiện trong hàng đợi lỗi ngân hàng của backend sau khi hết số lần thử.
+
+Tài liệu tham chiếu [SePay Webhooks](https://developer.sepay.vn/vi/sepay-webhooks/tao-webhook), [API Token v2](https://developer.sepay.vn/vi/sepay-api/v2/tao-api-token), [API tài khoản](https://developer.sepay.vn/vi/sepay-api/v2/tai-khoan-ngan-hang/danh-sach) và [API giao dịch](https://developer.sepay.vn/vi/sepay-api/v2/giao-dich/danh-sach).
+
+## Cấu hình để bật Bank Hub
 
 Module mặc định **tắt**. Đã thêm migration `20261123023543_AddAutomaticBankPayments` và áp dụng vào database local được cấu hình của dự án; không bật dịch vụ hoặc gửi yêu cầu tới SePay thật trong quá trình kiểm thử.
 

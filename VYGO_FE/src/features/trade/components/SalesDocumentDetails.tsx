@@ -52,11 +52,12 @@ export default function SalesDocumentDetails({ vi, locale, base, doc, currentKin
           </strong>
         </div>
       )}
-      {doc.paymentSource === 'SePayBankHub' && (
+      {(doc.paymentSource === 'SePayBankHub' || doc.paymentSource === 'SePayWebhooks') && (
         <div>
           <span>{vi ? 'Nguồn thanh toán' : 'Payment source'}</span>
           <strong>
-            {vi ? 'Ngân hàng xác nhận tự động · SePay Bank Hub' : 'Automatically confirmed by bank · SePay Bank Hub'}
+            {vi ? 'Ngân hàng xác nhận tự động' : 'Automatically confirmed by bank'} ·{' '}
+            {doc.paymentSource === 'SePayWebhooks' ? 'SePay Webhooks' : 'SePay Bank Hub'}
           </strong>
         </div>
       )}
