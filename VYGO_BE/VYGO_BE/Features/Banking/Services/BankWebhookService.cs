@@ -48,6 +48,33 @@ public sealed class BankWebhookService(VygoDbContext db, IConfiguration config)
                 throw new TradeException("BANK_PAYLOAD_INVALID", 400);
             key = "event:" + xid;
         }
+        await StoreAsync(key, bankEvent ? "BankEvent" : "Ipn", payload.GetRawText(), ct);
+    }
+
+    public Task EnqueueSePayWebhookAsync(Guid sellerId, JsonElement payload, CancellationToken ct)
+    {
+        if (payload.ValueKind != JsonValueKind.Object)
+            throw new TradeException("BANK_PAYLOAD_INVALID", 400);
+        var id = BankHubPayload.Text(payload, "id");
+        var direction = BankHubPayload.Text(payload, "transferType");
+        if (id == "0" || direction == "out")
+            return Task.CompletedTask;
+        if (!long.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var transactionId)
+            || transactionId <= 0 || direction != "in"
+            || BankHubPayload.Text(payload, "accountNumber").Length is 0 or > 19
+            || BankHubPayload.Text(payload, "referenceCode").Length > 100
+            || BankHubPayload.Text(payload, "content").Length > 10000
+            || !SePayWebhookClient.TryAmount(payload, "transferAmount", out var amount) || amount <= 0)
+            throw new TradeException("BANK_PAYLOAD_INVALID", 400);
+        _ = BankHubPayload.Date(BankHubPayload.Text(payload, "transactionDate"));
+        return StoreAsync(
+            $"sepay-webhook:{sellerId:N}:{transactionId}", SePayWebhookSettings.InboxEvent,
+            JsonSerializer.Serialize(new SePayWebhookDelivery(sellerId, payload)), ct
+        );
+    }
+
+    private async Task StoreAsync(string key, string eventType, string payload, CancellationToken ct)
+    {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"DECLARE @r int; EXEC @r = sp_getapplock @Resource={"VYGO:BankInbox:" + key}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=2000; IF @r < 0 THROW 51001, 'Inbox busy', 1;",
@@ -59,8 +86,8 @@ public sealed class BankWebhookService(VygoDbContext db, IConfiguration config)
                 new BankWebhookInbox
                 {
                     DedupKey = key,
-                    EventType = bankEvent ? "BankEvent" : "Ipn",
-                    Payload = payload.GetRawText(),
+                    EventType = eventType,
+                    Payload = payload,
                     ReceivedAt = DateTimeOffset.UtcNow,
                 }
             );

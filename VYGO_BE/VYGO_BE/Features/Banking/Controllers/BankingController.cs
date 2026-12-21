@@ -54,7 +54,12 @@ public sealed class BankingController(BankAccountService banks, BankReviewServic
 
     [HttpGet("accounts"), Authorize(Roles = UserRoles.Seller)]
     public Task<IActionResult> Accounts(CancellationToken ct) =>
-        Run(async () => new { enabled = banks.Enabled, accounts = await banks.ListAsync(Actor, ct) });
+        Run(async () => new
+        {
+            enabled = banks.Enabled || banks.UsesSePayWebhooks(Actor),
+            managed = banks.UsesSePayWebhooks(Actor),
+            accounts = await banks.ListAsync(Actor, ct),
+        });
 
     [HttpGet("platform/accounts"), Authorize(Roles = UserRoles.Admin)]
     public Task<IActionResult> PlatformAccounts(CancellationToken ct) =>
@@ -148,7 +153,7 @@ public sealed class BankingController(BankAccountService banks, BankReviewServic
     public Task<IActionResult> Sync(CancellationToken ct) =>
         Run(async () =>
         {
-            await banks.SyncAsync(Actor, ct);
+            await banks.SyncOrderAccountAsync(Actor, ct);
             return await banks.ListAsync(Actor, ct);
         });
 
@@ -170,10 +175,9 @@ public sealed class BankingController(BankAccountService banks, BankReviewServic
     public Task<IActionResult> Create(Guid id, CreatePayment request, CancellationToken ct) =>
         Run(async () =>
         {
-            banks.RequireEnabled();
             // Validate access before any provider call and refresh only this order's seller.
             var order = await sales.GetAsync(Actor, id, ct);
-            await banks.SyncAsync(order.OrganizationId, ct);
+            await banks.SyncOrderAccountAsync(order.OrganizationId, ct);
             return await sales.CreateBankPaymentAsync(Actor, id, request.InstallmentKey, ct);
         });
 

@@ -29,6 +29,12 @@ public static class DependencyInjection
         services.AddScoped<VYGO.Api.Features.Banking.Services.BankAccountService>();
         services.AddScoped<VYGO.Api.Features.Banking.Services.BankWebhookService>();
         services.AddScoped<VYGO.Api.Features.Banking.Services.BankReviewService>();
+        services.AddSingleton(new VYGO.Api.Features.Banking.Services.SePayWebhookSettings(configuration));
+        services.AddHttpClient<VYGO.Api.Features.Banking.Services.SePayWebhookClient>(client =>
+        {
+            client.BaseAddress = new Uri("https://userapi.sepay.vn/v2/");
+            client.Timeout = TimeSpan.FromSeconds(10);
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services
             .AddHttpClient<
                 VYGO.Api.Features.Banking.Contracts.IBankHubClient,

@@ -8,9 +8,16 @@ using static VYGO.Api.Features.Banking.Services.BankHubPayload;
 
 namespace VYGO.Api.Features.Banking.Services;
 
-public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider, IConfiguration config)
+public sealed class BankAccountService(
+    VygoDbContext db,
+    IBankHubClient provider,
+    IConfiguration config,
+    SePayWebhookSettings? webhooks = null,
+    SePayWebhookClient? webhookClient = null
+)
 {
     public bool Enabled => config.GetValue<bool>("BankHub:Enabled");
+    public bool UsesSePayWebhooks(Guid seller) => webhooks?.ForSeller(seller) != null;
 
     public void RequireEnabled()
     {
@@ -36,10 +43,14 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
         db.Set<SellerBankAccount>()
             .SingleOrDefaultAsync(x => x.SellerId == owner && x.IsDefault && x.Status == "Active", ct);
 
-    public async Task<IReadOnlyList<BankAccountResponse>> ListAsync(Guid seller, CancellationToken ct) =>
-        (
+    public async Task<IReadOnlyList<BankAccountResponse>> ListAsync(Guid seller, CancellationToken ct)
+    {
+        var liveAccount = webhooks?.AccountXid(seller);
+        return (
             await db.Set<SellerBankAccount>()
-                .Where(x => x.SellerId == seller)
+                .Where(x => x.SellerId == seller && (liveAccount != null
+                    ? x.BankAccountXid == liveAccount
+                    : !x.BankAccountXid.StartsWith(SePayWebhookSettings.AccountPrefix)))
                 .OrderByDescending(x => x.IsDefault)
                 .ThenBy(x => x.BankName)
                 .ToArrayAsync(ct)
@@ -54,6 +65,7 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
                 x.VerifiedAt
             ))
             .ToArray();
+    }
 
     public async Task<Guid> PlatformOwnerAsync(Guid admin, CancellationToken ct, bool requireLinked = false)
     {
@@ -83,6 +95,8 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
     )
     {
         RequireEnabled();
+        if (!platform && UsesSePayWebhooks(seller))
+            throw new TradeException("BANK_ACCOUNT_MANAGED", 409);
         var actor = seller;
         var profile = await db.SellerProfiles.SingleOrDefaultAsync(x => x.OwnerUserId == seller, ct);
         if (
@@ -101,23 +115,24 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
         var company = await db.Set<BankCompany>().SingleOrDefaultAsync(x => x.SellerId == seller, ct);
         if (company != null && company.IsPlatform != platform)
             throw new TradeException("BANK_COMPANY_REVIEW_REQUIRED", 409);
-        if (company == null)
+        if (company == null || company.CompanyXid.StartsWith(SePayWebhookSettings.AccountPrefix, StringComparison.Ordinal))
         {
-            company = new()
-            {
-                SellerId = seller,
-                IsPlatform = platform,
-                CompanyXid = await provider.EnsureCompanyAsync(seller, ct),
-            };
-            if (string.IsNullOrWhiteSpace(company.CompanyXid))
+            var xid = await provider.EnsureCompanyAsync(seller, ct);
+            if (string.IsNullOrWhiteSpace(xid))
                 throw new TradeException("BANK_PROVIDER_UNAVAILABLE", 503);
-            db.Add(company);
+            if (company == null)
+            {
+                company = new() { SellerId = seller, IsPlatform = platform };
+                db.Add(company);
+            }
+            company.CompanyXid = xid;
         }
         SellerBankAccount? account = null;
         if (unlink != null)
         {
             account =
-                await db.Set<SellerBankAccount>().SingleOrDefaultAsync(x => x.Id == unlink && x.SellerId == seller, ct)
+                await db.Set<SellerBankAccount>().SingleOrDefaultAsync(x => x.Id == unlink && x.SellerId == seller
+                    && !x.BankAccountXid.StartsWith(SePayWebhookSettings.AccountPrefix), ct)
                 ?? throw new TradeException("BANK_ACCOUNT_NOT_FOUND", 404);
             // Stop issuing new requests as soon as unlink is initiated.
             account.Status = "Suspended";
@@ -156,11 +171,14 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
     public async Task SetDefaultAsync(Guid seller, Guid id, CancellationToken ct, Guid? actor = null)
     {
         RequireEnabled();
+        if (UsesSePayWebhooks(seller))
+            throw new TradeException("BANK_ACCOUNT_MANAGED", 409);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await Lock(db, ct);
         var accounts = await db.Set<SellerBankAccount>().Where(x => x.SellerId == seller).ToArrayAsync(ct);
         var selected =
-            accounts.SingleOrDefault(x => x.Id == id && x.Status == "Active")
+            accounts.SingleOrDefault(x => x.Id == id && x.Status == "Active"
+                && !x.BankAccountXid.StartsWith(SePayWebhookSettings.AccountPrefix, StringComparison.Ordinal))
             ?? throw new TradeException("BANK_ACCOUNT_NOT_FOUND", 404);
         foreach (var a in accounts)
             a.IsDefault = false;
@@ -182,7 +200,8 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
     {
         RequireEnabled();
         var company = await db.Set<BankCompany>().AsNoTracking().SingleOrDefaultAsync(x => x.SellerId == seller, ct);
-        if (company == null)
+        if (company == null || UsesSePayWebhooks(seller)
+            || company.CompanyXid.StartsWith(SePayWebhookSettings.AccountPrefix, StringComparison.Ordinal))
             return;
         // Fetch complete paginated data before changing local state. A partial provider failure cannot unlink accounts.
         var profile = await db.SellerProfiles.AsNoTracking().SingleOrDefaultAsync(x => x.OwnerUserId == seller, ct);
@@ -199,6 +218,9 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await Lock(db, ct);
         var accounts = await db.Set<SellerBankAccount>().Where(x => x.SellerId == seller).ToListAsync(ct);
+        foreach (var old in accounts.Where(x => x.BankAccountXid.StartsWith(SePayWebhookSettings.AccountPrefix, StringComparison.Ordinal)))
+            old.IsDefault = false;
+        accounts.RemoveAll(x => x.BankAccountXid.StartsWith(SePayWebhookSettings.AccountPrefix, StringComparison.Ordinal));
         var sessions = await db.Set<BankLinkSession>()
             .Where(x => x.SellerId == seller && x.Status == "Initiated")
             .ToArrayAsync(ct);
@@ -269,6 +291,61 @@ public sealed class BankAccountService(VygoDbContext db, IBankHubClient provider
         }
         var tracked = await db.Set<BankCompany>().SingleAsync(x => x.SellerId == seller, ct);
         tracked.LastSyncAt = now;
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+    }
+
+    public async Task SyncOrderAccountAsync(Guid seller, CancellationToken ct)
+    {
+        var xid = webhooks?.AccountXid(seller);
+        if (xid == null)
+        {
+            await SyncAsync(seller, ct);
+            return;
+        }
+        var minimumTrust = config.GetValue("BankHub:MinimumTrustLevel", 1);
+        if (!await db.SellerProfiles.AnyAsync(x => x.OwnerUserId == seller
+            && x.Status != SellerProfileStatus.Suspended
+            && x.TrustLevel >= minimumTrust, ct)
+            || await db.Users.AnyAsync(x => x.Id == seller && x.BusinessSuspended, ct))
+            throw new TradeException("BANK_VERIFICATION_REQUIRED", 403);
+
+        var freshAfter = DateTimeOffset.UtcNow.AddMinutes(-5);
+        if (await db.Set<SellerBankAccount>().AnyAsync(x => x.SellerId == seller && x.BankAccountXid == xid
+            && x.IsDefault && x.Status == "Active" && x.VerifiedAt > freshAfter, ct))
+            return;
+
+        var verified = await webhookClient!.AccountAsync(seller, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await Lock(db, ct);
+        var company = await db.Set<BankCompany>().SingleOrDefaultAsync(x => x.SellerId == seller, ct);
+        if (company?.IsPlatform == true || await db.Set<SellerBankAccount>().AnyAsync(x => x.SellerId != seller
+            && (x.BankAccountXid == xid || x.BankAccountXid.StartsWith(SePayWebhookSettings.AccountPrefix)
+                && x.Status == "Active" && x.BankBin == verified.BankBin && x.AccountNumber == verified.AccountNumber), ct))
+            throw new TradeException("BANK_COMPANY_REVIEW_REQUIRED", 409);
+        if (company == null)
+        {
+            company = new() { SellerId = seller, CompanyXid = SePayWebhookSettings.AccountPrefix + seller.ToString("N") };
+            db.Add(company);
+        }
+        var accounts = await db.Set<SellerBankAccount>().Where(x => x.SellerId == seller).ToArrayAsync(ct);
+        var account = accounts.SingleOrDefault(x => x.BankAccountXid == xid);
+        foreach (var old in accounts.Where(x => x.IsDefault && x.Id != account?.Id))
+            old.IsDefault = false;
+        await db.SaveChangesAsync(ct);
+        if (account == null)
+        {
+            account = verified;
+            account.CompanyXid = company.CompanyXid;
+            db.Add(account);
+        }
+        account.AccountNumber = verified.AccountNumber;
+        account.AccountHolder = verified.AccountHolder;
+        account.BankName = verified.BankName;
+        account.BankBin = verified.BankBin;
+        account.Status = "Active";
+        account.IsDefault = true;
+        account.VerifiedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
     }

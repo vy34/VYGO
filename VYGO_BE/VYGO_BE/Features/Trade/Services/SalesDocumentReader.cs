@@ -270,7 +270,7 @@ public sealed partial class SalesService
             Guidance = guidance,
             PaymentSource = Cash(d)
                 ? d.Events.Any(e => e.Action == "BankConfirmed")
-                    ? "SePayBankHub"
+                    ? d.Issuer == "SePay Webhooks" ? "SePayWebhooks" : "SePayBankHub"
                     : "UserRecorded"
                 : null,
             CanAddAttachments =

@@ -12,6 +12,7 @@ namespace VYGO.Api.Features.Banking.Services;
 public sealed class BankHubWorker(
     IServiceScopeFactory scopes,
     IConfiguration config,
+    SePayWebhookSettings webhooks,
     IHubContext<BankPaymentsHub> hub,
     ILogger<BankHubWorker> logger
 ) : BackgroundService
@@ -20,7 +21,8 @@ public sealed class BankHubWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!config.GetValue<bool>("BankHub:Enabled"))
+        var bankHubEnabled = config.GetValue<bool>("BankHub:Enabled");
+        if (!bankHubEnabled && !webhooks.Enabled)
             return;
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -30,30 +32,40 @@ public sealed class BankHubWorker(
                 {
                     using var scope = scopes.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-                    var id = await db.Set<BankWebhookInbox>()
+                    var item = await db.Set<BankWebhookInbox>().AsNoTracking()
                         .Where(x =>
-                            x.EventType == "Ipn" && x.Status == "Received" && x.NextAttemptAt <= DateTimeOffset.UtcNow
+                            (bankHubEnabled && x.EventType == "Ipn" || webhooks.Enabled && x.EventType == SePayWebhookSettings.InboxEvent)
+                            && x.Status == "Received" && x.NextAttemptAt <= DateTimeOffset.UtcNow
                         )
                         .OrderBy(x => x.ReceivedAt)
-                        .Select(x => (Guid?)x.Id)
                         .FirstOrDefaultAsync(stoppingToken);
-                    if (id == null)
+                    if (item == null)
                         break;
                     try
                     {
+                        BankCredit? credit = null;
+                        if (item.EventType == SePayWebhookSettings.InboxEvent)
+                        {
+                            var delivery = JsonSerializer.Deserialize<SePayWebhookDelivery>(item.Payload)!;
+                            credit = await scope.ServiceProvider.GetRequiredService<SePayWebhookClient>()
+                                .VerifyAsync(delivery.SellerId, delivery.Payload, stoppingToken);
+                        }
                         await scope
                             .ServiceProvider.GetRequiredService<SalesService>()
-                            .ProcessBankInboxAsync(stoppingToken, id);
+                            .ProcessBankInboxAsync(stoppingToken, item.Id, credit);
                     }
                     catch (Exception e)
                         when (e is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                     {
-                        await RecordFailure(id.Value, stoppingToken);
+                        await RecordFailure(item.Id, stoppingToken);
                     }
                 }
-                await BankEvents(stoppingToken);
                 await Publish(stoppingToken);
-                await Recover(stoppingToken);
+                if (bankHubEnabled)
+                {
+                    await BankEvents(stoppingToken);
+                    await Recover(stoppingToken);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -197,11 +209,14 @@ public sealed class BankHubWorker(
         using var listing = scopes.CreateScope();
         var due = DateTimeOffset.UtcNow.AddMinutes(-5);
         var coolingDown = recoveryRetryAfter.Where(x => x.Value > DateTimeOffset.UtcNow).Select(x => x.Key).ToArray();
+        var webhookSellers = webhooks.SellerIds;
         var sellers = await listing
             .ServiceProvider.GetRequiredService<VygoDbContext>()
             .Set<BankCompany>()
             .Where(x =>
                 (x.TransactionsThrough == null || x.TransactionsThrough < due) && !coolingDown.Contains(x.SellerId)
+                && !webhookSellers.Contains(x.SellerId)
+                && !x.CompanyXid.StartsWith(SePayWebhookSettings.AccountPrefix)
             )
             .OrderBy(x => x.TransactionsThrough)
             .Select(x => x.SellerId)

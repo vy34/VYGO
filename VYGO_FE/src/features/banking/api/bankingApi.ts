@@ -39,9 +39,12 @@ export type PaymentContext = {
 }
 export const bankingApi = {
   accounts: (signal?: AbortSignal, platform = false) =>
-    request<{ enabled: boolean; accounts: BankAccount[] }>(`/api/v1/banking/${platform ? 'platform/' : ''}accounts`, {
-      signal,
-    }),
+    request<{ enabled: boolean; managed?: boolean; accounts: BankAccount[] }>(
+      `/api/v1/banking/${platform ? 'platform/' : ''}accounts`,
+      {
+        signal,
+      },
+    ),
   sync: (platform = false) =>
     request<BankAccount[]>(`/api/v1/banking/${platform ? 'platform/' : ''}accounts/sync`, { method: 'POST' }),
   link: (unlink?: string, platform = false) =>

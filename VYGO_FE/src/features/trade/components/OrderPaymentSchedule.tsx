@@ -211,7 +211,6 @@ export default function OrderPaymentSchedule({
         <OrderBankPaymentDialog
           doc={doc}
           installmentKey={payingKey}
-          recordUrl={installments?.find(({ row }) => row.key === payingKey)?.recordUrl}
           vi={vi}
           onClose={closePayment}
           onPaid={onDocChange}

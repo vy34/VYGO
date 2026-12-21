@@ -93,6 +93,7 @@ export default function ReceivingBankAccounts({
   const vi = locale === 'vi'
   const [accounts, setAccounts] = useState<BankAccount[]>([])
   const [enabled, setEnabled] = useState(false)
+  const [managed, setManaged] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [pendingAction, setPendingAction] = useState<'link' | 'unlink' | 'default' | null>(null)
@@ -105,6 +106,7 @@ export default function ReceivingBankAccounts({
         const result = await bankingApi.accounts(signal, platform)
         if (signal?.aborted) return
         setEnabled(result.enabled)
+        setManaged(result.managed === true)
         setAccounts(result.accounts)
         let verifiedAccounts = result.accounts
         if (sync && result.enabled) {
@@ -255,18 +257,24 @@ export default function ReceivingBankAccounts({
           >
             <OverviewIcon name="refresh" size={17} />
           </button>
-          <form
-            className="banking-connect-form"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (!busy && !refreshing && enabled) void link()
-            }}
-          >
-            <button type="submit" className="banking-link-button" disabled={loading || busy || refreshing || !enabled}>
-              <OverviewIcon name="plus" size={17} />
-              {linkLabel}
-            </button>
-          </form>
+          {!managed && (
+            <form
+              className="banking-connect-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (!busy && !refreshing && enabled) void link()
+              }}
+            >
+              <button
+                type="submit"
+                className="banking-link-button"
+                disabled={loading || busy || refreshing || !enabled}
+              >
+                <OverviewIcon name="plus" size={17} />
+                {linkLabel}
+              </button>
+            </form>
+          )}
         </div>
       </header>
 
@@ -306,9 +314,13 @@ export default function ReceivingBankAccounts({
               <strong>{vi ? 'Chưa có tài khoản liên kết' : 'No linked accounts yet'}</strong>
               {!platform && (
                 <p>
-                  {vi
-                    ? 'Kết nối ngân hàng để bắt đầu nhận thanh toán từ khách hàng.'
-                    : 'Connect a bank account to start receiving customer payments.'}
+                  {managed
+                    ? vi
+                      ? 'Tài khoản nhận tiền do quản trị viên cấu hình qua SePay Webhooks.'
+                      : 'Your receiving account is configured by the administrator through SePay Webhooks.'
+                    : vi
+                      ? 'Kết nối ngân hàng để bắt đầu nhận thanh toán từ khách hàng.'
+                      : 'Connect a bank account to start receiving customer payments.'}
                 </p>
               )}
             </div>
@@ -347,7 +359,7 @@ export default function ReceivingBankAccounts({
                         ? 'Cần kiểm tra'
                         : 'Needs attention'}
                 </span>
-                {account.status === 'Active' && (
+                {account.status === 'Active' && !managed && (
                   <AccountActions
                     account={account}
                     busy={busy}

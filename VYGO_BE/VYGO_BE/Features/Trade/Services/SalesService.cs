@@ -2,13 +2,16 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using VYGO.Api.Features.Banking.Services;
 using VYGO.Api.Features.Trade.Contracts;
 using VYGO.Api.Features.Trade.Models;
 using VYGO.Api.Shared.Persistence;
 
 namespace VYGO.Api.Features.Trade.Services;
 
-public sealed partial class SalesService(VygoDbContext db) : ISalesService
+public sealed partial class SalesService(
+    VygoDbContext db, SePayWebhookSettings? webhooks = null, BankAccountService? bankAccounts = null
+) : ISalesService
 {
     private static DateTimeOffset Now => DateTimeOffset.UtcNow;
     private static readonly string[] Kinds =
