@@ -22,7 +22,7 @@ Nguồn yêu cầu chính: [Đặc tả VYGO v1.0](DOC/VYGO_Dac_ta_Thiet_ke_ky_t
 - Trang tổng quan công khai: giới thiệu VYGO, bộ lọc giải pháp Buyer/Seller, hai luồng giao dịch, giải thích L0–L3 và FAQ; có menu mobile và liên kết đăng ký chọn sẵn vai trò.
 - Trang `/suppliers`: tìm kiếm không dấu, lọc theo nhóm nông sản/thị trường/cấp xác minh/loại người bán/địa phương, sắp xếp, phân trang và chuyển danh sách/lưới; dữ liệu thật từ API/SQL.
 - Trang `/suppliers/:id`: hồ sơ công khai; `/seller/profile`: Seller tạo/sửa hồ sơ, lưu nháp, công khai/ẩn và kiểm soát phiên bản khi lưu.
-- Access JWT 15 phút trong bộ nhớ, refresh cookie HttpOnly xoay vòng, phiên tối đa 7 ngày, bảo vệ CSRF và rate limit.
+- Access JWT 15 phút trong bộ nhớ, refresh cookie HttpOnly xoay vòng, phiên mặc định tối đa 30 ngày, bảo vệ CSRF và rate limit.
 - Cấu hình mẫu, CI build và integration tests trên SQL Server riêng.
 
 Đăng ký thành công sẽ đăng nhập ngay và vào khu vực theo vai trò đã chọn. Không có tài khoản/mật khẩu mặc định. Admin được tạo bằng công cụ local riêng, không qua đăng ký công khai. Đã có hồ sơ người bán cơ bản; đã có onboarding Buyer/Seller lưu server, Admin đối chiếu và duyệt L1/L2 có bằng chứng/lịch sử. Chưa triển khai catalog sản phẩm công khai, gửi RFQ, giao dịch, OCR, xác minh email hoặc đặt lại mật khẩu. Chi tiết: [thiết kế xác thực](DOC/decisions/ADR-0002-authentication.md), [hồ sơ nhà cung cấp](DOC/decisions/ADR-0003-suppliers.md).

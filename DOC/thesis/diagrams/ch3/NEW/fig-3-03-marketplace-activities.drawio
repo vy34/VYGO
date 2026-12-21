@@ -1,0 +1,149 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="marketplace-1" name="Supplier profile and trust report">
+    <mxGraphModel page="1" pageWidth="940" pageHeight="585" grid="1" gridSize="10" guides="1" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start" value="" style="ellipse;aspect=fixed;fillColor=#151515;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=23;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="297.5" y="19.5" width="23" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="open" value="Visitor opens a supplier profile&lt;br&gt;from a result or a direct link" style="rounded=1;arcSize=20;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=22;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="96.0" y="70.5" width="426" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="public" value="Public profile&lt;br&gt;available?" style="rhombus;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=20;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="180.0" y="164.0" width="258" height="102.0" as="geometry" />
+        </mxCell>
+        <mxCell id="unavailable" value="VYGO reports that&lt;br&gt;the profile is unavailable" style="rounded=1;arcSize=20;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=22;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="585.0" y="183.5" width="324" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="unavailable_end" value="" style="ellipse;shape=doubleEllipse;aspect=fixed;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=23;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="734.5" y="301.5" width="25" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="view" value="VYGO displays public details, products&lt;br&gt;and available verification information" style="rounded=1;arcSize=20;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=22;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="96.0" y="299.5" width="426" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="request" value="Request the&lt;br&gt;trust report?" style="rhombus;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=20;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="172.0" y="394.0" width="274" height="102.0" as="geometry" />
+        </mxCell>
+        <mxCell id="download" value="VYGO provides the Word&lt;br&gt;trust report if available" style="rounded=1;arcSize=20;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=22;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="585.0" y="413.5" width="324" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="view_end" value="" style="ellipse;shape=doubleEllipse;aspect=fixed;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=23;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="296.5" y="538.5" width="25" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="download_end" value="" style="ellipse;shape=doubleEllipse;aspect=fixed;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=23;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="734.5" y="538.5" width="25" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" value="" edge="1" source="start" target="open" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-2" value="" edge="1" source="open" target="public" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-3" value="No" edge="1" source="public" target="unavailable" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-17" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-4" value="" edge="1" source="unavailable" target="unavailable_end" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-5" value="Yes" edge="1" source="public" target="view" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="29" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-6" value="" edge="1" source="view" target="request" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-7" value="Yes" edge="1" source="request" target="download" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-17" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-8" value="No" edge="1" source="request" target="view_end" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="29" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-9" value="" edge="1" source="download" target="download_end" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="marketplace-2" name="Product review and Seller reply">
+    <mxGraphModel page="1" pageWidth="940" pageHeight="585" grid="1" gridSize="10" guides="1" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="start" value="" style="ellipse;aspect=fixed;fillColor=#151515;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=23;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="297.5" y="19.5" width="23" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="submit" value="Buyer submits a rating and feedback&lt;br&gt;for a purchased product" style="rounded=1;arcSize=20;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=22;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="96.0" y="70.5" width="426" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="eligible" value="Eligible purchase&lt;br&gt;and valid review?" style="rhombus;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=20;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="156.0" y="164.0" width="306" height="102.0" as="geometry" />
+        </mxCell>
+        <mxCell id="reject" value="VYGO rejects the review&lt;br&gt;and shows the reason" style="rounded=1;arcSize=20;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=22;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="590.0" y="183.5" width="318" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="reject_end" value="" style="ellipse;shape=doubleEllipse;aspect=fixed;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=23;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="736.5" y="301.5" width="25" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="show" value="VYGO saves and displays the review&lt;br&gt;on the product page" style="rounded=1;arcSize=20;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=22;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="96.0" y="299.5" width="426" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="reply" value="Seller submits&lt;br&gt;a reply?" style="rhombus;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=20;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="172.0" y="394.0" width="274" height="102.0" as="geometry" />
+        </mxCell>
+        <mxCell id="published" value="VYGO displays a valid reply&lt;br&gt;alongside the review" style="rounded=1;arcSize=20;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=22;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="590.0" y="413.5" width="318" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="review_end" value="" style="ellipse;shape=doubleEllipse;aspect=fixed;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=23;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="296.5" y="538.5" width="25" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="reply_end" value="" style="ellipse;shape=doubleEllipse;aspect=fixed;fillColor=#ffffff;strokeColor=#151515;whiteSpace=wrap;html=1;fontFamily=Arial;fontColor=#151515;fontSize=23;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="736.5" y="538.5" width="25" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" value="" edge="1" source="start" target="submit" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-2" value="" edge="1" source="submit" target="eligible" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-3" value="No" edge="1" source="eligible" target="reject" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-17" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-4" value="" edge="1" source="reject" target="reject_end" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-5" value="Yes" edge="1" source="eligible" target="show" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="29" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-6" value="" edge="1" source="show" target="reply" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-7" value="Yes" edge="1" source="reply" target="published" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-17" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-8" value="No" edge="1" source="reply" target="review_end" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="29" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-9" value="" edge="1" source="published" target="reply_end" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#151515;strokeWidth=2;fontFamily=Arial;fontSize=20;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

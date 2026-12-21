@@ -562,6 +562,27 @@ public sealed class OnboardingTests(AuthApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync($"/api/v1/suppliers/{own.Profile.Id}")).StatusCode);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Seller_CanFinishWithoutProducts(bool includeEmptyList)
+    {
+        var (client, _) = await Account();
+        using var dispose = client;
+        var draft = JsonSerializer.SerializeToNode(Seller())!.AsObject();
+        draft.Remove("products");
+        if (includeEmptyList)
+            draft["products"] = new JsonArray();
+
+        var done = await Complete(client, draft);
+
+        Assert.True(done.Onboarding.Completed);
+        Assert.Equal(0, done.TrustLevel);
+        var own = (await client.GetFromJsonAsync<SellerProfileResponse>("/api/v1/seller/profile"))!;
+        Assert.Equal("Draft", own.Status);
+        Assert.Empty(own.Profile.Categories);
+    }
+
     [Fact]
     public async Task L1_AwaitsAdminApproval_OnceOnly_AndRequiresAnOwnedRealFile()
     {

@@ -156,7 +156,13 @@ public sealed partial class SalesWorkflowTests
             RegisteredAt = now.AddMinutes(-2),
         };
         db.Add(device);
-        var quote = new MarketplaceNotice { UserId = seller.Id, RfqId = f.Rfq, Title = "RFQ Submit", CreatedAt = now };
+        var quote = new MarketplaceNotice
+        {
+            UserId = seller.Id,
+            RfqId = f.Rfq,
+            Title = "RFQ Submit",
+            CreatedAt = now.AddMinutes(-1),
+        };
         var payment = new MarketplaceNotice { UserId = seller.Id, Title = "Đã thanh toán / Payment received", CreatedAt = now };
         db.AddRange(
             quote,
@@ -188,6 +194,9 @@ public sealed partial class SalesWorkflowTests
 
         var pending = MobileNoticePushWorker.PendingNotices(db, now).Where(x => x.UserId == seller.Id || x.UserId == f.Buyer);
         Assert.Equal(new[] { quote.Id, payment.Id }.Order(), (await pending.Select(x => x.Id).ToArrayAsync()).Order());
+        var pendingSinceActivation = MobileNoticePushWorker.PendingNotices(db, now, deliverFrom: now)
+            .Where(x => x.UserId == seller.Id);
+        Assert.Equal(payment.Id, await pendingSinceActivation.Select(x => x.Id).SingleAsync());
         var claimed = pending.Where(x => x.Id == quote.Id);
         Assert.Equal(1, await claimed.ExecuteUpdateAsync(set => set.SetProperty(x => x.MobilePushNextAttemptAt, now.AddMinutes(2))));
         Assert.Equal(0, await claimed.ExecuteUpdateAsync(set => set.SetProperty(x => x.MobilePushNextAttemptAt, now.AddMinutes(2))));

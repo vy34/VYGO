@@ -11,7 +11,7 @@ const guides = {
       ],
       [
         'Bạn cung cấp sản phẩm gì?',
-        'Bắt đầu với một sản phẩm chính. Bạn có thể bổ sung thêm sau.',
+        'Bước này là tùy chọn. Khi thêm sản phẩm, hãy chuẩn bị các thông tin sau.',
         ['Tên và nhóm sản phẩm', 'Khối lượng tối thiểu mỗi đơn', 'Năng lực cung ứng mỗi tháng'],
       ],
       [
@@ -33,7 +33,7 @@ const guides = {
       ],
       [
         'What do you supply?',
-        'Start with one main product. Add more whenever you are ready.',
+        'This step is optional. Have these details ready when adding a product.',
         ['Product name and category', 'Minimum order quantity', 'Monthly supply capacity'],
       ],
       [

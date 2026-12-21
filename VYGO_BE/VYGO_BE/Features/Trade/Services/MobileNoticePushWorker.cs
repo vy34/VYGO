@@ -19,6 +19,7 @@ public sealed class MobileNoticePushWorker(
         var projectId = configuration["PushNotifications:FirebaseProjectId"];
         if (string.IsNullOrWhiteSpace(projectId))
             return;
+        var deliverFrom = configuration.GetValue<DateTimeOffset?>("PushNotifications:DeliverFrom");
 
         FirebaseApp? app = null;
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
@@ -38,7 +39,7 @@ public sealed class MobileNoticePushWorker(
                     );
                     using var scope = scopes.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<VygoDbContext>();
-                    await SendPendingAsync(db, FirebaseMessaging.GetMessaging(app), stoppingToken);
+                    await SendPendingAsync(db, FirebaseMessaging.GetMessaging(app), deliverFrom, stoppingToken);
                 }
                 catch (Exception e) when (!stoppingToken.IsCancellationRequested)
                 {
@@ -79,21 +80,31 @@ public sealed class MobileNoticePushWorker(
             Locale = device.Locale,
         };
 
-    public static IQueryable<MarketplaceNotice> PendingNotices(VygoDbContext db, DateTimeOffset now)
+    public static IQueryable<MarketplaceNotice> PendingNotices(
+        VygoDbContext db,
+        DateTimeOffset now,
+        DateTimeOffset? deliverFrom = null
+    )
     {
         var recipients = Recipients(db, now);
         var cutoff = now.AddDays(-1);
-        return db.Set<MarketplaceNotice>()
+        var pending = db.Set<MarketplaceNotice>()
             .Where(n => n.MobilePushCompletedAt == null
                 && (n.MobilePushNextAttemptAt == null || n.MobilePushNextAttemptAt <= now)
                 && n.CreatedAt > cutoff
                 && n.CreatedAt <= now
                 && recipients.Any(d => d.UserId == n.UserId && d.RegisteredAt <= n.CreatedAt));
+        return deliverFrom is { } start ? pending.Where(n => n.CreatedAt >= start) : pending;
     }
 
-    private async Task SendPendingAsync(VygoDbContext db, FirebaseMessaging messaging, CancellationToken ct)
+    private async Task SendPendingAsync(
+        VygoDbContext db,
+        FirebaseMessaging messaging,
+        DateTimeOffset? deliverFrom,
+        CancellationToken ct
+    )
     {
-        var pending = PendingNotices(db, clock.GetUtcNow());
+        var pending = PendingNotices(db, clock.GetUtcNow(), deliverFrom);
         var batch = await pending.AsNoTracking().OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).Take(20).ToArrayAsync(ct);
 
         foreach (var notice in batch)

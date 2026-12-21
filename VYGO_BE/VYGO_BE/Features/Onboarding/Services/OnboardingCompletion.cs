@@ -61,7 +61,11 @@ public sealed partial class OnboardingService
             Require(farmer || Regex.IsMatch(Text(company, "taxId"), @"^(\d{10}|\d{13}|\d{10}-\d{3})$"), "TAX_INVALID");
             Require(int.TryParse(Text(company, "foundedYear"), out var year) && year >= 1800 && year <= Now.Year);
             Require(Email(Text(company, "contactEmail")) && Website(Text(company, "website")));
-            Require(products.Length is >= 1 and <= 30, "PRODUCT_REQUIRED");
+            Require(
+                Obj(draft, "products").ValueKind is JsonValueKind.Undefined or JsonValueKind.Array
+                    && products.Length <= 30,
+                "PRODUCT_INVALID"
+            );
             var categories = await db.SupplierCategories.Select(x => x.Code).ToListAsync(ct);
             foreach (var p in products)
             {

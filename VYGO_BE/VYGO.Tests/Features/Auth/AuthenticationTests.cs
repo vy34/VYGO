@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Net.Http.Headers;
 using VYGO.Api.Features.Auth.Contracts;
 using VYGO.Api.Features.Auth.Models;
 using VYGO.Api.Features.Auth.Services;
@@ -351,12 +352,19 @@ public sealed class AuthenticationTests(AuthApiFactory factory)
         var cookie = registered.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith("vygo.refresh="));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
+        var expires = SetCookieHeaderValue.Parse(cookie).Expires;
+        Assert.NotNull(expires);
         var response = await PostAsync(client, "refresh");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var rotated = response.Headers.GetValues("Set-Cookie").Single(x => x.StartsWith("vygo.refresh="));
         Assert.NotEqual(cookie.Split(';')[0], rotated.Split(';')[0]);
+        Assert.Equal(expires, SetCookieHeaderValue.Parse(rotated).Expires);
         var access = (await response.Content.ReadFromJsonAsync<AuthResponse>())!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", access.AccessToken);
+        var sessions = await client.GetFromJsonAsync<SessionResponse[]>("/api/v1/auth/sessions");
+        var session = Assert.Single(sessions!);
+        Assert.Equal(TimeSpan.FromDays(30), session.ExpiresAt - session.CreatedAt);
+        Assert.Equal(session.ExpiresAt.ToUnixTimeSeconds(), expires.Value.ToUnixTimeSeconds());
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/auth/me")).StatusCode);
     }
 

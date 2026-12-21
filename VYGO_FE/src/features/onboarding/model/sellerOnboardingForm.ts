@@ -49,8 +49,7 @@ export function validateSellerStep(
       }
     }
   }
-  if (index === 1 && (!draft.products.length || draft.products.some((p) => !validSellerProduct(p))))
-    invalid.products = 'productRequired'
+  if (index === 1 && draft.products.some((p) => !validSellerProduct(p))) invalid.products = 'productInvalid'
   if (index === 2) Object.assign(invalid, validateSellerDocuments(draft))
   return invalid
 }

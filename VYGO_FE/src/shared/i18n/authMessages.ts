@@ -57,7 +57,7 @@ const vi = {
   publicFooter: 'Kết nối nông sản Việt Nam · Trong nước và quốc tế',
   authAsideTitle: 'Cùng vun đắp những kết nối đáng tin cậy.',
   authAsideText: 'Từ nông trại đến đối tác thương mại, mỗi kết nối bắt đầu bằng thông tin rõ ràng và sự thấu hiểu.',
-  sessionHint: 'Phiên đăng nhập được duy trì tối đa 7 ngày trên thiết bị này.',
+  sessionHint: 'Phiên đăng nhập được duy trì tối đa 30 ngày trên thiết bị này.',
   sessionEnded: 'Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.',
   loginRequiredTitle: 'Vui lòng đăng nhập',
   loginRequiredDescription: 'Bạn cần đăng nhập để đặt mua, gửi yêu cầu giao dịch hoặc sử dụng khu vực tài khoản.',
@@ -126,7 +126,7 @@ const en: AuthMessages = {
   authAsideTitle: 'Growing trusted connections together.',
   authAsideText:
     'From farms to trading partners, every connection starts with clear information and mutual understanding.',
-  sessionHint: 'Your session lasts up to 7 days on this device.',
+  sessionHint: 'Your session lasts up to 30 days on this device.',
   sessionEnded: 'Your session has ended. Please sign in again.',
   loginRequiredTitle: 'Please sign in',
   loginRequiredDescription: 'Sign in to request a purchase, send a trade request or access your workspace.',

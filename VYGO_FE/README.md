@@ -51,6 +51,8 @@ Set-Location android
 
 Thay `<IP-máy-tính>` bằng IP LAN của máy đang chạy Vite và API. Điện thoại cần truy cập được địa chỉ này qua Wi-Fi. Với Android Emulator, origin mặc định là `http://10.0.2.2:5174`. APK nằm ở `.local/vygo-android-build/app/outputs/apk/debug/app-debug.apk` tính từ gốc dự án và dùng mã ứng dụng `vn.vygo.app.debug`.
 
+APK debug lưu địa chỉ tại thời điểm build. Khi IP Wi-Fi của máy tính đổi, dùng địa chỉ Network mới do Vite in ra để build và cài lại APK. Chế độ USB bên dưới dùng địa chỉ cố định qua `adb reverse`.
+
 Bản release yêu cầu `-PvygoWebOrigin=https://<tên-miền>` trỏ tới máy chủ có API tại `/api`. Cấu hình việc ký phát hành bằng khóa của chủ ứng dụng khi cần phân phối.
 
 ### Run qua USB từ VS Code

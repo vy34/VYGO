@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ApiError, setAccessToken, setAuthHandlers } from '../../../shared/api/client'
+import { isSessionExpired, setAccessToken, setAuthHandlers } from '../../../shared/api/client'
 import { authApi, needsEmailVerification } from '../api/authApi'
 import type { AuthSession, AuthUser } from '../api/authApi'
 import { registerAndroidNotificationPush } from '../api/androidNotificationPush'
@@ -90,8 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch((error) => {
         if (!active) return
-        clear()
-        setBootstrapError(!(error instanceof ApiError && error.status === 401))
+        if (isSessionExpired(error)) clear()
+        else setBootstrapError(true)
       })
       .finally(() => {
         if (active) setLoading(false)

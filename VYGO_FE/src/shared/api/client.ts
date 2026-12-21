@@ -12,6 +12,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isSessionExpired(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401 && error.code === 'SESSION_EXPIRED'
+}
+
 let accessToken: string | null = null
 let csrfToken: { authorization: string | undefined; promise: Promise<string> } | null = null
 let refreshHandler: (() => Promise<void>) | null = null
@@ -20,9 +24,10 @@ let refreshing: Promise<void> | null = null
 
 async function refreshAccessToken() {
   if (!refreshHandler) throw new ApiError(401)
+  const previousToken = accessToken
   refreshing ??= refreshHandler()
     .catch((error) => {
-      expiredHandler?.()
+      if (accessToken === previousToken && isSessionExpired(error)) expiredHandler?.()
       throw error
     })
     .finally(() => {
@@ -92,7 +97,8 @@ export async function request<T>(
 ): Promise<T> {
   const method = options.method ?? 'GET'
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (options.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`
+  const requestToken = options.auth === false ? null : accessToken
+  if (requestToken) headers.Authorization = `Bearer ${requestToken}`
   if (method !== 'GET') {
     if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json'
     headers['X-CSRF-TOKEN'] = await getCsrfToken(headers.Authorization)
@@ -120,10 +126,11 @@ export async function request<T>(
       return request<T>(path, options, retried, true)
     }
     if (response.status === 401 && options.auth !== false && !retried && refreshHandler) {
-      await refreshAccessToken()
+      // Another request may have refreshed the bearer while this request was in flight.
+      if (requestToken === accessToken) await refreshAccessToken()
       return request<T>(path, options, true, csrfRetried)
     }
-    if (response.status === 401 && options.auth !== false) expiredHandler?.()
+    if (response.status === 401 && options.auth !== false && requestToken === accessToken) expiredHandler?.()
     throw new ApiError(response.status, problem?.traceId, problem?.errorCode, problem?.errors)
   }
   if (response.status === 204) return undefined as T

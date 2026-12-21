@@ -1,0 +1,142 @@
+<mxfile>
+  <diagram id="overall-direct-actors" name="Overall Use Case">
+    <mxGraphModel grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" page="0" background="#ffffff" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="Guest" value="Guest" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;spacingTop=3;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=20;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;labelPerimeter=1;" vertex="1" parent="1">
+          <mxGeometry x="85" y="68" width="32" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="Buyer" value="Buyer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;spacingTop=3;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=20;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;labelPerimeter=1;" vertex="1" parent="1">
+          <mxGeometry x="85" y="484" width="32" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="Seller" value="Seller" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;spacingTop=3;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=20;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;labelPerimeter=1;" vertex="1" parent="1">
+          <mxGeometry x="824" y="484" width="32" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="Admin" value="Administrator" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;spacingTop=3;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=20;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;labelPerimeter=1;" vertex="1" parent="1">
+          <mxGeometry x="85" y="868" width="32" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="Register" value="Register and Verify an Account" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="40" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Browse" value="Browse Products, Suppliers and Market Insights" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="104" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Workspace" value="Access Accounts and Workspaces" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="168" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Onboarding" value="Complete Business Onboarding" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="232" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="SellerOperations" value="Manage the Catalogue and Sales Records" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="296" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Sourcing" value="Match Trading Partners and Exchange Sourcing Proposals" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="360" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="RFQ" value="Exchange RFQs and Partner Messages" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="424" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Contract" value="Negotiate Quotations and Agree on Contracts" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="488" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Order" value="Place and Confirm Orders" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="552" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Payment" value="Pay and Confirm Order Instalments" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="616" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Delivery" value="Record and Inspect Deliveries" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="680" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Settlement" value="Resolve Order Cases and Settle Orders" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="744" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Verification" value="Review Business Verification Cases" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="808" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Commission" value="Pay and Administer Marketplace Commission" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="872" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="Oversight" value="Monitor Trading and Resolve Escalations" style="ellipse;whiteSpace=wrap;verticalAlign=middle;html=1;align=center;fontColor=#000000;fontFamily=Times New Roman;fontStyle=1;fontSize=17;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="232" y="936" width="474" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Guest-Register" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Guest" target="Register" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Guest-Browse" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Guest" target="Browse" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Buyer-Workspace" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Buyer" target="Workspace" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Buyer-Onboarding" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Buyer" target="Onboarding" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Buyer-Sourcing" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Buyer" target="Sourcing" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Buyer-RFQ" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Buyer" target="RFQ" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Buyer-Contract" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Buyer" target="Contract" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Buyer-Order" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Buyer" target="Order" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Buyer-Payment" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Buyer" target="Payment" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Buyer-Delivery" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Buyer" target="Delivery" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Buyer-Settlement" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Buyer" target="Settlement" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Workspace-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Workspace" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Onboarding-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Onboarding" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-SellerOperations-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="SellerOperations" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Sourcing-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Sourcing" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-RFQ-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="RFQ" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Contract-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Contract" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Order-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Order" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Payment-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Payment" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Delivery-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Delivery" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Settlement-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Settlement" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Commission-Seller" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Commission" target="Seller" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Admin-Verification" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Admin" target="Verification" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Admin-Commission" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Admin" target="Commission" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge-Admin-Oversight" style="noEdgeStyle=1;html=1;startArrow=none;endArrow=none;strokeColor=#000000;labelBackgroundColor=default;defaultLabelBackgroundColor=page;" edge="1" source="Admin" target="Oversight" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

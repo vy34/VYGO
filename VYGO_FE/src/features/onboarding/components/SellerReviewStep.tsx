@@ -61,6 +61,7 @@ export default function SellerReviewStep({
             {copy.edit}
           </button>
         </div>
+        {draft.products.length === 0 && <p>{copy.noProducts}</p>}
         {draft.products.map((p) => (
           <div className="seller-review-product" key={p.id}>
             <SellerProductPhoto userId={userId} product={p} />
